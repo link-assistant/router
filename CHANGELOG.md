@@ -229,6 +229,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.26.0] - 2026-11-28
+
+### Added
+
+- Optional TOML runtime configuration with a CLI-derived schema, scoped and audited HTTP edits, live CORS and final upstream payload rules.
+
+### Fixed
+
+- Keep release tests independent of archived automated translation profiles during manual development, with explicit requalification on Linux and macOS.
+
 ## [1.25.8] - 2026-11-28
 
 ### Fixed
