@@ -230,6 +230,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.26.1] - 2026-11-28
+
+### Changed
+
+- Publish npm through the trusted publisher only: the release job no longer reads an `NPM_TOKEN` secret, and a package that has never been published stops with the web sign-in bootstrap steps instead of asking for a token ([#805](https://github.com/link-assistant/router/issues/805)).
+
 ## [1.26.0] - 2026-11-28
 
 ### Added
