@@ -63,7 +63,25 @@ def wait_for_pypi_metadata(url):
         delay = min(delay * 2, 30)
 
 
+NPM_PROPAGATION_SECONDS = 60
+
 NPM_PACKAGE_URL = "https://registry.npmjs.org/@link-assistant%2frouter"
+
+
+def wait_for_npm_metadata(url, load=metadata, seconds=NPM_PROPAGATION_SECONDS):
+    """Retry exact-version 404s through the end of npm's propagation window."""
+    deadline = time.monotonic() + seconds
+    delay = 1
+    while True:
+        record = load(url)
+        if record is not None:
+            return record
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise ValueError(f"npm exact-version metadata is still absent after waiting "
+                             f"{seconds} seconds: {url}")
+        time.sleep(min(delay, remaining))
+        delay = min(delay * 2, 30)
 
 
 class NpmBootstrapRequired(RuntimeError):
@@ -199,7 +217,8 @@ def main():
         print("Package exists; npm publishes through the trusted publisher (OIDC).")
         return
     if args.kind == "npm":
-        exists = npm_identity(args.version, args.assets / f"link-assistant-router-{args.version}.tgz")
+        load = metadata if args.probe else wait_for_npm_metadata
+        exists = npm_identity(args.version, args.assets / f"link-assistant-router-{args.version}.tgz", load=load)
     else:
         load = metadata if args.probe else wait_for_pypi_metadata
         exists = python_identity(args.version, python_distribution_assets(args.assets, args.version), load=load)

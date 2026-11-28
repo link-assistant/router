@@ -5,7 +5,10 @@
    `npm publish` failed with a generic ENEEDAUTH. The publish preflight must
    fail first with the exact web sign-in bootstrap steps, and no token secret
    may bypass them.
-2. PyPI: pypa/gh-action-pypi-publish wrote `*.publish.attestation` files into
+2. npm: the exact version is not readable for a few seconds after a successful
+   `npm publish`, so the post-publication verifier must retry through a bounded
+   propagation window instead of reporting a correct upload as absent.
+3. PyPI: pypa/gh-action-pypi-publish wrote `*.publish.attestation` files into
    `dist/`, so the post-publication verifier's broad glob saw four files and
    rejected a correct upload. Only the wheel and sdist form the distribution.
 """
@@ -68,6 +71,23 @@ class NpmPublishPreflight(unittest.TestCase):
             result = subprocess.run([sys.executable, str(HELPER), 'npm', '--version', '1.25.4', '--assets', root,
                                      '--publish-preflight'], env=env, capture_output=True, text=True, timeout=60)
             self.assertEqual(result.returncode, 1, result.stderr)
+
+
+class NpmPropagation(unittest.TestCase):
+    def test_verification_retries_until_the_exact_version_appears(self):
+        records = [None, None, {'name': '@link-assistant/router'}]
+        original = registry.time.sleep
+        registry.time.sleep = lambda _seconds: None
+        try:
+            self.assertEqual(registry.wait_for_npm_metadata('u', load=lambda _: records.pop(0)),
+                             {'name': '@link-assistant/router'})
+        finally:
+            registry.time.sleep = original
+        self.assertEqual(records, [])
+
+    def test_verification_fails_after_the_propagation_window(self):
+        with self.assertRaisesRegex(ValueError, 'npm exact-version metadata is still absent'):
+            registry.wait_for_npm_metadata('u', load=lambda _: None, seconds=0)
 
 
 class PythonDistributionSelection(unittest.TestCase):
