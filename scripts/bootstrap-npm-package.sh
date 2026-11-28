@@ -10,8 +10,8 @@
 # Usage: scripts/bootstrap-npm-package.sh VERSION [--publish]
 #
 # Requirements: gh (authenticated), node/npm >= 11.5.1, python3, and for
-# --publish an `npm login` session of an @link-assistant owner (npm asks for
-# the MFA one-time password during publication).
+# --publish an `npm login --auth-type=web` session of an @link-assistant owner
+# (the browser completes the MFA step; no access token is created).
 set -euo pipefail
 
 if [[ $# -lt 1 || $# -gt 2 || ( $# -eq 2 && "$2" != "--publish" ) ]]; then
@@ -75,5 +75,5 @@ Bootstrap complete. Next steps (docs/ci-cd/registry-publishers.md):
      gh workflow run release.yml --repo ${repository} --ref main \\
        -f release_mode=retry-registries -f release_version=${version} \\
        -f source_run=<tagged release run id> -f bump_type=patch
-  3. Verify the next release publishes through OIDC, then revoke any NPM_TOKEN.
+  3. Verify the next release publishes through OIDC; the workflow reads no token.
 EOF

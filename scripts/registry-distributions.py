@@ -67,12 +67,12 @@ NPM_PACKAGE_URL = "https://registry.npmjs.org/@link-assistant%2frouter"
 
 
 class NpmBootstrapRequired(RuntimeError):
-    """The package has never been published and no bootstrap token exists.
+    """The package has never been published.
 
     npm Trusted Publishing can only be configured for a package that already
-    exists, so the first publication needs a human-approved credential
-    (issue #805). Fail before `npm publish` with the actions to take instead of
-    npm's generic ENEEDAUTH.
+    exists, so the first publication happens outside the workflow with an
+    npm owner's web sign-in (issue #805). Fail before `npm publish` with the
+    actions to take instead of npm's generic ENEEDAUTH.
     """
 
 
@@ -80,25 +80,22 @@ def npm_bootstrap_message(version, source_run, repository):
     asset = f"link-assistant-router-{version}.tgz"
     run = source_run or "<tagged release run id>"
     return (
-        "@link-assistant/router has never been published to npm, and the repository secret NPM_TOKEN is empty. "
-        "npm Trusted Publishing (OIDC) cannot be configured until the package exists, so this first publication "
-        "needs a human-approved credential (see docs/ci-cd/registry-publishers.md, issue #805). Do ONE of: "
-        "(a) add an npm granular access token with read and write permission for the @link-assistant scope "
-        f"as the repository secret NPM_TOKEN, then retry the existing release without rebuilding it: "
+        "@link-assistant/router has never been published to npm. npm Trusted Publishing (OIDC) cannot be "
+        "configured until the package exists, so this first publication happens outside the workflow with an "
+        "npm owner's web sign-in (issue #805, no access token needed): as an npm owner of @link-assistant, run "
+        f"scripts/bootstrap-npm-package.sh {version} --publish to publish the attested GitHub asset {asset} "
+        "after npm login --auth-type=web, then retry the existing release without rebuilding it: "
         f"gh workflow run release.yml --repo {repository} --ref main -f release_mode=retry-registries "
-        f"-f release_version={version} -f source_run={run} -f bump_type=patch; or "
-        f"(b) as an npm owner of @link-assistant, run scripts/bootstrap-npm-package.sh {version} --publish "
-        f"to publish the attested GitHub asset {asset} after npm login with MFA, then rerun the retry command. "
+        f"-f release_version={version} -f source_run={run} -f bump_type=patch. "
         "Afterwards add the npm trusted publisher (organization link-assistant, repository router, "
-        "workflow release.yml, no environment), publish the next release through OIDC within npm's validation "
-        "window and revoke NPM_TOKEN."
+        "workflow release.yml, no environment) so every later release publishes through OIDC."
     )
 
 
-def npm_publish_preflight(version, token_configured, source_run="", repository="link-assistant/router", load=metadata):
-    """Return whether the package exists; raise when no credential can create it."""
+def npm_publish_preflight(version, source_run="", repository="link-assistant/router", load=metadata):
+    """Return whether the package exists; raise when the first publish must happen outside CI."""
     exists = load(NPM_PACKAGE_URL) is not None
-    if not exists and not token_configured:
+    if not exists:
         raise NpmBootstrapRequired(npm_bootstrap_message(version, source_run, repository))
     return exists
 
@@ -185,7 +182,7 @@ def main():
     parser.add_argument("--assets", type=Path, required=True)
     parser.add_argument("--probe", action="store_true")
     parser.add_argument("--publish-preflight", action="store_true",
-                        help="npm only: fail with bootstrap instructions when the package does not exist and NPM_TOKEN is empty")
+                        help="npm only: fail with bootstrap instructions when the package does not exist")
     args = parser.parse_args()
     if args.publish_preflight:
         if args.kind != "npm":
@@ -193,15 +190,13 @@ def main():
         try:
             exists = npm_publish_preflight(
                 args.version,
-                os.environ.get("NPM_TOKEN_CONFIGURED") == "true",
                 os.environ.get("SOURCE_RUN") or os.environ.get("GITHUB_RUN_ID", ""),
                 os.environ.get("GITHUB_REPOSITORY") or "link-assistant/router",
             )
         except NpmBootstrapRequired as error:
             print(f"::error title=npm first-publish bootstrap required (issue #805)::{error}")
             sys.exit(1)
-        print("Package exists; npm publishes through the trusted publisher (OIDC)." if exists
-              else "Package is new; publishing with the approved NPM_TOKEN bootstrap credential.")
+        print("Package exists; npm publishes through the trusted publisher (OIDC).")
         return
     if args.kind == "npm":
         exists = npm_identity(args.version, args.assets / f"link-assistant-router-{args.version}.tgz")
