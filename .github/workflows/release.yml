@@ -1868,7 +1868,7 @@ jobs:
       - name: Publish the attested npm distribution
         if: steps.registry.outputs.present != 'true'
         # OIDC only: the job exchanges its GitHub identity for a short-lived
-        # npm token, so no NPM_TOKEN secret is read here.
+        # npm token, so no access-token secret is read here.
         run: npm publish "link-assistant-router-${RELEASE_VERSION}.tgz" --access public --provenance
       - name: Verify npm hashes and ordinary exact-version install
         run: python3 scripts/registry-distributions.py npm --version "$RELEASE_VERSION" --assets .
