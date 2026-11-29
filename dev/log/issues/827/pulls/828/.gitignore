@@ -2,6 +2,7 @@
 /reference/sources/
 /reference/github-*.html
 /runs/*.log.gz
+/runs/*.zip
 /runs/*.annotations.txt
 /tools/
 /reference/CI-CD-BEST-PRACTICES.md
