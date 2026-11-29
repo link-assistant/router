@@ -32,8 +32,12 @@ INSTALL_PROPAGATION_SECONDS = 300
 
 def fetch(url):
     request = urllib.request.Request(url, headers={"User-Agent": "router-release-verification"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read()
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.read()
+    except urllib.error.HTTPError as error:
+        error.close()
+        raise
 
 
 def metadata(url):
@@ -41,7 +45,6 @@ def metadata(url):
         record = json.loads(fetch(url))
     except urllib.error.HTTPError as error:
         if error.code == 404:
-            error.close()
             return None
         raise
     if record is None:

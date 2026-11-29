@@ -6,16 +6,26 @@ on:
       - '.github/**'
       - 'scripts/extract-artifacts.py'
       - 'scripts/release-preflight.mjs'
+      - 'scripts/registry-distributions.py'
+      - 'scripts/npm_tarball.py'
+      - 'scripts/bootstrap-npm-package.sh'
       - 'experiments/issue-827/release-preflight.test.mjs'
       - 'experiments/issue-827/extract-artifacts-test.py'
+      - 'experiments/issue-715/test-release-retry.py'
+      - 'experiments/issue-805/test-registry-bootstrap.py'
   push:
     branches: [main]
     paths:
       - '.github/**'
       - 'scripts/extract-artifacts.py'
       - 'scripts/release-preflight.mjs'
+      - 'scripts/registry-distributions.py'
+      - 'scripts/npm_tarball.py'
+      - 'scripts/bootstrap-npm-package.sh'
       - 'experiments/issue-827/release-preflight.test.mjs'
       - 'experiments/issue-827/extract-artifacts-test.py'
+      - 'experiments/issue-715/test-release-retry.py'
+      - 'experiments/issue-805/test-registry-bootstrap.py'
   workflow_dispatch:
 
 permissions:
@@ -75,6 +85,8 @@ jobs:
           persist-credentials: false
       - run: python3 experiments/issue-827/extract-artifacts-test.py
       - run: node --test experiments/issue-827/release-preflight.test.mjs
+      - run: python3 -W error::ResourceWarning experiments/issue-715/test-release-retry.py
+      - run: python3 -W error::ResourceWarning experiments/issue-805/test-registry-bootstrap.py
       - run: printf '%s\n' 'Artifact content from the same workflow run' > artifact-fixture.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
