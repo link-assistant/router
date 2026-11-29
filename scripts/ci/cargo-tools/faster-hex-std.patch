@@ -9,3 +9,11 @@
 -
  [lints.clippy]
  undocumented_unsafe_blocks = "warn"
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -119,4 +119,4 @@
+-    let proc_info_ecx = unsafe { __cpuid_count(1, 0) }.ecx;
++    let proc_info_ecx = __cpuid_count(1, 0).ecx;
+     let have_sse4 = (proc_info_ecx >> 19) & 1 == 1;
+     // If there's no SSE4 there can't be AVX2.
+     if !have_sse4 {
