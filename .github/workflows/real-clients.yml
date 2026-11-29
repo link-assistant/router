@@ -68,7 +68,12 @@ jobs:
         run: |
           # This loopback-only Gemini capture uses an API key and no keyring
           # or interactive PTY. Its optional native packages are unnecessary.
-          npm install --global --omit=optional "@google/gemini-cli@$ROUTER_REAL_CLIENT_GEMINI_VERSION"
+          # A local prefix preserves --omit=optional under npm 12.2.3. The
+          # global installer still resolves and warns on this package's native dependencies.
+          npm install --prefix "$RUNNER_TEMP/router-gemini" --omit=optional --ignore-scripts \
+            "@google/gemini-cli@$ROUTER_REAL_CLIENT_GEMINI_VERSION"
+          test ! -d "$RUNNER_TEMP/router-gemini/node_modules/@github/keytar"
+          echo "$RUNNER_TEMP/router-gemini/node_modules/.bin" >> "$GITHUB_PATH"
           npm install --global \
             --allow-scripts=@anthropic-ai/claude-code,@qwen-code/audio-capture@0.28.7,opencode-ai \
             "@anthropic-ai/claude-code@$ROUTER_REAL_CLIENT_CLAUDE_VERSION" \
