@@ -1,0 +1,72 @@
+name: Documentation
+
+on:
+  pull_request:
+    paths:
+      - '**.md'
+      - '**.html'
+      - 'scripts/check-documentation.sh'
+      - 'experiments/issue-827/check-documentation-test.sh'
+      - '.github/workflows/documentation.yml'
+  push:
+    branches: [main]
+    paths:
+      - '**.md'
+      - '**.html'
+      - 'scripts/check-documentation.sh'
+      - 'experiments/issue-827/check-documentation-test.sh'
+      - '.github/workflows/documentation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: documentation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  javascript:
+    name: JavaScript first (same commit)
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
+    with:
+      sha: ${{ github.sha }}
+    permissions:
+      contents: read
+
+  documentation:
+    needs: [javascript]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install checked Lychee binary
+        run: |
+          tool_dir=$(mktemp -d)
+          archive=lychee-x86_64-unknown-linux-gnu
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/$archive.tar.gz" \
+            --output "$tool_dir/$archive.tar.gz"
+          (
+            cd "$tool_dir"
+            echo "1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a  $archive.tar.gz" | sha256sum -c -
+            tar -xzf "$archive.tar.gz" --strip-components=1 "$archive/lychee"
+          )
+          echo "$tool_dir" >> "$GITHUB_PATH"
+      - name: Test broken documents are rejected
+        run: bash experiments/issue-827/check-documentation-test.sh
+      - name: Check required sections, size and local links
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" == 0000000000000000000000000000000000000000 ]]; then
+            bash scripts/check-documentation.sh
+          else
+            git fetch --no-tags --depth=1 origin "$BASE_SHA"
+            git diff --name-only --no-renames --diff-filter=ACMT -z "$BASE_SHA" HEAD -- '*.md' '*.html' > "$RUNNER_TEMP/changed-documents"
+            mapfile -d '' -t documents < "$RUNNER_TEMP/changed-documents"
+            bash scripts/check-documentation.sh "${documents[@]}"
+          fi
