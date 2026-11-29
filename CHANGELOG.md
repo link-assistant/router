@@ -231,6 +231,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.26.2] - 2026-11-29
+
+### Fixed
+
+- Retry npm exact-version verification for up to a minute after a successful `npm publish`, so the registry's propagation delay is no longer reported as a missing package and the v1.26.0 release can finalize its crates.io step ([#818](https://github.com/link-assistant/router/pull/818)).
+
+### Fixed
+
+- Finalize a registry retry from the release commit it is finishing: the crates.io job checked out `main` and published the current workspace version, so retrying v1.26.0 published v1.26.1 and then waited for a crate that was never uploaded.
+
 ## [1.26.1] - 2026-11-28
 
 ### Changed
