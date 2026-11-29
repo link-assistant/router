@@ -106,6 +106,28 @@ class NpmPropagation(unittest.TestCase):
             registry.time.sleep = original
 
 
+class InstallPropagation(unittest.TestCase):
+    def test_install_retries_while_the_index_catches_up(self):
+        attempts = []
+        original = registry.time.sleep
+        registry.time.sleep = lambda _seconds: None
+        def run(_command, cwd=None, check=False):
+            attempts.append(cwd)
+            if len(attempts) < 3:
+                raise subprocess.CalledProcessError(1, _command)
+        try:
+            registry.install_until_available(['npm', 'install', 'x@1.2.3'], cwd='/tmp/root', run=run)
+        finally:
+            registry.time.sleep = original
+        self.assertEqual(len(attempts), 3)
+
+    def test_install_fails_after_the_window(self):
+        def run(_command, cwd=None, check=False):
+            raise subprocess.CalledProcessError(1, _command)
+        with self.assertRaises(subprocess.CalledProcessError):
+            registry.install_until_available(['pip', 'install', 'x==1.2.3'], seconds=0, run=run)
+
+
 class PythonDistributionSelection(unittest.TestCase):
     def write(self, root, *names):
         for name in names:

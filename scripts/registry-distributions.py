@@ -26,6 +26,7 @@ import urllib.request
 
 
 PYPI_PROPAGATION_SECONDS = 180
+INSTALL_PROPAGATION_SECONDS = 300
 
 
 def fetch(url):
@@ -191,15 +192,35 @@ def python_distribution_assets(directory, version):
     return [*wheels, *sdists]
 
 
+def install_until_available(command, cwd=None, seconds=INSTALL_PROPAGATION_SECONDS, run=subprocess.run):
+    """Retry an exact-version install while the registry index catches up.
+
+    npm and PyPI publish version metadata before their install indexes agree, so
+    the first ordinary install can still report no matching version (issue #821).
+    """
+    deadline = time.monotonic() + seconds
+    delay = 2
+    while True:
+        try:
+            run(command, cwd=cwd, check=True)
+            return
+        except subprocess.CalledProcessError:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise
+            time.sleep(min(delay, remaining))
+            delay = min(delay * 2, 30)
+
+
 def install(kind, version, root):
     if kind == "npm":
-        subprocess.run(["npm", "install", "--ignore-scripts", "--no-audit", "--no-fund",
-                        "--registry", "https://registry.npmjs.org", f"@link-assistant/router@{version}"], cwd=root, check=True)
+        install_until_available(["npm", "install", "--ignore-scripts", "--no-audit", "--no-fund",
+                                 "--registry", "https://registry.npmjs.org", f"@link-assistant/router@{version}"], cwd=root)
         subprocess.run(["node", "--input-type=module", "-e", "import('@link-assistant/router').then(m => { if (!m.Router) throw new Error('Router export missing'); })"], cwd=root, check=True)
     else:
         subprocess.run(["python3", "-m", "venv", str(root / "venv")], check=True)
         python = root / "venv/bin/python"
-        subprocess.run([str(python), "-m", "pip", "install", "--no-cache-dir", "--index-url", "https://pypi.org/simple", f"link-assistant-router=={version}"], check=True)
+        install_until_available([str(python), "-m", "pip", "install", "--no-cache-dir", "--index-url", "https://pypi.org/simple", f"link-assistant-router=={version}"])
         subprocess.run([str(python), "-c", "from link_assistant_router import Router; import importlib.metadata as m; assert m.version('link-assistant-router') == " + repr(version)], check=True)
 
 
