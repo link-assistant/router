@@ -20,6 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           ref: ${{ inputs.sha }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
@@ -36,7 +37,7 @@ jobs:
             const expected = process.env.EXPECTED_SHA;
             if (!/^[a-f0-9]{40}$/.test(expected) || execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'}).trim() !== expected) process.exit(1);
           "
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
       - run: npm ci --prefix scripts/ci --ignore-scripts
       - run: npm ci --prefix js --ignore-scripts
       - run: node scripts/sync-rust-assets.mjs --check
@@ -55,6 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           ref: ${{ inputs.sha }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
@@ -68,7 +70,7 @@ jobs:
             const expected = process.env.EXPECTED_SHA;
             if (!/^[a-f0-9]{40}$/.test(expected) || execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'}).trim() !== expected) process.exit(1);
           "
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
       - run: npm ci --prefix js --ignore-scripts
       - run: npm run native:test --prefix js
   bun-tests:
@@ -77,6 +79,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           ref: ${{ inputs.sha }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
@@ -93,7 +96,7 @@ jobs:
             const expected = process.env.EXPECTED_SHA;
             if (!/^[a-f0-9]{40}$/.test(expected) || execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'}).trim() !== expected) process.exit(1);
           "
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
       - run: npm ci --prefix js --ignore-scripts
       - run: npm run native:test:bun --prefix js
   typescript:
@@ -102,6 +105,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           ref: ${{ inputs.sha }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
@@ -118,7 +122,7 @@ jobs:
             const expected = process.env.EXPECTED_SHA;
             if (!/^[a-f0-9]{40}$/.test(expected) || execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'}).trim() !== expected) process.exit(1);
           "
-      - run: npm install --global npm@11.21.3 --ignore-scripts
+      - run: npm install --global npm@11.21.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
       - run: npm ci --prefix js --ignore-scripts
       - run: npm ci --prefix ui --ignore-scripts
       - run: node scripts/run-node-tests.mjs --outer-timeout-ms=180000 scripts/test/node-case-deadlines.test.mjs

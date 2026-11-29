@@ -33,6 +33,7 @@ on:
         description: 'Version bump type'
         required: true
         type: choice
+        default: patch
         options:
           - patch
           - minor
@@ -66,7 +67,7 @@ env:
 jobs:
   javascript:
     name: JavaScript first (same commit)
-    uses: ./.github/workflows/javascript-manual-development.yml
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ github.sha }}
     permissions:
@@ -88,6 +89,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Rust
@@ -119,6 +121,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Rust
@@ -145,6 +148,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Rust
@@ -173,6 +177,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           buildkitd-config-inline: |
@@ -213,6 +219,8 @@ jobs:
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ( github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.any-code-changed == 'true' || needs.detect-changes.outputs.docs-changed == 'true' || needs.detect-changes.outputs.workflow-changed == 'true' )))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Check dependency bootstrap scripts
         run: |
@@ -290,7 +298,7 @@ jobs:
           cache-dependency-path: |
             ui/package-lock.json
             experiments/issue-781/package-lock.json
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
         if: ${{ !cancelled() && steps.privacy-node.outcome == 'success' }}
 
       - name: Test the published sensitive data sanitizer integration
@@ -382,6 +390,8 @@ jobs:
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ( github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || needs.detect-changes.outputs.any-code-changed == 'true' || needs.detect-changes.outputs.workflow-changed == 'true' )))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -438,7 +448,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26.13.1'
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
         if: ${{ !cancelled() && steps.audit-node.outcome == 'success' }}
 
       - name: Audit JavaScript and TypeScript dependencies
@@ -454,6 +464,19 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: ui
         run: npm audit --package-lock-only --audit-level=low
+
+      - name: Setup Python for dependency audit
+        id: audit-python
+        if: ${{ !cancelled() }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.2'
+
+      - name: Audit locked Python dependencies
+        if: ${{ !cancelled() && steps.audit-python.outcome == 'success' }}
+        run: |
+          python3 -m pip install uv==0.13.10
+          uv run --project packages/python --python "$(command -v python3)" --locked python3 -m pip_audit --skip-editable
 
   # === TEST ===
   # Test runs independently of changelog check
@@ -478,6 +501,8 @@ jobs:
         run: git config --system core.longpaths true
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
         env:
           GIT_CONFIG_COUNT: '1'
           GIT_CONFIG_KEY_0: core.autocrlf
@@ -670,7 +695,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '20.20.2'
-      - name: Setup npm for native profile source orchestration
+      - name: Setup npm for native profile source orchestration # zizmor: ignore[adhoc-packages]
         id: native-profile-npm
         if: ${{ always() && !cancelled() && steps.native-profile-node.outcome == 'success' }}
         run: npm install --global npm@11.21.3 --ignore-scripts
@@ -722,6 +747,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Rust
@@ -825,6 +851,8 @@ jobs:
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.lint.result == 'success' && needs.test.result == 'success' && needs.coverage.result == 'success'))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -882,6 +910,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: true
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -910,9 +939,10 @@ jobs:
       - name: Collect changelog and bump version
         id: version
         if: steps.check.outputs.should_release == 'true' && steps.check.outputs.skip_bump != 'true'
+        env:
+          BUMP_TYPE: ${{ steps.bump_type.outputs.bump_type }}
         run: |
-          rust-script scripts/version-and-commit.rs \
-            --bump-type "${{ steps.bump_type.outputs.bump_type }}"
+          rust-script scripts/version-and-commit.rs --bump-type "$BUMP_TYPE"
 
       - name: Get current version
         id: current_version
@@ -943,6 +973,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: true
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -1004,6 +1035,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.resolve-release-source.outputs.sha }}
 
       - name: Verify the workspace is the release tag commit
@@ -1093,7 +1125,8 @@ jobs:
       - name: Verify published image attestation
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh attestation verify "oci://ghcr.io/${{ github.repository }}@${{ steps.build-image.outputs.digest }}" --repo "${{ github.repository }}" --source-ref "refs/tags/v${RELEASE_VERSION}" --source-digest "${RELEASE_COMMIT}"
+          IMAGE_DIGEST: ${{ steps.build-image.outputs.digest }}
+        run: gh attestation verify "oci://ghcr.io/${{ github.repository }}@${IMAGE_DIGEST}" --repo "${{ github.repository }}" --source-ref "refs/tags/v${RELEASE_VERSION}" --source-digest "${RELEASE_COMMIT}"
 
       - name: Export image digest
         env:
@@ -1125,6 +1158,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.resolve-release-source.outputs.sha }}
           fetch-depth: 0
 
@@ -1172,7 +1206,7 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Download runtime digests
-        uses: ./.router-ci-tools/.github/actions/download-artifact
+        uses: ./.router-ci-tools/.github/actions/download-artifact # zizmor: ignore[self-repository]
         with:
           pattern: runtime-*
           path: /tmp/digests/runtime
@@ -1221,9 +1255,9 @@ jobs:
         run: |
           rust-script scripts/check-docker-platforms.rs \
             "ghcr.io/${{ github.repository }}:latest" \
-            "ghcr.io/${{ github.repository }}:${{ env.RELEASE_VERSION }}" \
-            "${{ env.DOCKERHUB_IMAGE }}:latest" \
-            "${{ env.DOCKERHUB_IMAGE }}:${{ env.RELEASE_VERSION }}"
+            "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
+            "${DOCKERHUB_IMAGE}:latest" \
+            "${DOCKERHUB_IMAGE}:${RELEASE_VERSION}"
 
       # Post-publication guard: re-resolve the annotated tag and compare it against the
       # revision every published platform manifest claims.
@@ -1253,6 +1287,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
           fetch-depth: 0
       - id: source
@@ -1274,7 +1309,7 @@ jobs:
     name: JavaScript first (immutable release commit)
     needs: [javascript, resolve-release-source]
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.resolve-release-source.result == 'success'))
-    uses: ./.github/workflows/javascript-manual-development.yml
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ needs.resolve-release-source.outputs.sha }}
     permissions:
@@ -1301,6 +1336,7 @@ jobs:
         run: echo "RELEASE_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.resolve-release-source.outputs.sha }}
           fetch-depth: 0
 
@@ -1354,13 +1390,13 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/create-github-release.rs --release-version "${{ env.RELEASE_VERSION }}" --repository "${{ github.repository }}" --crates-io-url "https://crates.io/crates/link-assistant-router" --docker-hub-url "https://hub.docker.com/r/konard/link-assistant-router" --prerelease true
+        run: rust-script scripts/create-github-release.rs --release-version "${RELEASE_VERSION}" --repository "${{ github.repository }}" --crates-io-url "https://crates.io/crates/link-assistant-router" --docker-hub-url "https://hub.docker.com/r/konard/link-assistant-router" --prerelease true
 
       # Scoped to the version just published: this run is responsible for that release only.
       - name: Verify GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${{ env.RELEASE_VERSION }}" --historical-orphans warn
+        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${RELEASE_VERSION}" --historical-orphans warn
 
       - name: Dispatch publishing with the release tag as source
         if: github.event.inputs.release_mode != 'publish'
@@ -1426,6 +1462,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.resolve-release-source.outputs.sha }}
           fetch-depth: 0
 
@@ -1569,6 +1606,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           ref: ${{ needs.resolve-release-source.outputs.sha }}
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         with:
@@ -1576,7 +1614,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '26.13.1'
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.15.2'
@@ -1618,6 +1656,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Rust
@@ -1672,7 +1711,7 @@ jobs:
           done
 
       - name: Download architecture digests for strict attestation verification
-        uses: ./.github/actions/download-artifact
+        uses: ./.github/actions/download-artifact # zizmor: ignore[self-repository]
         with:
           pattern: runtime-*
           path: image-digests
@@ -1717,6 +1756,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.resolve-release-source.outputs.sha }}
 
       - name: Verify the workspace is the release tag commit
@@ -1798,6 +1838,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Validate the exact source and successful existing delivery gates
         id: source
@@ -1841,11 +1882,13 @@ jobs:
       RELEASE_COMMIT: ${{ needs.create-github-release.outputs.release-commit || needs.prepare-registry-retry.outputs.release-commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '26.13.1'
           registry-url: https://registry.npmjs.org
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
       - name: Download and verify exact tagged package
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1886,6 +1929,8 @@ jobs:
       RELEASE_COMMIT: ${{ needs.create-github-release.outputs.release-commit || needs.prepare-registry-retry.outputs.release-commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.15.2'
@@ -1922,6 +1967,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # Publish the crate of the release being finalized, not of whatever
           # main points at now: a registry retry runs from main for an older tag.
           ref: ${{ needs.resolve-release-source.outputs.sha }}
@@ -1947,7 +1993,7 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN }}
         run: rust-script scripts/publish-crate.rs
       - name: Wait for Crate availability on Crates.io
-        run: rust-script scripts/wait-for-crate.rs --release-version "${{ env.RELEASE_VERSION }}"
+        run: rust-script scripts/wait-for-crate.rs --release-version "${RELEASE_VERSION}"
       - name: Promote verified release to stable and latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1955,7 +2001,7 @@ jobs:
       - name: Verify GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${{ env.RELEASE_VERSION }}" --historical-orphans warn
+        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${RELEASE_VERSION}" --historical-orphans warn
 
   # === MANUAL CHANGELOG PR ===
   changelog-pr:
@@ -1970,6 +2016,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Rust
