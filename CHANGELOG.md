@@ -236,6 +236,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.26.7] - 2026-11-29
+
+### Security
+
+- Check that active Cargo lockfiles keep `url` at 2.5.9 or newer to prevent regressions of RUSTSEC-2026-0592.
+
+### Security
+
+- Update `curve25519-dalek` to 5.1.0 in the workspace and fuzz lockfiles to address RUSTSEC-2026-0620.
+
 ## [1.26.6] - 2026-11-29
 
 ### Changed
