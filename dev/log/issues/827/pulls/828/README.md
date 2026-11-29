@@ -18,6 +18,8 @@ gh run view "$RUN_ID" --repo link-assistant/router --log | gzip -n -c > "runs/$R
 
 Use `gzip -dc` with the line range in the investigation to review the original output. GitHub can change log formatting or expiration. The checksums identify the downloaded copies.
 
+For a `.failed.log.gz` entry, use `--log-failed` in place of `--log` and preserve the `.failed.log.gz` suffix. Line references for that file use the failed-job stream.
+
 For a `.zip` entry in the checksum index, recover the original Actions archive with `gh api "repos/link-assistant/router/actions/runs/$RUN_ID/logs" > "runs/$RUN_ID.zip"`. List job and step names with `unzip -Z1` and read a selected member with `unzip -p`.
 
 The `reference/` directory stores the recursive tree inventories and immutable pins of all six templates. Their complete source archives and the extracted workflow and CI script directories are available in the investigation workspace.
