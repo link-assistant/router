@@ -6,6 +6,8 @@ on:
       - main
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
+  schedule:
+    - cron: '13 5 * * *'
   workflow_dispatch:
     inputs:
       release_mode:
@@ -44,6 +46,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # Complete the Rust stage; the push gate waits for every run before pushing.
   cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: read
@@ -75,7 +78,7 @@ jobs:
     name: Detect Changes
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (github.event_name != 'workflow_dispatch'))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (github.event_name == 'push' || github.event_name == 'pull_request'))
     outputs:
       rs-changed: ${{ steps.changes.outputs.rs-changed }}
       toml-changed: ${{ steps.changes.outputs.toml-changed }}
@@ -163,7 +166,7 @@ jobs:
   # transport verifies entrypoint validation and the final autossh argv without
   # opening an external SSH connection.
   tunnel-image-smoke:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (github.event_name != 'schedule'))
     needs: [javascript]
     name: Tunnel Image Smoke Test
     runs-on: ubuntu-24.04
@@ -367,18 +370,16 @@ jobs:
           rust-script scripts/check-workflow-tools.rs
 
   # === DEPENDENCY AUDIT ===
-  # Both dependency surfaces the router carries: the Rust crates and the JS
-  # toolchain that builds the admin console. Deliberately *not* in `build`'s
-  # `needs`, because an advisory can be published against an unchanged tree —
-  # that must raise a red check, not block an unrelated release.
+  # A fresh advisory can affect an unchanged tree. Audit it on a schedule and
+  # require a successful audit before creating a release or publishing a tag.
   # See docs/security/review-2026-08.md for the review this job came from.
   audit:
     name: Dependency Audit
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: [javascript, detect-changes]
-    # Note: always() is required because detect-changes is skipped on workflow_dispatch.
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ( github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.any-code-changed == 'true' || needs.detect-changes.outputs.workflow-changed == 'true' )))
+    # detect-changes is skipped for schedules and explicit dispatches.
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ( github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || needs.detect-changes.outputs.any-code-changed == 'true' || needs.detect-changes.outputs.workflow-changed == 'true' )))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -420,7 +421,7 @@ jobs:
       - name: Audit Rust dependencies
         run: |
           status=0
-          for lock in Cargo.lock rust/fuzz/Cargo.lock experiments/issue-725/test-sharder/Cargo.lock; do
+          for lock in Cargo.lock rust/fuzz/Cargo.lock experiments/issue-725/test-sharder/Cargo.lock scripts/ci/cargo-tools/*/Cargo.lock; do
             cargo audit --file "$lock" || status=1
           done
           exit "$status"
@@ -445,14 +446,14 @@ jobs:
         run: |
           status=0
           for project in js ts scripts/ci experiments/issue-781; do
-            npm audit --prefix "$project" || status=1
+            npm audit --prefix "$project" --package-lock-only --audit-level=low || status=1
           done
           exit "$status"
 
       - name: Audit admin console dependencies
         if: ${{ !cancelled() }}
         working-directory: ui
-        run: npm audit --audit-level=low
+        run: npm audit --package-lock-only --audit-level=low
 
   # === TEST ===
   # Test runs independently of changelog check
@@ -461,8 +462,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     needs: [javascript, detect-changes, changelog]
-    # Run if: push event, OR changelog succeeded, OR changelog was skipped (docs-only PR)
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.changelog.result == 'success' || needs.changelog.result == 'skipped')))
+    # On a PR, only a successful detector can establish that a skipped changelog check is expected.
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.detect-changes.result == 'success' && (needs.changelog.result == 'success' || needs.changelog.result == 'skipped')))))
     strategy:
       fail-fast: false
       matrix:
@@ -717,7 +718,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     needs: [javascript, detect-changes, changelog]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.changelog.result == 'success' || needs.changelog.result == 'skipped')))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.detect-changes.result == 'success' && (needs.changelog.result == 'success' || needs.changelog.result == 'skipped')))))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -868,12 +869,12 @@ jobs:
   # This job automatically bumps version based on fragments in changelog.d/
   auto-release:
     name: Auto Release
-    needs: [javascript, lint, test, build]
+    needs: [javascript, lint, test, build, audit]
     outputs:
       should-release: ${{ steps.check.outputs.should_release }}
       release-version: ${{ steps.current_version.outputs.version }}
     # Note: always() ensures consistent behavior with other jobs that depend on jobs using always().
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'recover')) && github.ref == 'refs/heads/main' && needs.build.result == 'success'))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'recover')) && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.audit.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -929,13 +930,12 @@ jobs:
   # Manual release via workflow_dispatch - only after CI passes
   manual-release:
     name: Instant Release
-    needs: [javascript, lint, test, build]
+    needs: [javascript, lint, test, build, audit]
     outputs:
       should-release: ${{ steps.version.outputs.version_committed == 'true' || steps.version.outputs.already_released == 'true' }}
       release-version: ${{ steps.version.outputs.new_version }}
     # Note: always() is required to evaluate the condition when dependencies use always().
-    # The build job ensures lint and test passed before this job runs.
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'instant' && needs.build.result == 'success'))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'instant' && needs.build.result == 'success' && needs.audit.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -1248,8 +1248,8 @@ jobs:
 
   resolve-release-source:
     name: Resolve immutable release source (no Rust)
-    needs: [javascript, auto-release, manual-release, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ((needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true') || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'retry-registries' && needs.prepare-registry-retry.result == 'success'))))
+    needs: [javascript, auto-release, manual-release, prepare-registry-retry, audit]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ((needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true') || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v') && needs.audit.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'retry-registries' && needs.prepare-registry-retry.result == 'success'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -1271,6 +1271,10 @@ jobs:
           fi
           git fetch --force --tags --quiet
           sha="$(git rev-parse --verify "refs/tags/v${RELEASE_VERSION}^{commit}")"
+          if [ "$RELEASE_MODE" = publish ] && [ "$sha" != "$GITHUB_SHA" ]; then
+            echo "Release tag moved from the audited commit $GITHUB_SHA to $sha" >&2
+            exit 1
+          fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
 
@@ -1370,9 +1374,14 @@ jobs:
         if: github.event.inputs.release_mode != 'publish'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: >-
-          gh workflow run release.yml --repo "${{ github.repository }}"
-          --ref "v${RELEASE_VERSION}" -f release_mode=publish -f bump_type=patch
+        run: |
+          receipt="$(gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/dispatches" \
+            -f "ref=v${RELEASE_VERSION}" -f 'inputs[release_mode]=publish' -f 'inputs[bump_type]=patch' \
+            -F return_run_details=true)"
+          id="$(jq -er '.workflow_run_id | select(type == "number" and . > 0)' <<< "$receipt")"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"
+          echo "Dispatched tagged publishing: $url"
+          echo "[Tagged publishing run for v${RELEASE_VERSION}]($url)" >> "$GITHUB_STEP_SUMMARY"
 
   publish-release-artifacts:
     name: Publish attested binaries (${{ matrix.os }}-${{ matrix.arch }})

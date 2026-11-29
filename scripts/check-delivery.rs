@@ -85,10 +85,26 @@ fn state(
             "CI succeeded; no verified publication contains this source",
         );
     }
+    if runs.iter().any(|run| {
+        matches!(
+            run["status"].as_str(),
+            Some("queued" | "requested" | "waiting" | "pending" | "in_progress")
+        )
+    }) {
+        return (
+            "merged",
+            "delivery validation is still running; see the exact main run before starting recovery",
+        );
+    }
     (
         "merged",
-        "delivery validation is pending or failed; PR success is not delivery",
+        "no main delivery run for this revision completed successfully; inspect the recorded conclusions",
     )
+}
+
+fn source_delivery_run(run: &Value, source: &str) -> bool {
+    run["head_sha"] == source
+        && matches!(run["event"].as_str(), Some("push" | "workflow_dispatch"))
 }
 
 fn required_assets(version: &str) -> Vec<String> {
@@ -311,8 +327,8 @@ fn inspect(repository: &str, source: &str, verify: bool) -> Result<Value, String
     )?;
     let pages: Vec<Value> = serde_json::from_str(&pages).map_err(|error| error.to_string())?;
     let runs: Vec<Value> = pages.iter().flat_map(|page|page["workflow_runs"].as_array().into_iter().flatten())
-        .filter(|run|run["head_sha"] == source && run["event"] != "pull_request")
-        .map(|run|json!({"id":run["id"],"head_sha":run["head_sha"],"created_at":run["created_at"],"event":run["event"],"conclusion":run["conclusion"],"url":run["html_url"]})).collect();
+        .filter(|run| source_delivery_run(run, source))
+        .map(|run|json!({"id":run["id"],"head_sha":run["head_sha"],"created_at":run["created_at"],"event":run["event"],"status":run["status"],"conclusion":run["conclusion"],"url":run["html_url"]})).collect();
     let manifest_tree = command(
         "git",
         &["ls-tree", "--name-only", "origin/main", "--", "Cargo.toml", "rust/Cargo.toml"],
@@ -385,7 +401,7 @@ fn inspect(repository: &str, source: &str, verify: bool) -> Result<Value, String
         artifacts_verified,
     );
     Ok(
-        json!({"schema":"link-assistant-router/delivery/v1","source_revision":source,"version":version,"release_revision":revision,"release_contains_source":contains_source,"release_stable":release_stable,"workflow_state":workflow["state"],"runs":runs,"state":delivery,"reason":reason,"artifacts_verified":artifacts_verified,"artifact_error":artifact_error,"asset_digests":asset_digests,"image_digest":image_digest,"recovery":format!("gh workflow run release.yml --repo {repository} --ref main -f release_mode=recover"),"mutation_performed":false}),
+        json!({"schema":"link-assistant-router/delivery/v1","source_revision":source,"version":version,"release_revision":revision,"release_contains_source":contains_source,"release_stable":release_stable,"workflow_state":workflow["state"],"runs":runs,"state":delivery,"reason":reason,"artifacts_verified":artifacts_verified,"artifact_error":artifact_error,"asset_digests":asset_digests,"image_digest":image_digest,"recovery":format!("gh workflow run release.yml --repo {repository} --ref main -f release_mode=recover -f bump_type=patch"),"mutation_performed":false}),
     )
 }
 
@@ -514,5 +530,28 @@ mod tests {
         );
         assert_eq!(state(true, &[], true, true, false).0, "partial-publication");
         assert_eq!(state(true, &[], true, true, true).0, "delivered");
+    }
+
+    #[test]
+    fn pending_delivery_is_distinct_from_a_failed_pipeline() {
+        let failed = json!({"status":"completed", "conclusion":"failure"});
+        let active = json!({"status":"in_progress", "conclusion":null});
+        let failed_state = state(true, std::slice::from_ref(&failed), false, false, false);
+        let pending_state = state(true, &[failed, active], false, false, false);
+        assert_eq!(failed_state.0, pending_state.0);
+        assert!(failed_state.1.contains("completed successfully"));
+        assert!(pending_state.1.contains("still running"));
+    }
+
+    #[test]
+    fn scheduled_audit_and_pull_request_runs_do_not_validate_delivery() {
+        for event in ["schedule", "pull_request", "push", "workflow_dispatch"] {
+            let run = json!({"head_sha":"source", "event":event});
+            assert_eq!(
+                source_delivery_run(&run, "source"),
+                matches!(event, "push" | "workflow_dispatch")
+            );
+            assert!(!source_delivery_run(&run, "different-source"));
+        }
     }
 }

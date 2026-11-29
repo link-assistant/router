@@ -173,6 +173,66 @@ test('coverage uses the current pull request label and a failed lookup blocks th
   assert.equal(gate.env.PR_NUMBER, '${{ github.event.pull_request.number }}');
 });
 
+test('release creation and tagged publishing require the dependency audit to pass', () => {
+  const workflow = parse(sources['release.yml']);
+  const { audit, build, 'resolve-release-source': resolve, 'release-javascript': releaseGate } = workflow.jobs;
+  for (const name of ['auto-release', 'manual-release']) {
+    const job = workflow.jobs[name];
+    assert.ok(job.needs.includes('audit'));
+    assert.match(job.if, /needs\.build\.result == 'success' && needs\.audit\.result == 'success'/);
+  }
+  assert.ok(resolve.needs.includes('audit'));
+  assert.match(resolve.if, /inputs\.release_mode == 'publish' && startsWith\(github\.ref, 'refs\/tags\/v'\) && needs\.audit\.result == 'success'/);
+  assert.equal(releaseGate.with.sha, '${{ needs.resolve-release-source.outputs.sha }}');
+  assert.ok(!build.needs.includes('audit'));
+  assert.ok(workflow.on.schedule.length > 0);
+  assert.match(audit.if, /github\.event_name == 'schedule'/);
+  assert.match(audit.steps.find(step => step.name === 'Audit Rust dependencies').run, /scripts\/ci\/cargo-tools\/\*\/Cargo\.lock/);
+  for (const id of ['test', 'coverage']) {
+    assert.match(workflow.jobs[id].if, /github\.event_name == 'pull_request' && needs\.detect-changes\.result == 'success'/);
+  }
+});
+
+test('tagged release source must equal the audited commit and dispatch must yield a run receipt', () => {
+  const jobs = parse(sources['release.yml']).jobs;
+  const resolve = jobs['resolve-release-source'].steps.find(step => step.id === 'source').run;
+  const dispatch = jobs['create-github-release'].steps.find(step => step.name === 'Dispatch publishing with the release tag as source').run;
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-workflow-'));
+  try {
+    const run = (commands, env) => spawnSync('bash', ['-eo', 'pipefail', '-c', commands], {
+      cwd: directory,
+      encoding: 'utf8',
+      env: {
+        ...process.env, GITHUB_OUTPUT: 'outputs', GITHUB_STEP_SUMMARY: 'summary',
+        GITHUB_SHA: 'audited-commit', GITHUB_REF_NAME: 'v1.2.3', RELEASE_MODE: 'publish',
+        GITHUB_SERVER_URL: 'https://github.com', GITHUB_REPOSITORY: 'link-assistant/router',
+        RELEASE_VERSION: '1.2.3', ...env,
+      },
+    });
+    const resolveMock = 'git() { case "$1" in fetch) ;; rev-parse) echo "$TAG_COMMIT";; *) return 42;; esac; }';
+    const moved = run(`${resolveMock}\n${resolve}`, { TAG_COMMIT: 'different-commit' });
+    assert.equal(moved.status, 1, moved.stderr);
+    assert.match(moved.stderr, /Release tag moved/);
+    assert.ok(!fs.existsSync(path.join(directory, 'outputs')));
+    const unchanged = run(`${resolveMock}\n${resolve}`, { TAG_COMMIT: 'audited-commit' });
+    assert.equal(unchanged.status, 0, unchanged.stderr);
+    assert.equal(fs.readFileSync(path.join(directory, 'outputs'), 'utf8'), 'sha=audited-commit\nversion=1.2.3\n');
+    const dispatchMock = `
+      gh() {
+        [ "$*" = 'api --method POST repos/link-assistant/router/actions/workflows/release.yml/dispatches -f ref=v1.2.3 -f inputs[release_mode]=publish -f inputs[bump_type]=patch -F return_run_details=true' ] || return 42
+        echo "$RECEIPT"
+      }`;
+    const empty = run(`${dispatchMock}\n${dispatch}`, { RECEIPT: '{}' });
+    assert.equal(empty.status, 4, empty.stderr);
+    assert.ok(!fs.existsSync(path.join(directory, 'summary')));
+    const receipt = run(`${dispatchMock}\n${dispatch}`, { RECEIPT: '{"workflow_run_id":123}' });
+    assert.equal(receipt.status, 0, receipt.stderr);
+    assert.match(fs.readFileSync(path.join(directory, 'summary'), 'utf8'), /github\.com\/link-assistant\/router\/actions\/runs\/123/);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test('lane-introduced lint checks always run on the caller commit and elsewhere only when present', { timeout: 30_000 }, () => {
   const jobs = parse(sources[MANUAL_WORKFLOW]).jobs;
   for (const [command, file] of Object.entries(LANE_FILES)) {
