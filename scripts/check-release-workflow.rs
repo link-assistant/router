@@ -30,7 +30,8 @@ fn main() {
         "--override-filename link-assistant-router.cdx",
         "mv rust/link-assistant-router.cdx.json",
         "artifact-metadata: write",
-        "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+        "uses: ./.router-ci-tools/.github/actions/download-artifact",
+        "uses: ./.github/actions/download-artifact",
         "cancel-in-progress: false",
         "npm run build 2>&1 | tee /tmp/admin-ui-build.log",
         "git diff --exit-code -- ui/dist",
@@ -50,7 +51,8 @@ fn main() {
         "needs.publish-python.result == 'success'",
         "--source-ref \"refs/tags/v${RELEASE_VERSION}\"",
         "--source-digest \"${RELEASE_COMMIT}\"",
-        "gh workflow run release.yml",
+        "actions/workflows/release.yml/dispatches",
+        "return_run_details=true",
         "subject-path: dist/*",
         "provenance: mode=max",
         "sbom: true",
@@ -121,16 +123,29 @@ fn main() {
         failures.push("release images must not use QEMU emulation".to_string());
     }
 
+    let artifact_downloader = fs::read_to_string(".github/actions/download-artifact/action.yml")
+        .expect("failed to read the checked-in artifact download action");
     for line in workflow
         .lines()
         .chain(reconciliation.lines())
-        .filter(|line| line.trim_start().starts_with("uses:"))
+        .chain(artifact_downloader.lines())
+        .map(|line| line.trim_start().trim_start_matches("- "))
+        .filter(|line| line.starts_with("uses:"))
     {
         // Local reusable workflow code is part of the checked-out commit and
         // is audited by the JavaScript-first structural workflow checker.
         if let Some(local) = line.trim().strip_prefix("uses: ./.github/workflows/") {
             if !std::path::Path::new(".github/workflows").join(local).is_file() {
                 failures.push(format!("local reusable workflow is missing: {local}"));
+            }
+            continue;
+        }
+        if let Some(local) = line
+            .strip_prefix("uses: ./.router-ci-tools/")
+            .or_else(|| line.strip_prefix("uses: ./"))
+        {
+            if !std::path::Path::new(local).join("action.yml").is_file() {
+                failures.push(format!("local composite action is missing: {local}"));
             }
             continue;
         }
