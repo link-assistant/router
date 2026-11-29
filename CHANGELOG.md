@@ -232,6 +232,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.26.3] - 2026-11-29
+
+### Fixed
+
+- Verify a published npm version against the packument as well as the exact-version document and wait up to five minutes: npm serves the two from different caches, so v1.26.2 was rejected as "absent" 60 seconds after a successful publish even though `registry.npmjs.org` already listed it.
+
 ## [1.26.2] - 2026-11-29
 
 ### Fixed
