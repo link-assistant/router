@@ -213,6 +213,15 @@ test('release creation and tagged publishing require the dependency audit to pas
   }
 });
 
+test('the release pipeline queues by ref and isolates verification of each PR merge commit', () => {
+  const { concurrency } = parse(sources['release.yml']);
+  assert.deepEqual(concurrency, {
+    group: "${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'pull_request' && format('-{0}', github.sha) || '' }}",
+    'cancel-in-progress': false,
+    queue: 'max',
+  });
+});
+
 test('the first failed Rust lock audit preserves a failing exit and still audits later locks', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-audit-locks-'));
   try {
