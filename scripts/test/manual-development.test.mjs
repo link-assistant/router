@@ -187,9 +187,51 @@ test('release creation and tagged publishing require the dependency audit to pas
   assert.ok(!build.needs.includes('audit'));
   assert.ok(workflow.on.schedule.length > 0);
   assert.match(audit.if, /github\.event_name == 'schedule'/);
-  assert.match(audit.steps.find(step => step.name === 'Audit Rust dependencies').run, /scripts\/ci\/cargo-tools\/\*\/Cargo\.lock/);
+  assert.equal(audit.steps.find(step => step.name === 'Audit Rust dependencies').run, 'bash scripts/audit-ci-lockfiles.sh rust');
+  const releaseAudit = workflow.jobs['release-audit'];
+  assert.ok(releaseAudit.needs.includes('audit'));
+  assert.match(releaseAudit.if, /needs\.release-javascript\.outputs\.rust_allowed == 'true'/);
+  assert.equal(releaseAudit.env.RELEASE_SHA, '${{ needs.resolve-release-source.outputs.sha }}');
+  assert.equal(releaseAudit.steps[0].if, 'env.RELEASE_SHA == github.sha');
+  assert.equal(releaseAudit.steps[0].run, 'test "$AUDIT_RESULT" = success');
+  assert.equal(releaseAudit.steps[1].with.ref, releaseAudit.env.RELEASE_SHA);
+  assert.equal(releaseAudit.steps.at(-1).if, 'env.RELEASE_SHA != github.sha');
+  for (const ecosystem of ['rust', 'npm', 'python']) {
+    assert.ok(releaseAudit.steps.at(-1).run.includes(`audit-ci-lockfiles.sh ${ecosystem} || status=1`));
+  }
+  for (const id of ['create-github-release', 'publish-npm', 'publish-python', 'finalize-release']) {
+    assert.ok(workflow.jobs[id].needs.includes('release-audit'));
+    assert.match(workflow.jobs[id].if, /needs\.release-audit\.result == 'success' &&/);
+  }
   for (const id of ['test', 'coverage']) {
     assert.match(workflow.jobs[id].if, /github\.event_name == 'pull_request' && needs\.detect-changes\.result == 'success'/);
+  }
+});
+
+test('the first failed Rust lock audit preserves a failing exit and still audits later locks', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-audit-locks-'));
+  try {
+    const bin = path.join(directory, 'bin');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, 'cargo'), '#!/bin/bash\nprintf "%s\\n" "$3" >> calls\n[[ "$3" != Cargo.lock ]]\n', { mode: 0o755 });
+    const locks = [
+      'Cargo.lock',
+      'rust/fuzz/Cargo.lock',
+      'experiments/issue-725/test-sharder/Cargo.lock',
+      'scripts/ci/cargo-tools/cargo-audit/Cargo.lock',
+      'scripts/ci/cargo-tools/rust-script/Cargo.lock',
+    ];
+    for (const lock of locks) {
+      fs.mkdirSync(path.dirname(path.join(directory, lock)), { recursive: true });
+      fs.writeFileSync(path.join(directory, lock), '');
+    }
+    const result = spawnSync('bash', [path.resolve('scripts/audit-ci-lockfiles.sh'), 'rust'], {
+      cwd: directory, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.deepEqual(fs.readFileSync(path.join(directory, 'calls'), 'utf8').trim().split('\n'), locks);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
   }
 });
 

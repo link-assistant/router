@@ -429,12 +429,7 @@ jobs:
         run: bash scripts/install-ci-cargo-tool.sh cargo-audit
 
       - name: Audit Rust dependencies
-        run: |
-          status=0
-          for lock in Cargo.lock rust/fuzz/Cargo.lock experiments/issue-725/test-sharder/Cargo.lock scripts/ci/cargo-tools/*/Cargo.lock; do
-            cargo audit --file "$lock" || status=1
-          done
-          exit "$status"
+        run: bash scripts/audit-ci-lockfiles.sh rust
 
       - name: Check pinned release SBOM tool
         if: ${{ !cancelled() }}
@@ -453,17 +448,7 @@ jobs:
 
       - name: Audit JavaScript and TypeScript dependencies
         if: ${{ !cancelled() }}
-        run: |
-          status=0
-          for project in js ts scripts/ci experiments/issue-781; do
-            npm audit --prefix "$project" --package-lock-only --audit-level=low || status=1
-          done
-          exit "$status"
-
-      - name: Audit admin console dependencies
-        if: ${{ !cancelled() }}
-        working-directory: ui
-        run: npm audit --package-lock-only --audit-level=low
+        run: bash scripts/audit-ci-lockfiles.sh npm
 
       - name: Setup Python for dependency audit
         id: audit-python
@@ -476,7 +461,7 @@ jobs:
         if: ${{ !cancelled() && steps.audit-python.outcome == 'success' }}
         run: |
           python3 -m pip install uv==0.13.10
-          uv run --project packages/python --python "$(command -v python3)" --locked python3 -m pip_audit --skip-editable
+          bash scripts/audit-ci-lockfiles.sh python
 
   # === TEST ===
   # Test runs independently of changelog check
@@ -965,7 +950,7 @@ jobs:
       should-release: ${{ steps.version.outputs.version_committed == 'true' || steps.version.outputs.already_released == 'true' }}
       release-version: ${{ steps.version.outputs.new_version }}
     # Note: always() is required to evaluate the condition when dependencies use always().
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'instant' && needs.build.result == 'success' && needs.audit.result == 'success'))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.release_mode == 'instant' && needs.build.result == 'success' && needs.audit.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -1315,10 +1300,79 @@ jobs:
     permissions:
       contents: read
 
+  release-audit:
+    name: Audit exact release source
+    needs: [javascript, release-javascript, resolve-release-source, audit]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-javascript.outputs.rust_allowed == 'true' && needs.resolve-release-source.result == 'success')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RELEASE_SHA: ${{ needs.resolve-release-source.outputs.sha }}
+    steps:
+      - name: Require the successful audit receipt for a direct tag run
+        if: env.RELEASE_SHA == github.sha
+        env:
+          AUDIT_RESULT: ${{ needs.audit.result }}
+        run: test "$AUDIT_RESULT" = success
+      - name: Check out the separately gated release source
+        if: env.RELEASE_SHA != github.sha
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.resolve-release-source.outputs.sha }}
+          persist-credentials: false
+      - name: Verify the audited commit
+        if: env.RELEASE_SHA != github.sha
+        run: test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+      - name: Check out audited tooling from the workflow commit
+        if: env.RELEASE_SHA != github.sha
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: .router-ci-tools
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/audit-ci-lockfiles.sh
+            scripts/install-ci-cargo-tool.sh
+            scripts/ci/cargo-tools/releases.tsv
+            scripts/ci/cargo-tools/cargo-audit/Cargo.lock
+          sparse-checkout-cone-mode: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        if: env.RELEASE_SHA != github.sha
+        with:
+          toolchain: 1.100.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        if: env.RELEASE_SHA != github.sha
+        with:
+          node-version: '26.13.1'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        if: env.RELEASE_SHA != github.sha
+        with:
+          python-version: '3.15.2'
+      - name: Audit the release's committed locks independently of the caller's locks # zizmor: ignore[adhoc-packages]
+        if: env.RELEASE_SHA != github.sha
+        run: |
+          status=0
+          if bash .router-ci-tools/scripts/install-ci-cargo-tool.sh cargo-audit; then
+            bash .router-ci-tools/scripts/audit-ci-lockfiles.sh rust || status=1
+          else
+            status=1
+          fi
+          if npm install --global npm@12.2.3 --ignore-scripts; then
+            bash .router-ci-tools/scripts/audit-ci-lockfiles.sh npm || status=1
+          else
+            status=1
+          fi
+          if python3 -m pip install uv==0.13.10; then
+            bash .router-ci-tools/scripts/audit-ci-lockfiles.sh python || status=1
+          else
+            status=1
+          fi
+          exit "$status"
+
   create-github-release:
     name: Prepare GitHub Prerelease
-    needs: [javascript, release-javascript, resolve-release-source, auto-release, manual-release]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && ( (needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v')) ))))
+    needs: [javascript, release-javascript, resolve-release-source, release-audit, auto-release, manual-release]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v'))))))
     outputs:
       release-version: ${{ steps.tag-commit.outputs.version }}
       release-commit: ${{ steps.tag-commit.outputs.commit }}
@@ -1870,8 +1924,8 @@ jobs:
   # === STABLE PUBLICATION ===
   publish-npm:
     name: Publish verified npm package
-    needs: [javascript, create-github-release, verify-release-provenance, verify-macos-client-lifecycle, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success')))
+    needs: [javascript, release-audit, create-github-release, verify-release-provenance, verify-macos-client-lifecycle, prepare-registry-retry]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -1917,8 +1971,8 @@ jobs:
 
   publish-python:
     name: Publish verified Python package
-    needs: [javascript, create-github-release, verify-release-provenance, verify-macos-client-lifecycle, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success')))
+    needs: [javascript, release-audit, create-github-release, verify-release-provenance, verify-macos-client-lifecycle, prepare-registry-retry]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -1955,8 +2009,8 @@ jobs:
 
   finalize-release:
     name: Publish complete stable release
-    needs: [javascript, release-javascript, resolve-release-source, create-github-release, publish-docker-manifests, publish-release-artifacts, verify-release-provenance, verify-macos-client-lifecycle, publish-npm, publish-python, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.resolve-release-source.result == 'success' && ((needs.create-github-release.result == 'success' && needs.publish-docker-manifests.result == 'success' && needs.publish-release-artifacts.result == 'success' && needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success') && needs.publish-npm.result == 'success' && needs.publish-python.result == 'success')))
+    needs: [javascript, release-javascript, resolve-release-source, release-audit, create-github-release, publish-docker-manifests, publish-release-artifacts, verify-release-provenance, verify-macos-client-lifecycle, publish-npm, publish-python, prepare-registry-retry]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.resolve-release-source.result == 'success' && needs.release-audit.result == 'success' && ((needs.create-github-release.result == 'success' && needs.publish-docker-manifests.result == 'success' && needs.publish-release-artifacts.result == 'success' && needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success') && needs.publish-npm.result == 'success' && needs.publish-python.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
