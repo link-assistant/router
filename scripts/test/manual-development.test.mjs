@@ -287,7 +287,12 @@ test('lane-introduced lint checks always run on the caller commit and elsewhere 
       `\${{ inputs.sha == github.sha || hashFiles('${file}') != '' }}`, command);
     assert.ok(fs.existsSync(file), `${file} must exist on the lane's own commit`);
   }
-  const conditional = Object.values(jobs).flatMap(job => job.steps).filter(step => step.run && step.if);
+  const runnerDiagnostics = doc => doc.jobs['node-tests'].steps.find(step => step.name === 'Collect runner scheduling diagnostics');
+  const diagnostics = runnerDiagnostics({ jobs });
+  assert.equal(diagnostics?.if, "${{ always() && runner.debug == '1' }}");
+  assert.equal(diagnostics['continue-on-error'], true);
+  const conditional = Object.values(jobs).flatMap(job => job.steps)
+    .filter(step => step.run && step.if && step !== diagnostics);
   assert.deepEqual(conditional.map(step => step.run).sort(), Object.keys(LANE_FILES).sort());
   const step = (doc, command) => doc.jobs.lint.steps.find(entry => entry.run === command);
   for (const change of [
@@ -295,6 +300,7 @@ test('lane-introduced lint checks always run on the caller commit and elsewhere 
     doc => { step(doc, 'node --test scripts/test/manual-development.test.mjs').if = "${{ inputs.sha == github.sha || hashFiles('package.json') != '' }}"; },
     doc => { step(doc, 'node scripts/lint-js-first.mjs').if = "${{ inputs.sha == github.sha || hashFiles('scripts/lint-js-first.mjs') != '' }}"; },
     doc => { delete step(doc, 'bun test tools/translation/test/matrix-trace-writer.test.mjs').if; },
+    doc => { runnerDiagnostics(doc).if = '${{ always() }}'; },
   ]) assert.ok(mutation(MANUAL_WORKFLOW, change).length);
 });
 

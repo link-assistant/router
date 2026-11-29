@@ -73,6 +73,18 @@ jobs:
       - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
       - run: npm ci --prefix js --ignore-scripts
       - run: npm run native:test --prefix js
+      - name: Collect runner scheduling diagnostics
+        if: ${{ always() && runner.debug == '1' }}
+        continue-on-error: true
+        run: |-
+          printf 'Available CPUs reported by Node\n'
+          node -p 'require("node:os").availableParallelism()'
+          for metric in /sys/fs/cgroup/cpu.max /sys/fs/cgroup/cpu.stat /proc/pressure/{cpu,io,memory}; do
+            if [ -r "$metric" ]; then
+              printf '%s\n' "$metric"
+              cat "$metric"
+            fi
+          done
   bun-tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
