@@ -222,6 +222,36 @@ test('the release pipeline queues by ref and isolates verification of each PR me
   });
 });
 
+test('parallel verification has a single writer for each dependency cache', () => {
+  const bunSetup = steps => steps.find(step => step.uses?.startsWith('oven-sh/setup-bun@'));
+  const manual = parse(sources[MANUAL_WORKFLOW]).jobs;
+  for (const job of [manual.lint, manual['bun-tests'], manual.typescript, parse(sources['bindings.yml']).jobs.bindings]) {
+    assert.equal(bunSetup(job.steps).with['no-cache'], true);
+  }
+  assert.ok(mutation(MANUAL_WORKFLOW, doc => { delete bunSetup(doc.jobs.lint.steps).with['no-cache']; }).length);
+
+  const cacheSteps = job => job.steps.filter(step => step.uses?.startsWith('actions/cache'));
+  const release = parse(sources['release.yml']).jobs;
+  const [lint, ...otherLintCaches] = cacheSteps(release.lint);
+  assert.equal(otherLintCaches.length, 0);
+  assert.match(lint.uses, /^actions\/cache\/restore@/);
+  assert.equal(lint.with.key, cacheSteps(release.test)[0].with.key);
+
+  const checkCache = (job, condition) => {
+    const [restore, save, ...extra] = cacheSteps(job);
+    assert.equal(extra.length, 0);
+    assert.match(restore.uses, /^actions\/cache\/restore@/);
+    assert.match(save.uses, /^actions\/cache\/save@/);
+    assert.equal(save.if, `${condition} && steps.${restore.id}.outputs.cache-hit != 'true'`);
+    assert.equal(save.with.path, restore.with.path);
+    assert.equal(save.with.key, `\${{ steps.${restore.id}.outputs.cache-primary-key }}`);
+  };
+  for (const job of [release.audit, release.test, release.coverage, release.build]) {
+    checkCache(job, "github.event_name == 'push' && github.ref == 'refs/heads/main'");
+  }
+  checkCache(parse(sources['mutants.yml']).jobs.mutants, 'matrix.shard == 0');
+});
+
 test('the first failed Rust lock audit preserves a failing exit and still audits later locks', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-audit-locks-'));
   try {
