@@ -37,7 +37,9 @@ echo "Release v${version} is tagged at ${commit}"
 gh release download "v${version}" --repo "$repository" --pattern "$asset" --dir "$workdir"
 gh attestation verify "$workdir/$asset" --repo "$repository" \
   --source-ref "refs/tags/v${version}" --source-digest "$commit"
+python3 "$(dirname "$helper")/npm_tarball.py" "$workdir/$asset"
 
+# shellcheck disable=SC2016 # JavaScript template interpolation.
 tar -xzOf "$workdir/$asset" package/package.json | EXPECTED="$version" node -e '
   let text = "";
   process.stdin.on("data", (chunk) => { text += chunk; });

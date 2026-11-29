@@ -18,31 +18,13 @@ This guide covers common CI/CD issues and their solutions for Rust projects usin
 Release jobs (auto-release or manual-release) are skipped even though you expected them to run.
 
 ### Common Causes
-
-#### 1. Upstream job was skipped
-When a job like `detect-changes` is skipped (e.g., on `workflow_dispatch`), all dependent jobs are also skipped by default.
-
-**Solution:** Ensure dependent jobs use `always() && !cancelled()` in their conditions:
-```yaml
-if: |
-  always() && !cancelled() && (
-    github.event_name == 'push' ||
-    github.event_name == 'workflow_dispatch' ||
-    needs.detect-changes.outputs.rs-changed == 'true'
-  )
-```
-
-#### 2. Build or test failed
-Release jobs depend on `build` which depends on `lint` and `test`. If any of these fail, release jobs won't run.
-
-**Solution:** Check the logs for lint, test, and build jobs. Fix any failures before releasing.
-
-#### 3. Wrong trigger condition
-The job condition may not match your trigger event.
-
-**Solution:** Verify the job's `if` condition matches your trigger:
-- `github.event_name == 'push'` for automatic releases on merge
-- `github.event_name == 'workflow_dispatch'` for manual triggers
+On pull requests, CI validates the merge result and publication jobs are
+skipped. In a release run, inspect the earliest failed prerequisite and
+then the final job summary. Tag creation requires a successful dependency
+audit. Tagged packaging also requires a successful audit of the immutable
+tag and the [registry preflight](registry-publishers.md#tagged-release-preflight).
+Run [registry retry](registry-publishers.md#retry-an-existing-release) when
+publisher configuration changes after the completed tag assets were built.
 
 ### Reference
 - [GitHub Actions Runner Issue #491](https://github.com/actions/runner/issues/491)
@@ -84,30 +66,15 @@ The "Publish to Crates.io" step fails with an error.
 
 ### Common Errors
 
-#### "please provide a non-empty token"
-**Cause:** The `CARGO_REGISTRY_TOKEN` environment variable is empty or not set.
-
-**Solution:**
-1. Ensure you have a secret configured (either `CARGO_REGISTRY_TOKEN` or `CARGO_TOKEN`)
-2. Map the secret correctly in your workflow:
-```yaml
-- name: Publish to Crates.io
-  env:
-    CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN }}
-  run: rust-script scripts/publish-crate.rs
-```
+#### "please provide a non-empty token" or authentication errors
+Check the approved crates.io Trusted Publishing configuration and the
+`Exchange crates.io identity before testing its publish scope` step.
+The approved [fallback](registry-publishers.md#bootstrap) requires both an
+explicit repository variable and a scoped recovery token.
 
 #### "already uploaded" or "already exists"
-**Cause:** This version was already published to crates.io.
-
-**Note:** This is handled gracefully by the script and is not a failure.
-
-#### "unauthorized" or authentication errors
-**Cause:** Invalid or expired token.
-
-**Solution:**
-1. Generate a new token at https://crates.io/settings/tokens
-2. Update the secret in your repository or organization settings
+The publisher handles an existing exact version. The release still
+requires the post-publication registry and anonymous installation checks.
 
 ### Reference
 - [browser-commander Issue #33](https://github.com/link-foundation/browser-commander/issues/33)
@@ -117,36 +84,10 @@ The "Publish to Crates.io" step fails with an error.
 
 ## Secret Configuration Issues
 
-### Required Secrets
-
-| Secret Name | Purpose | Where to Get |
-|------------|---------|--------------|
-| `CARGO_REGISTRY_TOKEN` or `CARGO_TOKEN` | Publish to crates.io | https://crates.io/settings/tokens |
-| `GITHUB_TOKEN` | Create GitHub releases | Automatic (provided by GitHub) |
-
-### Organization vs Repository Secrets
-
-If using organization secrets with different names, map them in your workflow:
-```yaml
-env:
-  # Map either supported secret name to Cargo's native variable name.
-  CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN }}
-```
-
-### Checking Secret Values
-
-Secrets are masked in logs, but you can verify they're set:
-```yaml
-- name: Debug secrets
-  run: |
-    if [ -n "$CARGO_REGISTRY_TOKEN" ]; then
-      echo "CARGO_REGISTRY_TOKEN is set (value masked)"
-    else
-      echo "WARNING: CARGO_REGISTRY_TOKEN is NOT set"
-    fi
-  env:
-    CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN }}
-```
+See [registry publisher bootstrap](registry-publishers.md#bootstrap) for
+account permissions, OIDC identity, and container credentials. Keep the
+credentials scoped to the publishing jobs. The registry preflight reports
+the outcome of each probe without printing tokens.
 
 ### Reference
 - [GitHub Actions Secrets Documentation](https://docs.github.com/actions/security-guides/using-secrets-in-github-actions)

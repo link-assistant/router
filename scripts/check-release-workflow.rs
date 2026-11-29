@@ -27,6 +27,8 @@ fn main() {
         "bash .router-ci-tools/scripts/audit-ci-lockfiles.sh rust",
         "bash .router-ci-tools/scripts/audit-ci-lockfiles.sh npm",
         "bash .router-ci-tools/scripts/audit-ci-lockfiles.sh python",
+        "needs.release-preflight.result == 'success'",
+        "node scripts/release-preflight.mjs",
         "bash scripts/install-ci-cargo-tool.sh cargo-cyclonedx",
         "bash .router-ci-tools/scripts/install-ci-cargo-tool.sh cargo-cyclonedx",
         "cargo cyclonedx --format json --all-features --all --spec-version 1.5",
@@ -258,7 +260,7 @@ fn main() {
             .push("release publication must not wait for a disposable Docker build".to_string());
     }
 
-    if !workflow.contains("create-github-release:\n    name: Prepare GitHub Prerelease\n    needs: [javascript, release-javascript, resolve-release-source, release-audit, auto-release, manual-release]") {
+    if !workflow.contains("create-github-release:\n    name: Prepare GitHub Prerelease\n    needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, auto-release, manual-release]") {
         failures.push("GitHub prereleases must be prepared from the immutable release tag".to_string());
     }
 

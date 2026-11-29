@@ -196,6 +196,11 @@ test('release creation and tagged publishing require the dependency audit to pas
   assert.equal(releaseAudit.steps[0].run, 'test "$AUDIT_RESULT" = success');
   assert.equal(releaseAudit.steps[1].with.ref, releaseAudit.env.RELEASE_SHA);
   assert.equal(releaseAudit.steps.at(-1).if, 'env.RELEASE_SHA != github.sha');
+  const preflight = workflow.jobs['release-preflight'];
+  assert.ok(preflight.needs.includes('release-audit'));
+  assert.match(preflight.if, /needs\.release-audit\.result == 'success' && github\.event_name == 'workflow_dispatch'/);
+  assert.ok(workflow.jobs['create-github-release'].needs.includes('release-preflight'));
+  assert.match(workflow.jobs['create-github-release'].if, /startsWith\(github\.ref, 'refs\/tags\/v'\) && needs\.release-preflight\.result == 'success'/);
   for (const ecosystem of ['rust', 'npm', 'python']) {
     assert.ok(releaseAudit.steps.at(-1).run.includes(`audit-ci-lockfiles.sh ${ecosystem} || status=1`));
   }

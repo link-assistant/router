@@ -22,62 +22,51 @@ publisher. See [PyPI troubleshooting](https://docs.pypi.org/trusted-publishers/t
 
 ## Bootstrap
 
-1. An approved npm scope owner must grant the publisher permission to
-   `@link-assistant/router`. If the package does not yet exist, publish the
-   already-attested exact tarball with an approved granular token that permits
-   public package creation in this scope, then configure the package's trusted
-   publisher. A first-publish token may be supplied as the repository secret
-   `NPM_TOKEN`; normal releases use OIDC. Restrict/revoke that token after
-   bootstrap. Use npm >=11.5.1 and Node >=22.14.0; CI uses Node 24. Configure
-   direct `npm publish` permission in the trusted publisher, rather than only
-   staged publication. See [npm trusted publishers](https://docs.npmjs.com/trusted-publishers/).
-2. The approved PyPI account owner must add a publisher with the fields above.
-   If the project does not yet exist, add a [pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
-   with project name `link-assistant-router`. If it exists, add the publisher
-   in project Publishing settings. No PyPI API token is required afterward.
-3. Configure the repository's approved `CARGO_REGISTRY_TOKEN` (or legacy
-   `CARGO_TOKEN`) for Rust publication. It is used only by the final
-   publication job, after both registry installation/hash gates pass.
+1. Configure npm Trusted Publishing for `@link-assistant/router` with direct
+   `npm publish` permission and the GitHub identity above. For a new package,
+   the scope owner publishes the exact attested tarball using the owner-login
+   procedure below. Normal releases use OIDC. See [npm trusted publishers](https://docs.npmjs.com/trusted-publishers/).
+2. The approved PyPI account owner adds a publisher with the fields above.
+   For a new project, add a [pending publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/)
+   named `link-assistant-router`. For an existing project, add the publisher in
+   its Publishing settings.
+3. Configure crates.io Trusted Publishing for `link-assistant-router` using
+   the same repository and workflow. An approved recovery can set
+   `CRATES_IO_TOKEN_FALLBACK=true` and supply `CARGO_REGISTRY_TOKEN` (or legacy
+   `CARGO_TOKEN`). Scope the recovery token to this crate and revoke it after use.
+4. Give the repository's workflow write access to the existing public GHCR
+   package `ghcr.io/link-assistant/router`. Set `DOCKERHUB_TOKEN` for the
+   publisher of `konard/link-assistant-router` with push access to that image.
 
-GitHub-only credentials cannot perform steps 1–2. An npm E404 is insufficient
-to distinguish a missing package from insufficient scope permissions;
-inspect the account's scope/package access instead of guessing an owner.
+### Tagged release preflight
+
+Before building tagged artifacts, CI audits the immutable release source
+and checks npm, PyPI, crates.io, Docker Hub and GHCR. The probes exchange
+short-lived OIDC credentials or test the exact publish scope. The container
+probes open and immediately cancel an empty upload session. GHCR is also
+checked anonymously. A denied or unverified check stops tagged packaging
+and the job summary names every failed registry. If GHCR is private, an
+owner must make the package public in its GitHub package settings. If the
+probe reports an unreachable or invalid response, check registry status
+before diagnosing a credential.
 
 ### npm first publication (issue #805)
 
-`@link-assistant/router` did not exist on npm when `v1.25.4` was released.
-npm only lets a trusted publisher be added to a package that already exists,
-so OIDC cannot create the package. With the `NPM_TOKEN` secret empty,
-`npm publish` failed with `ENEEDAUTH`. Before publishing, the
-`Require npm publication authority` step of `publish-npm` now checks
-`https://registry.npmjs.org/@link-assistant%2frouter`. If that returns 404 and
-`NPM_TOKEN` is empty, the step fails with an `npm first-publish bootstrap
-required` error that lists the steps below. If the package exists, the
-step passes and publication uses OIDC. Registry or network errors still fail.
+npm Trusted Publishing requires an existing package. When npm's public
+metadata returns 404, the tagged workflow can still build and attest the
+release asset. The npm publish job reports the required owner bootstrap.
 
-An npm owner of the `@link-assistant` scope must do one of these:
+An approved owner signs in with `npm login --auth-type=web`, runs
+`scripts/bootstrap-npm-package.sh VERSION`, reviews the dry-run output,
+and reruns it with `--publish`. The script verifies the tarball attestation against the
+exact tag commit, checks the compressed size, publishes the existing file,
+and verifies the registry bytes, integrity metadata and ordinary
+exact-version installation. Use current npm with Trusted Publishing support.
 
-- **Bootstrap token.** Create an npm granular access token with read and
-  write permission for the `@link-assistant` scope. If the account requires
-  2FA for writes, also allow the token to bypass 2FA. Store it as the
-  repository secret `NPM_TOKEN`
-  (`gh secret set NPM_TOKEN --repo link-assistant/router`), then run the
-  retry below.
-- **Owner login.** Run `npm login` (with MFA), then
-  `scripts/bootstrap-npm-package.sh VERSION` and, after reviewing its
-  dry-run output, `scripts/bootstrap-npm-package.sh VERSION --publish`. The
-  script downloads the release's `link-assistant-router-VERSION.tgz`,
-  verifies its GitHub attestation against the tag commit and publishes those
-  exact bytes with `--access public`. It never rebuilds the package. It then
-  checks the registry tarball bytes, the `integrity` value and an ordinary
-  exact-version install. After that, run the retry below so the remaining
-  jobs (PyPI verification, crate, stable promotion) finish.
-
-Once the package exists, open the npm package settings, choose **Trusted
-Publisher → GitHub Actions** and enter organization `link-assistant`,
-repository `router`, workflow `release.yml`, no environment. Publish the next
-release through OIDC within npm's validation window, confirm it succeeded,
-and then delete the `NPM_TOKEN` secret and revoke the token.
+Once the package exists, select **Trusted Publisher → GitHub Actions** in
+npm package settings and enter `link-assistant`, `router`, `release.yml`,
+with the environment field empty. Run the registry retry below to finish
+delivery using the existing release assets.
 
 ### PyPI verification after attestation upload (issue #805)
 

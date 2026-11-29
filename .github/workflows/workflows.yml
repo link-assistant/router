@@ -5,12 +5,16 @@ on:
     paths:
       - '.github/**'
       - 'scripts/extract-artifacts.py'
+      - 'scripts/release-preflight.mjs'
+      - 'experiments/issue-827/release-preflight.test.mjs'
       - 'experiments/issue-827/extract-artifacts-test.py'
   push:
     branches: [main]
     paths:
       - '.github/**'
       - 'scripts/extract-artifacts.py'
+      - 'scripts/release-preflight.mjs'
+      - 'experiments/issue-827/release-preflight.test.mjs'
       - 'experiments/issue-827/extract-artifacts-test.py'
   workflow_dispatch:
 
@@ -60,7 +64,7 @@ jobs:
           advanced-security: false
           annotations: true
 
-  artifact-extraction:
+  tooling:
     needs: [javascript]
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
     runs-on: ubuntu-24.04
@@ -70,6 +74,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 experiments/issue-827/extract-artifacts-test.py
+      - run: node --test experiments/issue-827/release-preflight.test.mjs
       - run: printf '%s\n' 'Artifact content from the same workflow run' > artifact-fixture.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
