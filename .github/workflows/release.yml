@@ -1923,7 +1923,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
+          # Publish the crate of the release being finalized, not of whatever
+          # main points at now: a registry retry runs from main for an older tag.
+          ref: ${{ needs.create-github-release.outputs.release-commit || needs.prepare-registry-retry.outputs.release-commit || github.sha }}
           fetch-depth: 0
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable

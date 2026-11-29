@@ -127,6 +127,17 @@ fn main() {
         }
     };
 
+    if let Ok(expected) = env::var("RELEASE_VERSION") {
+        if !expected.is_empty() && expected != version {
+            eprintln!(
+                "Error: workspace version {} does not match the release version {}; \
+                 check out the release commit before publishing",
+                version, expected
+            );
+            exit(1);
+        }
+    }
+
     println!("Package: {}@{}", name, version);
     println!();
     println!("=== Attempting to publish to crates.io ===");
