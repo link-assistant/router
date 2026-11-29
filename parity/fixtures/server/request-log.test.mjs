@@ -9,6 +9,13 @@ import {createNativeRouter} from '../../../js/src/server.mjs';
 const token='la_sk_credential-independent-123';
 const fixture=async(t,env={})=>{const dir=await realpath(await mkdtemp(join(tmpdir(),'router-log-')));t.after(()=>rm(dir,{recursive:true,force:true}));return {dir,log:new NativeRequestLog({config:{data_dir:dir},env:{ERROR_LOG_DIR:join(dir,'errors'),...env},clock:()=>1780000000000})};};
 const records=async log=>{const all=[];for(const file of await log.files())all.push(...(await readFile(file.path,'utf8')).trim().split('\n').filter(Boolean).map(decodeLogLine));return all;};
+test('the persisted marked request-log record remains byte-compatible', async () => {
+  const path = new URL('../../../rust/tests/fixtures/log_generations/marked_record.json', import.meta.url);
+  const {line, record} = JSON.parse(await readFile(path, 'utf8'));
+
+  assert.deepEqual(JSON.parse(JSON.stringify(decodeLogLine(line))), record);
+  assert.equal(encodeLogLine(record), line);
+});
 test('request Lino codec preserves nested data and source redaction masks actual credentials',()=>{
   const value={quote:'"()\\%\n',empty:'',unicode:'ह😀',array:[null,true,7,{x:'value'}]};assert.deepEqual(JSON.parse(JSON.stringify(decodeLogLine(encodeLogLine(value)))),value);
   const redacted=logRedact({authorization:`Bearer ${token}`,uri:'/v1/messages?x=1&access_token=abcdefghijklmnop',metadata:{user:'private'},api_key:'short',content:token});
