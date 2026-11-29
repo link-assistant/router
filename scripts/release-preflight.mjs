@@ -69,7 +69,16 @@ export async function validateRegistryCredentials(env, fetchImpl = globalThis.fe
     const { audience } = await payload(`${pypi}/_/oidc/audience`, {}, 'PyPI audience');
     if (typeof audience !== 'string' || !audience) throw new ProbeFailure('unknown', 'PyPI omitted its OIDC audience');
     const json = value => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: value }) });
-    const minted = await payload(`${pypi}/_/oidc/mint-token`, json(await oidc(audience)), 'PyPI token exchange');
+    const response = await request(`${pypi}/_/oidc/mint-token`, json(await oidc(audience)));
+    if (response.status === 422) {
+      const { errors } = await response.json();
+      if (Array.isArray(errors) && errors.some(error =>
+        ['invalid-publisher', 'invalid-pending-publisher'].includes(error?.code))) {
+        throw new ProbeFailure('denied', 'PyPI token exchange rejected the configured publisher');
+      }
+    }
+    requireStatus(response, [200, 201], 'PyPI token exchange');
+    const minted = await response.json();
     const token = requireToken(minted.token, 'PyPI token exchange');
     const burned = await request(`${pypi}/_/oidc/burn-token`, json(token));
     requireStatus(burned, [202], 'PyPI token cleanup');

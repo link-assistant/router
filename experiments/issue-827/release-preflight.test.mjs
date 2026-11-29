@@ -92,3 +92,25 @@ test('preflight distinguishes denials, unavailable endpoints, and the npm bootst
   assert.ok(calls.every(call => !call.startsWith('DELETE ')));
   assert.ok(results.every(result => !JSON.stringify(result).includes('runner-token')));
 });
+
+test('PyPI setup guidance applies only to publisher denials among HTTP 422 responses', async () => {
+  for (const [code, verdict] of [
+    ['invalid-publisher', 'denied'],
+    ['invalid-pending-publisher', 'denied'],
+    ['rate-limited', 'unknown'],
+    ['invalid-request', 'unknown'],
+  ]) {
+    const message = 'untrusted registry response';
+    const { fetch, calls } = fixture(url => {
+      if (url.pathname === '/_/oidc/mint-token') {
+        return Response.json({ errors: [{ code, message }] }, { status: 422 });
+      }
+    });
+    const results = await validateRegistryCredentials(mockCredentials, fetch);
+    const result = results.find(result => result.name === 'PyPI');
+    assert.equal(result?.verdict, verdict, code);
+    assert.equal(result.detail.includes('Configure the GitHub Actions trusted publisher'), verdict === 'denied', code);
+    assert.ok(!result.detail.includes(message));
+    assert.ok(!calls.includes('POST upload.pypi.org/_/oidc/burn-token'));
+  }
+});
