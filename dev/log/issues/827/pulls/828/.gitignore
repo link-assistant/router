@@ -1,0 +1,8 @@
+/reference/*.source.tar.gz
+/reference/sources/
+/reference/github-*.html
+/runs/*.log.gz
+/runs/*.annotations.txt
+/tools/
+/reference/CI-CD-BEST-PRACTICES.md
+/reference/*-tree.json
