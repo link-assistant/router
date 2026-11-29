@@ -29,11 +29,26 @@ fn command(program: &str, args: &[&str]) -> Result<String, String> {
     let output = bounded_process::output(Command::new(program).args(args), Duration::from_secs(60))
         .map_err(|error| format!("{program} diagnostic failed: {error}"))?;
     if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let detail = stderr.trim().lines().next().unwrap_or("no diagnostic output");
         return Err(format!(
-            "{program} diagnostic failed; inspect saved delivery logs"
+            "{program} diagnostic failed (exit {:?}): {detail}",
+            output.status.code()
         ));
     }
     Ok(String::from_utf8_lossy(&output.stdout).trim().into())
+}
+
+const REGISTRY_USER_AGENT: &str =
+    "link-assistant-router-delivery-check (+https://github.com/link-assistant/router)";
+
+fn registry_curl_args(url: &str) -> [&str; 4] {
+    ["-fsSL", "-A", REGISTRY_USER_AGENT, url]
+}
+
+fn registry_json(url: &str) -> Result<Value, String> {
+    let body = command("curl", &registry_curl_args(url))?;
+    serde_json::from_str(&body).map_err(|error| format!("registry response invalid for {url}: {error}"))
 }
 
 fn state(
@@ -236,22 +251,12 @@ fn verify_registries(
     version: &str,
     digests: &Value,
 ) -> Result<(), String> {
-    let npm: Value = serde_json::from_str(&command(
-        "curl",
-        &[
-            "-fsSL",
-            &format!("https://registry.npmjs.org/@link-assistant%2Frouter/{version}"),
-        ],
-    )?)
-    .map_err(|_| "npm registry response invalid")?;
-    let python: Value = serde_json::from_str(&command(
-        "curl",
-        &[
-            "-fsSL",
-            &format!("https://pypi.org/pypi/link-assistant-router/{version}/json"),
-        ],
-    )?)
-    .map_err(|_| "PyPI registry response invalid")?;
+    let npm = registry_json(&format!(
+        "https://registry.npmjs.org/@link-assistant%2Frouter/{version}"
+    ))?;
+    let python = registry_json(&format!(
+        "https://pypi.org/pypi/link-assistant-router/{version}/json"
+    ))?;
     let package = directory.join(format!("link-assistant-router-{version}.tgz"));
     let digest = command("sha1sum", &[package.to_str().ok_or("npm asset path")?])?;
     validate_registry_metadata(
@@ -261,14 +266,9 @@ fn verify_registries(
         digest.split_whitespace().next().ok_or("npm digest")?,
         digests,
     )?;
-    let crate_metadata: Value = serde_json::from_str(&command(
-        "curl",
-        &[
-            "-fsSL",
-            &format!("https://crates.io/api/v1/crates/link-assistant-router/{version}"),
-        ],
-    )?)
-    .map_err(|_| "crate registry response invalid")?;
+    let crate_metadata = registry_json(&format!(
+        "https://crates.io/api/v1/crates/link-assistant-router/{version}"
+    ))?;
     if crate_metadata["version"]["num"] != version {
         return Err("crate publication missing or wrong version".into());
     }
@@ -441,6 +441,20 @@ mod tests {
     }
 
     use super::*;
+    #[test]
+    fn registry_probes_identify_themselves_to_every_registry() {
+        let args = registry_curl_args("https://crates.io/api/v1/crates/link-assistant-router/1.2.3");
+        assert_eq!(args[0], "-fsSL");
+        assert_eq!(args[1], "-A");
+        assert!(args[2].contains("link-assistant-router"));
+        assert_eq!(args[3], "https://crates.io/api/v1/crates/link-assistant-router/1.2.3");
+    }
+    #[test]
+    fn failed_commands_report_their_own_diagnostic() {
+        let error = command("sh", &["-c", "echo blocked-by-registry >&2; exit 22"]).unwrap_err();
+        assert!(error.contains("blocked-by-registry"), "{error}");
+        assert!(error.contains("22"), "{error}");
+    }
     #[test]
     fn every_platform_binary_and_checksum_is_required() {
         assert!(complete_assets(&[], "1.2.3").is_err());
