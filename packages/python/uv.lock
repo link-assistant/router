@@ -336,7 +336,7 @@ wheels = [
 
 [[package]]
 name = "link-assistant-router"
-version = "1.26.3"
+version = "1.26.4"
 source = { editable = "." }
 dependencies = [
     { name = "jsonschema" },
