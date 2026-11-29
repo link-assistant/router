@@ -87,6 +87,7 @@ test('preflight distinguishes denials, unavailable endpoints, and the npm bootst
   });
   const results = await validateRegistryCredentials(mockCredentials, fetch);
   assert.deepEqual(results.map(result => result.verdict), ['bootstrap', 'unknown', 'unknown', 'denied', 'unknown']);
+  assert.match(results[3].detail, /Set DOCKERHUB_TOKEN to a token with write access/);
   assert.ok(calls.every(call => !call.includes('other.example')));
   assert.ok(calls.every(call => !call.startsWith('DELETE ')));
   assert.ok(results.every(result => !JSON.stringify(result).includes('runner-token')));

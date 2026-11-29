@@ -129,25 +129,41 @@ export async function validateRegistryCredentials(env, fetchImpl = globalThis.fe
   };
 
   const checks = [
-    ['npm', npmProbe],
-    ['PyPI', pypiProbe],
-    ['crates.io', crateProbe],
-    ['Docker Hub', () => imageProbe({
-      image: env.DOCKERHUB_IMAGE, registry: 'https://registry-1.docker.io', auth: 'https://auth.docker.io/token',
-      service: 'registry.docker.io', username: 'konard', password: env.DOCKERHUB_TOKEN,
-    })],
-    ['GHCR', () => imageProbe({
-      image: env.GITHUB_REPOSITORY?.toLowerCase(), registry: 'https://ghcr.io', auth: 'https://ghcr.io/token',
-      service: 'ghcr.io', username: env.GITHUB_ACTOR, password: env.GH_TOKEN, publicPull: true,
-    })],
+    [
+      'npm', npmProbe,
+      'Configure the GitHub Actions trusted publisher for @link-assistant/router with this repository and release.yml',
+    ],
+    [
+      'PyPI', pypiProbe,
+      'Configure the GitHub Actions trusted publisher for link-assistant-router with this repository and release.yml',
+    ],
+    [
+      'crates.io', crateProbe,
+      'Check trusted publishing for link-assistant-router or the explicitly enabled fallback token and its publish scope',
+    ],
+    [
+      'Docker Hub', () => imageProbe({
+        image: env.DOCKERHUB_IMAGE, registry: 'https://registry-1.docker.io', auth: 'https://auth.docker.io/token',
+        service: 'registry.docker.io', username: 'konard', password: env.DOCKERHUB_TOKEN,
+      }),
+      'Set DOCKERHUB_TOKEN to a token with write access to the Router image repository',
+    ],
+    [
+      'GHCR', () => imageProbe({
+        image: env.GITHUB_REPOSITORY?.toLowerCase(), registry: 'https://ghcr.io', auth: 'https://ghcr.io/token',
+        service: 'ghcr.io', username: env.GITHUB_ACTOR, password: env.GH_TOKEN, publicPull: true,
+      }),
+      'Grant this repository Actions write access to the GHCR package and confirm public visibility',
+    ],
   ];
-  return Promise.all(checks.map(async ([name, run]) => {
+  return Promise.all(checks.map(async ([name, run, fix]) => {
     try {
       return { name, ...await run() };
     } catch (error) {
       // Network error strings and remote response bodies can contain credentials.
       const result = error instanceof ProbeFailure ? error : new ProbeFailure('unknown', 'Endpoint unreachable or response invalid');
-      return { name, verdict: result.verdict, detail: result.message };
+      const detail = result.verdict === 'denied' ? `${result.message}. ${fix}.` : result.message;
+      return { name, verdict: result.verdict, detail };
     }
   }));
 }
