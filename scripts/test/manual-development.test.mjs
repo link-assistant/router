@@ -213,6 +213,32 @@ test('release creation and tagged publishing require the dependency audit to pas
   }
 });
 
+test('prerelease and stable reconciliation verify the version selected by the release job', () => {
+  const { jobs } = parse(sources['release.yml']);
+  const phases = [
+    [jobs['create-github-release'], 'Create GitHub Release', '1.26.8'],
+    [jobs['finalize-release'], 'Promote verified release to stable and latest', '1.26.7'],
+  ];
+  for (const [job, publishStep, version] of phases) {
+    const checkout = job.steps.find(step => step.uses?.startsWith('actions/checkout@'));
+    assert.equal(checkout.with.ref, '${{ needs.resolve-release-source.outputs.sha }}');
+    assert.equal(checkout.with['fetch-depth'], 0);
+    const verify = job.steps.findIndex(step => step.name === 'Verify GitHub Releases');
+    const publish = job.steps.findIndex(step => step.name === publishStep);
+    assert.ok(publish >= 0 && publish < verify);
+    const command = job.steps[verify].run.replaceAll('${{ github.repository }}', 'link-assistant/router');
+    const result = spawnSync('bash', ['-euc', `function rust-script { printf '%s\\n' "$@"; }\n${command}`], {
+      encoding: 'utf8',
+      env: { ...process.env, RELEASE_VERSION: version },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.stdout.trim().split('\n'), [
+      'scripts/check-github-releases.rs', '--repository', 'link-assistant/router', '--default-branch', 'main',
+      '--release-version', version, '--historical-orphans', 'warn',
+    ]);
+  }
+});
+
 test('the release pipeline queues by ref and isolates verification of each PR merge commit', () => {
   const { concurrency } = parse(sources['release.yml']);
   assert.deepEqual(concurrency, {
