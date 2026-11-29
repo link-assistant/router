@@ -32,15 +32,32 @@ if [[ "$candidate" != "$tool" ]]; then
   mv -- "$candidate" "$tool"
 fi
 java -Xmx512m -jar "$tool" validate -i "$root/openapi/router.yaml"
+classes="$(mktemp -d "$root/target/http-clients/openapi-classes-XXXXXX")"
+trap 'rm -rf -- "$classes"' EXIT
+javac -J-Xmx128m -cp "$tool" -d "$classes" "$root"/scripts/ci/openapi/*.java
+case "${OSTYPE:-}" in
+  msys*|cygwin*) classpath="$(cygpath -m "$tool");$(cygpath -m "$classes")" ;;
+  *) classpath="$tool:$classes" ;;
+esac
 for language in php go java; do
+  generator="$language"
+  generator_options=()
   properties='packageName=router,hideGenerationTimestamp=true'
-  if [[ "$language" == go ]]; then properties+=',enumClassPrefix=true'; fi
-  if [[ "$language" == php ]]; then properties+=',invokerPackage=LinkAssistant\Router'; fi
+  if [[ "$language" == go ]]; then
+    properties+=',enumClassPrefix=true'
+    generator_options+=(--model-name-mappings string=model_string)
+  fi
+  if [[ "$language" == php ]]; then
+    generator=ci.openapi.RouterPhpCodegen
+    properties+=',invokerPackage=LinkAssistant\Router'
+  fi
   if [[ "$language" == java ]]; then properties+=',invokerPackage=router.client,apiPackage=router.client.api,modelPackage=router.client.model,useJakartaEe=true'; fi
   generated="$(mktemp -d "$root/target/http-clients/generated-$language-XXXXXX")"
-  java -Xmx512m -jar "$tool" generate -i "$root/openapi/router.yaml" -g "$language" \
+  java -Xmx512m -cp "$classpath" org.openapitools.codegen.OpenAPIGenerator generate \
+    -i "$root/openapi/router.yaml" -g "$generator" \
+    --openapi-normalizer NORMALIZER_CLASS=ci.openapi.RouterOpenApiNormalizer \
     -o "$generated" --global-property apiTests=false,modelTests=false \
-    --additional-properties "$properties"
+    --additional-properties "$properties" "${generator_options[@]}"
   python3 "$root/scripts/prepare-http-client-dependencies.py" "$language" "$generated"
   rm -rf "$root/target/http-clients/$language"
   mv "$generated" "$root/target/http-clients/$language"
