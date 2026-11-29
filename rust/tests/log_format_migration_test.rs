@@ -30,6 +30,9 @@ const RECORDS: &str = include_str!("fixtures/log_generations/records.json");
 /// release's own encoder rather than a re-implementation of it.
 const COLON_DIALECT: &str = include_str!("fixtures/log_generations/gen2_colon_dialect.txt");
 
+/// A synthetic record in the marked format used by earlier releases.
+const MARKED_RECORD: &str = include_str!("fixtures/log_generations/marked_record.json");
+
 fn records() -> Vec<serde_json::Value> {
     RECORDS
         .as_bytes()
@@ -204,6 +207,20 @@ fn the_colon_dialect_still_decodes_exactly() {
             "record {index} written by v0.123.x must decode unchanged: {line}"
         );
     }
+}
+
+#[test]
+fn the_persisted_marked_record_remains_byte_compatible() {
+    use link_assistant_router::lino_json::{decode_line, encode_line};
+
+    let fixture: serde_json::Value = serde_json::from_str(MARKED_RECORD).expect("fixture JSON");
+    let line = fixture["line"].as_str().expect("persisted log line");
+    let record = &fixture["record"];
+
+    links_notation::parse_lino(line).expect("the upstream parser accepts the persisted log line");
+    lino_objects_codec::decode(line).expect("the upstream codec accepts the persisted log line");
+    assert_eq!(decode_line(line).as_ref(), Some(record));
+    assert_eq!(encode_line(record).expect("encode the log record"), line);
 }
 
 /// The current form, and the properties issue #350 was filed about.
