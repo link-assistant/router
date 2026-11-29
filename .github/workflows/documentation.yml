@@ -58,15 +58,18 @@ jobs:
           echo "$tool_dir" >> "$GITHUB_PATH"
       - name: Test broken documents are rejected
         run: bash experiments/issue-827/check-documentation-test.sh
-      - name: Check required sections, size and local links
+      - name: Check required sections, size and links
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [[ -z "$BASE_SHA" || "$BASE_SHA" == 0000000000000000000000000000000000000000 ]]; then
-            bash scripts/check-documentation.sh
-          else
+          documents=()
+          if [[ -n "$BASE_SHA" && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]]; then
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
             git diff --name-only --no-renames --diff-filter=ACMT -z "$BASE_SHA" HEAD -- '*.md' '*.html' > "$RUNNER_TEMP/changed-documents"
             mapfile -d '' -t documents < "$RUNNER_TEMP/changed-documents"
-            bash scripts/check-documentation.sh "${documents[@]}"
           fi
+          mode=()
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            mode+=(--public-links)
+          fi
+          bash scripts/check-documentation.sh "${mode[@]}" "${documents[@]}"
