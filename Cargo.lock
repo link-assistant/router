@@ -2055,9 +2055,9 @@ dependencies = [
 
 [[package]]
 name = "link-cli"
-version = "3.3.1"
+version = "3.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2dca0556091ecdcdabdc4e310ebaa7bbc254208411aa4cdd1231daef8a05e9f2"
+checksum = "75984b7c93ae9c229587bcb11832e4adf700d453db42f4b4883578fc29014ecc"
 dependencies = [
  "anyhow",
  "ctrlc",
@@ -2069,6 +2069,8 @@ dependencies = [
  "lru",
  "regex-lite",
  "rpds",
+ "serde",
+ "serde_json",
  "sha2",
  "thiserror 2.0.21",
  "web-time",

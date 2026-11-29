@@ -1,0 +1,12 @@
+{
+  "line": "(#o (\"body\" (#o (\"choices\" (#a \"local\" \"remote\")) (\"message\" \"a%22b%0A%25z\") (\"note\" \"%z\"))) (\"correlation_id\" \"00000000-0000-4000-8000-000000000001\") (\"phase\" \"client_request\"))",
+  "record": {
+    "body": {
+      "choices": ["local", "remote"],
+      "message": "a\"b\n%z",
+      "note": ""
+    },
+    "correlation_id": "00000000-0000-4000-8000-000000000001",
+    "phase": "client_request"
+  }
+}
