@@ -40,7 +40,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: ${{ matrix.node }}
-          cache: npm
+          # setup-node's npm cache key is shared across Node versions.
+          # Give the newest Node job on each OS the sole write.
+          cache: ${{ matrix.node == '26.13.1' && 'npm' || '' }}
+          package-manager-cache: false
           cache-dependency-path: js/package-lock.json
       - run: npm install --global "npm@$NPM_VERSION" --ignore-scripts
         env:

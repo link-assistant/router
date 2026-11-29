@@ -59,17 +59,18 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26.13.1'
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
+          package-manager-cache: false
       - run: npm install --global npm@12.2.3 --ignore-scripts
 
       - name: Install pinned real clients
         run: |
+          # This loopback-only Gemini capture uses an API key and no keyring
+          # or interactive PTY. Its optional native packages are unnecessary.
+          npm install --global --omit=optional "@google/gemini-cli@$ROUTER_REAL_CLIENT_GEMINI_VERSION"
           npm install --global \
-            --allow-scripts=@anthropic-ai/claude-code,@github/keytar@7.10.6,node-pty@1.0.0,@qwen-code/audio-capture@0.28.7,opencode-ai \
+            --allow-scripts=@anthropic-ai/claude-code,@qwen-code/audio-capture@0.28.7,opencode-ai \
             "@anthropic-ai/claude-code@$ROUTER_REAL_CLIENT_CLAUDE_VERSION" \
             "@openai/codex@$ROUTER_REAL_CLIENT_CODEX_VERSION" \
-            "@google/gemini-cli@$ROUTER_REAL_CLIENT_GEMINI_VERSION" \
             "@qwen-code/qwen-code@$ROUTER_REAL_CLIENT_QWEN_VERSION" \
             "opencode-ai@$ROUTER_REAL_CLIENT_OPENCODE_VERSION"
 
@@ -129,8 +130,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26.13.1'
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
+          package-manager-cache: false
       - run: npm install --global npm@12.2.3 --ignore-scripts
 
       - name: Install Claude Code ${{ matrix.claude }}
@@ -182,8 +182,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26.13.1'
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
+          package-manager-cache: false
       - run: npm install --global npm@12.2.3 --ignore-scripts
 
       - name: Install Codex ${{ matrix.codex }}
