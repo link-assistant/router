@@ -797,6 +797,7 @@ jobs:
           cargo llvm-cov --locked --all-features --workspace --no-report
 
       - name: Generate coverage reports
+        id: coverage-reports
         run: |
           cargo llvm-cov report --json --summary-only --output-path coverage-summary.json
           cargo llvm-cov report --lcov --output-path lcov.info
@@ -842,14 +843,14 @@ jobs:
           fi
 
       - name: Upload coverage report
-        if: always()
+        if: ${{ !cancelled() && steps.coverage-reports.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rust-lcov
           path: |
             lcov.info
             coverage-summary.json
-          if-no-files-found: warn
+          if-no-files-found: error
 
       - name: Save the cargo cache on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'

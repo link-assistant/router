@@ -243,16 +243,25 @@ fn build_script_tracks_only_existing_git_metadata() {
 fn ci_compiles_through_a_compilation_level_cache() {
     let workflow = read_lf(".github/workflows/release.yml");
 
-    assert!(workflow.contains("RUSTC_WRAPPER=sccache"), "{workflow}");
-    assert!(workflow.contains("SCCACHE_GHA_ENABLED"), "{workflow}");
-    // Every job that caches artifacts should also cache compilations; one left
-    // out silently compiles uncached.
-    let wrappers = workflow.matches("sccache-action@").count();
-    let caches = workflow.matches("name: Cache cargo registry").count();
-    assert_eq!(
-        wrappers, caches,
-        "every job that caches artifacts should also cache compilations"
-    );
+    for job in ["lint", "audit", "test", "build"] {
+        let declaration = format!("\n  {job}:\n");
+        let (_, body) = workflow
+            .split_once(declaration.as_str())
+            .unwrap_or_else(|| panic!("missing release workflow job {job}"));
+        let body = body
+            .lines()
+            .take_while(|line| line.trim().is_empty() || line.starts_with("    "))
+            .collect::<Vec<_>>()
+            .join("\n");
+        for required in [
+            "uses: actions/cache/restore@",
+            "uses: mozilla-actions/sccache-action@",
+            "RUSTC_WRAPPER=sccache",
+            "SCCACHE_GHA_ENABLED=true",
+        ] {
+            assert!(body.contains(required), "{job} must include {required}");
+        }
+    }
 }
 
 /// A Windows child retaining a test target's handles must identify that target
@@ -276,7 +285,7 @@ fn windows_ci_bounds_every_integration_test_target() {
 /// three jobs died in under 20 seconds. The wrapper and the step that provides
 /// it have to travel together.
 #[test]
-fn the_compiler_wrapper_is_never_set_without_its_binary() {
+fn the_compiler_wrapper_is_never_set_workflow_wide() {
     let workflow = read_lf(".github/workflows/release.yml");
 
     // A workflow-level `env:` block applies to every job, including those that
@@ -286,18 +295,4 @@ fn the_compiler_wrapper_is_never_set_without_its_binary() {
         !header.contains("RUSTC_WRAPPER"),
         "the wrapper must be scoped to jobs that install it, not the workflow"
     );
-
-    // Within each job, the install step and the export must both be present or
-    // both absent.
-    for job in workflow
-        .split("\n  ")
-        .filter(|block| block.contains("steps:"))
-    {
-        let installs = job.contains("sccache-action@");
-        let exports = job.contains("RUSTC_WRAPPER=sccache");
-        assert_eq!(
-            installs, exports,
-            "a job sets the wrapper without installing it, or the reverse:\n{job}"
-        );
-    }
 }

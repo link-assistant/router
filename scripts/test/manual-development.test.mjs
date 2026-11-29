@@ -275,7 +275,30 @@ test('parallel verification has a single writer for each dependency cache', () =
   for (const job of [release.audit, release.test, release.coverage, release.build]) {
     checkCache(job, "github.event_name == 'push' && github.ref == 'refs/heads/main'");
   }
+  const compilationCacheJobs = ['lint', 'audit', 'test', 'build'];
+  for (const [name, job] of Object.entries(release)) {
+    const setup = job.steps?.findIndex(step => step.uses?.startsWith('mozilla-actions/sccache-action@')) ?? -1;
+    const enable = job.steps?.findIndex(step => step.run?.includes('RUSTC_WRAPPER=sccache')) ?? -1;
+    if (compilationCacheJobs.includes(name)) {
+      assert.ok(setup >= 0 && setup < enable, name);
+      assert.match(job.steps[enable].run, /SCCACHE_GHA_ENABLED=true/);
+    } else {
+      assert.equal(setup, -1, name);
+      assert.equal(enable, -1, name);
+    }
+  }
   checkCache(parse(sources['mutants.yml']).jobs.mutants, 'matrix.shard == 0');
+});
+
+test('coverage uploads reports after generation even if the later ratchet fails', () => {
+  const steps = parse(sources['release.yml']).jobs.coverage.steps;
+  const generate = steps.findIndex(step => step.name === 'Generate coverage reports');
+  const enforce = steps.findIndex(step => step.name === 'Enforce coverage floor and ratchet');
+  const upload = steps.findIndex(step => step.name === 'Upload coverage report');
+  assert.ok(generate >= 0 && generate < enforce && enforce < upload);
+  assert.equal(steps[generate].id, 'coverage-reports');
+  assert.equal(steps[upload].if, "${{ !cancelled() && steps.coverage-reports.outcome == 'success' }}");
+  assert.equal(steps[upload].with['if-no-files-found'], 'error');
 });
 
 test('the first failed Rust lock audit preserves a failing exit and still audits later locks', () => {
