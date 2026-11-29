@@ -235,6 +235,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.26.6] - 2026-11-29
+
+### Changed
+
+- Update `link-cli` to 3.5.2 and lock it in both the Router and fuzz workspaces. Cover compatibility with the persisted request-log format alongside the existing storage migration tests (issue #796).
+
 ## [1.26.5] - 2026-11-29
 
 ### Fixed
