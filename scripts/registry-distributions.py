@@ -63,19 +63,29 @@ def wait_for_pypi_metadata(url):
         delay = min(delay * 2, 30)
 
 
-NPM_PROPAGATION_SECONDS = 60
+NPM_PROPAGATION_SECONDS = 300
 
 NPM_PACKAGE_URL = "https://registry.npmjs.org/@link-assistant%2frouter"
 
 
-def wait_for_npm_metadata(url, load=metadata, seconds=NPM_PROPAGATION_SECONDS):
-    """Retry exact-version 404s through the end of npm's propagation window."""
+def wait_for_npm_metadata(url, load=metadata, seconds=NPM_PROPAGATION_SECONDS, packument_url=None):
+    """Retry exact-version 404s through the end of npm's propagation window.
+
+    npm answers the exact-version document and the packument from different
+    caches, so a version URL that still 404s is re-checked against the
+    packument: either source can win the replication race (issue #821).
+    """
+    version = url.rstrip("/").rsplit("/", 1)[-1]
     deadline = time.monotonic() + seconds
     delay = 1
     while True:
         record = load(url)
         if record is not None:
             return record
+        if packument_url:
+            packument = load(packument_url)
+            if packument is not None and version in (packument.get("versions") or {}):
+                return packument["versions"][version]
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise ValueError(f"npm exact-version metadata is still absent after waiting "
@@ -217,7 +227,7 @@ def main():
         print("Package exists; npm publishes through the trusted publisher (OIDC).")
         return
     if args.kind == "npm":
-        load = metadata if args.probe else wait_for_npm_metadata
+        load = metadata if args.probe else lambda url: wait_for_npm_metadata(url, packument_url=NPM_PACKAGE_URL)
         exists = npm_identity(args.version, args.assets / f"link-assistant-router-{args.version}.tgz", load=load)
     else:
         load = metadata if args.probe else wait_for_pypi_metadata

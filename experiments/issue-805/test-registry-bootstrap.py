@@ -86,8 +86,24 @@ class NpmPropagation(unittest.TestCase):
         self.assertEqual(records, [])
 
     def test_verification_fails_after_the_propagation_window(self):
+        self.assertEqual(registry.NPM_PROPAGATION_SECONDS, 300)
         with self.assertRaisesRegex(ValueError, 'npm exact-version metadata is still absent'):
             registry.wait_for_npm_metadata('u', load=lambda _: None, seconds=0)
+
+    def test_verification_accepts_the_packument_while_the_version_url_lags(self):
+        packument = {'versions': {'1.26.2': {'name': '@link-assistant/router', 'version': '1.26.2'}}}
+        def load(url):
+            return packument if url == registry.NPM_PACKAGE_URL else None
+        original = registry.time.sleep
+        registry.time.sleep = lambda _seconds: None
+        try:
+            self.assertEqual(
+                registry.wait_for_npm_metadata(
+                    'https://registry.npmjs.org/@link-assistant%2frouter/1.26.2',
+                    load=load, packument_url=registry.NPM_PACKAGE_URL),
+                {'name': '@link-assistant/router', 'version': '1.26.2'})
+        finally:
+            registry.time.sleep = original
 
 
 class PythonDistributionSelection(unittest.TestCase):
