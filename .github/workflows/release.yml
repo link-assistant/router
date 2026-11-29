@@ -1335,6 +1335,7 @@ jobs:
             scripts/install-ci-cargo-tool.sh
             scripts/ci/cargo-tools/releases.tsv
             scripts/ci/cargo-tools/cargo-audit/Cargo.lock
+            scripts/ci/cargo-tools/faster-hex-std.patch
           sparse-checkout-cone-mode: false
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         if: env.RELEASE_SHA != github.sha

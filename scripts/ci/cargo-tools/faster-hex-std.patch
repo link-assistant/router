@@ -1,0 +1,11 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -92,8 +92,5 @@
+ [build-dependencies.autocfg]
+ version = "1.5.1"
+
+-[target.'cfg(not(feature = "alloc"))'.dependencies.heapless]
+-version = "0.8"
+-
+ [lints.clippy]
+ undocumented_unsafe_blocks = "warn"
