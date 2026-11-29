@@ -104,34 +104,25 @@ fn image_attestation_can_persist_artifact_metadata_without_warnings() {
     assert!(image_job.contains("artifact-metadata: write"));
 }
 
-/// Every artifact download must silence the deprecation notice v8 emits.
-///
-/// v8's bundled unzip chain still calls the deprecated `Buffer()` constructor,
-/// so Node 24 prints DEP0005 on each download (upstream
-/// actions/download-artifact#484, still open). This was previously handled by
-/// pinning v7 and refusing v8 by commit, which also gave up v8's stricter
-/// defaults -- a digest mismatch now fails the run rather than warning, which is
-/// what should stop a release. Suppressing the notice per step keeps both.
-///
-/// The artifacts are zips, so `skip-decompress` cannot avoid the extraction
-/// path; the env var is the lever that remains.
+/// The release downloads verified raw files and extracts them outside Node,
+/// avoiding the deprecated ZIP code in actions/download-artifact#484.
 #[test]
 fn artifact_download_avoids_the_known_node_buffer_warning() {
     let workflow = read_lf(".github/workflows/release.yml");
+    assert!(workflow.contains("uses: ./.router-ci-tools/.github/actions/download-artifact"));
+    assert!(workflow.contains("uses: ./.github/actions/download-artifact"));
+    assert!(!workflow.contains("actions/download-artifact@"));
 
-    for (index, _) in workflow.match_indices("actions/download-artifact@") {
-        let step = workflow[..index]
-            .rfind("      - name:")
-            .map_or(&workflow[..index], |start| &workflow[start..index]);
-        assert!(
-            step.contains("NODE_OPTIONS: --no-deprecation"),
-            "an artifact download must silence DEP0005; step was:\n{step}"
-        );
+    let action = read_lf(".github/actions/download-artifact/action.yml");
+    for required in [
+        "uses: actions/download-artifact@",
+        "skip-decompress: true",
+        "digest-mismatch: error",
+        "NODE_OPTIONS: --throw-deprecation",
+        "scripts/extract-artifacts.py",
+    ] {
+        assert!(action.contains(required), "missing {required}");
     }
-    assert!(
-        workflow.contains("actions/download-artifact@"),
-        "the release workflow should still download artifacts"
-    );
 }
 
 /// A new push must not cancel a run that may already be writing a release.

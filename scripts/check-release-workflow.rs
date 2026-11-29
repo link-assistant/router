@@ -136,32 +136,36 @@ fn main() {
         .chain(reconciliation.lines())
         .chain(artifact_downloader.lines())
         .map(|line| line.trim_start().trim_start_matches("- "))
-        .filter(|line| line.starts_with("uses:"))
+        .filter_map(|line| line.strip_prefix("uses:"))
     {
+        let target = line
+            .split_once(" #")
+            .map_or(line, |(target, _)| target)
+            .trim();
         // Local reusable workflow code is part of the checked-out commit and
         // is audited by the JavaScript-first structural workflow checker.
-        if let Some(local) = line.trim().strip_prefix("uses: ./.github/workflows/") {
-            if !std::path::Path::new(".github/workflows").join(local).is_file() {
-                failures.push(format!("local reusable workflow is missing: {local}"));
+        if target.starts_with("./.github/workflows/") {
+            if !std::path::Path::new(target).is_file() {
+                failures.push(format!("local reusable workflow is missing: {target}"));
             }
             continue;
         }
-        if let Some(local) = line
-            .strip_prefix("uses: ./.router-ci-tools/")
-            .or_else(|| line.strip_prefix("uses: ./"))
+        if let Some(local) = target
+            .strip_prefix("./.router-ci-tools/")
+            .or_else(|| target.strip_prefix("./"))
         {
             if !std::path::Path::new(local).join("action.yml").is_file() {
                 failures.push(format!("local composite action is missing: {local}"));
             }
             continue;
         }
-        let revision = line
+        let revision = target
             .split_once('@')
-            .map(|(_, revision)| revision.split_whitespace().next().unwrap_or_default())
+            .map(|(_, revision)| revision)
             .unwrap_or_default();
         if revision.len() != 40 || !revision.bytes().all(|byte| byte.is_ascii_hexdigit()) {
             failures.push(format!(
-                "workflow action is not pinned to an immutable commit: {line}"
+                "workflow action is not pinned to an immutable commit: {target}"
             ));
         }
     }
