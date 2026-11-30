@@ -79,7 +79,7 @@ function streamProbe() {
   };
 }
 
-async function inspect(response, inspectStream) {
+async function inspect(response, inspectStream, shouldRetryError) {
   if (!response.body || (response.ok ? !inspectStream : response.status !== 429 && response.status < 500)) return {response};
   const encoding = response.headers.get('content-encoding');
   if (encoding && encoding.toLowerCase() !== 'identity') return {response};
@@ -112,8 +112,11 @@ async function inspect(response, inspectStream) {
     failure = error;
     pending = undefined;
   } finally { clearTimeout(timer); }
-  if (ended && !response.ok && capacityError(parse(Buffer.concat(chunks).toString('utf8'))?.error)) {
-    capacity = retryAfter(response.headers.get('retry-after'));
+  if (ended && !response.ok) {
+    const body = Buffer.concat(chunks);
+    if (capacityError(parse(body.toString('utf8'))?.error) && shouldRetryError?.(response.status, body) !== false) {
+      capacity = retryAfter(response.headers.get('retry-after'));
+    }
   }
   let index = 0;
   const stream = new ReadableStream({
@@ -141,8 +144,8 @@ async function inspect(response, inspectStream) {
 }
 
 /** Reuse the selected destination and request bytes for a bounded overload retry. */
-export async function retryCodexCapacity(send, signal, inspectStream = true, budget = new RetryWindow()) {
-  let current = await inspect(await send(signal), inspectStream);
+export async function retryCodexCapacity(send, signal, inspectStream = true, budget = new RetryWindow(), shouldRetryError) {
+  let current = await inspect(await send(signal), inspectStream, shouldRetryError);
   if (signal.aborted) {
     void current.response.body?.cancel().catch(() => {});
     signal.throwIfAborted();
@@ -157,7 +160,7 @@ export async function retryCodexCapacity(send, signal, inspectStream = true, bud
     timer.unref?.();
     try {
       const combined = AbortSignal.any([signal, retry.signal]);
-      const next = await inspect(await send(combined), inspectStream);
+      const next = await inspect(await send(combined), inspectStream, shouldRetryError);
       if (combined.aborted) {
         void next.response.body?.cancel().catch(() => {});
         signal.throwIfAborted();

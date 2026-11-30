@@ -106,6 +106,8 @@ model,” Router retries on the selected account with the same model and request
 The three retries wait 250 ms, 500 ms, and 1 second by default. Router honors
 longer upstream `Retry-After` advice when the retry fits within 10 seconds of
 the first capacity rejection. This works independently of account failover.
+Explicit request-scoped account error rules still take precedence when they
+match an upstream response.
 
 Router handles capacity rejections from Responses HTTP requests, early SSE
 events, native compaction requests, and uncommitted turns on a live Responses

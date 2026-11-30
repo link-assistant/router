@@ -275,13 +275,13 @@ export function createNativeService({core,authorize,routingContext,fetch:upstrea
       const timer = setTimeout(() => controller.abort(new Error('Native upstream timeout')),timeoutMs); timer.unref?.();
       const cleanup = () => {clearTimeout(timer);request.signal.removeEventListener('abort',abort);};
       let upstream;
+      const codexCreate = request.method === 'POST' && path === '/api/services/codex/v1/responses';
+      const codexCompact = request.method === 'POST' && path === '/api/services/codex/v1/responses/compact';
       const upstreamHeaders = nativeRequestHeaders(request.headers,candidate);
-      if (identityResponse) upstreamHeaders.set('accept-encoding','identity');
+      if (identityResponse || codexCreate || codexCompact) upstreamHeaders.set('accept-encoding','identity');
       try {
         const endpoint = nativeURL(selected.base_url,service,conversation?.forwardPath ?? path,url.search);
         const send = signal => upstreamFetch(endpoint,{method:request.method,headers:upstreamHeaders,...(['GET','HEAD'].includes(request.method) ? {} : {body:bytes}),signal,redirect:'manual'});
-        const codexCreate = request.method === 'POST' && path === '/api/services/codex/v1/responses';
-        const codexCompact = request.method === 'POST' && path === '/api/services/codex/v1/responses/compact';
         upstream = codexCreate || codexCompact
           ? await retryCodexCapacity(send,controller.signal,codexCreate)
           : await send(controller.signal);

@@ -9,7 +9,7 @@ import { translateStream, monitorNativeStream } from './streams.mjs';
 import { ResponsesStore, responseOwner, normalizeResponseInput } from './responses.mjs';
 import { createNativeService,boundedBytes,isIngressNetworkHeader } from './native-service.mjs';
 import {estimateRequestBudget} from './token-reservation.mjs';
-import {retryableStatus} from './accounts.mjs';
+import {requestErrorAction,retryableStatus} from './accounts.mjs';
 import {managementOperation} from './http-management.mjs';
 import {relayWebSocket} from './websocket-relay.mjs';
 import {RetryWindow,retryCodexCapacity} from './codex-capacity.mjs';
@@ -306,13 +306,18 @@ export function createNativeRouter(options = {}) {
               if(body.stream)endpoint.search='?alt=sse';payload=native;
             }
           } else endpoint = upstreamURL(candidate.baseUrl ?? candidate.base_url ?? candidate.provider?.base_url, protocol, candidate.endpointPath);
-          const headers = upstreamHeaders(candidate, protocol, request, privacy !== null), bytes = JSON.stringify(payload);
+          const codex = (candidate.kind ?? candidate.provider_kind) === 'codex' && protocol === 'responses';
+          const headers = upstreamHeaders(candidate, protocol, request, privacy !== null || codex), bytes = JSON.stringify(payload);
           const send = signal => {
             counters.upstream_attempts++;
             return upstreamFetch(endpoint, {method:'POST',headers,body:bytes,signal,redirect:'error'});
           };
-          response = (candidate.kind ?? candidate.provider_kind) === 'codex' && protocol === 'responses'
-            ? await retryCodexCapacity(send,controller.signal,true,capacityBudget ??= new RetryWindow())
+          const accountPolicy = codex ? core.accounts?.records?.get(candidate.account)?.policy : undefined;
+          const shouldRetryError = accountPolicy?.request_scoped_errors?.length
+            ? (status, body) => requestErrorAction(accountPolicy, status, body) === undefined
+            : undefined;
+          response = codex
+            ? await retryCodexCapacity(send,controller.signal,true,capacityBudget ??= new RetryWindow(),shouldRetryError)
             : await send(controller.signal);
         } catch (error) {
           clearTimeout(timer); request.signal.removeEventListener('abort', abort);

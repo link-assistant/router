@@ -36,6 +36,35 @@ async fn policy_dispatch_respects_the_global_credential_cap() {
 }
 
 #[tokio::test]
+async fn policy_dispatch_retries_capacity_before_ordinary_account_failover() {
+    let pool = Pool::start(options()).await;
+    let overload = json!({"code":"server_is_overloaded"});
+    let failed = json!({"type":"error","error":overload});
+    pool.vendor.script(
+        "primary",
+        [
+            Reply::Recorded {
+                status: 503,
+                body: json!({"error":overload}).to_string(),
+                reset: false,
+            },
+            Reply::Recorded {
+                status: 200,
+                body: format!("data: {failed}\n\n"),
+                reset: false,
+            },
+        ],
+    );
+    let request = turn("gpt-5");
+    let (status, body) = pool.send_codex(&request).await;
+
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body, codex_stream_from("primary"));
+    assert_eq!(pool.vendor.accounts_seen(), ["primary", "primary", "primary"]);
+    assert!(pool.vendor.seen().iter().all(|(_, _, body)| body == &request));
+}
+
+#[tokio::test]
 async fn policy_dispatch_retries_an_additional_round() {
     let pool = Pool::start(Options {
         retry: link_assistant_router::pool_retry::RetryPolicy {

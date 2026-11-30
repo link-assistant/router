@@ -219,8 +219,9 @@ pub(super) async fn dispatch(request: CodexDispatch<'_>) -> Result<Dispatched, R
             body
         };
         let bytes_sent = body.len() as u64;
-        let codex =
-            request.provider == SubscriptionProvider::Codex && request.path.ends_with("/responses");
+        let codex = request.provider == SubscriptionProvider::Codex
+            && request.path.ends_with("/responses")
+            && !crate::account_policy_scope::active();
         let send = |token| async {
             let (response, token) = crate::runtime_config::egress::destination(
                 request.provider.as_str(),

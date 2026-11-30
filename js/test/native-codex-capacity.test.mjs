@@ -62,7 +62,7 @@ test('Codex Responses retries HTTP and fragmented in-band overload with exponent
   const router = createNativeRouter({
     core: routerCore(undefined, usage),
     fetch: async (url, init) => {
-      seen.push({url: String(url), now: performance.now(), auth: init.headers.get('authorization'), body: String(init.body)});
+      seen.push({url: String(url), now: performance.now(), auth: init.headers.get('authorization'), encoding: init.headers.get('accept-encoding'), body: String(init.body)});
       if (seen.length === 1) return Response.json({error: overload}, {status: 503});
       if (seen.length === 2) return eventStream(oldAttempt, 'application/json');
       return eventStream(success);
@@ -75,6 +75,7 @@ test('Codex Responses retries HTTP and fragmented in-band overload with exponent
   for (const attempt of seen) {
     assert.equal(attempt.url, 'http://example.test/v1/responses');
     assert.equal(attempt.auth, 'Bearer fixture-secret');
+    assert.equal(attempt.encoding, 'identity');
     assert.equal(attempt.body, seen[0].body);
   }
   assert.ok(seen[1].now - seen[0].now >= 240);
@@ -95,6 +96,25 @@ test('Codex compaction retries the exact overload message and preserves the succ
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {id: 'compacted', output: []});
   assert.equal(attempts, 2);
+});
+
+test('a configured relay rule takes precedence over Codex HTTP capacity retry', {timeout: 4000}, async () => {
+  const core = routerCore();
+  core.candidates = () => [{...core.nativeCandidates()[0], protocol: 'responses'}];
+  core.accounts = {records: new Map([['primary', {policy: {
+    request_scoped_errors: [{status: 503, match: 'server_is_overloaded', action: 'relay'}],
+  }}]])};
+  core.reportFailure = () => 'relay';
+  let attempts = 0;
+  const router = createNativeRouter({core, fetch: async () => {
+    attempts++;
+    return Response.json({error: overload}, {status: 503});
+  }});
+
+  const response = await router.fetch(post('/v1/responses'));
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {error: overload});
+  assert.equal(attempts, 1);
 });
 
 test('preserves unrelated 503s, long Retry-After, and capacity failures after output', {timeout: 4000}, async () => {
