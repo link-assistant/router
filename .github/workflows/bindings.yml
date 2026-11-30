@@ -157,22 +157,40 @@ jobs:
         shell: bash
         run: |
           bash scripts/generate-http-clients.sh 2>&1 | tee "$RUNNER_TEMP/openapi-generator.log"
-          if rg --quiet 'Type mixed not handled properly in setParameterExampleValue|Failed to get the schema name: null|string \(reserved word\) cannot be used as model name' "$RUNNER_TEMP/openapi-generator.log"; then
+          if grep -Eq 'Type mixed not handled properly in setParameterExampleValue|Failed to get the schema name: null|string \(reserved word\) cannot be used as model name' "$RUNNER_TEMP/openapi-generator.log"; then
             echo '::error::An OpenAPI generator warning covered by the Router adapters returned. See the generator output above.'
             exit 1
+          else
+            test "$?" -eq 1
           fi
-      - name: Configure the Maven Central mirror for the generated Java client
+      - name: Add a Maven Central download endpoint for the generated Java client
         run: |
           settings="$RUNNER_TEMP/router-maven-settings.xml"
           cat > "$settings" <<'EOF'
           <settings>
-            <mirrors>
-              <mirror>
-                <id>google-maven-central</id>
-                <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
-                <mirrorOf>central</mirrorOf>
-              </mirror>
-            </mirrors>
+            <!-- Maven falls back to its built-in Central repository when this endpoint lacks an artifact. -->
+            <profiles>
+              <profile>
+                <id>router-central-endpoints</id>
+                <repositories>
+                  <repository>
+                    <id>google-maven-central</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </repository>
+                </repositories>
+                <pluginRepositories>
+                  <pluginRepository>
+                    <id>google-maven-central</id>
+                    <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </pluginRepository>
+                </pluginRepositories>
+              </profile>
+            </profiles>
+            <activeProfiles>
+              <activeProfile>router-central-endpoints</activeProfile>
+            </activeProfiles>
           </settings>
           EOF
           printf 'MAVEN_ARGS=--settings %s\n' "$settings" >> "$GITHUB_ENV"
