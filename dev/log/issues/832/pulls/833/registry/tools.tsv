@@ -1,5 +1,5 @@
 Tool or image	Baseline pin	Candidate pin	Registry release or reference	Publisher
-Rust stable	1.100.1 in CI, 1.100.0 in Docker and flake	1.100.1 in CI and Nix, 1.100.0 in Docker and Cargo MSRV	1.100.1	https://static.rust-lang.org/dist/channel-rust-stable.toml
+Rust stable	1.100.1 in CI, 1.100.0 in Docker and flake	1.100.1 in CI, Docker and Nix, 1.100.0 as Cargo MSRV	1.100.1	https://static.rust-lang.org/dist/channel-rust-stable.toml
 Rust nightly	nightly-2026-11-26	nightly-2026-11-30	nightly-2026-11-30 (complete on x86_64 Linux)	https://static.rust-lang.org/dist/2026-11-30/channel-rust-nightly.toml
 Node	26.13.1; 20.20.2 for the TypeScript stage; 20 and 24 binding compatibility	26.13.1; 20.20.2 for the TypeScript stage; 20 and 24 binding compatibility	26.13.1	https://nodejs.org/dist/index.json
 npm	12.2.3 on Node 24 and 26; 11.21.3 on Node 20	12.2.3 on Node 24 and 26; 11.21.3 on Node 20	12.2.3; 11.21.3 latest with Node 20 support	https://registry.npmjs.org/npm/latest
@@ -24,7 +24,7 @@ Codex	0.172.0	0.172.0	0.172.0	https://registry.npmjs.org/@openai%2fcodex/latest
 Gemini CLI	0.71.1	0.71.1	0.71.1	https://registry.npmjs.org/@google%2fgemini-cli/latest
 Qwen Code	0.28.7	0.29.1	0.29.1	https://registry.npmjs.org/@qwen-code%2fqwen-code/latest
 OpenCode	1.19.6	1.19.6	1.19.6	https://registry.npmjs.org/opencode-ai/latest
-rust slim-trixie builder	1.100.0 at 3b199fd6db7d709274df56565b8f4003f9e30d7bfcff9d53148c86053b7855e2	1.100.0 at 24516ae4487ab804e3db145c93f7240e58e225587ab9b7c62ea31a218727bf67	1.100.0-slim-trixie (1.100.1 tag has no manifest)	https://hub.docker.com/v2/repositories/library/rust/tags/1.100.0-slim-trixie
+rust slim-trixie builder	1.100.0 at 3b199fd6db7d709274df56565b8f4003f9e30d7bfcff9d53148c86053b7855e2	1.100.1 at 67cf051fdb723de30d10e8814b77dcbf8b4cb4ed9db58c2b7f9ffe2c3a4c1322	1.100.1-slim-trixie	https://hub.docker.com/v2/repositories/library/rust/tags/1.100.1-slim-trixie
 oven/bun base	1.4.5 at 3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18	1.4.5 at 3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18	1.4.5	https://hub.docker.com/r/oven/bun/tags
 Debian runtime	trixie-slim at 8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0	trixie-slim at 8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0	trixie-slim	https://hub.docker.com/_/debian/tags
 Alpine tunnel	3.24 at f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf	3.24 at f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf	3.24	https://hub.docker.com/_/alpine/tags
