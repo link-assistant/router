@@ -168,7 +168,11 @@ passed. The fuzz check also found that its
 standalone lockfile recorded Router 1.25.7 while the path dependency was
 1.26.8. Release preparation now updates and commits both locks with the new
 package version. The release automation regression inspects both committed
-versions. The [next fuzz policy run](https://github.com/link-assistant/router/actions/runs/46472319408/job/142045604073)
+versions. The [coverage workflow](https://github.com/link-assistant/router/actions/runs/46472319319/job/142055220130)
+found that an existing workflow test still expected the old single-file staging
+statement. The test now checks that both locks are synchronized and staged,
+alongside the behavioral regression that inspects the actual release commit.
+The [next fuzz policy run](https://github.com/link-assistant/router/actions/runs/46472319408/job/142045604073)
 accepted the locked sources and found that `libfuzzer-sys` bundles LLVM's
 LibFuzzer under the [NCSA license](https://spdx.org/licenses/NCSA.html).
 The license exception applies to that crate only.
