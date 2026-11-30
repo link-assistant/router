@@ -237,6 +237,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.26.8] - 2026-11-30
+
+### Fixed
+- Require a successful dependency audit before starting a new release or publishing from a release tag.
+- Keep macOS Nix package builds within the existing CI budget with parallel thin LTO.
+
+### Fixed
+- Keep subprocess cleanup and output-limit errors in the Python binding's calling thread when macOS refuses a process-group signal.
+
 ## [1.26.7] - 2026-11-29
 
 ### Security
