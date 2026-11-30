@@ -29,8 +29,9 @@ The two declaration checks and the paired persistent-client test use TypeScript
 7.0.2 through the `typescript-native` alias. The `typescript` dependency in
 `js` supplies the locked TypeScript 5.9.3 JavaScript API used by the translation
 compiler and deadline auditor. Its source-identity checks bind the compiler to
-that install path and release. Dependabot tracks the two compiler roles
-independently. The lane compiles the checked-in native TypeScript with the
+that install path and release. Dependabot tracks the canonical CLI in `ts`.
+Refresh the `js` alias in the same change, because the default npm updater
+skips aliases. The lane compiles the checked-in native TypeScript with the
 original deadlines and strict options.
 
 Four lint commands came with this lane: the workflow policy regression file, the
