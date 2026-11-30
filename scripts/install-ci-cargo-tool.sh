@@ -4,7 +4,7 @@ set -euo pipefail
 
 tool=${1:-}
 if [[ -z "$tool" ]]; then
-  printf 'Usage: %s <package> [cargo install options]\n' "$0" >&2
+  printf 'Usage: %s <package> [--refresh-lock output | cargo install options]\n' "$0" >&2
   exit 2
 fi
 shift
@@ -58,5 +58,14 @@ EOF
     ;;
 esac
 cp -- "$tool_dir/$tool/Cargo.lock" "$work/$archive_name/Cargo.lock"
+if [[ ${1:-} == --refresh-lock ]]; then
+  if [[ $# != 2 || -z $2 ]]; then
+    printf 'Specify the candidate lockfile destination after --refresh-lock\n' >&2
+    exit 2
+  fi
+  cargo update --manifest-path "$work/$archive_name/Cargo.toml"
+  cp -- "$work/$archive_name/Cargo.lock" "$2"
+  exit 0
+fi
 # The restored binary can have the same tool version but a different lock.
 cargo install --path "$work/$archive_name" --locked --force "$@"

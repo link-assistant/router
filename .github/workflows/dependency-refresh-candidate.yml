@@ -1,0 +1,80 @@
+name: Dependency Refresh Candidate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - '.github/workflows/dependency-refresh-candidate.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  javascript:
+    name: JavaScript first (same commit)
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
+    with:
+      sha: ${{ github.sha }}
+    permissions:
+      contents: read
+
+  cargo-locks:
+    name: Resolve Cargo locks
+    needs: [javascript]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: 1.100.1
+      - name: Resolve workspace, fuzz, sharder and CI tool dependencies
+        shell: bash
+        run: |
+          status=0
+          for project in . rust/fuzz experiments/issue-725/test-sharder; do
+            if cargo update --manifest-path "$project/Cargo.toml"; then
+              mkdir -p "candidate/$project"
+              cp "$project/Cargo.lock" "candidate/$project/Cargo.lock"
+            else
+              status=1
+            fi
+          done
+          while IFS=$'\t' read -r tool _; do
+            destination="candidate/scripts/ci/cargo-tools/$tool"
+            mkdir -p "$destination"
+            bash scripts/install-ci-cargo-tool.sh "$tool" --refresh-lock "$destination/Cargo.lock" || status=1
+          done < scripts/ci/cargo-tools/releases.tsv
+          exit "$status"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: dependency-refresh-cargo-${{ github.sha }}
+          path: candidate
+          if-no-files-found: error
+
+  admin-assets:
+    name: Rebuild embedded admin assets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26.13.1'
+          package-manager-cache: false
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
+      - run: npm ci --prefix ui
+      - run: npm run build --prefix ui
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-refresh-admin-assets-${{ github.sha }}
+          path: ui/dist
+          if-no-files-found: error
