@@ -11,8 +11,21 @@ updates:
         patterns:
           - "*"
   - package-ecosystem: npm
+    directory: /js
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: weekly
+    ignore:
+      # This slot supplies a source-bound compiler API. The declaration CLI
+      # is updated independently as typescript-native in this directory.
+      - dependency-name: typescript
+    groups:
+      reviewed-js-dependencies:
+        patterns:
+          - "*"
+  - package-ecosystem: npm
     directories:
-      - /js
       - /ts
       - /ui
       - /scripts/ci
