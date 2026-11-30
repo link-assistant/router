@@ -26,7 +26,7 @@ set -euo pipefail
 
 repository="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 output="${repository}/target/verification-linux"
-image="${ROUTER_VERIFY_LINUX_IMAGE:-rust:1.100.0-slim-trixie@sha256:3b199fd6db7d709274df56565b8f4003f9e30d7bfcff9d53148c86053b7855e2}"
+image="${ROUTER_VERIFY_LINUX_IMAGE:-rust:1.100.0-slim-trixie@sha256:24516ae4487ab804e3db145c93f7240e58e225587ab9b7c62ea31a218727bf67}"
 policy=installed
 arguments=()
 while [ "$#" -gt 0 ]; do
