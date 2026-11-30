@@ -12,25 +12,25 @@ use crate::pool_response::PoolResponse;
 const CAPACITY_MESSAGE: &str = "Selected model is at capacity. Please try a different model.";
 const DELAYS: [u64; 3] = [250, 500, 1000];
 const RETRY_WINDOW: Duration = Duration::from_secs(10);
-pub(crate) const PRELUDE_WAIT: Duration = Duration::from_secs(1);
-pub(crate) const PRELUDE_LIMIT: usize = 16 * 1024;
+pub const PRELUDE_WAIT: Duration = Duration::from_secs(1);
+pub const PRELUDE_LIMIT: usize = 16 * 1024;
 
 fn is_capacity_error(error: &Value) -> bool {
     error["code"] == "server_is_overloaded"
         || (error["code"].is_null() && error["message"] == CAPACITY_MESSAGE)
 }
 
-pub(crate) fn http_error(status: StatusCode, body: &[u8]) -> bool {
+pub fn http_error(status: StatusCode, body: &[u8]) -> bool {
     (status == StatusCode::TOO_MANY_REQUESTS || status.is_server_error())
         && serde_json::from_slice::<Value>(body)
             .is_ok_and(|value| is_capacity_error(&value["error"]))
 }
 
-pub(crate) fn event_type(event: &Value) -> &str {
+fn event_type(event: &Value) -> &str {
     event["type"].as_str().unwrap_or_default()
 }
 
-pub(crate) fn is_prelude(event: &Value) -> bool {
+pub fn is_prelude(event: &Value) -> bool {
     has_no_output(event)
         && matches!(
             event_type(event),
@@ -46,7 +46,7 @@ fn has_no_output(event: &Value) -> bool {
     output.is_null() || output.as_array().is_some_and(Vec::is_empty)
 }
 
-pub(crate) fn is_terminal(event: &Value) -> bool {
+pub fn is_terminal(event: &Value) -> bool {
     matches!(
         event_type(event),
         "error"
@@ -70,7 +70,7 @@ fn event_retry_after(headers: &Value) -> Option<Duration> {
 }
 
 /// A delay of zero means the event indicates overload without usable advice.
-pub(crate) fn event_error(event: &Value) -> Option<Duration> {
+pub fn event_error(event: &Value) -> Option<Duration> {
     let error = match event_type(event) {
         "response.failed" if has_no_output(event) => &event["response"]["error"],
         "error" => &event["error"],
@@ -84,7 +84,7 @@ pub(crate) fn event_error(event: &Value) -> Option<Duration> {
 }
 
 #[derive(Default)]
-pub(crate) struct RetryWindow {
+pub struct RetryWindow {
     attempts: usize,
     deadline: Option<Instant>,
 }
@@ -110,24 +110,26 @@ impl RetryWindow {
 
 /// Retain the last vendor response while retrying. A transport failure or
 /// the retry deadline leaves that response available to the caller.
-pub(crate) async fn retry_http<C, T, E, F, Fut>(
+pub async fn retry_http<C, T, E, F, Fut>(
     budget: &mut RetryWindow,
     credential: C,
     mut send: F,
 ) -> Result<(PoolResponse, T), E>
 where
-    C: Clone,
-    F: FnMut(C) -> Fut,
-    Fut: Future<Output = Result<(PoolResponse, T, C), E>>,
+    C: Clone + Send,
+    T: Send,
+    F: FnMut(C) -> Fut + Send,
+    Fut: Future<Output = Result<(PoolResponse, T, C), E>> + Send,
 {
     let mut current = send(credential).await?;
     while let Some(advice) = current.0.capacity_retry_after() {
         let Some((ready, deadline)) = budget.next(advice) else {
             break;
         };
+        let credential = current.2.clone();
         let next = tokio::time::timeout_at(deadline, async {
             tokio::time::sleep_until(ready).await;
-            send(current.2.clone()).await
+            send(credential).await
         })
         .await;
         let Ok(Ok(next)) = next else {
@@ -139,11 +141,11 @@ where
 }
 
 #[derive(Default)]
-pub(crate) struct StreamProbe {
+pub struct StreamProbe {
     pending: Vec<u8>,
 }
 
-pub(crate) enum Probe {
+pub enum Probe {
     Continue,
     Commit,
     Capacity(Duration),
