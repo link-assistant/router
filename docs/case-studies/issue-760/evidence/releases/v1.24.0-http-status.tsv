@@ -1,0 +1,4 @@
+endpoint	http_status
+https://registry.npmjs.org/@link-assistant%2Frouter/1.24.0	404
+https://pypi.org/pypi/link-assistant-router/1.24.0/json	404
+https://crates.io/api/v1/crates/link-assistant-router/1.24.0	404

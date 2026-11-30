@@ -13,7 +13,7 @@ record the conclusion separately from the free-form job output.
 | `delivery/<run>.log.gz` | Full `gh run view --log` output for the five latest scheduled main runs from the initial November investigation. |
 | `releases/37999931681.zip.part-*`, `releases/38004133468.zip.part-*` | Original complete v1.24.0 preparation and tagged publication logs. Individual pieces are small enough for the repository's large-file check. |
 | `releases/*-jobs.json`, `releases/october-*.json*` | Job listings and release run metadata linking the publication attempts and their source revisions. |
-| `releases/v1.24.0.json`, `releases/*-1.24.0.json` | GitHub asset listing and public registry error response bodies. Each registry returned HTTP 404. |
+| `releases/v1.24.0.json`, `releases/*-1.24.0.json`, `releases/v1.24.0-http-status.tsv` | GitHub asset listing and public registry response bodies and status codes. Each registry returned HTTP 404. |
 | `releases/v1.24.0-gate-input-tree.txt` | Git tree paths for the historical package and the two expected modern input roots. |
 | `releases/46348204427-preflight.log.gz` | Full failed preflight job from the current v1.26.8 tagged release, after both JavaScript gates and the source audit succeeded. |
 | `private-vulnerability-reporting.json` | Post-change repository setting returned by the GitHub API. |
