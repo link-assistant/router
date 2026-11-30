@@ -128,8 +128,6 @@ const ALLOWED_PHRASES: &[&str] = &[
     "grapheme",
     // URLs to other projects' pages.
     "/graphs/",
-    // GitHub's Dependency Review REST endpoint.
-    "/dependency-graph/compare/",
     // File names of two recorded #759 drafting notes. Pinned translator source
     // profiles and tools cite these paths byte-for-byte, so renaming the files
     // would falsify those records; links to them must spell the name.
@@ -284,7 +282,6 @@ mod tests {
         assert!(violations("the GraphQL endpoint").is_empty());
         assert!(violations("the router holds no object graph").is_empty());
         assert!(violations("fell behind the dependency graph").is_empty());
-        assert!(violations("/repos/owner/repo/dependency-graph/compare/base...head").is_empty());
         assert!(violations("View the workflow graph in GitHub Actions").is_empty());
         assert!(violations("compiler/rustc_resolve/src/build_reduced_graph.rs").is_empty());
         assert!(violations("self.r.graph_root").is_empty());

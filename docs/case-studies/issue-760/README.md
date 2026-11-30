@@ -112,18 +112,22 @@ deadlines in place.
 ## Repository security settings
 
 Private vulnerability reporting is enabled. On PR #830, GitHub's Dependency
-Review action returned HTTP 403 at the dependency comparison endpoint. An
-attempt to enable the dependency graph with a configuration scoped to this
-repository also returned 403. The CLI reported that its credential lacks
-`admin:org`. An organization security administrator must enable the
-dependency graph before the action can establish the pull request's result. While
-GitHub returns this specific capability error, pull requests show a skipped
-review warning and the default branch reports the required setting as an error.
+Review action initially returned HTTP 403 at the dependency comparison
+endpoint. An attempted organization configuration scoped to this repository
+also returned 403 because the credential lacked `admin:org`. The documented
+repository administrator endpoint `PUT /repos/link-assistant/router/vulnerability-alerts`
+returned HTTP 204. The dependency comparison for PR #830 and the repository
+SBOM then returned HTTP 200. GitHub documents that the repository endpoint
+enables both vulnerability alerts and the dependency graph. The workflow
+now runs the official action directly, with errors failing the check. See
+[GitHub's endpoint documentation](https://docs.github.com/en/rest/repos/repos#enable-vulnerability-alerts)
+and the [recorded requests](evidence/security/dependency-enablement.tsv).
 
 The [terminology check](https://github.com/link-assistant/router/actions/runs/46469378514/job/142036230341)
-identified four references to the GitHub feature, including its required REST
-path. The check now permits that exact endpoint through its existing external
-vocabulary allow-list. The workflow step ID and case study use specific names.
+also identified four references to the GitHub feature in the temporary
+capability check and its documentation. The workflow calls the official
+action directly after the repository setting change, and the case study
+uses the feature's full name.
 
 The first CodeQL matrix completed for all four languages. Its Actions scan
 flagged 15 steps following the manual JavaScript lane's `inputs.sha` checkout.
@@ -188,7 +192,7 @@ The two results and suggested bounded retry are recorded in the
 | 1. Diagnose, recover, and show the next hourly main pass | Historic command helper hid curl stderr. The tag's publication failed at npm and PyPI and could not reach the final crate and GitHub promotion. The verifier now prints per-registry failures and accepts default-off tracing. | Full tagged and scheduled logs plus registry checksums and status responses are archived. Rust regression source is registered in release CI. Historical recovery and the next passing main schedule are outstanding. |
 | 2. One issue per scheduled workflow | Delivery, Verify GitHub Releases, and Fuzz produced Actions results without an issue writer. Each now has a terminal default-branch scheduled observer with job-scoped write access. It opens on the first failure, refreshes the same issue, closes it on success and reopens it for a new failure. It handles skipped checks after a gate failure, queued runs and stale reruns. | Mock API regression covers creation, update, close, reopen, pagination, stale attempts and API errors. Live publication of incidents requires the code on main and a scheduled failure followed by recovery. |
 | 3. Workflow lint and security as a required check | Main gained actionlint and zizmor after the October report through #827. PR #830 adds the existing Rust per-job tool installation checker, its regression, and a single aggregate that covers all three checks and the same-SHA gate. | Verify `Workflow policy required` on the PR and GitHub's main branch rules. The aggregate is present on every PR and merge-group event. |
-| 4. CodeQL, dependency review and Rust dependency policy | Release Cargo audit existed without routine independent execution or cross-language scanning. New security CI scans Rust, Python, JavaScript/TypeScript and Actions, reviews PR dependencies, runs the existing lockfile audit weekly and applies cargo-deny license and source policies. | Inspect all CodeQL matrix results and both cargo-deny jobs. Dependency Review requires the dependency graph to be enabled by an organization security administrator. Weekly audit and release audit use the existing lockfile inventory. |
+| 4. CodeQL, dependency review and Rust dependency policy | Release Cargo audit existed without routine independent execution or cross-language scanning. New security CI scans Rust, Python, JavaScript/TypeScript and Actions, reviews PR dependencies, runs the existing lockfile audit weekly and applies cargo-deny license and source policies. | Inspect all CodeQL matrix results and both cargo-deny jobs. The repository dependency comparison now returns HTTP 200, and the hosted action must complete. Weekly audit and release audit use the existing lockfile inventory. |
 | 5. Documentation link checks | Main gained changed-document validation after the report. It cannot catch external links expiring in unchanged files. Whole maintained-docs scanning now runs on relevant changes and weekly, retries transient failures and suggests Web Archive replacements. | Inspect hosted Lychee output and fix or explicitly exclude current failures. Check the archived helper tests and that genuine broken links still fail. |
 | 6. Repository hygiene | The pinned template and Router's baseline lacked the community health files. Router adds conduct and private reporting policies, issue forms and a PR checklist. | The repository API confirms private vulnerability reporting enabled. GitHub community templates should be read from the default branch after merge. |
 | 7. Keep push runs on main | By the November baseline, existing workflows set `cancel-in-progress: false`; shared groups could still replace an already queued run. Push verification uses per-run groups. The release retains the maximum queue to serialize writes. | The JavaScript workflow auditor rejects cancellation and shared push groups that discard queued runs, with source mutations for both cases. |

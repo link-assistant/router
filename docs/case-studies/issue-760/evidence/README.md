@@ -19,7 +19,7 @@ record the conclusion separately from the free-form job output.
 | `cancellation/` | October main release, Real Client Capture and Mutants cancellations, and PR #749 listings. The run archives preserve original logs, with empty ZIPs where GitHub retained none. Job and run metadata are gzip-compressed. |
 | `hosted/` | Workflow fixture failure and passing follow-up, Dependency Review denial and warning, main and PR release audits, the release terminology failure, cargo-deny results, and the passing documentation scan. |
 | `links/` | The first hosted Lychee failure report and the 19 URLs recovered by the retry. |
-| `security/` | Dependency Review API evidence, main branch rules, initial CodeQL alert inventory, and the crates.io sparse-index entries for the yanked SHA-2 release and its replacement. |
+| `security/` | Initial Dependency Review denial, repository-level dependency graph enablement and verification, main branch rules, initial CodeQL alert inventory, and the crates.io sparse-index entries for the yanked SHA-2 release and its replacement. |
 | `private-vulnerability-reporting.json` | Post-change repository setting returned by the GitHub API. |
 
 From this directory, `sha256sum -c SHA256SUMS` verifies the listed evidence

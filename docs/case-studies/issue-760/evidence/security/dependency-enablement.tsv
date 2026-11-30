@@ -1,0 +1,5 @@
+method	endpoint	http_status	observation
+GET	/repos/link-assistant/router/vulnerability-alerts	204	Repository alerts were already enabled
+PUT	/repos/link-assistant/router/vulnerability-alerts	204	GitHub accepted its documented repository-level enable request
+GET	/repos/link-assistant/router/dependency-graph/compare/a81d6bf26ec426e31eb5fa6db00b4e5814549ef9...06e479bafe300e40c309366073982c19f1306dd9	200	PR 830 exact base-to-head comparison returned nine dependency changes
+GET	/repos/link-assistant/router/dependency-graph/sbom	200	Repository dependency SBOM is accessible
