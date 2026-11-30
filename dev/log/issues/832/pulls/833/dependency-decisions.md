@@ -1,0 +1,38 @@
+# Dependency decisions and audit evidence
+
+## Why versions differ
+
+| Scope | Candidate and constraint |
+| --- | --- |
+| TypeScript checker | `js` pins TypeScript `5.9.3` for the translator and deadline auditor. The public declaration and persistent-client checks use `7.0.2`. TypeScript 6 still has a JavaScript API, and adopting it requires qualification of the source-derived compiler identity and regenerated evidence. TypeScript 7's stable JavaScript Compiler API is still pending. [TypeScript 7 release](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/), [upstream programmatic API issue](https://github.com/microsoft/typescript-go/issues/4393). |
+| npm transitive pins | [147 entries including the header](registry/npm-retained.tsv) record the parent constraints and older publisher tags against the candidate locks. Upgrading a transitive package past those requirements would change the published parent's supported graph. The project already uses `@iarna/toml` 3.0.0, which is higher than its publisher's `latest` tag. |
+| Python marker variants | `rpds-py` 0.30.0 remains for Python 3.10 because 2026.9.1 requires Python 3.11. `importlib-metadata` 9.0.1 is selected only below Python 3.10.2. The latest release also requires Python 3.11. The extended lock covers all supported interpreters. [rpds-py](https://pypi.org/pypi/rpds-py/2026.9.1/json), [importlib-metadata](https://pypi.org/pypi/importlib-metadata/json). |
+| PHP parent constraints | The current PHP CS Fixer release admits `ergebnis/agent-detector` `^2`, so Composer keeps 2.2.0. The installed library's PHP support starts at 8.5, and the hosted lane checks 8.6. [PHP CS Fixer package](https://packagist.org/packages/friendsofphp/php-cs-fixer). |
+| Go upstream test checksums | The active module is `gopkg.in/validator.v2` v2.0.1, the current Go proxy release. `github.com/kr/pretty` and `github.com/kr/text` in `go.sum` are historical transitive checksums from `gopkg.in/check.v1`. The Router probe has no import for either package. [Go baseline table](registry/go.tsv). |
+| Maven plugin classpaths | The project resolves Plexus Utils 4.2.0 through its shared property. Maven loads plugins in isolated classpaths, where upstream plugins may have independent Plexus pins and older transitive dependencies. The preceding refresh recorded those classpaths and published bounds. [Maven runtime and plugin dependencies](../../../810/pulls/811/maven-plugins.tsv). |
+| Docker and Rust floor | Docker Hub publishes the refreshed Rust `1.100.0-slim-trixie` manifest for both active build architectures. Its `1.100.1-slim-trixie` endpoint returns 404. The hosted compiler and locked Nix overlay use 1.100.1. The published crate continues to support 1.100.0. [Toolchain and image table](registry/tools.tsv), [Docker tag endpoint](https://hub.docker.com/v2/repositories/library/rust/tags/1.100.1-slim-trixie). |
+| Intel Nix tooling | Nix 2.35.6 and the last supported Intel macOS nixpkgs channel serve the Intel target. Nix 2.36.0 and unstable nixpkgs serve the other supported systems. [Nix installation archive](https://releases.nixos.org/), [locked nixpkgs branch](https://github.com/NixOS/nixpkgs/tree/nixpkgs-26.05-darwin). |
+| Raw captures | The Proxypal manifest and sharder lock nominated in the issue are original source and incident captures. The inventory includes both. Replacing the recorded versions in place would falsify the evidence. The active sharder is `experiments/issue-725/test-sharder`, and the active npm roots are checked separately. The historical Rust 0.5 links-network experiment and imported meta-language artifacts preserve their original pins for the same reason. |
+
+## Migrations and upstream work
+
+- TypeScript 7 uses its installed executable path and explicit Node type discovery in the persistent-client case. The API-dependent translator still imports the qualified checker. The separate Dependabot entry prevents unqualified API replacement when refreshing the CLI. [TypeScript 6 migration](https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/), [TypeScript 7 release](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/).
+- Sensitive Data Sanitizer 2.2.1 is compatible with the existing scanner consumer. The sanitizer uses fixed display labels for type IDs. Router's public format still needs a remapping adapter. [Package release](https://github.com/link-foundation/sensitive-data-sanitizer/releases/tag/v2.2.1), [upstream issue #256](https://github.com/link-foundation/sensitive-data-sanitizer/issues/256).
+- Qwen 0.29.1 declares matching audio capture and Node 22 or later. Use the same version variable for both the CLI and the exact install-script permission. Other Qwen platform binaries and Bun versions remain publisher-controlled. [Qwen release notes](https://github.com/QwenLM/qwen-code/releases/tag/v0.29.1), [npm package manifest](https://registry.npmjs.org/@qwen-code%2Fqwen-code/0.29.1).
+- The Maven Site plugin's optional `site:run` goal uses the upstream Jetty embedding. The replacement with a JDK HTTP server merged upstream and is awaiting a stable release. [Maven Site #1298](https://github.com/apache/maven-site-plugin/issues/1298), [upstream implementation #1303](https://github.com/apache/maven-site-plugin/pull/1303).
+- Docker Hub asks for repository deletion scope when the client cancels its own unfinished upload under a push token. Router keeps the existing publication gate and requests that Docker Hub support a session-scoped cancellation. [Docker Hub #2538](https://github.com/docker/hub-feedback/issues/2538).
+- Existing primary sources for Gitoxide's command dependency and the local faster-hex patch are in the preceding dependency review. [Migration and upstream links](../../../810/pulls/811/migrations.md).
+
+## Advisory evidence
+
+| Ecosystem | Result and coverage |
+| --- | --- |
+| npm | npm 12.2.3 `audit --package-lock-only --json` exited zero in `js`, `ts`, `ui`, `scripts/ci`, and `experiments/issue-781`, with zero reported advisories across those locks. |
+| Composer | Composer 2.11.3 completed full transitive resolution. Packagist returned zero advisories for the resulting lock. |
+| Python | PyPI's version-specific metadata returned zero active advisories for all 40 registry pins in the universal lock, including both `rpds-py` entries. The hosted `pip-audit` command provides a separate environment check. |
+| Cargo | Earlier main CI found yanked sha2 0.11.2. Current baseline locks already use 0.11.3. Hosted audit of the refreshed locks is required. |
+| Maven | The unchanged optional Jetty server has unresolved advisories pending the upstream replacement release. See the [earlier audit](../../../810/pulls/811/ci.md) and [upstream issue](https://github.com/apache/maven-site-plugin/issues/1298). |
+| Docker | Latest base manifests have published distribution package constraints. The preceding [distribution advisory inventory](../../../810/pulls/811/container-advisories.tsv) includes entries for which Debian has no fixed release. The new builder digest still requires package-level audit and hosted image checks. |
+| Captured source | Dependabot alerts [1](https://github.com/link-assistant/router/security/dependabot/1), [2](https://github.com/link-assistant/router/security/dependabot/2), and [3](https://github.com/link-assistant/router/security/dependabot/3) name DOMPurify in preserved formal-ai incident source. Active Router registry checks do not install that captured package. The GitHub alerts remain open. |
+
+The resolved versions, supported platforms and upstream advisory availability determine whether each finding can be addressed in this pull request.
