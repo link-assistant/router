@@ -16,8 +16,10 @@ allow = [
   "Unlicense",
   "Zlib",
 ]
-# The Mozilla CA data uses this license. Keep it scoped to the trust stores.
 exceptions = [
+  # The existing fuzz workspace bundles LLVM's libFuzzer under NCSA.
+  { crate = "libfuzzer-sys", allow = ["NCSA"] },
+  # The Mozilla CA data uses this license. Keep it scoped to the trust stores.
   { crate = "webpki-root-certs", allow = ["CDLA-Permissive-2.0"] },
   { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
 ]

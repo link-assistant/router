@@ -119,7 +119,9 @@ repository administrator endpoint `PUT /repos/link-assistant/router/vulnerabilit
 returned HTTP 204. The dependency comparison for PR #830 and the repository
 SBOM then returned HTTP 200. GitHub documents that the repository endpoint
 enables both vulnerability alerts and the dependency graph. The workflow
-now runs the official action directly, with errors failing the check. See
+now runs the official action directly, with errors failing the check. A
+[hosted comparison](https://github.com/link-assistant/router/actions/runs/46472319408/job/142045604233)
+completed and found no new high or critical vulnerabilities. See
 [GitHub's endpoint documentation](https://docs.github.com/en/rest/repos/repos#enable-vulnerability-alerts)
 and the [recorded requests](evidence/security/dependency-enablement.tsv).
 
@@ -158,7 +160,10 @@ CDLA-Permissive-2.0 in the WebPKI trust-store crates. The allow-list now include
 standalone lockfile recorded Router 1.25.7 while the path dependency was
 1.26.8. Release preparation now updates and commits both locks with the new
 package version. The release automation regression inspects both committed
-versions.
+versions. The [next fuzz policy run](https://github.com/link-assistant/router/actions/runs/46472319408/job/142045604073)
+accepted the locked sources and found that `libfuzzer-sys` bundles LLVM's
+LibFuzzer under the [NCSA license](https://spdx.org/licenses/NCSA.html).
+The license exception applies to that crate only.
 
 Main's rules currently prevent branch deletion and non-fast-forward updates.
 `Workflow policy required` is available on this PR, and needs to be added as a
@@ -202,7 +207,13 @@ The two results and suggested bounded retry are recorded in the
 
 The [OCI Distribution Specification](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#pushing-a-blob-monolithically)
 allows an upload location to point at another server. The release preflight
-keeps its registry bearer on the authenticated origin. The retained GHCR log
+keeps its registry bearer on the authenticated origin. The reference
+[Distribution upload handler](https://github.com/distribution/distribution/blob/83264b36678b830a36faebd2d89a877fd207eeb0/registry/handlers/blobupload.go#L36)
+uses `DELETE` to cancel an upload. Its [authorization handler](https://github.com/distribution/distribution/blob/83264b36678b830a36faebd2d89a877fd207eeb0/registry/handlers/app.go#L974-L1004)
+requires `delete` for that method. Router requested a `pull,push` token, and
+Docker Hub's HTTP 202 followed by 401 is consistent with a separate cleanup
+scope. The archived response lacks the authentication challenge needed to
+confirm Docker Hub's required scope. The retained GHCR log
 groups a missing location and a rejected destination into one message, so it
 cannot distinguish a registry protocol error from the client's narrower
 credential policy. The new diagnostics separate those outcomes.
