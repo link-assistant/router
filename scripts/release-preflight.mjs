@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 const npm = 'https://registry.npmjs.org';
 const pypi = 'https://upload.pypi.org';
+const transientOidcStatuses = new Set([429, 500, 502, 503, 504]);
 const dockerMediaTypes = [
   'application/vnd.oci.image.index.v1+json',
   'application/vnd.oci.image.manifest.v1+json',
@@ -66,7 +68,19 @@ export async function validateRegistryCredentials(env, fetchImpl = globalThis.fe
     const url = new URL(endpoint);
     if (url.protocol !== 'https:') throw new ProbeFailure('unknown', 'OIDC endpoint must use HTTPS');
     url.searchParams.set('audience', audience);
-    const result = await payload(url, { headers: bearer(token) }, 'GitHub OIDC request');
+    const options = { headers: bearer(token) };
+    let response = await request(url, options);
+    for (const delay of [1000, 2000]) {
+      if (!transientOidcStatuses.has(response.status)) break;
+      await response.body?.cancel();
+      await sleep(delay);
+      response = await request(url, options);
+    }
+    if (transientOidcStatuses.has(response.status)) {
+      throw new ProbeFailure('unknown', `GitHub OIDC request returned HTTP ${response.status} after three attempts. Check GitHub Actions status and rerun the tagged workflow`);
+    }
+    requireStatus(response, [200], 'GitHub OIDC request');
+    const result = await response.json();
     return requireToken(result.value, 'GitHub OIDC request');
   };
   const npmProbe = async () => {

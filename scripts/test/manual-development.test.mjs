@@ -10,6 +10,7 @@ import { MANUAL_STAGES, MANUAL_WORKFLOW, MANUAL_AGGREGATE, RUST_BLOCK, LANE_FILE
 import { runManualDevelopment } from '../check-manual-development-local.mjs';
 import { auditWorkflows, STAGES } from '../check-js-first-workflows.mjs';
 import { isCiObserverJob } from '../ci-observer-jobs.mjs';
+import { validateRegistryCredentials } from '../release-preflight.mjs';
 import './check-native-profile-oracle-sources.test.mjs';
 const require = createRequire(new URL('../ci/package.json', import.meta.url));
 const { parse, stringify } = require('yaml');
@@ -244,6 +245,36 @@ test('release creation and tagged publishing require the dependency audit to pas
   for (const id of ['test', 'coverage']) {
     assert.match(workflow.jobs[id].if, /github\.event_name == 'pull_request' && needs\.detect-changes\.result == 'success'/);
   }
+});
+
+test('registry preflight retries temporary OIDC errors and keeps explicit HTTP denials', { timeout: 10_000 }, async () => {
+  const attempts = [];
+  const env = {
+    ACTIONS_ID_TOKEN_REQUEST_URL: 'https://oidc.example/token',
+    ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'fixture-identity',
+  };
+  const result = await validateRegistryCredentials(env, (input, options) => {
+    const url = new URL(input);
+    if (url.hostname === 'oidc.example') {
+      const audience = url.searchParams.get('audience');
+      attempts.push(audience);
+      if (audience === 'pypi') return new Response(null, { status: 403 });
+      return attempts.filter(value => value === audience).length === 1
+        ? new Response(null, { status: 503 })
+        : Response.json({ value: 'fixture-npm-oidc' });
+    }
+    if (url.hostname === 'registry.npmjs.org') {
+      return options.method === 'HEAD' ? new Response() : Response.json({ token: 'fixture-npm-publish' });
+    }
+    if (url.hostname === 'upload.pypi.org' && url.pathname === '/_/oidc/audience') {
+      return Response.json({ audience: 'pypi' });
+    }
+    assert.fail(`Unexpected registry request to ${url.hostname}${url.pathname}`);
+  });
+  assert.equal(result.find(check => check.name === 'npm').verdict, 'verified');
+  assert.equal(result.find(check => check.name === 'PyPI').verdict, 'denied');
+  assert.equal(attempts.filter(audience => audience === 'npm:registry.npmjs.org').length, 2);
+  assert.equal(attempts.filter(audience => audience === 'pypi').length, 1);
 });
 
 test('prerelease and stable reconciliation verify the version selected by the release job', () => {
