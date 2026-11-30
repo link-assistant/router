@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: real-client-capture-${{ github.ref }}
+  group: real-client-capture-${{ github.run_id }}
   cancel-in-progress: false
 
 env:

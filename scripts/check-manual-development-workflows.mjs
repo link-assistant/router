@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { auditWorkflows } from './check-js-first-workflows.mjs';
+import { isCiObserverJob } from './ci-observer-jobs.mjs';
 import { MANUAL_WORKFLOW, RUST_BLOCK, MANUAL_OUTPUTS, manualJobs } from './manual-development-policy.mjs';
 const require = createRequire(new URL('./ci/package.json', import.meta.url));
 const { parseDocument, stringify } = require('yaml');
@@ -52,7 +53,7 @@ export function auditManualDevelopment(sources) {
     if (workflow?.jobs?.javascript?.uses !== manualRef) errors.push(`${name}/javascript: temporary manual development caller required`);
     for (const [id, job] of Object.entries(workflow?.jobs ?? {})) {
       if (job.uses === manualRef) job.uses = './.github/workflows/javascript-first.yml';
-      if (id === 'javascript') continue;
+      if (id === 'javascript' || isCiObserverJob(name, id, job)) continue;
       const condition = job.if;
       if (typeof condition !== 'string' || !condition.startsWith(RUST_BLOCK) || !condition.endsWith(')')) {
         errors.push(`${name}/${id}: explicit same-SHA Rust/release admission guard missing`);

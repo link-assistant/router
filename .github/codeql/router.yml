@@ -1,0 +1,6 @@
+name: Router source
+
+paths-ignore:
+  # These files are frozen source captures from other projects.
+  - docs/case-studies/**
+  - tools/upstream-translation-candidates/**

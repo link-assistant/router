@@ -7,6 +7,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { parityCheckBudgets } from './parity-check-budgets.mjs';
+import { isCiObserverJob } from './ci-observer-jobs.mjs';
 import {DRAFT_SUPPLEMENTS,DRAFT_SUPPLEMENT_CONDITION,DRAFT_SUPPLEMENT_PR_TYPES,readFixedNineDraftWorkflowSources} from './fixed-nine-draft-policy.mjs';
 const require = createRequire(new URL('./ci/package.json', import.meta.url));
 const { parseDocument } = require('yaml');
@@ -221,12 +222,16 @@ export function auditWorkflows(sources) {
     if (name === gateName) continue;
     if (!workflow.jobs || !Object.keys(workflow.jobs).length) { errors.push(`${name}: jobs missing`); continue; }
     if (!workflow.concurrency?.group || workflow.concurrency?.['cancel-in-progress'] !== false) errors.push(`${name}: Rust workflows must set cancel-in-progress: false`);
+    if (Object.hasOwn(workflow.on ?? {}, 'push') && workflow.concurrency?.queue !== 'max' &&
+        !workflow.concurrency?.group?.includes('${{ github.run_id }}')) {
+      errors.push(`${name}: push runs must use a run-specific concurrency group or retain queued runs`);
+    }
     const js = workflow.jobs.javascript;
     const draftSupplement=draftSupplementNames.has(name);
     if(draftSupplement)auditDraftSupplement(name,workflow,errors);
     if (!js || js.uses !== './.github/workflows/javascript-first.yml' || js.with?.sha !== '${{ github.sha }}' || (draftSupplement?js.if!==DRAFT_SUPPLEMENT_CONDITION:Object.hasOwn(js, 'if')) || js.needs || js['continue-on-error'] || js.strategy) errors.push(`${name}/javascript: ${draftSupplement?'exact fixed-nine draft-selected':'unconditional'} same-SHA reusable gate missing`);
     for (const [id, job] of Object.entries(workflow.jobs)) {
-      if (id === 'javascript') continue;
+      if (id === 'javascript' || isCiObserverJob(name, id, job)) continue;
       if (Object.hasOwn(job, 'continue-on-error') && job['continue-on-error'] !== false) errors.push(`${name}/${id}: gated verification must not ignore failures`);
       for (const step of job.steps ?? []) if (Object.hasOwn(step, 'continue-on-error') && step['continue-on-error'] !== false) errors.push(`${name}/${id}: gated verification step must not ignore failures`);
       if (job.concurrency?.['cancel-in-progress'] !== undefined && job.concurrency['cancel-in-progress'] !== false) errors.push(`${name}/${id}: job cancellation bypass`);

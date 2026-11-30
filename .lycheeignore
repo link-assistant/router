@@ -1,0 +1,5 @@
+# The upstream template uses these domains solely as documentation examples.
+^https?://example\.(com|net|org)(/|$)
+
+# Web Archive may refuse automated link-check requests while snapshots are available.
+^https://web\.archive\.org/web/

@@ -2,37 +2,16 @@ name: Workflow policy
 
 on:
   pull_request:
-    paths:
-      - '.github/**'
-      - 'scripts/extract-artifacts.py'
-      - 'scripts/release-preflight.mjs'
-      - 'scripts/registry-distributions.py'
-      - 'scripts/npm_tarball.py'
-      - 'scripts/bootstrap-npm-package.sh'
-      - 'experiments/issue-827/release-preflight.test.mjs'
-      - 'experiments/issue-827/extract-artifacts-test.py'
-      - 'experiments/issue-715/test-release-retry.py'
-      - 'experiments/issue-805/test-registry-bootstrap.py'
+  merge_group:
   push:
     branches: [main]
-    paths:
-      - '.github/**'
-      - 'scripts/extract-artifacts.py'
-      - 'scripts/release-preflight.mjs'
-      - 'scripts/registry-distributions.py'
-      - 'scripts/npm_tarball.py'
-      - 'scripts/bootstrap-npm-package.sh'
-      - 'experiments/issue-827/release-preflight.test.mjs'
-      - 'experiments/issue-827/extract-artifacts-test.py'
-      - 'experiments/issue-715/test-release-retry.py'
-      - 'experiments/issue-805/test-registry-bootstrap.py'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: workflow-policy-${{ github.ref }}
+  group: workflow-policy-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -83,6 +62,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: 1.100.1
+      - run: bash scripts/install-ci-cargo-tool.sh rust-script
+      - run: |
+          rust-script --test scripts/check-workflow-tools.rs
+          rust-script scripts/check-workflow-tools.rs
+      - run: node --test experiments/issue-760/report-scheduled-workflow.test.mjs
       - run: python3 experiments/issue-827/extract-artifacts-test.py
       - run: node --test experiments/issue-827/release-preflight.test.mjs
       - run: python3 -W error::ResourceWarning experiments/issue-715/test-release-retry.py
@@ -98,3 +85,23 @@ jobs:
           name: workflow-artifact-fixture
           path: artifact-output
       - run: cmp artifact-fixture.txt artifact-output/artifact-fixture.txt
+
+  required:
+    name: Workflow policy required
+    needs: [javascript, actionlint, zizmor, tooling]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          CHECK_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          node --input-type=module -e "
+            const results = JSON.parse(process.env.CHECK_RESULTS);
+            const expected = ['javascript', 'actionlint', 'zizmor', 'tooling'];
+            if (expected.some(job => results[job]?.result !== 'success')) {
+              console.error('Workflow policy checks failed:', process.env.CHECK_RESULTS);
+              process.exitCode = 1;
+            }
+          "
