@@ -26,7 +26,7 @@ export function auditManualDevelopment(sources) {
   }
   if (errors.length) return errors;
   const manual = documents.get(MANUAL_WORKFLOW);
-  if (!manual || !isDeepStrictEqual(Object.keys(manual).sort(), ['jobs', 'name', 'on', 'permissions'])) {
+  if (!manual || !isDeepStrictEqual(Object.keys(manual).sort(), ['cache-mode', 'jobs', 'name', 'on', 'permissions'])) {
     errors.push(`${MANUAL_WORKFLOW}: required reusable manual development workflow missing or unexpected fields`);
   }
   const call = manual?.on?.workflow_call;
@@ -35,6 +35,7 @@ export function auditManualDevelopment(sources) {
       Object.keys(call.inputs ?? {}).length !== 1 || call.inputs?.sha?.required !== true || call.inputs?.sha?.type !== 'string' ||
       !isDeepStrictEqual(call.outputs, MANUAL_OUTPUTS)) errors.push(`${MANUAL_WORKFLOW}: immutable SHA input and aggregate-derived Rust admission output required`);
   if (!isDeepStrictEqual(manual?.permissions, { contents: 'read' })) errors.push(`${MANUAL_WORKFLOW}: read-only permissions required`);
+  if (manual?.['cache-mode'] !== 'none') errors.push(`${MANUAL_WORKFLOW}: the workflow must disable Actions cache access`);
   const expected = manualJobs();
   if (!isDeepStrictEqual(Object.keys(manual?.jobs ?? {}).sort(), Object.keys(expected).sort())) errors.push(`${MANUAL_WORKFLOW}: exact active development stages and aggregate required`);
   for (const [id, job] of Object.entries(expected)) {

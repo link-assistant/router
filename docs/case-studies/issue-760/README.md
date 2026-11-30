@@ -138,11 +138,16 @@ commit resolved from its tag, or a resolved benchmark base. Each stage checks
 that the checkout matches the supplied commit before running project commands.
 Both setup actions now explicitly disable dependency caching in the reusable
 lane. The Node setup action otherwise consults the checked-out package metadata
-for automatic npm caching. The Actions query models whether code after the
-checkout could write to a default-branch cache, which is broader than the setup
-actions' cache configuration. No query exclusion or alert dismissal was added.
+for automatic npm caching. The [next Actions scan](https://github.com/link-assistant/router/actions/runs/46472319408/job/142045604384)
+reported the same 15 findings. The reusable workflow now also sets
+`cache-mode: none` to disable read and write access at the cache-token level.
+Its source policy rejects attempts to remove that restriction or override it
+in a job. The pinned actionlint has a narrowly scoped exception for this
+GitHub-supported field while [actionlint's parser update](https://github.com/rhysd/actionlint/pull/745)
+is open. CodeQL tracks cache-mode support in its
+[upstream issue](https://github.com/github/codeql/issues/23006).
 See the [Actions query](https://github.com/github/codeql/blob/4076c29c01b84116efd1d7c3e3f9cf5cc7fdf3b3/actions/ql/src/Security/CWE-349/CachePoisoningViaPoisonableStep.ql)
-and [Node setup inputs](https://github.com/actions/setup-node/blob/949feb2413d6458794dcd2491c4babbbce0c15c1/action.yml).
+and [GitHub's cache-token policy](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#controlling-cache-access-with-cache-mode).
 
 The first PR release audit and the [November 30 main audit](https://github.com/link-assistant/router/actions/runs/46467743547/job/142024273485)
 rejected yanked `sha2` 0.11.2 in the workspace, fuzzing, and Cargo semver-checker
@@ -156,7 +161,8 @@ workspace registry sources. It identified MIT-0 in `borrow-or-share` and
 CDLA-Permissive-2.0 in the WebPKI trust-store crates. The allow-list now includes
 [MIT-0](https://spdx.org/licenses/MIT-0.html) and limits
 [CDLA-Permissive-2.0](https://spdx.org/licenses/CDLA-Permissive-2.0.html) to
-`webpki-roots` and `webpki-root-certs`. The fuzz check also found that its
+`webpki-roots` and `webpki-root-certs`. The [next root policy run](https://github.com/link-assistant/router/actions/runs/46472319408/job/142045604202)
+passed. The fuzz check also found that its
 standalone lockfile recorded Router 1.25.7 while the path dependency was
 1.26.8. Release preparation now updates and commits both locks with the new
 package version. The release automation regression inspects both committed

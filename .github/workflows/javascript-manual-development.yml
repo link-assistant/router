@@ -13,6 +13,8 @@ on:
         value: ${{ jobs.complete.outputs.rust_allowed }}
 permissions:
   contents: read
+# The selected commit can differ from the caller's workflow commit.
+cache-mode: none
 jobs:
   lint:
     runs-on: ubuntu-24.04

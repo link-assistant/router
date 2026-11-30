@@ -74,6 +74,9 @@ test('immutable SHA, read-only permissions and aggregate-derived Rust admission 
     doc => { delete doc.on.workflow_call.outputs; },
     doc => { doc.on.push = null; },
     doc => { doc.permissions.contents = 'write'; },
+    doc => { delete doc['cache-mode']; },
+    doc => { doc['cache-mode'] = 'write'; },
+    doc => { doc.jobs.lint['cache-mode'] = 'write'; },
     doc => { doc.jobs['node-tests'].steps[0].with.ref = 'main'; },
     doc => { doc.jobs['node-tests'].steps.find(step => step.env?.EXPECTED_SHA).run = 'true'; },
   ]) assert.ok(mutation(MANUAL_WORKFLOW, change).length);
