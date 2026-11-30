@@ -117,12 +117,12 @@ jobs:
             --output target/verification/zai-only-entitlements.json
 
       - name: Upload the zai-only-entitlements result
-        if: always()
+        if: ${{ !cancelled() && hashFiles('target/verification/**') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zai-only-entitlements-verification
           path: target/verification/
-          if-no-files-found: warn
+          if-no-files-found: error
 
       # A dispatch that proved nothing must say so in the summary rather than
       # reporting a green check: "ran with no credentials" and "passed" are

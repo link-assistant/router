@@ -301,6 +301,22 @@ test('coverage uploads reports after generation even if the later ratchet fails'
   assert.equal(steps[upload].with['if-no-files-found'], 'error');
 });
 
+test('soak and live diagnostics are uploaded only when they can exist', () => {
+  const soakSteps = parse(sources['soak.yml']).jobs.soak.steps;
+  const run = soakSteps.findIndex(step => step.name === 'Run soak test');
+  const preserve = soakSteps.findIndex(step => step.name === 'Preserve soak diagnostics');
+  assert.ok(run >= 0 && run < preserve);
+  assert.equal(soakSteps[run].id, 'soak-test');
+  assert.match(soakSteps[run].run, /tee soak\.log/);
+  assert.equal(soakSteps[preserve].if, "${{ !cancelled() && (steps.soak-test.outcome == 'success' || steps.soak-test.outcome == 'failure') }}");
+  assert.equal(soakSteps[preserve].with['if-no-files-found'], 'error');
+
+  const liveSteps = parse(sources['live-tier.yml']).jobs['live-tier'].steps;
+  const diagnostics = liveSteps.find(step => step.name === 'Upload the zai-only-entitlements result');
+  assert.equal(diagnostics.if, "${{ !cancelled() && hashFiles('target/verification/**') != '' }}");
+  assert.equal(diagnostics.with['if-no-files-found'], 'error');
+});
+
 test('the first failed Rust lock audit preserves a failing exit and still audits later locks', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-audit-locks-'));
   try {
