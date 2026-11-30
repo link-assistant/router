@@ -5,6 +5,6 @@
     "node": ">=26.13.1"
   },
   "dependencies": {
-    "@link-foundation/sensitive-data-sanitizer": "2.1.0"
+    "@link-foundation/sensitive-data-sanitizer": "2.2.1"
   }
 }

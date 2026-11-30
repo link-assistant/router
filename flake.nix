@@ -35,7 +35,9 @@
           }));
 
       cargoToml = builtins.fromTOML (builtins.readFile ./rust/Cargo.toml);
-      rustToolchain = pkgs: pkgs.rust-bin.stable.${cargoToml.package.rust-version}.default.override {
+      # The locked overlay selects the build compiler. Cargo's rust-version
+      # records the minimum supported compiler, including the Docker builder.
+      rustToolchain = pkgs: pkgs.rust-bin.stable.latest.default.override {
         extensions = [ "rust-src" ];
       };
 
