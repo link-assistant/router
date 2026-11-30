@@ -6,6 +6,13 @@ fixture=$(mktemp -d)
 trap 'rm -rf "$fixture"' EXIT
 cd "$fixture"
 
+assert_fixture_diagnostic() {
+  if ! grep -Fq -- "$1" result; then
+    printf 'Missing documentation fixture diagnostic "%s"\n' "$1" >&2
+    return 1
+  fi
+}
+
 printf '## Overview\n## Quick Start\n## Configuration\n' > README.md
 printf '## Development Workflow\n## Testing Guidelines\n## Release Process\n' > CONTRIBUTING.md
 printf '[Start](README.md#quick-start)\n' > 'User Guide.md'
@@ -18,9 +25,9 @@ if bash "$checker" 'User Guide.md' > result 2>&1; then
   echo 'Expected validation to reject broken documentation' >&2
   exit 1
 fi
-grep -F 'CONTRIBUTING.md must contain the section "Release Process"' result
-grep -F 'User Guide.md has 2501 lines' result
-grep -F 'missing-heading' result
+assert_fixture_diagnostic 'CONTRIBUTING.md must contain the section "Release Process"'
+assert_fixture_diagnostic 'User Guide.md has 2501 lines'
+assert_fixture_diagnostic 'missing-heading'
 
 printf '## Development Workflow\n## Testing Guidelines\n## Release Process\n' > CONTRIBUTING.md
 export REAL_LYCHEE
@@ -45,16 +52,16 @@ chmod +x bin/lychee
 export PATH="$PWD/bin:$PATH"
 
 LINK_RESPONSE=429 bash "$checker" --public-links > result 2>&1
-grep -F 'Unverified public link in "README.md"' result
+assert_fixture_diagnostic 'Unverified public link in "README.md"'
 for missing in 404 410; do
   if LINK_RESPONSE=$missing bash "$checker" --public-links > result 2>&1; then
     echo "Expected HTTP $missing to reject the link" >&2
     exit 1
   fi
-  grep -F 'Broken public link in "README.md"' result
+  assert_fixture_diagnostic 'Broken public link in "README.md"'
 done
 if LINK_RESPONSE=tool-error bash "$checker" --public-links > result 2>&1; then
   echo 'Expected a link checker failure to fail validation' >&2
   exit 1
 fi
-grep -F 'Public link check could not produce a report (Lychee exit 1)' result
+assert_fixture_diagnostic 'Public link check could not produce a report (Lychee exit 1)'
