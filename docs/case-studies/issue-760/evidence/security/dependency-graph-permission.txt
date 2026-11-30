@@ -1,0 +1,1 @@
+GitHub CLI reported HTTP 403 when creating the repository-scoped dependency graph configuration and identified missing token scope admin:org.
