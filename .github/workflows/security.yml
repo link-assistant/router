@@ -50,7 +50,7 @@ jobs:
 
   dependency-review:
     name: Dependency Review
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && github.event_name == 'pull_request')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (github.event_name == 'pull_request'))
     needs: [javascript]
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -131,7 +131,10 @@ The [terminology check](https://github.com/link-assistant/router/actions/runs/46
 also identified four references to the GitHub feature in the temporary
 capability check and its documentation. The workflow calls the official
 action directly after the repository setting change, and the case study
-uses the feature's full name.
+uses the feature's full name. The [first run of the direct job definition](https://github.com/link-assistant/router/actions/runs/46483593839/job/142077133653)
+stopped at JavaScript admission because its event condition lacked the
+parentheses required by the existing workflow auditor. The event check uses
+the same guarded form as the other PR-only jobs.
 
 The first CodeQL matrix completed for all four languages. Its Actions scan
 flagged 15 steps following the manual JavaScript lane's `inputs.sha` checkout.
