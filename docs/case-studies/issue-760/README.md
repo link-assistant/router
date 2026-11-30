@@ -84,8 +84,10 @@ GHCR accepted opening an empty upload but did not return a cleanup location
 that the verifier could safely use. The registry preflight blocked packaging.
 The GitHub prerelease therefore had zero assets at inspection. The preflight
 now distinguishes missing, malformed, foreign-origin and wrong-path cleanup
-locators without printing them. Docker Hub's cleanup denial still requires a
-fresh credentialed observation or registry authority to resolve. A new
+locators without printing them. On an HTTP 401 from cleanup, it also reports
+whether the authentication challenge explicitly requests delete permission for
+the current image. Docker Hub's cleanup denial still requires a fresh
+credentialed observation or registry authority to resolve. A new
 default-branch run must report `state: delivered`, with its exact GitHub run
 ID, source SHA, tag and verified registry evidence.
 
@@ -219,8 +221,9 @@ uses `DELETE` to cancel an upload. Its [authorization handler](https://github.co
 requires `delete` for that method. Router requested a `pull,push` token, and
 Docker Hub's HTTP 202 followed by 401 is consistent with a separate cleanup
 scope. The archived response lacks the authentication challenge needed to
-confirm Docker Hub's required scope. The retained GHCR log
-groups a missing location and a rejected destination into one message, so it
+confirm Docker Hub's required scope. The diagnostic can report a matching
+scope on a subsequent run while keeping the challenge header private. The
+retained GHCR log groups a missing location and a rejected destination into one message, so it
 cannot distinguish a registry protocol error from the client's narrower
 credential policy. The new diagnostics separate those outcomes.
 

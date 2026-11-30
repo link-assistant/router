@@ -113,6 +113,31 @@ test('image preflight diagnoses cleanup location failures without logging the lo
   }
 });
 
+test('image preflight reports the cleanup scope for the current image without logging the challenge', async () => {
+  for (const [scope, requestsDelete] of [
+    [`repository:${mockCredentials.DOCKERHUB_IMAGE}:pull,push,delete`, true],
+    [`repository:${mockCredentials.DOCKERHUB_IMAGE}:pull,push`, false],
+    [`repository:${mockCredentials.DOCKERHUB_IMAGE}-other:delete`, false],
+    ['', false],
+  ]) {
+    const { fetch, calls } = fixture((url, options) => {
+      if (url.hostname === 'registry-1.docker.io' && options.method === 'DELETE') {
+        return new Response(null, {
+          status: 401,
+          headers: scope ? { 'WWW-Authenticate': `Bearer realm="https://example.org/?sensitive=value",scope="${scope}"` } : {},
+        });
+      }
+    });
+    const results = await validateRegistryCredentials(mockCredentials, fetch);
+    const dockerHub = results.find(({ name }) => name === 'Docker Hub');
+    assert.equal(dockerHub.verdict, 'denied');
+    assert.match(dockerHub.detail, /Empty upload cleanup returned HTTP 401/);
+    assert.equal(dockerHub.detail.includes('requested delete permission for the current image'), requestsDelete);
+    assert.doesNotMatch(dockerHub.detail, /sensitive|repository:/);
+    assert.equal(calls.filter(call => call.startsWith('DELETE registry-1.docker.io')).length, 1);
+  }
+});
+
 test('PyPI setup guidance applies only to publisher denials among HTTP 422 responses', async () => {
   for (const [code, verdict] of [
     ['invalid-publisher', 'denied'],

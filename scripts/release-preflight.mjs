@@ -145,6 +145,14 @@ export async function validateRegistryCredentials(env, fetchImpl = globalThis.fe
     requireStatus(opened, [202], 'Registry blob-upload permission check');
     const cleanup = uploadCleanupLocation(opened.headers.get('location'), uploads);
     const deleted = await request(cleanup, { method: 'DELETE', headers: bearer(pushToken) });
+    if (deleted.status === 401) {
+      const challenge = deleted.headers.get('www-authenticate') ?? '';
+      const scopes = challenge.match(/(?:^Bearer\s+|,\s*)scope\s*=\s*"([^"]*)"/i)?.[1].split(/\s+/) ?? [];
+      const imageScope = `repository:${image}:`;
+      if (scopes.some(scope => scope.startsWith(imageScope) && scope.slice(imageScope.length).split(',').includes('delete'))) {
+        throw new ProbeFailure('denied', 'Empty upload cleanup returned HTTP 401 and requested delete permission for the current image');
+      }
+    }
     requireStatus(deleted, [204], 'Empty upload cleanup');
     return { verdict: 'verified', detail: 'Registry accepted and cancelled an empty upload session' };
   };
