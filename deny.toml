@@ -1,5 +1,6 @@
 [licenses]
 confidence-threshold = 0.8
+include-dev = true
 allow = [
   "0BSD",
   "Apache-2.0",
@@ -10,11 +11,15 @@ allow = [
   "CC0-1.0",
   "ISC",
   "MIT",
-  "MPL-2.0",
+  "MIT-0",
   "Unicode-3.0",
-  "Unicode-DFS-2016",
   "Unlicense",
   "Zlib",
+]
+# The Mozilla CA data uses this license. Keep it scoped to the trust stores.
+exceptions = [
+  { crate = "webpki-root-certs", allow = ["CDLA-Permissive-2.0"] },
+  { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
 ]
 
 [sources]
