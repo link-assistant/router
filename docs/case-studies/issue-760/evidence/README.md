@@ -17,9 +17,9 @@ record the conclusion separately from the free-form job output.
 | `releases/v1.24.0-gate-input-tree.txt` | Git tree paths for the historical package and the two expected modern input roots. |
 | `releases/46348204427-preflight.log.gz` | Full failed preflight job from the current v1.26.8 tagged release, after both JavaScript gates and the source audit succeeded. |
 | `cancellation/` | October main release, Real Client Capture and Mutants cancellations, and PR #749 listings. The run archives preserve original logs, with empty ZIPs where GitHub retained none. Job and run metadata are gzip-compressed. |
-| `hosted/` | Full logs for the first post-gate workflow fixture, Dependency Review, release audit, and cargo-deny results from PR #830. |
+| `hosted/` | Workflow fixture failure and passing follow-up, Dependency Review denial and warning, main and PR release audits, cargo-deny results, and the passing documentation scan. |
 | `links/` | The first hosted Lychee failure report and the 19 URLs recovered by the retry. |
-| `security/` | Pull request Dependency Review HTTP 403, the denied GitHub API request to enable the dependency graph, and the crates.io sparse-index entries for the yanked SHA-2 release and its replacement. |
+| `security/` | Dependency Review API evidence, main branch rules, initial CodeQL alert inventory, and the crates.io sparse-index entries for the yanked SHA-2 release and its replacement. |
 | `private-vulnerability-reporting.json` | Post-change repository setting returned by the GitHub API. |
 
 From this directory, `sha256sum -c SHA256SUMS` verifies the listed evidence

@@ -133,10 +133,28 @@ actions' cache configuration. No query exclusion or alert dismissal was added.
 See the [Actions query](https://github.com/github/codeql/blob/4076c29c01b84116efd1d7c3e3f9cf5cc7fdf3b3/actions/ql/src/Security/CWE-349/CachePoisoningViaPoisonableStep.ql)
 and [Node setup inputs](https://github.com/actions/setup-node/blob/949feb2413d6458794dcd2491c4babbbce0c15c1/action.yml).
 
-The same PR run's release audit rejected yanked `sha2` 0.11.2 in the workspace,
-fuzzing, and Cargo semver-checker lockfiles. The crates.io index shows 0.11.3
-is not yanked and retains the same runtime dependency constraints. The three
-operational locks use that version and checksum without changing audit policy.
+The first PR release audit and the [November 30 main audit](https://github.com/link-assistant/router/actions/runs/46467743547/job/142024273485)
+rejected yanked `sha2` 0.11.2 in the workspace, fuzzing, and Cargo semver-checker
+lockfiles. The crates.io index shows 0.11.3 retains the same runtime dependency
+constraints and is available. The three operational locks use that version and
+checksum without changing audit policy.
+
+The first cargo-deny policy run that reached the dependency graph accepted the
+workspace registry sources. It identified MIT-0 in `borrow-or-share` and
+CDLA-Permissive-2.0 in the WebPKI trust-store crates. The allow-list now includes
+[MIT-0](https://spdx.org/licenses/MIT-0.html) and limits
+[CDLA-Permissive-2.0](https://spdx.org/licenses/CDLA-Permissive-2.0.html) to
+`webpki-roots` and `webpki-root-certs`. The fuzz check also found that its
+standalone lockfile recorded Router 1.25.7 while the path dependency was
+1.26.8. Release preparation now updates and commits both locks with the new
+package version. The release automation regression inspects both committed
+versions.
+
+Main's rules currently prevent branch deletion and non-fast-forward updates.
+`Workflow policy required` is available on this PR, and needs to be added as a
+required status check once the default branch emits it for every pull request.
+Enabling it first would leave unrelated pull requests using the current
+path-filtered workflow waiting on a check they cannot produce.
 
 ## Broken links and hosted workflow findings
 
@@ -152,8 +170,10 @@ then failed with `Artifact not found` within one second of the successful
 upload, although GitHub's REST listing later returned the artifact by ID. This
 matches [actions/download-artifact#505](https://github.com/actions/download-artifact/issues/505).
 The workflow now starts the fixture upload before the offline checks and uses
-its run-attempt number in the name. It still checks the downloaded bytes and
-the same digest and ZIP handling remain active.
+its run-attempt number in the name. The [follow-up job](https://github.com/link-assistant/router/actions/runs/46469378400/job/142033829229)
+downloaded the fixture, verified its digest and compared the extracted bytes.
+The two results and suggested bounded retry are recorded in the
+[upstream report](https://github.com/actions/download-artifact/issues/505#issuecomment-7286075479).
 
 ## Requirement and verification ledger
 
