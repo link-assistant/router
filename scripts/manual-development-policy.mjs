@@ -90,7 +90,10 @@ export function manualJobs() {
         'persist-credentials': false, ref: '${{ inputs.sha }}',
       } },
       // The native compiler guards require Node's named isProxy binding.
-      { uses: 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1', with: { 'node-version': id === 'typescript' ? '20.20.2' : '26.13.1' } },
+      { uses: 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1', with: {
+        'node-version': id === 'typescript' ? '20.20.2' : '26.13.1',
+        'package-manager-cache': false,
+      } },
       ...(['lint', 'bun-tests', 'typescript'].includes(id) ? [{
         uses: 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6',
         with: { 'bun-version': '1.4.5', 'no-cache': true },

@@ -120,6 +120,19 @@ before the action can establish the pull request's dependency result. While
 GitHub returns this specific capability error, pull requests show a skipped
 review warning and the default branch reports the required setting as an error.
 
+The first CodeQL matrix completed for all four languages. Its Actions scan
+flagged 15 steps following the manual JavaScript lane's `inputs.sha` checkout.
+The workflow audit requires callers to pass the event commit, an exact release
+commit resolved from its tag, or a resolved benchmark base. Each stage checks
+that the checkout matches the supplied commit before running project commands.
+Both setup actions now explicitly disable dependency caching in the reusable
+lane. The Node setup action otherwise consults the checked-out package metadata
+for automatic npm caching. The Actions query models whether code after the
+checkout could write to a default-branch cache, which is broader than the setup
+actions' cache configuration. No query exclusion or alert dismissal was added.
+See the [Actions query](https://github.com/github/codeql/blob/4076c29c01b84116efd1d7c3e3f9cf5cc7fdf3b3/actions/ql/src/Security/CWE-349/CachePoisoningViaPoisonableStep.ql)
+and [Node setup inputs](https://github.com/actions/setup-node/blob/949feb2413d6458794dcd2491c4babbbce0c15c1/action.yml).
+
 The same PR run's release audit rejected yanked `sha2` 0.11.2 in the workspace,
 fuzzing, and Cargo semver-checker lockfiles. The crates.io index shows 0.11.3
 is not yanked and retains the same runtime dependency constraints. The three
@@ -156,6 +169,13 @@ the same digest and ZIP handling remain active.
 | 8. Compare to the shared template | The October report drew on the Rust pipeline template. Router also has native release attestations, immutable JS admission, package registries, and specialized integration workflows. | See the [pinned comparison](template-comparison.md) for adoption and differences by feature. |
 
 ## Upstream components and observations
+
+The [OCI Distribution Specification](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#pushing-a-blob-monolithically)
+allows an upload location to point at another server. The release preflight
+keeps its registry bearer on the authenticated origin. The retained GHCR log
+groups a missing location and a rejected destination into one message, so it
+cannot distinguish a registry protocol error from the client's narrower
+credential policy. The new diagnostics separate those outcomes.
 
 The [GitHub CodeQL language and build reference](https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/codeql-code-scanning-for-compiled-languages)
 supports Rust's no-build mode. This avoids compiling the Router workspace to

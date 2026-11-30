@@ -52,6 +52,7 @@ test('manual lane refuses missing, skipped, ignored, reordered or substituted ch
     doc => { doc.jobs.typescript.steps.find(step => step.run === 'node scripts/check-native-typescript.mjs').run = 'true'; },
     doc => { doc.jobs.typescript.steps.find(step => step.run?.startsWith('npm run typecheck')).if = '${{ false }}'; },
     doc => { doc.jobs.lint.steps.find(step => step.run === 'npm ci --prefix js --ignore-scripts').run = 'npm install --prefix js'; },
+    doc => { delete doc.jobs.lint.steps.find(step => step.uses?.startsWith('actions/setup-node@')).with['package-manager-cache']; },
     doc => { doc.jobs.lint.steps.reverse(); },
     doc => { doc.jobs.typescript.steps.at(-1).if = '${{ success() }}'; },
     doc => { doc.jobs.lint.steps.push({ run: 'cargo check' }); },
