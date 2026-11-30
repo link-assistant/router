@@ -115,10 +115,15 @@ Private vulnerability reporting is enabled. On PR #830, GitHub's Dependency
 Review action returned HTTP 403 at the dependency comparison endpoint. An
 attempt to enable the dependency graph with a configuration scoped to this
 repository also returned 403. The CLI reported that its credential lacks
-`admin:org`. An organization security administrator must enable the graph
-before the action can establish the pull request's dependency result. While
+`admin:org`. An organization security administrator must enable the
+dependency graph before the action can establish the pull request's result. While
 GitHub returns this specific capability error, pull requests show a skipped
 review warning and the default branch reports the required setting as an error.
+
+The [terminology check](https://github.com/link-assistant/router/actions/runs/46469378514/job/142036230341)
+identified four references to the GitHub feature, including its required REST
+path. The check now permits that exact endpoint through its existing external
+vocabulary allow-list. The workflow step ID and case study use specific names.
 
 The first CodeQL matrix completed for all four languages. Its Actions scan
 flagged 15 steps following the manual JavaScript lane's `inputs.sha` checkout.
@@ -137,7 +142,8 @@ The first PR release audit and the [November 30 main audit](https://github.com/l
 rejected yanked `sha2` 0.11.2 in the workspace, fuzzing, and Cargo semver-checker
 lockfiles. The crates.io index shows 0.11.3 retains the same runtime dependency
 constraints and is available. The three operational locks use that version and
-checksum without changing audit policy.
+checksum without changing audit policy. The [next PR audit](https://github.com/link-assistant/router/actions/runs/46469378514/job/142036230221)
+passed across the operational lockfile inventory.
 
 The first cargo-deny policy run that reached the dependency graph accepted the
 workspace registry sources. It identified MIT-0 in `borrow-or-share` and
