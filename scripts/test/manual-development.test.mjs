@@ -317,6 +317,17 @@ test('soak and live diagnostics are uploaded only when they can exist', () => {
   assert.equal(diagnostics.with['if-no-files-found'], 'error');
 });
 
+test('Nix packages use parallel thin LTO on both macOS architectures', () => {
+  const flake = fs.readFileSync(new URL('../../flake.nix', import.meta.url), 'utf8');
+  assert.match(flake, /optionalAttrs pkgs\.stdenv\.hostPlatform\.isDarwin \{\s+CARGO_PROFILE_RELEASE_LTO = "thin";\s+CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";\s+\}/);
+  assert.match(flake, /optionalAttrs \(isIntelMac pkgs\) \{\s+AWS_LC_SYS_CMAKE_BUILDER = "1";\s+\}/);
+  const packageJob = parse(sources['nix.yml']).jobs.package;
+  assert.equal(packageJob['timeout-minutes'], 45);
+  assert.deepEqual(packageJob.strategy.matrix.include.map(entry => entry.system), [
+    'x86_64-linux', 'aarch64-linux', 'x86_64-darwin', 'aarch64-darwin',
+  ]);
+});
+
 test('the first failed Rust lock audit preserves a failing exit and still audits later locks', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-audit-locks-'));
   try {
