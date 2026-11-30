@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 
+// Adapted from link-foundation/rust-ai-driven-development-pipeline-template
+// at 1d29f5541bce3fd47925c0b498937aee19776121 (Unlicense).
+
 /**
  * Re-check unanswered links and transient HTTP 429/5xx failures.
  *
@@ -19,7 +22,7 @@
  *   - RECOVERED_OUTPUT: Where to write the URLs the re-check found healthy
  *     (default: lychee/recovered.txt)
  *   - RECHECK_BUDGET_SECONDS: Total wall-clock budget for the re-check
- *     (default: 240; must expire before the job's 10-minute cap)
+ *     (default: 240, leaving time for the report and archive suggestions)
  *   - RECHECK_WAIT_MS: Initial wait between rounds; doubles every round
  *     (default: 2000)
  *
@@ -31,8 +34,8 @@
  *     form fails safe.
  *
  * Exit codes:
- *   - 0 in every case. This script downgrades failures; it never raises
- *     them, so a bug here cannot turn a green run red.
+ *   - 0. The workflow changes the original failure only if all_recovered
+ *     is explicitly true.
  */
 
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
@@ -49,8 +52,7 @@ const INITIAL_WAIT_MS_DEFAULT = 2000;
 const REQUEST_TIMEOUT_MS = 30_000;
 const USER_AGENT_DEFAULT = 'lychee';
 // lychee's documented default --accept list; used when the workflow does not
-// set the flag. scripts/recheck-broken-links.test.mjs reads this file and the
-// workflow together, so the two cannot drift apart.
+// set the flag. The regression suite reads this file and the workflow together.
 const ACCEPT_DEFAULT = '100..=103,200..=299';
 
 /**

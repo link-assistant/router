@@ -1,3 +1,6 @@
+// Adapted from link-foundation/rust-ai-driven-development-pipeline-template
+// at 1d29f5541bce3fd47925c0b498937aee19776121 (Unlicense).
+
 // Regression tests for the link re-check (issue #168) and the Wayback
 // Machine fallback that honours it.
 //

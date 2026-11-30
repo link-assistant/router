@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 
+// Adapted from link-foundation/rust-ai-driven-development-pipeline-template
+// at 1d29f5541bce3fd47925c0b498937aee19776121 (Unlicense).
+
 /**
  * Check broken links against the Wayback Machine (web.archive.org)
  *
