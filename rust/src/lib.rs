@@ -52,6 +52,7 @@ pub mod client_lifecycle;
 pub mod client_policy;
 mod client_repair_command;
 pub mod clients;
+mod codex_capacity;
 mod codex_catalog;
 mod codex_cloudflare_cookies;
 pub mod codex_identity;

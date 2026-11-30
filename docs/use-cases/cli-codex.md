@@ -99,6 +99,19 @@ codex "explain this repository"
 | `openai-compatible`, `gonka`, `crater` | ordinary provider credential/transport rules apply |
 | `z.ai-coding-plan` | experimental exact-ID live-catalog Responses route — see [zai-coding-plan.md](zai-coding-plan.md) |
 
+## Model capacity retries
+
+When Codex reports “Selected model is at capacity. Please try a different
+model,” Router retries on the selected account with the same model and request.
+The three retries wait 250 ms, 500 ms, and 1 second by default. Router honors
+longer upstream `Retry-After` advice when the retry fits within 10 seconds of
+the first capacity rejection. This works independently of account failover.
+
+Router handles capacity rejections from Responses HTTP requests, early SSE
+events, native compaction requests, and uncommitted turns on a live Responses
+WebSocket. Router relays the upstream result once it sees output, cannot
+unambiguously replay a WebSocket turn, or exhausts the retry budget.
+
 ## Trusted proxy compatibility
 
 By default a Codex-bound token must also carry the native Codex request

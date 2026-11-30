@@ -7,6 +7,7 @@ import {UsageTracker} from './usage.mjs';
 import { responseContract, validateResponseCreate, responseReferences, responseNotFound, responseReferenceMissing, responseReferenceConflict, responseAffinityStorageError } from './response-contracts.mjs';
 import { conversationContract, conversationNotFound, conversationUnsupported, conversationMethodNotAllowed, conversationAffinityError, conversationUpstreamError, conversationIds, validConversationId } from './response-contracts.mjs';
 import { captureSseId, captureJsonId, captureLocationId, resourceCaptureError } from './response-contracts.mjs';
+import {retryCodexCapacity} from './codex-capacity.mjs';
 
 const transport = new Set(['authorization','x-api-key','x-goog-api-key','anthropic-auth-token','proxy-authorization','proxy-authenticate','host','connection','proxy-connection','keep-alive','transfer-encoding','upgrade','te','trailer','content-length','accept-encoding','cookie','chatgpt-account-id','sec-websocket-key','sec-websocket-version','sec-websocket-extensions','sec-websocket-accept']);
 const ingress = new Set(['forwarded','x-original-forwarded-for','x-real-ip','x-client-ip','x-cluster-client-ip','cf-connecting-ip','cf-connecting-ipv6','cf-pseudo-ipv4','true-client-ip','fastly-client-ip','fly-client-ip','x-envoy-external-address','x-azure-clientip','x-appengine-user-ip','cloudfront-viewer-address']);
@@ -180,7 +181,7 @@ export function createNativeService({core,authorize,routingContext,fetch:upstrea
       if(id){const namespace=`/api/services/${service}/v1/realtime/calls`,record=await affinities.get(namespace,owner,id);if(!record)throw new ProtocolError('Realtime call not found',404);exact=record.destination;}
       const candidate=await select(request,claims,service,{model:url.searchParams.get('model') ?? undefined},exact),selected=destination(candidate);
       if(service === 'openai' && selected.provider_kind !== 'openai-compatible')throw new ProtocolError('Selected provider does not implement native OpenAI resource APIs',503);
-      return {url:nativeURL(selected.base_url,service,path,url.search),headers:nativeRequestHeaders(request.headers,candidate),claims};
+      return {url:nativeURL(selected.base_url,service,path,url.search),headers:nativeRequestHeaders(request.headers,candidate),claims,codexResponses:path === '/api/services/codex/v1/responses'};
     },
     async fetch(request) {
       const url = new URL(request.url), path = url.pathname;
@@ -270,12 +271,21 @@ export function createNativeService({core,authorize,routingContext,fetch:upstrea
       }
       const controller = new AbortController(), abort = () => controller.abort(request.signal.reason);
       request.signal.addEventListener('abort',abort,{once:true});
+      if (request.signal.aborted) abort();
       const timer = setTimeout(() => controller.abort(new Error('Native upstream timeout')),timeoutMs); timer.unref?.();
       const cleanup = () => {clearTimeout(timer);request.signal.removeEventListener('abort',abort);};
       let upstream;
       const upstreamHeaders = nativeRequestHeaders(request.headers,candidate);
       if (identityResponse) upstreamHeaders.set('accept-encoding','identity');
-      try { upstream = await upstreamFetch(nativeURL(selected.base_url,service,conversation?.forwardPath ?? path,url.search),{method:request.method,headers:upstreamHeaders,...(['GET','HEAD'].includes(request.method) ? {} : {body:bytes}),signal:controller.signal,redirect:'manual'}); }
+      try {
+        const endpoint = nativeURL(selected.base_url,service,conversation?.forwardPath ?? path,url.search);
+        const send = signal => upstreamFetch(endpoint,{method:request.method,headers:upstreamHeaders,...(['GET','HEAD'].includes(request.method) ? {} : {body:bytes}),signal,redirect:'manual'});
+        const codexCreate = request.method === 'POST' && path === '/api/services/codex/v1/responses';
+        const codexCompact = request.method === 'POST' && path === '/api/services/codex/v1/responses/compact';
+        upstream = codexCreate || codexCompact
+          ? await retryCodexCapacity(send,controller.signal,codexCreate)
+          : await send(controller.signal);
+      }
       catch { cleanup(); throw new ProtocolError('Native upstream request failed',502); }
       const headers = nativeResponseHeaders(upstream.headers);
       if (conversation) {

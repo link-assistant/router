@@ -4,31 +4,62 @@ async fn relay_native_http(
     body: NativeRequestBody,
     target: Target,
     usage_token_id: Option<&str>,
+    retry_capacity: bool,
 ) -> Response {
     let body_len = body.len();
-    let request = target
-        .client
-        .request(
-            reqwest::Method::from_bytes(method.as_str().as_bytes()).expect("valid HTTP method"),
-            target.url,
-        )
-        .headers(target.headers);
+    let request = || {
+        target
+            .client
+            .request(
+                reqwest::Method::from_bytes(method.as_str().as_bytes()).expect("valid HTTP method"),
+                target.url.as_str(),
+            )
+            .headers(target.headers.clone())
+    };
+    let log = |upstream| match state.request_log.error_log() {
+        Some(log) => log.wrap(&crate::request_log::correlation_id(&HeaderMap::new()), upstream),
+        None => upstream,
+    };
     let upstream = match body {
-        NativeRequestBody::Memory(bytes) => request.body(bytes).send().await,
-        NativeRequestBody::Spool { file, .. } => request
-            .body(tokio::fs::File::from_std(file.into_file()))
-            .send()
-            .await,
+        NativeRequestBody::Memory(bytes) if retry_capacity => {
+            let send = |()| async {
+                let response = request()
+                    .body(bytes.clone())
+                    .send()
+                    .await
+                    .map_err(|_| ())?;
+                let (response, _) =
+                    crate::pool_response::PoolResponse::prepare_codex(log(response), false, false)
+                        .await
+                        .map_err(|_| ())?;
+                Ok::<_, ()>((response, (), ()))
+            };
+            crate::codex_capacity::retry_http(
+                &mut crate::codex_capacity::RetryWindow::default(),
+                (),
+                send,
+            )
+            .await
+            .map(|(response, ())| response)
+        }
+        body => {
+            let request = match body {
+                NativeRequestBody::Memory(bytes) => request().body(bytes),
+                NativeRequestBody::Spool { file, .. } => {
+                    request().body(tokio::fs::File::from_std(file.into_file()))
+                }
+            };
+            request
+                .send()
+                .await
+                .map(|response| crate::pool_response::PoolResponse::passthrough(log(response)))
+                .map_err(|_| ())
+        }
     };
     let Ok(upstream) = upstream else {
         return unavailable("native service upstream request failed");
     };
-    let upstream = match state.request_log.error_log() {
-        Some(log) => log.wrap(&crate::request_log::correlation_id(&HeaderMap::new()), upstream),
-        None => upstream,
-    };
-    let status = StatusCode::from_u16(upstream.status().as_u16())
-        .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    let status = upstream.status();
     let headers = crate::proxy::relay_response_headers(upstream.headers());
     let metrics = std::sync::Arc::clone(&state.metrics);
     let mut usage = usage_token_id

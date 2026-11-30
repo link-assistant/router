@@ -23,6 +23,7 @@ async fn native_upstream_errors_use_opt_in_capture_without_changing_response_byt
             NativeRequestBody::Memory(Bytes::new()),
             Target { client: state.client.clone(), url: origin.clone(), headers: HeaderMap::new() },
             None,
+            false,
         ).await;
         assert_eq!(response.status(), StatusCode::BAD_GATEWAY);
         assert_eq!(response.headers()["x-request-id"], "native-error");
@@ -646,6 +647,7 @@ async fn native_http_usage_is_settled_without_rewriting_the_response() {
             headers: HeaderMap::new(),
         },
         Some(&token_id),
+        false,
     )
     .await;
     assert_eq!(response.status(), StatusCode::OK);
@@ -672,6 +674,61 @@ async fn native_http_usage_is_settled_without_rewriting_the_response() {
         Service::OpenAi,
         "/api/services/openai/v1/images/generations"
     ));
+    server.abort();
+}
+
+#[tokio::test]
+async fn codex_compaction_retries_the_exact_request_after_capacity_rejection() {
+    let attempts = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let upstream_attempts = Arc::clone(&attempts);
+    let payload = br#"{"model":"gpt-5","input":"compact this turn"}"#;
+    let upstream = axum::Router::new().fallback(move |headers: HeaderMap, body: Bytes| {
+        let attempt = upstream_attempts.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        async move {
+            assert_eq!(headers["authorization"], "Bearer pinned-codex");
+            assert_eq!(body, payload.as_slice());
+            if attempt == 0 {
+                (
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    axum::Json(serde_json::json!({"error":{"message":
+                        "Selected model is at capacity. Please try a different model."
+                    }})),
+                )
+            } else {
+                (
+                    StatusCode::OK,
+                    axum::Json(serde_json::json!({"id":"compacted","output":[]})),
+                )
+            }
+        }
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/responses/compact", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, upstream).await.unwrap() });
+
+    let data = tempfile::tempdir().unwrap();
+    let state = AppState::for_tests(data.path());
+    let mut headers = HeaderMap::new();
+    headers.insert("authorization", HeaderValue::from_static("Bearer pinned-codex"));
+    let response = relay_native_http(
+        &state,
+        &Method::POST,
+        NativeRequestBody::Memory(Bytes::from_static(payload)),
+        Target {
+            client: state.client.clone(),
+            url,
+            headers,
+        },
+        None,
+        true,
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = response.into_body().collect().await.unwrap().to_bytes();
+    let value = serde_json::from_slice::<serde_json::Value>(&body).unwrap();
+    assert_eq!(value["id"], "compacted");
+    assert_eq!(attempts.load(std::sync::atomic::Ordering::Relaxed), 2);
     server.abort();
 }
 

@@ -719,5 +719,5 @@ pub async fn relay_http(
     body: Bytes,
     target: Target,
 ) -> Response {
-    relay_native_http(state, method, NativeRequestBody::Memory(body), target, None).await
+    relay_native_http(state, method, NativeRequestBody::Memory(body), target, None, false).await
 }

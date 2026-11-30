@@ -2,8 +2,8 @@
 //! requests, with opt-in pre-first-byte failover across the account pool
 //! (issue #676).
 //!
-//! Without failover this sends once — plus the established single replay
-//! after a `401` refresh — exactly as before. With
+//! Codex model capacity rejections are retried on the selected account.
+//! Other failures retain the established single replay after a `401` refresh. With
 //! `POOL_FAILOVER=pre-first-byte` a `429`, `529`, retryable `5xx`, `401` or
 //! transport error is answered by sending the same request on the next
 //! eligible account, before any byte reaches the client. The loop honours the
@@ -85,6 +85,7 @@ pub(super) async fn dispatch(request: CodexDispatch<'_>) -> Result<Dispatched, R
     let failover = router.is_some_and(crate::accounts::AccountRouter::failover_enabled)
         && request.context.pinned_account.is_none();
     let mut budget = crate::pool_retry::RetryBudget::new(router, failover, policy.max_attempts);
+    let mut capacity_budget = crate::codex_capacity::RetryWindow::default();
     let max_attempts = budget.max_attempts;
     let deadline = policy.deadline(Instant::now());
     let encode = |value: &Value| {
@@ -218,11 +219,13 @@ pub(super) async fn dispatch(request: CodexDispatch<'_>) -> Result<Dispatched, R
             body
         };
         let bytes_sent = body.len() as u64;
-        let attempt_outcome = async {
-            let response = crate::runtime_config::egress::destination(
+        let codex =
+            request.provider == SubscriptionProvider::Codex && request.path.ends_with("/responses");
+        let send = |token| async {
+            let (response, token) = crate::runtime_config::egress::destination(
                 request.provider.as_str(),
                 request.emulated_output_limit,
-                send_attempt(&request, &account, token, &base_url, body),
+                send_attempt(&request, &account, token, &base_url, body.clone()),
             )
             .await?;
             let emulated_output_limit = response
@@ -237,10 +240,22 @@ pub(super) async fn dispatch(request: CodexDispatch<'_>) -> Result<Dispatched, R
                         .get("content-type")
                         .and_then(|value| value.to_str().ok())
                         .is_some_and(|value| value.contains("text/event-stream")));
-            let (response, prefix) = crate::pool_response::PoolResponse::prepare(response, probe)
-                .await
-                .map_err(UpstreamSendError::Egress)?;
-            Ok::<_, UpstreamSendError>((response, prefix, emulated_output_limit))
+            let prepared = if codex {
+                crate::pool_response::PoolResponse::prepare_codex(response, probe, true).await
+            } else {
+                crate::pool_response::PoolResponse::prepare(response, probe).await
+            };
+            let (response, prefix) = prepared.map_err(UpstreamSendError::Egress)?;
+            Ok::<_, UpstreamSendError>((response, (prefix, emulated_output_limit), token))
+        };
+        let attempt_outcome = async {
+            if codex {
+                crate::codex_capacity::retry_http(&mut capacity_budget, token, send).await
+            } else {
+                send(token)
+                    .await
+                    .map(|(response, metadata, _)| (response, metadata))
+            }
         };
         let outcome = if failover && attempt > 1 {
             let bounded =
@@ -254,7 +269,7 @@ pub(super) async fn dispatch(request: CodexDispatch<'_>) -> Result<Dispatched, R
         } else {
             attempt_outcome.await
         };
-        let (mut response, peeked, emulated_output_limit) = match outcome {
+        let (mut response, (peeked, emulated_output_limit)) = match outcome {
             Ok(response) => response,
             Err(UpstreamSendError::PayloadRule(reason)) => {
                 return Err(transport_error(&request, Some(&account), reason));
@@ -349,7 +364,7 @@ async fn send_attempt(
     token: SubscriptionToken,
     base_url: &str,
     body: Bytes,
-) -> Result<reqwest::Response, UpstreamSendError> {
+) -> Result<(reqwest::Response, SubscriptionToken), UpstreamSendError> {
     let state = request.state;
     let provider = request.provider;
     crate::account_policy_scope::credential(account, &token);
@@ -425,7 +440,7 @@ async fn send_attempt(
                 &refresh_client,
                 provider,
                 account,
-                token,
+                token.clone(),
                 crate::operation_context::now().timestamp_millis(),
             )
             .await
@@ -471,7 +486,7 @@ async fn send_attempt(
             )
             .await;
     }
-    Ok(response)
+    Ok((response, evidence_token.unwrap_or(token)))
 }
 
 fn transport_error(request: &CodexDispatch<'_>, account: Option<&str>, error: &str) -> Response {
