@@ -1,7 +1,6 @@
 ### Fixed
 
 - Run the current TypeScript compiler for public declaration and persistent-client checks while retaining the compiler API required by the deadline auditor and source translator.
-
 - Print the tagged recovery command when a GitHub release has no uploaded assets.
 
 ### Changed
