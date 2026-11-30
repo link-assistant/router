@@ -13,15 +13,18 @@
    rejected a correct upload. Only the wheel and sdist form the distribution.
 """
 import importlib.util
+import io
 import os
 import re
 from pathlib import Path
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts'))
 HELPER = ROOT / 'scripts' / 'registry-distributions.py'
 spec = importlib.util.spec_from_file_location('registry', HELPER)
 registry = importlib.util.module_from_spec(spec)
@@ -29,6 +32,17 @@ spec.loader.exec_module(registry)
 
 
 class NpmPublishPreflight(unittest.TestCase):
+    def test_size_budget_uses_actual_compressed_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'router.tgz'
+            with tarfile.open(path, 'w:gz') as archive:
+                entry = tarfile.TarInfo('package/runtime/binary')
+                entry.size = 4000
+                archive.addfile(entry, io.BytesIO(b'\0' * entry.size))
+            registry.check_npm_tarball(path, budget=path.stat().st_size)
+            with self.assertRaisesRegex(ValueError, 'exceeding .*package/runtime/binary.*4000 bytes unpacked'):
+                registry.check_npm_tarball(path, budget=1)
+
     def test_missing_package_fails_with_bootstrap_steps(self):
         with self.assertRaises(registry.NpmBootstrapRequired) as raised:
             registry.npm_publish_preflight('1.25.4', '45694212338', 'link-assistant/router', lambda _: None)

@@ -23,7 +23,7 @@ concurrency:
 jobs:
   javascript:
     name: JavaScript first (same commit)
-    uses: ./.github/workflows/javascript-manual-development.yml
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ github.sha }}
     permissions:

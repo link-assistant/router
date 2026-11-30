@@ -1,0 +1,5 @@
+paths:
+  .github/workflows/release.yml:
+    ignore:
+      # GitHub supports this field. Remove when rhysd/actionlint#657 lands.
+      - '^unexpected key "queue" for "concurrency" section'

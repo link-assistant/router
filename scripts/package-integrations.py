@@ -8,6 +8,8 @@ import sys
 import tarfile
 from pathlib import Path
 
+from npm_tarball import check_npm_tarball
+
 ROOT = Path(__file__).resolve().parent.parent
 def main():
     import argparse
@@ -19,6 +21,7 @@ def main():
         subprocess.run([sys.executable, str(ROOT/'scripts'/script), '--check'], check=True)
     output = args.output.resolve(); output.mkdir(parents=True, exist_ok=True)
     subprocess.run(['npm', 'pack', '--pack-destination', str(output)], cwd=ROOT/'js', check=True)
+    check_npm_tarball(output / f'link-assistant-router-{version}.tgz')
     subprocess.run([sys.executable, '-m', 'build', '--outdir', str(output), str(ROOT/'packages/python')], check=True)
     with tarfile.open(output/f'router-contracts-{version}.tar.gz', 'w:gz') as archive:
         for directory in ['schemas', 'openapi']:

@@ -58,6 +58,15 @@ export const MANUAL_AGGREGATE = `node --input-type=module -e "
   console.log('Temporary manual development checks passed. Automated translation checks are suspended; strict parity is unverified. Same-SHA Rust CI may now run; its failures remain fatal.');
 "`;
 
+const RUNNER_DIAGNOSTICS = `printf 'Available CPUs reported by Node\\n'
+node -p 'require("node:os").availableParallelism()'
+for metric in /sys/fs/cgroup/cpu.max /sys/fs/cgroup/cpu.stat /proc/pressure/{cpu,io,memory}; do
+  if [ -r "$metric" ]; then
+    printf '%s\\n' "$metric"
+    cat "$metric"
+  fi
+done`;
+
 export const INSTALLS = Object.freeze({
   lint: ['npm ci --prefix scripts/ci --ignore-scripts', 'npm ci --prefix js --ignore-scripts'],
   'node-tests': ['npm ci --prefix js --ignore-scripts'],
@@ -77,13 +86,22 @@ export function manualJobs() {
     'runs-on': 'ubuntu-24.04',
     'timeout-minutes': id === 'typescript' ? 25 : 15,
     steps: [
-      { uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1', with: { ref: '${{ inputs.sha }}' } },
+      { uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1', with: {
+        'persist-credentials': false, ref: '${{ inputs.sha }}',
+      } },
       // The native compiler guards require Node's named isProxy binding.
       { uses: 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1', with: { 'node-version': id === 'typescript' ? '20.20.2' : '26.13.1' } },
-      ...(['lint', 'bun-tests', 'typescript'].includes(id) ? [{ uses: 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6', with: { 'bun-version': '1.4.5' } }] : []),
+      ...(['lint', 'bun-tests', 'typescript'].includes(id) ? [{
+        uses: 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6',
+        with: { 'bun-version': '1.4.5', 'no-cache': true },
+      }] : []),
       { name: 'Verify immutable source commit', env: { EXPECTED_SHA: '${{ inputs.sha }}' }, run: SHA_VERIFIER },
       { run: `npm install --global npm@${id === 'typescript' ? '11.21.3' : '12.2.3'} --ignore-scripts` },
       ...[...INSTALLS[id], ...commands].map(run => (LANE_FILES[run] ? { if: laneFileCondition(LANE_FILES[run]), run } : { run })),
+      ...(id === 'node-tests' ? [{
+        name: 'Collect runner scheduling diagnostics', if: "${{ always() && runner.debug == '1' }}",
+        'continue-on-error': true, run: RUNNER_DIAGNOSTICS,
+      }] : []),
       ...(id === 'typescript' ? [{
         name: 'Preserve complete Node deadline audit and raw streams',
         if: '${{ always() }}',

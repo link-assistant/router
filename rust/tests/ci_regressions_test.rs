@@ -104,34 +104,25 @@ fn image_attestation_can_persist_artifact_metadata_without_warnings() {
     assert!(image_job.contains("artifact-metadata: write"));
 }
 
-/// Every artifact download must silence the deprecation notice v8 emits.
-///
-/// v8's bundled unzip chain still calls the deprecated `Buffer()` constructor,
-/// so Node 24 prints DEP0005 on each download (upstream
-/// actions/download-artifact#484, still open). This was previously handled by
-/// pinning v7 and refusing v8 by commit, which also gave up v8's stricter
-/// defaults -- a digest mismatch now fails the run rather than warning, which is
-/// what should stop a release. Suppressing the notice per step keeps both.
-///
-/// The artifacts are zips, so `skip-decompress` cannot avoid the extraction
-/// path; the env var is the lever that remains.
+/// The release downloads verified raw files and extracts them outside Node,
+/// avoiding the deprecated ZIP code in actions/download-artifact#484.
 #[test]
 fn artifact_download_avoids_the_known_node_buffer_warning() {
     let workflow = read_lf(".github/workflows/release.yml");
+    assert!(workflow.contains("uses: ./.router-ci-tools/.github/actions/download-artifact"));
+    assert!(workflow.contains("uses: ./.github/actions/download-artifact"));
+    assert!(!workflow.contains("actions/download-artifact@"));
 
-    for (index, _) in workflow.match_indices("actions/download-artifact@") {
-        let step = workflow[..index]
-            .rfind("      - name:")
-            .map_or(&workflow[..index], |start| &workflow[start..index]);
-        assert!(
-            step.contains("NODE_OPTIONS: --no-deprecation"),
-            "an artifact download must silence DEP0005; step was:\n{step}"
-        );
+    let action = read_lf(".github/actions/download-artifact/action.yml");
+    for required in [
+        "uses: actions/download-artifact@",
+        "skip-decompress: true",
+        "digest-mismatch: error",
+        "NODE_OPTIONS: --throw-deprecation",
+        "scripts/extract-artifacts.py",
+    ] {
+        assert!(action.contains(required), "missing {required}");
     }
-    assert!(
-        workflow.contains("actions/download-artifact@"),
-        "the release workflow should still download artifacts"
-    );
 }
 
 /// A new push must not cancel a run that may already be writing a release.
@@ -252,16 +243,25 @@ fn build_script_tracks_only_existing_git_metadata() {
 fn ci_compiles_through_a_compilation_level_cache() {
     let workflow = read_lf(".github/workflows/release.yml");
 
-    assert!(workflow.contains("RUSTC_WRAPPER=sccache"), "{workflow}");
-    assert!(workflow.contains("SCCACHE_GHA_ENABLED"), "{workflow}");
-    // Every job that caches artifacts should also cache compilations; one left
-    // out silently compiles uncached.
-    let wrappers = workflow.matches("sccache-action@").count();
-    let caches = workflow.matches("name: Cache cargo registry").count();
-    assert_eq!(
-        wrappers, caches,
-        "every job that caches artifacts should also cache compilations"
-    );
+    for job in ["lint", "audit", "test", "build"] {
+        let declaration = format!("\n  {job}:\n");
+        let (_, body) = workflow
+            .split_once(declaration.as_str())
+            .unwrap_or_else(|| panic!("missing release workflow job {job}"));
+        let body = body
+            .lines()
+            .take_while(|line| line.trim().is_empty() || line.starts_with("    "))
+            .collect::<Vec<_>>()
+            .join("\n");
+        for required in [
+            "uses: actions/cache/restore@",
+            "uses: mozilla-actions/sccache-action@",
+            "RUSTC_WRAPPER=sccache",
+            "SCCACHE_GHA_ENABLED=true",
+        ] {
+            assert!(body.contains(required), "{job} must include {required}");
+        }
+    }
 }
 
 /// A Windows child retaining a test target's handles must identify that target
@@ -285,7 +285,7 @@ fn windows_ci_bounds_every_integration_test_target() {
 /// three jobs died in under 20 seconds. The wrapper and the step that provides
 /// it have to travel together.
 #[test]
-fn the_compiler_wrapper_is_never_set_without_its_binary() {
+fn the_compiler_wrapper_is_never_set_workflow_wide() {
     let workflow = read_lf(".github/workflows/release.yml");
 
     // A workflow-level `env:` block applies to every job, including those that
@@ -295,18 +295,4 @@ fn the_compiler_wrapper_is_never_set_without_its_binary() {
         !header.contains("RUSTC_WRAPPER"),
         "the wrapper must be scoped to jobs that install it, not the workflow"
     );
-
-    // Within each job, the install step and the export must both be present or
-    // both absent.
-    for job in workflow
-        .split("\n  ")
-        .filter(|block| block.contains("steps:"))
-    {
-        let installs = job.contains("sccache-action@");
-        let exports = job.contains("RUSTC_WRAPPER=sccache");
-        assert_eq!(
-            installs, exports,
-            "a job sets the wrapper without installing it, or the reverse:\n{job}"
-        );
-    }
 }

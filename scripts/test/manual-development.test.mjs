@@ -173,6 +173,228 @@ test('coverage uses the current pull request label and a failed lookup blocks th
   assert.equal(gate.env.PR_NUMBER, '${{ github.event.pull_request.number }}');
 });
 
+test('release creation and tagged publishing require the dependency audit to pass', () => {
+  const workflow = parse(sources['release.yml']);
+  const { audit, build, 'resolve-release-source': resolve, 'release-javascript': releaseGate } = workflow.jobs;
+  for (const name of ['auto-release', 'manual-release']) {
+    const job = workflow.jobs[name];
+    assert.ok(job.needs.includes('audit'));
+    assert.match(job.if, /needs\.build\.result == 'success' && needs\.audit\.result == 'success'/);
+  }
+  assert.ok(resolve.needs.includes('audit'));
+  assert.match(resolve.if, /inputs\.release_mode == 'publish' && startsWith\(github\.ref, 'refs\/tags\/v'\) && needs\.audit\.result == 'success'/);
+  assert.equal(releaseGate.with.sha, '${{ needs.resolve-release-source.outputs.sha }}');
+  assert.ok(!build.needs.includes('audit'));
+  assert.ok(workflow.on.schedule.length > 0);
+  assert.match(audit.if, /github\.event_name == 'schedule'/);
+  assert.equal(audit.steps.find(step => step.name === 'Audit Rust dependencies').run, 'bash scripts/audit-ci-lockfiles.sh rust');
+  const releaseAudit = workflow.jobs['release-audit'];
+  assert.ok(releaseAudit.needs.includes('audit'));
+  assert.match(releaseAudit.if, /needs\.release-javascript\.outputs\.rust_allowed == 'true'/);
+  assert.equal(releaseAudit.env.RELEASE_SHA, '${{ needs.resolve-release-source.outputs.sha }}');
+  assert.equal(releaseAudit.steps[0].if, 'env.RELEASE_SHA == github.sha');
+  assert.equal(releaseAudit.steps[0].run, 'test "$AUDIT_RESULT" = success');
+  assert.equal(releaseAudit.steps[1].with.ref, releaseAudit.env.RELEASE_SHA);
+  assert.equal(releaseAudit.steps.at(-1).if, 'env.RELEASE_SHA != github.sha');
+  const preflight = workflow.jobs['release-preflight'];
+  assert.ok(preflight.needs.includes('release-audit'));
+  assert.match(preflight.if, /needs\.release-audit\.result == 'success' && github\.event_name == 'workflow_dispatch'/);
+  assert.ok(workflow.jobs['create-github-release'].needs.includes('release-preflight'));
+  assert.match(workflow.jobs['create-github-release'].if, /startsWith\(github\.ref, 'refs\/tags\/v'\) && needs\.release-preflight\.result == 'success'/);
+  for (const ecosystem of ['rust', 'npm', 'python']) {
+    assert.ok(releaseAudit.steps.at(-1).run.includes(`audit-ci-lockfiles.sh ${ecosystem} || status=1`));
+  }
+  for (const id of ['create-github-release', 'publish-npm', 'publish-python', 'finalize-release']) {
+    assert.ok(workflow.jobs[id].needs.includes('release-audit'));
+    assert.match(workflow.jobs[id].if, /needs\.release-audit\.result == 'success' &&/);
+  }
+  for (const id of ['test', 'coverage']) {
+    assert.match(workflow.jobs[id].if, /github\.event_name == 'pull_request' && needs\.detect-changes\.result == 'success'/);
+  }
+});
+
+test('prerelease and stable reconciliation verify the version selected by the release job', () => {
+  const { jobs } = parse(sources['release.yml']);
+  const phases = [
+    [jobs['create-github-release'], 'Create GitHub Release', '1.26.8'],
+    [jobs['finalize-release'], 'Promote verified release to stable and latest', '1.26.7'],
+  ];
+  for (const [job, publishStep, version] of phases) {
+    const checkout = job.steps.find(step => step.uses?.startsWith('actions/checkout@'));
+    assert.equal(checkout.with.ref, '${{ needs.resolve-release-source.outputs.sha }}');
+    assert.equal(checkout.with['fetch-depth'], 0);
+    const verify = job.steps.findIndex(step => step.name === 'Verify GitHub Releases');
+    const publish = job.steps.findIndex(step => step.name === publishStep);
+    assert.ok(publish >= 0 && publish < verify);
+    const command = job.steps[verify].run.replaceAll('${{ github.repository }}', 'link-assistant/router');
+    const result = spawnSync('bash', ['-euc', `function rust-script { printf '%s\\n' "$@"; }\n${command}`], {
+      encoding: 'utf8',
+      env: { ...process.env, RELEASE_VERSION: version },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.stdout.trim().split('\n'), [
+      'scripts/check-github-releases.rs', '--repository', 'link-assistant/router', '--default-branch', 'main',
+      '--release-version', version, '--historical-orphans', 'warn',
+    ]);
+  }
+});
+
+test('the release pipeline queues by ref and isolates verification of each PR merge commit', () => {
+  const { concurrency } = parse(sources['release.yml']);
+  assert.deepEqual(concurrency, {
+    group: "${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'pull_request' && format('-{0}', github.sha) || '' }}",
+    'cancel-in-progress': false,
+    queue: 'max',
+  });
+});
+
+test('parallel verification has a single writer for each dependency cache', () => {
+  const bunSetup = steps => steps.find(step => step.uses?.startsWith('oven-sh/setup-bun@'));
+  const manual = parse(sources[MANUAL_WORKFLOW]).jobs;
+  for (const job of [manual.lint, manual['bun-tests'], manual.typescript, parse(sources['bindings.yml']).jobs.bindings]) {
+    assert.equal(bunSetup(job.steps).with['no-cache'], true);
+  }
+  assert.ok(mutation(MANUAL_WORKFLOW, doc => { delete bunSetup(doc.jobs.lint.steps).with['no-cache']; }).length);
+
+  const cacheSteps = job => job.steps.filter(step => step.uses?.startsWith('actions/cache'));
+  const release = parse(sources['release.yml']).jobs;
+  const [lint, ...otherLintCaches] = cacheSteps(release.lint);
+  assert.equal(otherLintCaches.length, 0);
+  assert.match(lint.uses, /^actions\/cache\/restore@/);
+  assert.equal(lint.with.key, cacheSteps(release.test)[0].with.key);
+
+  const checkCache = (job, condition) => {
+    const [restore, save, ...extra] = cacheSteps(job);
+    assert.equal(extra.length, 0);
+    assert.match(restore.uses, /^actions\/cache\/restore@/);
+    assert.match(save.uses, /^actions\/cache\/save@/);
+    assert.equal(save.if, `${condition} && steps.${restore.id}.outputs.cache-hit != 'true'`);
+    assert.equal(save.with.path, restore.with.path);
+    assert.equal(save.with.key, `\${{ steps.${restore.id}.outputs.cache-primary-key }}`);
+  };
+  for (const job of [release.audit, release.test, release.coverage, release.build]) {
+    checkCache(job, "github.event_name == 'push' && github.ref == 'refs/heads/main'");
+  }
+  const compilationCacheJobs = ['lint', 'audit', 'test', 'build'];
+  for (const [name, job] of Object.entries(release)) {
+    const setup = job.steps?.findIndex(step => step.uses?.startsWith('mozilla-actions/sccache-action@')) ?? -1;
+    const enable = job.steps?.findIndex(step => step.run?.includes('RUSTC_WRAPPER=sccache')) ?? -1;
+    if (compilationCacheJobs.includes(name)) {
+      assert.ok(setup >= 0 && setup < enable, name);
+      assert.match(job.steps[enable].run, /SCCACHE_GHA_ENABLED=true/);
+    } else {
+      assert.equal(setup, -1, name);
+      assert.equal(enable, -1, name);
+    }
+  }
+  checkCache(parse(sources['mutants.yml']).jobs.mutants, 'matrix.shard == 0');
+});
+
+test('coverage uploads reports after generation even if the later ratchet fails', () => {
+  const steps = parse(sources['release.yml']).jobs.coverage.steps;
+  const generate = steps.findIndex(step => step.name === 'Generate coverage reports');
+  const enforce = steps.findIndex(step => step.name === 'Enforce coverage floor and ratchet');
+  const upload = steps.findIndex(step => step.name === 'Upload coverage report');
+  assert.ok(generate >= 0 && generate < enforce && enforce < upload);
+  assert.equal(steps[generate].id, 'coverage-reports');
+  assert.equal(steps[upload].if, "${{ !cancelled() && steps.coverage-reports.outcome == 'success' }}");
+  assert.equal(steps[upload].with['if-no-files-found'], 'error');
+});
+
+test('soak and live diagnostics are uploaded only when they can exist', () => {
+  const soakSteps = parse(sources['soak.yml']).jobs.soak.steps;
+  const run = soakSteps.findIndex(step => step.name === 'Run soak test');
+  const preserve = soakSteps.findIndex(step => step.name === 'Preserve soak diagnostics');
+  assert.ok(run >= 0 && run < preserve);
+  assert.equal(soakSteps[run].id, 'soak-test');
+  assert.match(soakSteps[run].run, /tee soak\.log/);
+  assert.equal(soakSteps[preserve].if, "${{ !cancelled() && (steps.soak-test.outcome == 'success' || steps.soak-test.outcome == 'failure') }}");
+  assert.equal(soakSteps[preserve].with['if-no-files-found'], 'error');
+
+  const liveSteps = parse(sources['live-tier.yml']).jobs['live-tier'].steps;
+  const diagnostics = liveSteps.find(step => step.name === 'Upload the zai-only-entitlements result');
+  assert.equal(diagnostics.if, "${{ !cancelled() && hashFiles('target/verification/**') != '' }}");
+  assert.equal(diagnostics.with['if-no-files-found'], 'error');
+});
+
+test('Nix packages use parallel thin LTO on both macOS architectures', () => {
+  const flake = fs.readFileSync(new URL('../../flake.nix', import.meta.url), 'utf8');
+  assert.match(flake, /optionalAttrs pkgs\.stdenv\.hostPlatform\.isDarwin \{\s+CARGO_PROFILE_RELEASE_LTO = "thin";\s+CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";\s+\}/);
+  assert.match(flake, /optionalAttrs \(isIntelMac pkgs\) \{\s+AWS_LC_SYS_CMAKE_BUILDER = "1";\s+\}/);
+  const packageJob = parse(sources['nix.yml']).jobs.package;
+  assert.equal(packageJob['timeout-minutes'], 45);
+  assert.deepEqual(packageJob.strategy.matrix.include.map(entry => entry.system), [
+    'x86_64-linux', 'aarch64-linux', 'x86_64-darwin', 'aarch64-darwin',
+  ]);
+});
+
+test('the first failed Rust lock audit preserves a failing exit and still audits later locks', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-audit-locks-'));
+  try {
+    const bin = path.join(directory, 'bin');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, 'cargo'), '#!/bin/bash\nprintf "%s\\n" "$3" >> calls\n[[ "$3" != Cargo.lock ]]\n', { mode: 0o755 });
+    const locks = [
+      'Cargo.lock',
+      'rust/fuzz/Cargo.lock',
+      'experiments/issue-725/test-sharder/Cargo.lock',
+      'scripts/ci/cargo-tools/cargo-audit/Cargo.lock',
+      'scripts/ci/cargo-tools/rust-script/Cargo.lock',
+    ];
+    for (const lock of locks) {
+      fs.mkdirSync(path.dirname(path.join(directory, lock)), { recursive: true });
+      fs.writeFileSync(path.join(directory, lock), '');
+    }
+    const result = spawnSync('bash', [path.resolve('scripts/audit-ci-lockfiles.sh'), 'rust'], {
+      cwd: directory, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.deepEqual(fs.readFileSync(path.join(directory, 'calls'), 'utf8').trim().split('\n'), locks);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('tagged release source must equal the audited commit and dispatch must yield a run receipt', () => {
+  const jobs = parse(sources['release.yml']).jobs;
+  const resolve = jobs['resolve-release-source'].steps.find(step => step.id === 'source').run;
+  const dispatch = jobs['create-github-release'].steps.find(step => step.name === 'Dispatch publishing with the release tag as source').run;
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-workflow-'));
+  try {
+    const run = (commands, env) => spawnSync('bash', ['-eo', 'pipefail', '-c', commands], {
+      cwd: directory,
+      encoding: 'utf8',
+      env: {
+        ...process.env, GITHUB_OUTPUT: 'outputs', GITHUB_STEP_SUMMARY: 'summary',
+        GITHUB_SHA: 'audited-commit', GITHUB_REF_NAME: 'v1.2.3', RELEASE_MODE: 'publish',
+        GITHUB_SERVER_URL: 'https://github.com', GITHUB_REPOSITORY: 'link-assistant/router',
+        RELEASE_VERSION: '1.2.3', ...env,
+      },
+    });
+    const resolveMock = 'git() { case "$1" in fetch) ;; rev-parse) echo "$TAG_COMMIT";; *) return 42;; esac; }';
+    const moved = run(`${resolveMock}\n${resolve}`, { TAG_COMMIT: 'different-commit' });
+    assert.equal(moved.status, 1, moved.stderr);
+    assert.match(moved.stderr, /Release tag moved/);
+    assert.ok(!fs.existsSync(path.join(directory, 'outputs')));
+    const unchanged = run(`${resolveMock}\n${resolve}`, { TAG_COMMIT: 'audited-commit' });
+    assert.equal(unchanged.status, 0, unchanged.stderr);
+    assert.equal(fs.readFileSync(path.join(directory, 'outputs'), 'utf8'), 'sha=audited-commit\nversion=1.2.3\n');
+    const dispatchMock = `
+      gh() {
+        [ "$*" = 'api --method POST repos/link-assistant/router/actions/workflows/release.yml/dispatches -f ref=v1.2.3 -f inputs[release_mode]=publish -f inputs[bump_type]=patch -F return_run_details=true' ] || return 42
+        echo "$RECEIPT"
+      }`;
+    const empty = run(`${dispatchMock}\n${dispatch}`, { RECEIPT: '{}' });
+    assert.equal(empty.status, 4, empty.stderr);
+    assert.ok(!fs.existsSync(path.join(directory, 'summary')));
+    const receipt = run(`${dispatchMock}\n${dispatch}`, { RECEIPT: '{"workflow_run_id":123}' });
+    assert.equal(receipt.status, 0, receipt.stderr);
+    assert.match(fs.readFileSync(path.join(directory, 'summary'), 'utf8'), /github\.com\/link-assistant\/router\/actions\/runs\/123/);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test('lane-introduced lint checks always run on the caller commit and elsewhere only when present', { timeout: 30_000 }, () => {
   const jobs = parse(sources[MANUAL_WORKFLOW]).jobs;
   for (const [command, file] of Object.entries(LANE_FILES)) {
@@ -180,7 +402,12 @@ test('lane-introduced lint checks always run on the caller commit and elsewhere 
       `\${{ inputs.sha == github.sha || hashFiles('${file}') != '' }}`, command);
     assert.ok(fs.existsSync(file), `${file} must exist on the lane's own commit`);
   }
-  const conditional = Object.values(jobs).flatMap(job => job.steps).filter(step => step.run && step.if);
+  const runnerDiagnostics = doc => doc.jobs['node-tests'].steps.find(step => step.name === 'Collect runner scheduling diagnostics');
+  const diagnostics = runnerDiagnostics({ jobs });
+  assert.equal(diagnostics?.if, "${{ always() && runner.debug == '1' }}");
+  assert.equal(diagnostics['continue-on-error'], true);
+  const conditional = Object.values(jobs).flatMap(job => job.steps)
+    .filter(step => step.run && step.if && step !== diagnostics);
   assert.deepEqual(conditional.map(step => step.run).sort(), Object.keys(LANE_FILES).sort());
   const step = (doc, command) => doc.jobs.lint.steps.find(entry => entry.run === command);
   for (const change of [
@@ -188,6 +415,7 @@ test('lane-introduced lint checks always run on the caller commit and elsewhere 
     doc => { step(doc, 'node --test scripts/test/manual-development.test.mjs').if = "${{ inputs.sha == github.sha || hashFiles('package.json') != '' }}"; },
     doc => { step(doc, 'node scripts/lint-js-first.mjs').if = "${{ inputs.sha == github.sha || hashFiles('scripts/lint-js-first.mjs') != '' }}"; },
     doc => { delete step(doc, 'bun test tools/translation/test/matrix-trace-writer.test.mjs').if; },
+    doc => { runnerDiagnostics(doc).if = '${{ always() }}'; },
   ]) assert.ok(mutation(MANUAL_WORKFLOW, change).length);
 });
 

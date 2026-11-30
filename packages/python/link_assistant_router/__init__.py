@@ -43,10 +43,20 @@ class RouterError(RuntimeError):
 
 
 def _terminate(process: subprocess.Popen) -> None:
+    if os.name == 'posix':
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+            return
+        except ProcessLookupError:
+            return
+        except PermissionError:
+            # macOS can refuse the group signal. Popen checks whether the
+            # direct child is still alive before signalling it.
+            pass
     try:
-        if os.name == 'posix': os.killpg(process.pid, signal.SIGKILL)
-        else: process.kill()
-    except ProcessLookupError: pass
+        process.kill()
+    except ProcessLookupError:
+        pass
 
 
 def run_process(binary: str, args: list[str], *, env: Mapping[str, str] | None = None,
@@ -63,32 +73,68 @@ def run_process(binary: str, args: list[str], *, env: Mapping[str, str] | None =
     buffers = [bytearray(), bytearray()]
     failure: list[RouterError] = []
     lock = threading.Lock()
+
+    def record_failure(error: RouterError) -> None:
+        with lock:
+            failure.append(error)
+
+    def terminate() -> None:
+        try:
+            _terminate(process)
+        except OSError as error:
+            record_failure(RouterError(f'Cannot stop Router process: {error}', code='cleanup'))
+
     def read(stream, index):
-        while chunk := stream.read(65536):
-            with lock:
-                if sum(map(len, buffers)) + len(chunk) > max_output_bytes:
-                    failure.append(RouterError('Router output exceeds limit', code='output-limit'))
-                    _terminate(process); break
-                buffers[index].extend(chunk)
-        stream.close()
+        try:
+            with stream:
+                while chunk := stream.read1(65536):
+                    with lock:
+                        if sum(map(len, buffers)) + len(chunk) <= max_output_bytes:
+                            buffers[index].extend(chunk)
+                            continue
+                        failure.append(RouterError('Router output exceeds limit', code='output-limit'))
+                    terminate()
+                    return
+        except OSError as error:
+            record_failure(RouterError(f'Cannot read Router output: {error}', code='transport'))
+            terminate()
+
     readers = [threading.Thread(target=read, args=(stream, index), daemon=True)
                for index, stream in enumerate([process.stdout, process.stderr])]
-    for reader in readers: reader.start()
+    for reader in readers:
+        reader.start()
+
     def write():
-        try: process.stdin.write(stdin.encode() if isinstance(stdin, str) else stdin or b'')
-        except BrokenPipeError: pass
-        finally: process.stdin.close()
-    writer = threading.Thread(target=write, daemon=True); writer.start()
-    try: process.wait(timeout=deadline)
+        try:
+            with process.stdin as stream:
+                stream.write(stdin.encode() if isinstance(stdin, str) else stdin or b'')
+        except BrokenPipeError:
+            pass
+        except OSError as error:
+            record_failure(RouterError(f'Cannot write Router input: {error}', code='transport'))
+            terminate()
+
+    writer = threading.Thread(target=write, daemon=True)
+    writer.start()
+    try:
+        process.wait(timeout=deadline)
     except subprocess.TimeoutExpired:
-        failure.append(RouterError('Router deadline exceeded', code='deadline'))
+        record_failure(RouterError('Router deadline exceeded', code='deadline'))
     finally:
-        _terminate(process); process.wait()
-        for reader in readers: reader.join(timeout=1)
-        writer.join(timeout=1)
-    stdout, stderr = [bytes(buffer).decode(errors='replace') for buffer in buffers]
-    if failure:
-        error = failure[0]; error.exit_code, error.stderr = process.returncode, stderr
+        terminate()
+        try:
+            process.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            record_failure(RouterError('Router process did not stop', code='cleanup'))
+        for worker in [*readers, writer]:
+            worker.join(timeout=1)
+            if worker.is_alive():
+                record_failure(RouterError('Router process pipe did not close', code='cleanup'))
+    with lock:
+        stdout, stderr = [bytes(buffer).decode(errors='replace') for buffer in buffers]
+        error = failure[0] if failure else None
+    if error is not None:
+        error.exit_code, error.stderr = process.returncode, stderr
         raise error
     return process.returncode, stdout, stderr
 

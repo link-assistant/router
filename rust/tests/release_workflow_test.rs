@@ -90,11 +90,11 @@ fn release_workflows_detect_missing_github_releases() {
     let release_workflow = read_lf(".github/workflows/release.yml");
     let reconciliation_workflow = read_lf(".github/workflows/verify-releases.yml");
     let verification_command = "rust-script scripts/check-github-releases.rs --repository \"${{ github.repository }}\" --default-branch main";
+    let scoped_verification =
+        format!("{verification_command} --release-version \"${{RELEASE_VERSION}}\"");
 
     assert!(
-        release_workflow.contains(&format!(
-            "{verification_command} --release-version \"${{{{ env.RELEASE_VERSION }}}}\""
-        )),
+        release_workflow.contains(&scoped_verification),
         "each release run should fail if the version it just published lacks a GitHub Release"
     );
     let finalize = release_workflow
@@ -105,8 +105,7 @@ fn release_workflows_detect_missing_github_releases() {
         .expect("the finalize job should end before the next section")
         .0;
     assert!(
-        finalize.contains("fetch-depth: 0")
-            && finalize.contains(&format!("{verification_command} --release-version")),
+        finalize.contains("fetch-depth: 0") && finalize.contains(&scoped_verification),
         "the post-release check should fetch the default branch and complete tag history"
     );
     assert!(
@@ -153,7 +152,7 @@ fn historical_orphan_tags_do_not_block_the_current_release() {
     );
 
     let verification = workflow
-        .find("--release-version \"${{ env.RELEASE_VERSION }}\" --historical-orphans warn")
+        .find("--release-version \"${RELEASE_VERSION}\" --historical-orphans warn")
         .expect("the post-release verification should be scoped to the published version");
     assert!(
         create_release < verification,
@@ -303,6 +302,8 @@ fn release_workflow_uses_supported_action_runtimes() {
     for obsolete in [
         "actions/checkout@v4",
         "actions/cache@v4",
+        "actions/cache/restore@v4",
+        "actions/cache/save@v4",
         "actions/setup-node@v4",
     ] {
         assert!(
@@ -312,7 +313,8 @@ fn release_workflow_uses_supported_action_runtimes() {
     }
     for supported in [
         "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-        "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+        "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+        "actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
         "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
         "node-version: '26.13.1'",
     ] {

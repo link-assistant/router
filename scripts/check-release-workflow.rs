@@ -23,6 +23,12 @@ fn main() {
         "rust-script scripts/wait-for-crate.rs",
         "bash scripts/install-ci-cargo-tool.sh rust-script",
         "bash scripts/install-ci-cargo-tool.sh cargo-audit",
+        "bash scripts/audit-ci-lockfiles.sh rust",
+        "bash .router-ci-tools/scripts/audit-ci-lockfiles.sh rust",
+        "bash .router-ci-tools/scripts/audit-ci-lockfiles.sh npm",
+        "bash .router-ci-tools/scripts/audit-ci-lockfiles.sh python",
+        "needs.release-preflight.result == 'success'",
+        "node scripts/release-preflight.mjs",
         "bash scripts/install-ci-cargo-tool.sh cargo-cyclonedx",
         "bash .router-ci-tools/scripts/install-ci-cargo-tool.sh cargo-cyclonedx",
         "cargo cyclonedx --format json --all-features --all --spec-version 1.5",
@@ -30,7 +36,8 @@ fn main() {
         "--override-filename link-assistant-router.cdx",
         "mv rust/link-assistant-router.cdx.json",
         "artifact-metadata: write",
-        "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+        "uses: ./.router-ci-tools/.github/actions/download-artifact",
+        "uses: ./.github/actions/download-artifact",
         "cancel-in-progress: false",
         "npm run build 2>&1 | tee /tmp/admin-ui-build.log",
         "git diff --exit-code -- ui/dist",
@@ -50,7 +57,8 @@ fn main() {
         "needs.publish-python.result == 'success'",
         "--source-ref \"refs/tags/v${RELEASE_VERSION}\"",
         "--source-digest \"${RELEASE_COMMIT}\"",
-        "gh workflow run release.yml",
+        "actions/workflows/release.yml/dispatches",
+        "return_run_details=true",
         "subject-path: dist/*",
         "provenance: mode=max",
         "sbom: true",
@@ -121,26 +129,43 @@ fn main() {
         failures.push("release images must not use QEMU emulation".to_string());
     }
 
+    let artifact_downloader = fs::read_to_string(".github/actions/download-artifact/action.yml")
+        .expect("failed to read the checked-in artifact download action");
     for line in workflow
         .lines()
         .chain(reconciliation.lines())
-        .filter(|line| line.trim_start().starts_with("uses:"))
+        .chain(artifact_downloader.lines())
+        .map(|line| line.trim_start().trim_start_matches("- "))
+        .filter_map(|line| line.strip_prefix("uses:"))
     {
+        let target = line
+            .split_once(" #")
+            .map_or(line, |(target, _)| target)
+            .trim();
         // Local reusable workflow code is part of the checked-out commit and
         // is audited by the JavaScript-first structural workflow checker.
-        if let Some(local) = line.trim().strip_prefix("uses: ./.github/workflows/") {
-            if !std::path::Path::new(".github/workflows").join(local).is_file() {
-                failures.push(format!("local reusable workflow is missing: {local}"));
+        if target.starts_with("./.github/workflows/") {
+            if !std::path::Path::new(target).is_file() {
+                failures.push(format!("local reusable workflow is missing: {target}"));
             }
             continue;
         }
-        let revision = line
+        if let Some(local) = target
+            .strip_prefix("./.router-ci-tools/")
+            .or_else(|| target.strip_prefix("./"))
+        {
+            if !std::path::Path::new(local).join("action.yml").is_file() {
+                failures.push(format!("local composite action is missing: {local}"));
+            }
+            continue;
+        }
+        let revision = target
             .split_once('@')
-            .map(|(_, revision)| revision.split_whitespace().next().unwrap_or_default())
+            .map(|(_, revision)| revision)
             .unwrap_or_default();
         if revision.len() != 40 || !revision.bytes().all(|byte| byte.is_ascii_hexdigit()) {
             failures.push(format!(
-                "workflow action is not pinned to an immutable commit: {line}"
+                "workflow action is not pinned to an immutable commit: {target}"
             ));
         }
     }
@@ -239,7 +264,7 @@ fn main() {
             .push("release publication must not wait for a disposable Docker build".to_string());
     }
 
-    if !workflow.contains("create-github-release:\n    name: Prepare GitHub Prerelease\n    needs: [javascript, release-javascript, resolve-release-source, auto-release, manual-release]") {
+    if !workflow.contains("create-github-release:\n    name: Prepare GitHub Prerelease\n    needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, auto-release, manual-release]") {
         failures.push("GitHub prereleases must be prepared from the immutable release tag".to_string());
     }
 
@@ -264,6 +289,7 @@ fn main() {
     match finalization {
         Some(job) => {
             for required in [
+                "release-audit",
                 "publish-docker-manifests",
                 "publish-release-artifacts",
                 "verify-release-provenance",

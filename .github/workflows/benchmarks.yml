@@ -44,7 +44,7 @@ jobs:
   javascript:
     if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
     name: JavaScript first (same commit)
-    uses: ./.github/workflows/javascript-manual-development.yml
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ github.sha }}
     permissions:
@@ -61,6 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
           fetch-depth: 0
       - id: source
@@ -74,7 +75,7 @@ jobs:
     name: JavaScript first (immutable benchmark base)
     needs: [javascript, resolve-base]
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.resolve-base.result == 'success'))
-    uses: ./.github/workflows/javascript-manual-development.yml
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ needs.resolve-base.outputs.sha }}
     permissions:
@@ -91,6 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Rust

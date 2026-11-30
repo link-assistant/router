@@ -1,0 +1,47 @@
+name: Dependabot Health
+
+on:
+  schedule:
+    - cron: '7 15 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/dependabot-health.yml'
+      - 'scripts/check-dependabot-health.mjs'
+      - 'experiments/issue-827/dependabot-health.test.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-health-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  javascript:
+    name: JavaScript first (same commit)
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
+    with:
+      sha: ${{ github.sha }}
+    permissions:
+      contents: read
+
+  health:
+    name: Check open Dependabot pull requests
+    needs: [javascript]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node --test experiments/issue-827/dependabot-health.test.mjs
+      - name: Report stuck Dependabot pull requests
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-dependabot-health.mjs

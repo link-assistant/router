@@ -14,6 +14,7 @@ from unittest import mock
 import urllib.error
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts'))
 
 
 def module(name, filename):
@@ -260,6 +261,8 @@ class PyPIPropagation(unittest.TestCase):
                 with self.assertRaises(type(error)) as caught:
                     self.verify()
                 self.assertIs(caught.exception, error)
+                if isinstance(error, urllib.error.HTTPError):
+                    self.assertTrue(error.closed)
         self.assertEqual(self.requests, [self.metadata_url] * 4)
         self.clock.sleep.assert_not_called()
         self.install.assert_not_called()

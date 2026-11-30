@@ -29,7 +29,7 @@ jobs:
   javascript:
     if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
     name: JavaScript first (same commit)
-    uses: ./.github/workflows/javascript-manual-development.yml
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ github.sha }}
     permissions:
@@ -49,6 +49,8 @@ jobs:
       ROUTER_REAL_CLIENT_OPENCODE_VERSION: '1.19.6'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -59,17 +61,23 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26.13.1'
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+          package-manager-cache: false
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
 
-      - name: Install pinned real clients
+      - name: Install pinned real clients # zizmor: ignore[adhoc-packages]
         run: |
+          # This loopback-only Gemini capture uses an API key and no keyring
+          # or interactive PTY. Its optional native packages are unnecessary.
+          # A local prefix preserves --omit=optional under npm 12.2.3. The
+          # global installer still resolves and warns on this package's native dependencies.
+          npm install --prefix "$RUNNER_TEMP/router-gemini" --omit=optional --ignore-scripts \
+            "@google/gemini-cli@$ROUTER_REAL_CLIENT_GEMINI_VERSION"
+          test ! -d "$RUNNER_TEMP/router-gemini/node_modules/@github/keytar"
+          echo "$RUNNER_TEMP/router-gemini/node_modules/.bin" >> "$GITHUB_PATH"
           npm install --global \
-            --allow-scripts=@anthropic-ai/claude-code,@github/keytar@7.10.6,node-pty@1.0.0,@qwen-code/audio-capture@0.28.7,opencode-ai \
+            --allow-scripts=@anthropic-ai/claude-code,@qwen-code/audio-capture@0.28.7,opencode-ai \
             "@anthropic-ai/claude-code@$ROUTER_REAL_CLIENT_CLAUDE_VERSION" \
             "@openai/codex@$ROUTER_REAL_CLIENT_CODEX_VERSION" \
-            "@google/gemini-cli@$ROUTER_REAL_CLIENT_GEMINI_VERSION" \
             "@qwen-code/qwen-code@$ROUTER_REAL_CLIENT_QWEN_VERSION" \
             "opencode-ai@$ROUTER_REAL_CLIENT_OPENCODE_VERSION"
 
@@ -119,6 +127,8 @@ jobs:
             capture: 2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -129,11 +139,10 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26.13.1'
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+          package-manager-cache: false
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
 
-      - name: Install Claude Code ${{ matrix.claude }}
+      - name: Install Claude Code ${{ matrix.claude }} # zizmor: ignore[adhoc-packages]
         env:
           CLAUDE_TAG: ${{ matrix.claude }}
         run: |
@@ -172,6 +181,8 @@ jobs:
         codex: ${{ fromJSON(github.event_name == 'pull_request' && '["0.158.0"]' || '["0.158.0", "latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -182,11 +193,10 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26.13.1'
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+          package-manager-cache: false
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
 
-      - name: Install Codex ${{ matrix.codex }}
+      - name: Install Codex ${{ matrix.codex }} # zizmor: ignore[adhoc-packages]
         env:
           CODEX_TAG: ${{ matrix.codex }}
         run: |

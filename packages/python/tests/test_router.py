@@ -1,9 +1,11 @@
 import json
 import os
 import platform
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from link_assistant_router import Router, RouterError, operation_names, catalog, __version__, run_process
 from link_assistant_router.testing import temporary_home, mock_upstream, vendor_stub
 
@@ -94,11 +96,32 @@ class BindingTests(unittest.TestCase):
         self.assertEqual(error.exception.stderr,'fixture diagnostic')
 
     def test_finite_deadline_and_output(self):
-        import sys
         with self.assertRaises(RouterError) as error: run_process(sys.executable,['-c','import time; time.sleep(2)'],deadline=.05)
         self.assertEqual(error.exception.code,'deadline')
         with self.assertRaises(RouterError) as error: run_process(sys.executable,['-c','print("x"*8192)'],max_output_bytes=1024)
         self.assertEqual(error.exception.code,'output-limit')
+
+    @unittest.skipUnless(os.name == 'posix', 'requires POSIX process groups')
+    def test_refused_process_group_signal_keeps_cleanup_errors_in_the_caller(self):
+        fixtures = [
+            ('exit', 'print("done")', 2, 1024, None),
+            ('limit', 'print("x" * 4096, flush=True); import time; time.sleep(2)', 2, 1024, 'output-limit'),
+            ('deadline', 'import time; time.sleep(2)', 0.05, 1024, 'deadline'),
+        ]
+        for name, script, deadline, limit, expected in fixtures:
+            with (
+                self.subTest(name=name),
+                patch('link_assistant_router.os.killpg', side_effect=PermissionError),
+                patch('threading.excepthook') as unhandled,
+            ):
+                if expected:
+                    with self.assertRaises(RouterError) as error:
+                        run_process(sys.executable, ['-c', script], deadline=deadline, max_output_bytes=limit)
+                    self.assertEqual(error.exception.code, expected)
+                    self.assertIsNotNone(error.exception.exit_code)
+                else:
+                    self.assertEqual(run_process(sys.executable, ['-c', script], deadline=deadline), (0, 'done\n', ''))
+                unhandled.assert_not_called()
 
     def test_helpers(self):
         stub=vendor_stub(version='0.158.0')

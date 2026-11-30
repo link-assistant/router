@@ -6,6 +6,8 @@ on:
       - main
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
+  schedule:
+    - cron: '13 5 * * *'
   workflow_dispatch:
     inputs:
       release_mode:
@@ -31,6 +33,7 @@ on:
         description: 'Version bump type'
         required: true
         type: choice
+        default: patch
         options:
           - patch
           - minor
@@ -41,9 +44,11 @@ on:
         type: string
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Complete the Rust stage; the push gate waits for every run before pushing.
+  # A new PR merge SHA can start checks while older candidates finish. Main and
+  # tag runs keep their existing per-ref queue for release writes.
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'pull_request' && format('-{0}', github.sha) || '' }}
   cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: read
@@ -63,7 +68,7 @@ env:
 jobs:
   javascript:
     name: JavaScript first (same commit)
-    uses: ./.github/workflows/javascript-manual-development.yml
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ github.sha }}
     permissions:
@@ -75,7 +80,7 @@ jobs:
     name: Detect Changes
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (github.event_name != 'workflow_dispatch'))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (github.event_name == 'push' || github.event_name == 'pull_request'))
     outputs:
       rs-changed: ${{ steps.changes.outputs.rs-changed }}
       toml-changed: ${{ steps.changes.outputs.toml-changed }}
@@ -85,6 +90,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Rust
@@ -116,6 +122,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Rust
@@ -142,6 +149,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Rust
@@ -163,13 +171,15 @@ jobs:
   # transport verifies entrypoint validation and the final autossh argv without
   # opening an external SSH connection.
   tunnel-image-smoke:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (github.event_name != 'schedule'))
     needs: [javascript]
     name: Tunnel Image Smoke Test
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           buildkitd-config-inline: |
@@ -210,6 +220,8 @@ jobs:
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ( github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.any-code-changed == 'true' || needs.detect-changes.outputs.docs-changed == 'true' || needs.detect-changes.outputs.workflow-changed == 'true' )))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Check dependency bootstrap scripts
         run: |
@@ -241,8 +253,9 @@ jobs:
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
 
-      - name: Cache cargo registry
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # The test matrix owns this cache, and pull requests only restore it.
+      - name: Restore the cache shared with Rust tests
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -287,7 +300,7 @@ jobs:
           cache-dependency-path: |
             ui/package-lock.json
             experiments/issue-781/package-lock.json
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
         if: ${{ !cancelled() && steps.privacy-node.outcome == 'success' }}
 
       - name: Test the published sensitive data sanitizer integration
@@ -367,20 +380,20 @@ jobs:
           rust-script scripts/check-workflow-tools.rs
 
   # === DEPENDENCY AUDIT ===
-  # Both dependency surfaces the router carries: the Rust crates and the JS
-  # toolchain that builds the admin console. Deliberately *not* in `build`'s
-  # `needs`, because an advisory can be published against an unchanged tree —
-  # that must raise a red check, not block an unrelated release.
+  # A fresh advisory can affect an unchanged tree. Audit it on a schedule and
+  # require a successful audit before creating a release or publishing a tag.
   # See docs/security/review-2026-08.md for the review this job came from.
   audit:
     name: Dependency Audit
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: [javascript, detect-changes]
-    # Note: always() is required because detect-changes is skipped on workflow_dispatch.
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ( github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.any-code-changed == 'true' || needs.detect-changes.outputs.workflow-changed == 'true' )))
+    # detect-changes is skipped for schedules and explicit dispatches.
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ( github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || needs.detect-changes.outputs.any-code-changed == 'true' || needs.detect-changes.outputs.workflow-changed == 'true' )))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -404,7 +417,8 @@ jobs:
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
 
       - name: Cache cargo registry
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -418,12 +432,7 @@ jobs:
         run: bash scripts/install-ci-cargo-tool.sh cargo-audit
 
       - name: Audit Rust dependencies
-        run: |
-          status=0
-          for lock in Cargo.lock rust/fuzz/Cargo.lock experiments/issue-725/test-sharder/Cargo.lock; do
-            cargo audit --file "$lock" || status=1
-          done
-          exit "$status"
+        run: bash scripts/audit-ci-lockfiles.sh rust
 
       - name: Check pinned release SBOM tool
         if: ${{ !cancelled() }}
@@ -437,22 +446,35 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26.13.1'
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
         if: ${{ !cancelled() && steps.audit-node.outcome == 'success' }}
 
       - name: Audit JavaScript and TypeScript dependencies
         if: ${{ !cancelled() }}
-        run: |
-          status=0
-          for project in js ts scripts/ci experiments/issue-781; do
-            npm audit --prefix "$project" || status=1
-          done
-          exit "$status"
+        run: bash scripts/audit-ci-lockfiles.sh npm
 
-      - name: Audit admin console dependencies
+      - name: Setup Python for dependency audit
+        id: audit-python
         if: ${{ !cancelled() }}
-        working-directory: ui
-        run: npm audit --audit-level=low
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.15.2'
+
+      - name: Audit locked Python dependencies
+        if: ${{ !cancelled() && steps.audit-python.outcome == 'success' }}
+        run: |
+          python3 -m pip install uv==0.13.10
+          bash scripts/audit-ci-lockfiles.sh python
+
+      - name: Save the cargo cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
   # === TEST ===
   # Test runs independently of changelog check
@@ -461,8 +483,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     needs: [javascript, detect-changes, changelog]
-    # Run if: push event, OR changelog succeeded, OR changelog was skipped (docs-only PR)
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.changelog.result == 'success' || needs.changelog.result == 'skipped')))
+    # On a PR, only a successful detector can establish that a skipped changelog check is expected.
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.detect-changes.result == 'success' && (needs.changelog.result == 'success' || needs.changelog.result == 'skipped')))))
     strategy:
       fail-fast: false
       matrix:
@@ -477,6 +499,8 @@ jobs:
         run: git config --system core.longpaths true
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
         env:
           GIT_CONFIG_COUNT: '1'
           GIT_CONFIG_KEY_0: core.autocrlf
@@ -504,7 +528,8 @@ jobs:
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
 
       - name: Cache cargo registry
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -669,7 +694,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '20.20.2'
-      - name: Setup npm for native profile source orchestration
+      - name: Setup npm for native profile source orchestration # zizmor: ignore[adhoc-packages]
         id: native-profile-npm
         if: ${{ always() && !cancelled() && steps.native-profile-node.outcome == 'success' }}
         run: npm install --global npm@11.21.3 --ignore-scripts
@@ -710,6 +735,16 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Save the cargo cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
+
   # === COVERAGE ===
   # Instrument once on Linux; platform-specific behavior remains covered by the test matrix.
   coverage:
@@ -717,10 +752,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     needs: [javascript, detect-changes, changelog]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.changelog.result == 'success' || needs.changelog.result == 'skipped')))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.detect-changes.result == 'success' && (needs.changelog.result == 'success' || needs.changelog.result == 'skipped')))))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Rust
@@ -730,7 +766,8 @@ jobs:
           components: llvm-tools-preview
 
       - name: Cache coverage tools
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -760,6 +797,7 @@ jobs:
           cargo llvm-cov --locked --all-features --workspace --no-report
 
       - name: Generate coverage reports
+        id: coverage-reports
         run: |
           cargo llvm-cov report --json --summary-only --output-path coverage-summary.json
           cargo llvm-cov report --lcov --output-path lcov.info
@@ -805,14 +843,26 @@ jobs:
           fi
 
       - name: Upload coverage report
-        if: always()
+        if: ${{ !cancelled() && steps.coverage-reports.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rust-lcov
           path: |
             lcov.info
             coverage-summary.json
-          if-no-files-found: warn
+          if-no-files-found: error
+
+      - name: Save the cargo cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cargo/bin
+            ~/.cargo/.crates.toml
+            ~/.cargo/.crates2.json
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
   # === BUILD ===
   # Build package - only runs if lint and test pass
@@ -824,6 +874,8 @@ jobs:
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.lint.result == 'success' && needs.test.result == 'success' && needs.coverage.result == 'success'))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -847,7 +899,8 @@ jobs:
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
 
       - name: Cache cargo registry
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -863,17 +916,27 @@ jobs:
       - name: Check package
         run: cargo package --locked --list
 
+      - name: Save the cargo cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
+
   # === AUTO RELEASE ===
   # Automatic release on push to main using changelog fragments
   # This job automatically bumps version based on fragments in changelog.d/
   auto-release:
     name: Auto Release
-    needs: [javascript, lint, test, build]
+    needs: [javascript, lint, test, build, audit]
     outputs:
       should-release: ${{ steps.check.outputs.should_release }}
       release-version: ${{ steps.current_version.outputs.version }}
     # Note: always() ensures consistent behavior with other jobs that depend on jobs using always().
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'recover')) && github.ref == 'refs/heads/main' && needs.build.result == 'success'))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'recover')) && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.audit.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -881,6 +944,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: true
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -909,9 +973,10 @@ jobs:
       - name: Collect changelog and bump version
         id: version
         if: steps.check.outputs.should_release == 'true' && steps.check.outputs.skip_bump != 'true'
+        env:
+          BUMP_TYPE: ${{ steps.bump_type.outputs.bump_type }}
         run: |
-          rust-script scripts/version-and-commit.rs \
-            --bump-type "${{ steps.bump_type.outputs.bump_type }}"
+          rust-script scripts/version-and-commit.rs --bump-type "$BUMP_TYPE"
 
       - name: Get current version
         id: current_version
@@ -929,13 +994,12 @@ jobs:
   # Manual release via workflow_dispatch - only after CI passes
   manual-release:
     name: Instant Release
-    needs: [javascript, lint, test, build]
+    needs: [javascript, lint, test, build, audit]
     outputs:
       should-release: ${{ steps.version.outputs.version_committed == 'true' || steps.version.outputs.already_released == 'true' }}
       release-version: ${{ steps.version.outputs.new_version }}
     # Note: always() is required to evaluate the condition when dependencies use always().
-    # The build job ensures lint and test passed before this job runs.
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'instant' && needs.build.result == 'success'))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.release_mode == 'instant' && needs.build.result == 'success' && needs.audit.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -943,6 +1007,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: true
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -1004,6 +1069,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.resolve-release-source.outputs.sha }}
 
       - name: Verify the workspace is the release tag commit
@@ -1093,7 +1159,8 @@ jobs:
       - name: Verify published image attestation
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh attestation verify "oci://ghcr.io/${{ github.repository }}@${{ steps.build-image.outputs.digest }}" --repo "${{ github.repository }}" --source-ref "refs/tags/v${RELEASE_VERSION}" --source-digest "${RELEASE_COMMIT}"
+          IMAGE_DIGEST: ${{ steps.build-image.outputs.digest }}
+        run: gh attestation verify "oci://ghcr.io/${{ github.repository }}@${IMAGE_DIGEST}" --repo "${{ github.repository }}" --source-ref "refs/tags/v${RELEASE_VERSION}" --source-digest "${RELEASE_COMMIT}"
 
       - name: Export image digest
         env:
@@ -1125,6 +1192,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.resolve-release-source.outputs.sha }}
           fetch-depth: 0
 
@@ -1145,6 +1213,8 @@ jobs:
           path: .router-ci-tools
           persist-credentials: false
           sparse-checkout: |
+            .github/actions/download-artifact/action.yml
+            scripts/extract-artifacts.py
             scripts/install-ci-cargo-tool.sh
             scripts/ci/cargo-tools/releases.tsv
             scripts/ci/cargo-tools/rust-script/Cargo.lock
@@ -1170,17 +1240,7 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Download runtime digests
-        # v8's bundled unzip chain (unzip-stream -> binary/buffers) still calls the
-        # deprecated `Buffer()` constructor, so Node 24 prints DEP0005 on every
-        # download (upstream actions/download-artifact#484, still open). The
-        # artifacts here are zips, so the extraction path cannot be avoided with
-        # `skip-decompress`; silencing the deprecation notice for this one step
-        # keeps the log clean without pinning away from v8's stricter defaults --
-        # a digest mismatch now fails the run instead of warning, which is exactly
-        # what should stop a release.
-        env:
-          NODE_OPTIONS: --no-deprecation
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: ./.router-ci-tools/.github/actions/download-artifact # zizmor: ignore[self-repository]
         with:
           pattern: runtime-*
           path: /tmp/digests/runtime
@@ -1229,9 +1289,9 @@ jobs:
         run: |
           rust-script scripts/check-docker-platforms.rs \
             "ghcr.io/${{ github.repository }}:latest" \
-            "ghcr.io/${{ github.repository }}:${{ env.RELEASE_VERSION }}" \
-            "${{ env.DOCKERHUB_IMAGE }}:latest" \
-            "${{ env.DOCKERHUB_IMAGE }}:${{ env.RELEASE_VERSION }}"
+            "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
+            "${DOCKERHUB_IMAGE}:latest" \
+            "${DOCKERHUB_IMAGE}:${RELEASE_VERSION}"
 
       # Post-publication guard: re-resolve the annotated tag and compare it against the
       # revision every published platform manifest claims.
@@ -1248,8 +1308,8 @@ jobs:
 
   resolve-release-source:
     name: Resolve immutable release source (no Rust)
-    needs: [javascript, auto-release, manual-release, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ((needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true') || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'retry-registries' && needs.prepare-registry-retry.result == 'success'))))
+    needs: [javascript, auto-release, manual-release, prepare-registry-retry, audit]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ((needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true') || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v') && needs.audit.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.release_mode == 'retry-registries' && needs.prepare-registry-retry.result == 'success'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -1261,6 +1321,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           ref: ${{ github.sha }}
           fetch-depth: 0
       - id: source
@@ -1271,6 +1332,10 @@ jobs:
           fi
           git fetch --force --tags --quiet
           sha="$(git rev-parse --verify "refs/tags/v${RELEASE_VERSION}^{commit}")"
+          if [ "$RELEASE_MODE" = publish ] && [ "$sha" != "$GITHUB_SHA" ]; then
+            echo "Release tag moved from the audited commit $GITHUB_SHA to $sha" >&2
+            exit 1
+          fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
 
@@ -1278,16 +1343,114 @@ jobs:
     name: JavaScript first (immutable release commit)
     needs: [javascript, resolve-release-source]
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.resolve-release-source.result == 'success'))
-    uses: ./.github/workflows/javascript-manual-development.yml
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ needs.resolve-release-source.outputs.sha }}
     permissions:
       contents: read
 
+  release-audit:
+    name: Audit exact release source
+    needs: [javascript, release-javascript, resolve-release-source, audit]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-javascript.outputs.rust_allowed == 'true' && needs.resolve-release-source.result == 'success')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RELEASE_SHA: ${{ needs.resolve-release-source.outputs.sha }}
+    steps:
+      - name: Require the successful audit receipt for a direct tag run
+        if: env.RELEASE_SHA == github.sha
+        env:
+          AUDIT_RESULT: ${{ needs.audit.result }}
+        run: test "$AUDIT_RESULT" = success
+      - name: Check out the separately gated release source
+        if: env.RELEASE_SHA != github.sha
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.resolve-release-source.outputs.sha }}
+          persist-credentials: false
+      - name: Verify the audited commit
+        if: env.RELEASE_SHA != github.sha
+        run: test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+      - name: Check out audited tooling from the workflow commit
+        if: env.RELEASE_SHA != github.sha
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: .router-ci-tools
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/audit-ci-lockfiles.sh
+            scripts/install-ci-cargo-tool.sh
+            scripts/ci/cargo-tools/releases.tsv
+            scripts/ci/cargo-tools/cargo-audit/Cargo.lock
+            scripts/ci/cargo-tools/faster-hex-std.patch
+          sparse-checkout-cone-mode: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        if: env.RELEASE_SHA != github.sha
+        with:
+          toolchain: 1.100.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        if: env.RELEASE_SHA != github.sha
+        with:
+          node-version: '26.13.1'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        if: env.RELEASE_SHA != github.sha
+        with:
+          python-version: '3.15.2'
+      - name: Audit the release's committed locks independently of the caller's locks # zizmor: ignore[adhoc-packages]
+        if: env.RELEASE_SHA != github.sha
+        run: |
+          status=0
+          if bash .router-ci-tools/scripts/install-ci-cargo-tool.sh cargo-audit; then
+            bash .router-ci-tools/scripts/audit-ci-lockfiles.sh rust || status=1
+          else
+            status=1
+          fi
+          if npm install --global npm@12.2.3 --ignore-scripts; then
+            bash .router-ci-tools/scripts/audit-ci-lockfiles.sh npm || status=1
+          else
+            status=1
+          fi
+          if python3 -m pip install uv==0.13.10; then
+            bash .router-ci-tools/scripts/audit-ci-lockfiles.sh python || status=1
+          else
+            status=1
+          fi
+          exit "$status"
+
+  release-preflight:
+    name: Prove registry access before tagged packaging
+    needs: [javascript, release-javascript, resolve-release-source, release-audit]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v'))))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/release-preflight.mjs
+          sparse-checkout-cone-mode: false
+      - name: Exchange crates.io identity before testing its publish scope
+        id: preflight-crates-auth
+        if: vars.CRATES_IO_TOKEN_FALLBACK != 'true'
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - run: node scripts/release-preflight.mjs
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ steps.preflight-crates-auth.outputs.token || (vars.CRATES_IO_TOKEN_FALLBACK == 'true' && (secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN)) || '' }}
+
   create-github-release:
     name: Prepare GitHub Prerelease
-    needs: [javascript, release-javascript, resolve-release-source, auto-release, manual-release]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && ( (needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v')) ))))
+    needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, auto-release, manual-release]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v') && needs.release-preflight.result == 'success')))))
     outputs:
       release-version: ${{ steps.tag-commit.outputs.version }}
       release-commit: ${{ steps.tag-commit.outputs.commit }}
@@ -1305,6 +1468,7 @@ jobs:
         run: echo "RELEASE_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.resolve-release-source.outputs.sha }}
           fetch-depth: 0
 
@@ -1358,21 +1522,26 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/create-github-release.rs --release-version "${{ env.RELEASE_VERSION }}" --repository "${{ github.repository }}" --crates-io-url "https://crates.io/crates/link-assistant-router" --docker-hub-url "https://hub.docker.com/r/konard/link-assistant-router" --prerelease true
+        run: rust-script scripts/create-github-release.rs --release-version "${RELEASE_VERSION}" --repository "${{ github.repository }}" --crates-io-url "https://crates.io/crates/link-assistant-router" --docker-hub-url "https://hub.docker.com/r/konard/link-assistant-router" --prerelease true
 
       # Scoped to the version just published: this run is responsible for that release only.
       - name: Verify GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${{ env.RELEASE_VERSION }}" --historical-orphans warn
+        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${RELEASE_VERSION}" --historical-orphans warn
 
       - name: Dispatch publishing with the release tag as source
         if: github.event.inputs.release_mode != 'publish'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: >-
-          gh workflow run release.yml --repo "${{ github.repository }}"
-          --ref "v${RELEASE_VERSION}" -f release_mode=publish -f bump_type=patch
+        run: |
+          receipt="$(gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/dispatches" \
+            -f "ref=v${RELEASE_VERSION}" -f 'inputs[release_mode]=publish' -f 'inputs[bump_type]=patch' \
+            -F return_run_details=true)"
+          id="$(jq -er '.workflow_run_id | select(type == "number" and . > 0)' <<< "$receipt")"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"
+          echo "Dispatched tagged publishing: $url"
+          echo "[Tagged publishing run for v${RELEASE_VERSION}]($url)" >> "$GITHUB_STEP_SUMMARY"
 
   publish-release-artifacts:
     name: Publish attested binaries (${{ matrix.os }}-${{ matrix.arch }})
@@ -1425,6 +1594,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.resolve-release-source.outputs.sha }}
           fetch-depth: 0
 
@@ -1568,6 +1738,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           ref: ${{ needs.resolve-release-source.outputs.sha }}
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         with:
@@ -1575,7 +1746,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '26.13.1'
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.15.2'
@@ -1617,6 +1788,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Rust
@@ -1671,9 +1843,7 @@ jobs:
           done
 
       - name: Download architecture digests for strict attestation verification
-        env:
-          NODE_OPTIONS: --no-deprecation
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: ./.github/actions/download-artifact # zizmor: ignore[self-repository]
         with:
           pattern: runtime-*
           path: image-digests
@@ -1718,6 +1888,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ needs.resolve-release-source.outputs.sha }}
 
       - name: Verify the workspace is the release tag commit
@@ -1799,6 +1970,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Validate the exact source and successful existing delivery gates
         id: source
@@ -1830,8 +2002,8 @@ jobs:
   # === STABLE PUBLICATION ===
   publish-npm:
     name: Publish verified npm package
-    needs: [javascript, create-github-release, verify-release-provenance, verify-macos-client-lifecycle, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success')))
+    needs: [javascript, release-audit, create-github-release, verify-release-provenance, verify-macos-client-lifecycle, prepare-registry-retry]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -1842,11 +2014,13 @@ jobs:
       RELEASE_COMMIT: ${{ needs.create-github-release.outputs.release-commit || needs.prepare-registry-retry.outputs.release-commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '26.13.1'
           registry-url: https://registry.npmjs.org
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
       - name: Download and verify exact tagged package
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1875,8 +2049,8 @@ jobs:
 
   publish-python:
     name: Publish verified Python package
-    needs: [javascript, create-github-release, verify-release-provenance, verify-macos-client-lifecycle, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success')))
+    needs: [javascript, release-audit, create-github-release, verify-release-provenance, verify-macos-client-lifecycle, prepare-registry-retry]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -1887,6 +2061,8 @@ jobs:
       RELEASE_COMMIT: ${{ needs.create-github-release.outputs.release-commit || needs.prepare-registry-retry.outputs.release-commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.15.2'
@@ -1911,8 +2087,8 @@ jobs:
 
   finalize-release:
     name: Publish complete stable release
-    needs: [javascript, release-javascript, resolve-release-source, create-github-release, publish-docker-manifests, publish-release-artifacts, verify-release-provenance, verify-macos-client-lifecycle, publish-npm, publish-python, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.resolve-release-source.result == 'success' && ((needs.create-github-release.result == 'success' && needs.publish-docker-manifests.result == 'success' && needs.publish-release-artifacts.result == 'success' && needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success') && needs.publish-npm.result == 'success' && needs.publish-python.result == 'success')))
+    needs: [javascript, release-javascript, resolve-release-source, release-audit, create-github-release, publish-docker-manifests, publish-release-artifacts, verify-release-provenance, verify-macos-client-lifecycle, publish-npm, publish-python, prepare-registry-retry]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.resolve-release-source.result == 'success' && needs.release-audit.result == 'success' && ((needs.create-github-release.result == 'success' && needs.publish-docker-manifests.result == 'success' && needs.publish-release-artifacts.result == 'success' && needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success') && needs.publish-npm.result == 'success' && needs.publish-python.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -1923,6 +2099,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # Publish the crate of the release being finalized, not of whatever
           # main points at now: a registry retry runs from main for an older tag.
           ref: ${{ needs.resolve-release-source.outputs.sha }}
@@ -1948,7 +2125,7 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN }}
         run: rust-script scripts/publish-crate.rs
       - name: Wait for Crate availability on Crates.io
-        run: rust-script scripts/wait-for-crate.rs --release-version "${{ env.RELEASE_VERSION }}"
+        run: rust-script scripts/wait-for-crate.rs --release-version "${RELEASE_VERSION}"
       - name: Promote verified release to stable and latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1956,7 +2133,7 @@ jobs:
       - name: Verify GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${{ env.RELEASE_VERSION }}" --historical-orphans warn
+        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${RELEASE_VERSION}" --historical-orphans warn
 
   # === MANUAL CHANGELOG PR ===
   changelog-pr:
@@ -1971,6 +2148,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup Rust
@@ -2009,3 +2187,49 @@ jobs:
             1. Review the changelog fragment in this PR
             2. Merge this PR to main
             3. The automated release workflow will publish to crates.io and create a GitHub release
+
+  pipeline-summary:
+    name: Report pipeline outcome and prerequisites
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (!cancelled()))
+    needs:
+      - javascript
+      - detect-changes
+      - lint
+      - audit
+      - test
+      - coverage
+      - build
+      - auto-release
+      - manual-release
+      - release-javascript
+      - release-audit
+      - release-preflight
+      - create-github-release
+      - prepare-registry-retry
+      - finalize-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions: {}
+    env:
+      CHECK_RESULTS: ${{ toJSON(needs) }}
+      RELEASE_MODE: ${{ inputs.release_mode }}
+    steps:
+      - name: Explain build, publication and prerequisite results
+        shell: bash
+        run: |
+          {
+            echo '### Pipeline job outcomes'
+            echo
+            jq --raw-output 'to_entries[] | "- \(.key): \(.value.result)"' <<< "$CHECK_RESULTS"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if jq --exit-status 'any(to_entries[]; .value.result == "failure" or .value.result == "cancelled")' <<< "$CHECK_RESULTS" >/dev/null; then
+            echo '::notice::A prerequisite failed or was cancelled. The summary identifies its job; jobs that depend on it may have skipped.'
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            echo '::notice::Pull request validation does not publish releases. Review the individual results for checks skipped by path.'
+          elif [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            echo '::notice::The scheduled dependency audit does not build or publish releases.'
+          elif [[ "$RELEASE_MODE" == changelog-pr ]]; then
+            echo '::notice::This dispatch only prepares a release changelog pull request.'
+          elif [[ "$(jq --raw-output '."finalize-release".result' <<< "$CHECK_RESULTS")" == skipped ]]; then
+            echo '::notice::This run did not promote a release. Review the release decision and tagged run receipt in the prerequisite logs.'
+          fi

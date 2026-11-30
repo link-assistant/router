@@ -40,7 +40,7 @@ jobs:
   javascript:
     if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
     name: JavaScript first (same commit)
-    uses: ./.github/workflows/javascript-manual-development.yml
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ github.sha }}
     permissions:
@@ -54,6 +54,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -125,11 +127,11 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26.13.1'
-      - run: npm install --global npm@12.2.3 --ignore-scripts
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
 
       # Smoke only: the pinned Claude Code installs and starts beside the
       # seeded keychain. It is never given the fake credential to use.
-      - name: Claude Code smoke
+      - name: Claude Code smoke # zizmor: ignore[adhoc-packages]
         run: |
           npm install --global --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@2.1.332
           claude --version

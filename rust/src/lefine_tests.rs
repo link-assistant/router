@@ -18,7 +18,7 @@ fn provider(models: &[&str]) -> ResolvedProvider {
 async fn fetch_from(
     status: axum::http::StatusCode,
     body: &str,
-    declared_length: Option<usize>,
+    chunked: bool,
     base_has_v1: bool,
 ) -> Result<Vec<LiveProviderModel>, CatalogFailure> {
     let body = body.to_string();
@@ -27,17 +27,16 @@ async fn fetch_from(
         axum::routing::get(move || {
             let body = body.clone();
             async move {
-                let mut response = axum::response::Response::builder()
+                let body = if chunked {
+                    let chunk = Ok::<_, std::convert::Infallible>(axum::body::Bytes::from(body));
+                    axum::body::Body::from_stream(futures_util::stream::iter([chunk]))
+                } else {
+                    axum::body::Body::from(body)
+                };
+                axum::response::Response::builder()
                     .status(status)
-                    .body(axum::body::Body::from(body))
-                    .unwrap();
-                if let Some(length) = declared_length {
-                    response.headers_mut().insert(
-                        axum::http::header::CONTENT_LENGTH,
-                        axum::http::HeaderValue::from_str(&length.to_string()).unwrap(),
-                    );
-                }
-                response
+                    .body(body)
+                    .unwrap()
             }
         }),
     );
@@ -149,7 +148,7 @@ async fn catalog_failures_are_exactly_classified_and_redacted() {
         axum::http::StatusCode::UNAUTHORIZED,
         axum::http::StatusCode::FORBIDDEN,
     ] {
-        let failure = fetch_from(status, "provider secret", None, true)
+        let failure = fetch_from(status, "provider secret", false, true)
             .await
             .unwrap_err();
         assert_eq!(failure.kind(), CatalogFailureKind::CredentialRejected);
@@ -158,7 +157,7 @@ async fn catalog_failures_are_exactly_classified_and_redacted() {
     let failure = fetch_from(
         axum::http::StatusCode::TOO_MANY_REQUESTS,
         "provider secret",
-        None,
+        false,
         true,
     )
     .await
@@ -167,27 +166,23 @@ async fn catalog_failures_are_exactly_classified_and_redacted() {
     let failure = fetch_from(
         axum::http::StatusCode::SERVICE_UNAVAILABLE,
         "provider secret",
-        None,
+        false,
         true,
     )
     .await
     .unwrap_err();
     assert_eq!(failure.kind(), CatalogFailureKind::Unavailable);
-    let failure = fetch_from(
-        axum::http::StatusCode::OK,
-        "{}",
-        Some(MAX_CATALOG_BODY + 1),
-        true,
-    )
-    .await
-    .unwrap_err();
-    assert_eq!(failure.kind(), CatalogFailureKind::Unavailable);
-
     let oversized = "x".repeat(MAX_CATALOG_BODY + 1);
-    let failure = fetch_from(axum::http::StatusCode::OK, &oversized, None, true)
-        .await
-        .unwrap_err();
-    assert_eq!(failure.kind(), CatalogFailureKind::Unavailable);
+    for chunked in [false, true] {
+        let failure = fetch_from(axum::http::StatusCode::OK, &oversized, chunked, true)
+            .await
+            .unwrap_err();
+        assert_eq!(failure.kind(), CatalogFailureKind::Unavailable);
+        assert_eq!(
+            failure.to_string(),
+            "Lefine model catalog exceeded the response limit"
+        );
+    }
 }
 
 #[tokio::test]
@@ -246,7 +241,7 @@ async fn catalog_payload_validation_covers_every_refusal_shape() {
         ),
     ];
     for (body, expected_kind, expected_message) in cases {
-        let failure = fetch_from(axum::http::StatusCode::OK, body, None, true)
+        let failure = fetch_from(axum::http::StatusCode::OK, body, false, true)
             .await
             .unwrap_err();
         assert_eq!(failure.kind(), expected_kind);
@@ -257,7 +252,7 @@ async fn catalog_payload_validation_covers_every_refusal_shape() {
     let models = fetch_from(
         axum::http::StatusCode::OK,
         r#"{"data":[{"id":"vendor/exact"}]}"#,
-        None,
+        false,
         false,
     )
     .await

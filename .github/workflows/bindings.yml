@@ -14,7 +14,7 @@ jobs:
   javascript:
     if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
     name: JavaScript first (same commit)
-    uses: ./.github/workflows/javascript-manual-development.yml
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ github.sha }}
     permissions:
@@ -33,6 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         with:
@@ -40,9 +41,12 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: ${{ matrix.node }}
-          cache: npm
+          # setup-node's npm cache key is shared across Node versions.
+          # Give the newest Node job on each OS the sole write.
+          cache: ${{ matrix.node == '26.13.1' && 'npm' || '' }}
+          package-manager-cache: false
           cache-dependency-path: js/package-lock.json
-      - run: npm install --global "npm@$NPM_VERSION" --ignore-scripts
+      - run: npm install --global "npm@$NPM_VERSION" --ignore-scripts # zizmor: ignore[adhoc-packages]
         env:
           NPM_VERSION: ${{ matrix.node == '20.20.2' && '11.21.3' || '12.2.3' }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
@@ -51,6 +55,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version: '1.4.5'
+          no-cache: true
       - run: cargo build --locked --bins
       - run: python scripts/generate-contracts.py --check
       - run: python scripts/generate-bindings.py --check
@@ -87,6 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         with:
@@ -111,6 +117,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         with:
           toolchain: 1.100.1
@@ -145,7 +153,14 @@ jobs:
           printf '%s/apache-maven-%s/bin\n' "$RUNNER_TEMP" "$version" >> "$GITHUB_PATH"
       - run: cargo build --locked --bins
       - run: python -m pip install uv==0.13.10
-      - run: bash scripts/generate-http-clients.sh
+      - name: Generate clients and check corrected generator diagnostics
+        shell: bash
+        run: |
+          bash scripts/generate-http-clients.sh 2>&1 | tee "$RUNNER_TEMP/openapi-generator.log"
+          if rg --quiet 'Type mixed not handled properly in setParameterExampleValue|Failed to get the schema name: null|string \(reserved word\) cannot be used as model name' "$RUNNER_TEMP/openapi-generator.log"; then
+            echo '::error::An OpenAPI generator warning covered by the Router adapters returned. See the generator output above.'
+            exit 1
+          fi
       - name: Configure the Maven Central mirror for the generated Java client
         run: |
           settings="$RUNNER_TEMP/router-maven-settings.xml"

@@ -35,7 +35,7 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "typecheck": "node node_modules/typescript-native/bin/tsc --noEmit --strict --module nodenext --moduleResolution nodenext test/types.ts",
-    "native:test": "node --test test/native-*.test.*",
+    "native:test": "node --test --test-concurrency=2 test/native-*.test.*",
     "native:test:bun": "bun test test/native-*.test.*",
     "native:typecheck": "node node_modules/typescript-native/bin/tsc --noEmit --strict --module nodenext --moduleResolution nodenext test/native-types.ts"
   },

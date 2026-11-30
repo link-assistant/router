@@ -2,6 +2,8 @@ version: 2
 updates:
   - package-ecosystem: cargo
     directory: /
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     groups:
@@ -15,6 +17,8 @@ updates:
       - /ui
       - /scripts/ci
       - /experiments/issue-781
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     groups:
@@ -23,44 +27,64 @@ updates:
           - "*"
   - package-ecosystem: docker
     directory: /
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
   - package-ecosystem: cargo
     directories:
       - /rust/fuzz
       - /experiments/issue-725/test-sharder
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
   - package-ecosystem: uv
     directory: /packages/python
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
   - package-ecosystem: pre-commit
     directory: /
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
   - package-ecosystem: nix
     directory: /
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
   - package-ecosystem: gomod
     directory: /experiments/issue-697/http-clients
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
   - package-ecosystem: maven
     directory: /experiments/issue-697/http-clients
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
   - package-ecosystem: composer
     directory: /experiments/issue-697/http-clients
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
   - package-ecosystem: docker
     directory: /docker/tunnel
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
   - package-ecosystem: github-actions
     directory: /
+    cooldown:
+      default-days: 7
     schedule:
       interval: weekly
     groups:

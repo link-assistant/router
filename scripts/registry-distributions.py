@@ -24,6 +24,7 @@ import time
 import urllib.error
 import urllib.request
 
+from npm_tarball import check_npm_tarball
 
 PYPI_PROPAGATION_SECONDS = 180
 INSTALL_PROPAGATION_SECONDS = 300
@@ -31,8 +32,12 @@ INSTALL_PROPAGATION_SECONDS = 300
 
 def fetch(url):
     request = urllib.request.Request(url, headers={"User-Agent": "router-release-verification"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read()
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.read()
+    except urllib.error.HTTPError as error:
+        error.close()
+        raise
 
 
 def metadata(url):
@@ -40,7 +45,6 @@ def metadata(url):
         record = json.loads(fetch(url))
     except urllib.error.HTTPError as error:
         if error.code == 404:
-            error.close()
             return None
         raise
     if record is None:
@@ -237,7 +241,7 @@ def main():
         if args.kind != "npm":
             parser.error("--publish-preflight applies to npm only")
         try:
-            exists = npm_publish_preflight(
+            npm_publish_preflight(
                 args.version,
                 os.environ.get("SOURCE_RUN") or os.environ.get("GITHUB_RUN_ID", ""),
                 os.environ.get("GITHUB_REPOSITORY") or "link-assistant/router",
@@ -245,6 +249,7 @@ def main():
         except NpmBootstrapRequired as error:
             print(f"::error title=npm first-publish bootstrap required (issue #805)::{error}")
             sys.exit(1)
+        check_npm_tarball(args.assets / f"link-assistant-router-{args.version}.tgz")
         print("Package exists; npm publishes through the trusted publisher (OIDC).")
         return
     if args.kind == "npm":

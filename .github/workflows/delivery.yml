@@ -15,7 +15,7 @@ concurrency:
 jobs:
   javascript:
     name: JavaScript first (same commit)
-    uses: ./.github/workflows/javascript-manual-development.yml
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ github.sha }}
     permissions:
@@ -29,6 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
@@ -38,7 +39,7 @@ jobs:
       - name: Verify exact merged source and complete delivery
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/check-delivery.rs --verify-artifacts
+        run: rust-script scripts/check-delivery.rs --source-sha "$GITHUB_SHA" --verify-artifacts
       - name: Save delivery state and explicit recovery command
         if: always()
         run: |
@@ -48,7 +49,7 @@ jobs:
             echo "::warning::check-delivery.rs stopped before recording a delivery state; see the step above"
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: ${{ always() && hashFiles('target/verification/delivery.json') != '' }}
         with:
           name: delivery-state
           path: target/verification/delivery.json
