@@ -165,7 +165,7 @@ using the configured LiteLLM key.
 - Issue 31: <https://github.com/link-assistant/router/issues/31>
 - LiteLLM repository: <https://github.com/BerriAI/litellm>
 - LiteLLM latest release reviewed: <https://github.com/BerriAI/litellm/releases/tag/v1.83.14-stable.patch.3>
-- LiteLLM OpenAI-compatible provider configuration: <https://github.com/BerriAI/litellm/blob/litellm_internal_staging/litellm/llms/openai_like/README.md>
-- LiteLLM proxy README: <https://github.com/BerriAI/litellm/blob/litellm_internal_staging/litellm/proxy/README.md>
-- LiteLLM Anthropic interface notes: <https://github.com/BerriAI/litellm/blob/litellm_internal_staging/litellm/anthropic_interface/readme.md>
+- LiteLLM OpenAI-compatible provider configuration: <https://docs.litellm.ai/docs/providers/openai_compatible>
+- LiteLLM proxy quickstart: <https://docs.litellm.ai/docs/proxy/quick_start>
+- LiteLLM Anthropic interface notes: <https://docs.litellm.ai/docs/anthropic_unified>
 - Existing multi-provider research: [docs/case-studies/issue-9/README.md](../case-studies/issue-9/README.md)

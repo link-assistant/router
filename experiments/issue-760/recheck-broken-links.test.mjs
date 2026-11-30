@@ -34,7 +34,7 @@ import { publicAddress, publicLinkResponse } from '../../scripts/public-link-res
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(here, '..', '..');
 const fixtureReport = readFileSync(
-  path.join(here, 'fixtures', 'lychee-report.md'),
+  path.join(here, 'fixtures', 'lychee-report.txt'),
   'utf8'
 );
 const linksWorkflow = readFileSync(

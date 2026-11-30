@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const report = readFileSync(join(here, 'fixtures', 'lychee-report.md'), 'utf-8');
+const report = readFileSync(join(here, 'fixtures', 'lychee-report.txt'), 'utf-8');
 
 test('Wayback retries transient HTTP, transport, timeout and malformed answers', async () => {
   for (const failure of [429, 503, new Error('connection reset'),
