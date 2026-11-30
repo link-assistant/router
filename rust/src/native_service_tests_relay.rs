@@ -681,7 +681,7 @@ async fn native_http_usage_is_settled_without_rewriting_the_response() {
 async fn codex_compaction_retries_the_exact_request_after_capacity_rejection() {
     let attempts = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let upstream_attempts = Arc::clone(&attempts);
-    let payload = br#"{"model":"gpt-5","input":"compact this turn"}"#;
+    let payload = br#"{"model":"fixture-codex-model","input":"compact this turn"}"#;
     let upstream = axum::Router::new().fallback(move |headers: HeaderMap, body: Bytes| {
         let attempt = upstream_attempts.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         async move {
