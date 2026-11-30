@@ -90,10 +90,10 @@
           cargoLock.lockFile = ./Cargo.lock;
 
           inherit (deps) nativeBuildInputs buildInputs;
-          # Both macOS runners have reached the job deadline compiling Router
-          # with full LTO and one codegen unit. Use parallel thin LTO on Darwin.
+          # Keep code generation parallel on macOS. The Intel runner can hit
+          # the package deadline even with thin LTO on a cold build.
           env = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-            CARGO_PROFILE_RELEASE_LTO = "thin";
+            CARGO_PROFILE_RELEASE_LTO = if isIntelMac pkgs then "off" else "thin";
             CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";
           } // pkgs.lib.optionalAttrs (isIntelMac pkgs) {
             AWS_LC_SYS_CMAKE_BUILDER = "1";

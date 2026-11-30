@@ -381,9 +381,9 @@ test('soak and live diagnostics are uploaded only when they can exist', () => {
   assert.equal(diagnostics.with['if-no-files-found'], 'error');
 });
 
-test('Nix packages use parallel thin LTO on both macOS architectures', () => {
+test('Nix packages use parallel code generation and an Intel-specific LTO setting', () => {
   const flake = fs.readFileSync(new URL('../../flake.nix', import.meta.url), 'utf8');
-  assert.match(flake, /optionalAttrs pkgs\.stdenv\.hostPlatform\.isDarwin \{\s+CARGO_PROFILE_RELEASE_LTO = "thin";\s+CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";\s+\}/);
+  assert.match(flake, /optionalAttrs pkgs\.stdenv\.hostPlatform\.isDarwin \{\s+CARGO_PROFILE_RELEASE_LTO = if isIntelMac pkgs then "off" else "thin";\s+CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";\s+\}/);
   assert.match(flake, /optionalAttrs \(isIntelMac pkgs\) \{\s+AWS_LC_SYS_CMAKE_BUILDER = "1";\s+\}/);
   const packageJob = parse(sources['nix.yml']).jobs.package;
   assert.equal(packageJob['timeout-minutes'], 45);
