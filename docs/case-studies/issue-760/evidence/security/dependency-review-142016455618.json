@@ -1,0 +1,6 @@
+[
+  {
+    "annotation_level": "failure",
+    "message": "Forbidden - https://docs.github.com/rest/dependency-graph/dependency-review#get-a-diff-of-the-dependencies-between-commits"
+  }
+]

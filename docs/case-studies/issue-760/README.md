@@ -84,11 +84,63 @@ GHCR accepted opening an empty upload but did not return a cleanup location
 that the verifier could safely use. The registry preflight blocked packaging.
 The GitHub prerelease therefore had zero assets at inspection. The preflight
 now distinguishes missing, malformed, foreign-origin and wrong-path cleanup
-locators without printing them. Docker Hub's cleanup denial still requires
-a fresh credentialed observation or registry authority to resolve. A passing PR build cannot
-establish the next main schedule's result. Close this acceptance item only after
-a new default-branch run reports `state: delivered`, with its exact GitHub run
+locators without printing them. Docker Hub's cleanup denial still requires a
+fresh credentialed observation or registry authority to resolve. A new
+default-branch run must report `state: delivered`, with its exact GitHub run
 ID, source SHA, tag and verified registry evidence.
+
+## Why runs appeared as cancelled
+
+The October release workflow shared a concurrency group per ref and permitted
+cancellation of running pull-request checks. GitHub's default queue also lets
+new arrivals replace pending runs, even with cancellation of running jobs
+disabled. The archived main release runs have no job records or runner logs,
+which is consistent with pending cancellation. The original cancellation actor
+does not appear in the retained evidence. Real Client Capture also allowed
+running main jobs to be cancelled. Several runs ended before they produced
+runner logs, while [37153069550](https://github.com/link-assistant/router/actions/runs/37153069550)
+had jobs that logged cancellation after they started.
+
+The five sampled Mutants schedules from October 6–10 show four shards ending
+just after their configured 240-minute deadline. Their `cancelled` results are
+consistent with the job deadline. The pull-request release runs and their exact
+conclusions are recorded separately. Current push verification jobs use
+per-run concurrency groups, and the release workflow preserves its serialized
+publication group with GitHub's expanded queue. The check leaves existing job
+deadlines in place.
+
+## Repository security settings
+
+Private vulnerability reporting is enabled. On PR #830, GitHub's Dependency
+Review action returned HTTP 403 at the dependency comparison endpoint. An
+attempt to enable the dependency graph with a configuration scoped to this
+repository also returned 403. The CLI reported that its credential lacks
+`admin:org`. An organization security administrator must enable the graph
+before the action can establish the pull request's dependency result. While
+GitHub returns this specific capability error, pull requests show a skipped
+review warning and the default branch reports the required setting as an error.
+
+The same PR run's release audit rejected yanked `sha2` 0.11.2 in the workspace,
+fuzzing, and Cargo semver-checker lockfiles. The crates.io index shows 0.11.3
+is not yanked and retains the same runtime dependency constraints. The three
+operational locks use that version and checksum without changing audit policy.
+
+## Broken links and hosted workflow findings
+
+The first live documentation scan found 1,871 links and reported 23
+errors. Its bounded retry recovered 19. The four remaining links pointed to
+old LiteLLM branch paths and an unavailable Axum API page. The maintained
+documentation now points to LiteLLM's public provider, proxy and Anthropic
+guides and the exact Axum version's method-routing source.
+
+The first workflow-policy job passed actionlint, zizmor, the Rust workflow-tool
+check and the scheduled reporter regressions. Its separate artifact fixture
+then failed with `Artifact not found` within one second of the successful
+upload, although GitHub's REST listing later returned the artifact by ID. This
+matches [actions/download-artifact#505](https://github.com/actions/download-artifact/issues/505).
+The workflow now starts the fixture upload before the offline checks and uses
+its run-attempt number in the name. It still checks the downloaded bytes and
+the same digest and ZIP handling remain active.
 
 ## Requirement and verification ledger
 
@@ -97,7 +149,7 @@ ID, source SHA, tag and verified registry evidence.
 | 1. Diagnose, recover, and show the next hourly main pass | Historic command helper hid curl stderr. The tag's publication failed at npm and PyPI and could not reach the final crate and GitHub promotion. The verifier now prints per-registry failures and accepts default-off tracing. | Full tagged and scheduled logs plus registry checksums and status responses are archived. Rust regression source is registered in release CI. Historical recovery and the next passing main schedule are outstanding. |
 | 2. One issue per scheduled workflow | Delivery, Verify GitHub Releases, and Fuzz produced Actions results without an issue writer. Each now has a terminal default-branch scheduled observer with job-scoped write access. It opens on the first failure, refreshes the same issue, closes it on success and reopens it for a new failure. It handles skipped checks after a gate failure, queued runs and stale reruns. | Mock API regression covers creation, update, close, reopen, pagination, stale attempts and API errors. Live publication of incidents requires the code on main and a scheduled failure followed by recovery. |
 | 3. Workflow lint and security as a required check | Main gained actionlint and zizmor after the October report through #827. PR #830 adds the existing Rust per-job tool installation checker, its regression, and a single aggregate that covers all three checks and the same-SHA gate. | Verify `Workflow policy required` on the PR and GitHub's main branch rules. The aggregate is present on every PR and merge-group event. |
-| 4. CodeQL, dependency review and Rust dependency policy | Release Cargo audit existed without routine independent execution or cross-language scanning. New security CI scans Rust, Python, JavaScript/TypeScript and Actions, reviews PR dependencies, runs the existing lockfile audit weekly and applies cargo-deny license and source policies. | Inspect all CodeQL matrix results, Dependency Review and both cargo-deny jobs. Weekly audit, with a dispatch path, and release audit use the existing lockfile inventory. |
+| 4. CodeQL, dependency review and Rust dependency policy | Release Cargo audit existed without routine independent execution or cross-language scanning. New security CI scans Rust, Python, JavaScript/TypeScript and Actions, reviews PR dependencies, runs the existing lockfile audit weekly and applies cargo-deny license and source policies. | Inspect all CodeQL matrix results and both cargo-deny jobs. Dependency Review requires the dependency graph to be enabled by an organization security administrator. Weekly audit and release audit use the existing lockfile inventory. |
 | 5. Documentation link checks | Main gained changed-document validation after the report. It cannot catch external links expiring in unchanged files. Whole maintained-docs scanning now runs on relevant changes and weekly, retries transient failures and suggests Web Archive replacements. | Inspect hosted Lychee output and fix or explicitly exclude current failures. Check the archived helper tests and that genuine broken links still fail. |
 | 6. Repository hygiene | The pinned template and Router's baseline lacked the community health files. Router adds conduct and private reporting policies, issue forms and a PR checklist. | The repository API confirms private vulnerability reporting enabled. GitHub community templates should be read from the default branch after merge. |
 | 7. Keep push runs on main | By the November baseline, existing workflows set `cancel-in-progress: false`; shared groups could still replace an already queued run. Push verification uses per-run groups. The release retains the maximum queue to serialize writes. | The JavaScript workflow auditor rejects cancellation and shared push groups that discard queued runs, with source mutations for both cases. |

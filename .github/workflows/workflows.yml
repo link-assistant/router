@@ -62,6 +62,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      # Start the upload before the offline checks so the artifact service has
+      # time to index it before the download. See actions/download-artifact#505.
+      - run: printf '%s\n' 'Artifact content from the same workflow run' > artifact-fixture.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: workflow-artifact-fixture-${{ github.run_attempt }}
+          path: artifact-fixture.txt
+          if-no-files-found: error
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         with:
           toolchain: 1.100.1
@@ -74,15 +82,9 @@ jobs:
       - run: node --test experiments/issue-827/release-preflight.test.mjs
       - run: python3 -W error::ResourceWarning experiments/issue-715/test-release-retry.py
       - run: python3 -W error::ResourceWarning experiments/issue-805/test-registry-bootstrap.py
-      - run: printf '%s\n' 'Artifact content from the same workflow run' > artifact-fixture.txt
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: workflow-artifact-fixture
-          path: artifact-fixture.txt
-          if-no-files-found: error
       - uses: ./.github/actions/download-artifact # zizmor: ignore[self-repository]
         with:
-          name: workflow-artifact-fixture
+          name: workflow-artifact-fixture-${{ github.run_attempt }}
           path: artifact-output
       - run: cmp artifact-fixture.txt artifact-output/artifact-fixture.txt
 
