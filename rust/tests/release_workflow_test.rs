@@ -254,21 +254,23 @@ fn cargo_lock_package_version_matches_manifest() {
 }
 
 #[test]
-fn release_version_bump_updates_and_commits_cargo_lock() {
+fn release_version_bump_updates_and_commits_cargo_locks() {
     let script = read_lf("scripts/version-and-commit.rs");
 
     assert!(
         script.contains("fn update_cargo_lock"),
-        "release versioning must update the root package entry in Cargo.lock"
+        "release versioning must update the Router package entry in both Cargo.lock files"
     );
     assert!(
-        script.contains("update_cargo_lock(") && script.contains("&cargo_lock,"),
-        "the release path must invoke Cargo.lock synchronization"
+        script.contains("for lock in [&cargo_lock, &fuzz_lock]")
+            && script.contains(r#"update_cargo_lock(lock, "link-assistant-router", &new_version)"#),
+        "the release path must synchronize both locks with the Router version"
     );
     assert!(
-        script.contains("release_files.push(&cargo_lock)")
+        script.contains("Ok(true) => updated_locks.push(lock.as_str())")
+            && script.contains("release_files.extend(updated_locks)")
             && script.contains(r#"exec("git", &release_files)"#),
-        "the synchronized Cargo.lock must be included in the release commit"
+        "both updated Cargo.lock files must be included in the release commit"
     );
     assert!(
         read_lf(".github/workflows/release.yml")

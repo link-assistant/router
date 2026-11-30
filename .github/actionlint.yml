@@ -1,5 +1,18 @@
 paths:
+  .github/workflows/javascript-manual-development.yml:
+    ignore:
+      # GitHub supports this field. Remove when rhysd/actionlint#745 lands.
+      - '^unexpected key "cache-mode" for "workflow" section'
   .github/workflows/release.yml:
     ignore:
       # GitHub supports this field. Remove when rhysd/actionlint#657 lands.
+      - '^unexpected key "queue" for "concurrency" section'
+  .github/workflows/delivery.yml:
+    ignore:
+      - '^unexpected key "queue" for "concurrency" section'
+  .github/workflows/fuzz.yml:
+    ignore:
+      - '^unexpected key "queue" for "concurrency" section'
+  .github/workflows/verify-releases.yml:
+    ignore:
       - '^unexpected key "queue" for "concurrency" section'

@@ -28,6 +28,7 @@ permissions:
 concurrency:
   group: fuzz-${{ github.ref }}
   cancel-in-progress: false
+  queue: max
 
 env:
   CARGO_TERM_COLOR: always
@@ -92,3 +93,22 @@ jobs:
           name: fuzz-artifacts-${{ matrix.target }}
           path: rust/fuzz/artifacts/
           if-no-files-found: ignore
+
+  report-schedule:
+    name: Report scheduled result
+    needs: [javascript, fuzz]
+    if: ${{ !cancelled() && github.event_name == 'schedule' && github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_RESULTS: ${{ toJSON(needs) }}
+        run: node scripts/report-scheduled-workflow.mjs

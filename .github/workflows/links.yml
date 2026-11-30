@@ -1,0 +1,86 @@
+name: Documentation public links
+
+on:
+  pull_request:
+    paths: ['docs/**', '.github/workflows/links.yml', 'lychee.toml', '.lycheeignore', 'scripts/install-ci-lychee.sh', 'scripts/check-web-archive.mjs', 'scripts/recheck-broken-links.mjs', 'scripts/public-link-response.mjs', 'experiments/issue-760/**']
+  push:
+    branches: [main]
+    paths: ['docs/**', '.github/workflows/links.yml', 'lychee.toml', '.lycheeignore', 'scripts/install-ci-lychee.sh', 'scripts/check-web-archive.mjs', 'scripts/recheck-broken-links.mjs', 'scripts/public-link-response.mjs', 'experiments/issue-760/**']
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: documentation-links-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  javascript:
+    name: JavaScript first (same commit)
+    uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
+    with:
+      sha: ${{ github.sha }}
+    permissions:
+      contents: read
+
+  links:
+    name: Verify live documentation links
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    needs: [javascript]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test Web Archive and retry report handling
+        run: node --test experiments/issue-760/check-web-archive.test.mjs experiments/issue-760/recheck-broken-links.test.mjs
+      - name: Install checked Lychee binary
+        run: bash scripts/install-ci-lychee.sh
+      - name: Check public links in maintained documentation
+        id: lychee
+        run: |
+          mkdir -p lychee
+          status=0
+          lychee --scheme https --scheme http --exclude-all-private --no-progress \
+            --max-concurrency 12 --max-retries 2 --timeout 12 \
+            --format markdown --output lychee/out.md --exclude-path docs/case-studies \
+            -- 'docs/**/*.md' || status=$?
+          echo "exit_code=$status" >> "$GITHUB_OUTPUT"
+          if [ -f lychee/out.md ]; then
+            cat lychee/out.md
+          fi
+      - name: Recheck transient failures
+        id: recheck
+        if: steps.lychee.outputs.exit_code == '2'
+        env:
+          LYCHEE_EXIT_CODE: ${{ steps.lychee.outputs.exit_code }}
+          PUBLIC_LINKS_ONLY: '1'
+        run: node scripts/recheck-broken-links.mjs
+      - name: Upload the original report and recovered URLs
+        if: ${{ !cancelled() && steps.lychee.outputs.exit_code != '' && steps.lychee.outputs.exit_code != '0' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: broken-documentation-links
+          path: lychee/
+          if-no-files-found: error
+      - name: Suggest Web Archive replacements
+        if: ${{ !cancelled() && steps.lychee.outputs.exit_code == '2' && steps.recheck.outputs.all_recovered != 'true' }}
+        timeout-minutes: 3
+        env:
+          LYCHEE_EXIT_CODE: ${{ steps.lychee.outputs.exit_code }}
+        run: node scripts/check-web-archive.mjs
+      - name: Require live links to pass
+        if: ${{ !cancelled() && steps.lychee.outcome == 'success' }}
+        env:
+          LYCHEE_RESULT: ${{ steps.lychee.outputs.exit_code }}
+          RECOVERED: ${{ steps.recheck.outputs.all_recovered }}
+        run: |
+          if [[ "$LYCHEE_RESULT" == 0 || ("$LYCHEE_RESULT" == 2 && "$RECOVERED" == true) ]]; then
+            exit 0
+          fi
+          echo "::error::Documentation links failed. See the original report and any Web Archive suggestions."
+          exit 1

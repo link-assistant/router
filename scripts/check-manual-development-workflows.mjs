@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { auditWorkflows } from './check-js-first-workflows.mjs';
+import { isCiObserverJob } from './ci-observer-jobs.mjs';
 import { MANUAL_WORKFLOW, RUST_BLOCK, MANUAL_OUTPUTS, manualJobs } from './manual-development-policy.mjs';
 const require = createRequire(new URL('./ci/package.json', import.meta.url));
 const { parseDocument, stringify } = require('yaml');
@@ -25,7 +26,7 @@ export function auditManualDevelopment(sources) {
   }
   if (errors.length) return errors;
   const manual = documents.get(MANUAL_WORKFLOW);
-  if (!manual || !isDeepStrictEqual(Object.keys(manual).sort(), ['jobs', 'name', 'on', 'permissions'])) {
+  if (!manual || !isDeepStrictEqual(Object.keys(manual).sort(), ['cache-mode', 'jobs', 'name', 'on', 'permissions'])) {
     errors.push(`${MANUAL_WORKFLOW}: required reusable manual development workflow missing or unexpected fields`);
   }
   const call = manual?.on?.workflow_call;
@@ -34,6 +35,7 @@ export function auditManualDevelopment(sources) {
       Object.keys(call.inputs ?? {}).length !== 1 || call.inputs?.sha?.required !== true || call.inputs?.sha?.type !== 'string' ||
       !isDeepStrictEqual(call.outputs, MANUAL_OUTPUTS)) errors.push(`${MANUAL_WORKFLOW}: immutable SHA input and aggregate-derived Rust admission output required`);
   if (!isDeepStrictEqual(manual?.permissions, { contents: 'read' })) errors.push(`${MANUAL_WORKFLOW}: read-only permissions required`);
+  if (manual?.['cache-mode'] !== 'none') errors.push(`${MANUAL_WORKFLOW}: the workflow must disable Actions cache access`);
   const expected = manualJobs();
   if (!isDeepStrictEqual(Object.keys(manual?.jobs ?? {}).sort(), Object.keys(expected).sort())) errors.push(`${MANUAL_WORKFLOW}: exact active development stages and aggregate required`);
   for (const [id, job] of Object.entries(expected)) {
@@ -52,7 +54,7 @@ export function auditManualDevelopment(sources) {
     if (workflow?.jobs?.javascript?.uses !== manualRef) errors.push(`${name}/javascript: temporary manual development caller required`);
     for (const [id, job] of Object.entries(workflow?.jobs ?? {})) {
       if (job.uses === manualRef) job.uses = './.github/workflows/javascript-first.yml';
-      if (id === 'javascript') continue;
+      if (id === 'javascript' || isCiObserverJob(name, id, job)) continue;
       const condition = job.if;
       if (typeof condition !== 'string' || !condition.startsWith(RUST_BLOCK) || !condition.endsWith(')')) {
         errors.push(`${name}/${id}: explicit same-SHA Rust/release admission guard missing`);

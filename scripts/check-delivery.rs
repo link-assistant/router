@@ -42,13 +42,32 @@ fn command(program: &str, args: &[&str]) -> Result<String, String> {
 const REGISTRY_USER_AGENT: &str =
     "link-assistant-router-delivery-check (+https://github.com/link-assistant/router)";
 
-fn registry_curl_args(url: &str) -> [&str; 4] {
-    ["-fsSL", "-A", REGISTRY_USER_AGENT, url]
+fn registry_curl_args(url: &str) -> [&str; 8] {
+    [
+        "-fsSL",
+        "--connect-timeout",
+        "10",
+        "--max-time",
+        "45",
+        "-A",
+        REGISTRY_USER_AGENT,
+        url,
+    ]
 }
 
-fn registry_json(url: &str) -> Result<Value, String> {
-    let body = command("curl", &registry_curl_args(url))?;
-    serde_json::from_str(&body).map_err(|error| format!("registry response invalid for {url}: {error}"))
+fn registry_json(registry: &str, url: &str) -> Result<Value, String> {
+    let trace = std::env::var("ROUTER_DELIVERY_TRACE").as_deref() == Ok("1");
+    if trace {
+        eprintln!("Delivery registry check: {registry} {url}");
+    }
+    let body = command("curl", &registry_curl_args(url))
+        .map_err(|error| registry_error(registry, url, &error))?;
+    serde_json::from_str(&body)
+        .map_err(|error| registry_error(registry, url, &format!("invalid JSON: {error}")))
+}
+
+fn registry_error(registry: &str, url: &str, error: &str) -> String {
+    format!("{registry} registry check ({url}): {error}")
 }
 
 fn state(
@@ -267,25 +286,37 @@ fn verify_registries(
     version: &str,
     digests: &Value,
 ) -> Result<(), String> {
-    let npm = registry_json(&format!(
-        "https://registry.npmjs.org/@link-assistant%2Frouter/{version}"
-    ))?;
-    let python = registry_json(&format!(
-        "https://pypi.org/pypi/link-assistant-router/{version}/json"
-    ))?;
+    let npm = registry_json(
+        "npm",
+        &format!("https://registry.npmjs.org/@link-assistant%2Frouter/{version}"),
+    );
+    let python = registry_json(
+        "PyPI",
+        &format!("https://pypi.org/pypi/link-assistant-router/{version}/json"),
+    );
+    let crate_metadata = registry_json(
+        "crates.io",
+        &format!("https://crates.io/api/v1/crates/link-assistant-router/{version}"),
+    );
+    // Each publication is independent. Show all missing distributions in the
+    // first failing run, even when an earlier registry cannot be reached.
+    let errors: Vec<_> = [&npm, &python, &crate_metadata]
+        .into_iter()
+        .filter_map(|result| result.as_ref().err().map(String::as_str))
+        .collect();
+    if !errors.is_empty() {
+        return Err(errors.join("\n"));
+    }
     let package = directory.join(format!("link-assistant-router-{version}.tgz"));
     let digest = command("sha1sum", &[package.to_str().ok_or("npm asset path")?])?;
     validate_registry_metadata(
-        &npm,
-        &python,
+        &npm?,
+        &python?,
         version,
         digest.split_whitespace().next().ok_or("npm digest")?,
         digests,
     )?;
-    let crate_metadata = registry_json(&format!(
-        "https://crates.io/api/v1/crates/link-assistant-router/{version}"
-    ))?;
-    if crate_metadata["version"]["num"] != version {
+    if crate_metadata?["version"]["num"] != version {
         return Err("crate publication missing or wrong version".into());
     }
     Ok(())
@@ -438,6 +469,11 @@ fn main() {
     std::fs::write(path, format!("{rendered}\n")).expect("delivery report");
     println!("{rendered}");
     if report["state"] != "delivered" {
+        if let Some(error) = report["artifact_error"].as_str() {
+            eprintln!("Release delivery verification failed: {error}");
+        } else if let Some(reason) = report["reason"].as_str() {
+            eprintln!("Release delivery verification did not pass: {reason}");
+        }
         std::process::exit(1);
     }
 }
@@ -461,9 +497,18 @@ mod tests {
     fn registry_probes_identify_themselves_to_every_registry() {
         let args = registry_curl_args("https://crates.io/api/v1/crates/link-assistant-router/1.2.3");
         assert_eq!(args[0], "-fsSL");
-        assert_eq!(args[1], "-A");
-        assert!(args[2].contains("link-assistant-router"));
-        assert_eq!(args[3], "https://crates.io/api/v1/crates/link-assistant-router/1.2.3");
+        assert_eq!(args[1..6], ["--connect-timeout", "10", "--max-time", "45", "-A"]);
+        assert!(args[6].contains("link-assistant-router"));
+        assert_eq!(args[7], "https://crates.io/api/v1/crates/link-assistant-router/1.2.3");
+    }
+    #[test]
+    fn registry_diagnostic_identifies_the_endpoint_and_preserves_curl_error() {
+        let endpoint = "https://pypi.org/pypi/link-assistant-router/1.24.0/json";
+        let detail = "curl diagnostic failed (exit Some(22)): curl: (22) The requested URL returned error: 404";
+        assert_eq!(
+            registry_error("PyPI", endpoint, detail),
+            format!("PyPI registry check ({endpoint}): {detail}"),
+        );
     }
     #[test]
     fn failed_commands_report_their_own_diagnostic() {

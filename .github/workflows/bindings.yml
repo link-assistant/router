@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: bindings-${{ github.ref }}
+  group: bindings-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
   javascript:

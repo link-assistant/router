@@ -69,7 +69,7 @@ link-cli = "3.5.2"
 clap = { version = "4.6.10", features = ["derive", "env", "string"] }
 base64 = "0.23.1"
 async-trait = "0.1.92"
-sha2 = "0.11.2"
+sha2 = "0.11.3"
 hex = "0.4.3"
 hmac = "0.13.0"
 aes-gcm = "0.11.1"

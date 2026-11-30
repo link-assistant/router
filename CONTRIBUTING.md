@@ -776,10 +776,8 @@ Releases are managed through GitHub releases. To trigger a release:
 
 ## Code of Conduct
 
-- Be respectful and inclusive
-- Provide constructive feedback
-- Focus on what is best for the community
-- Show empathy towards other community members
+Follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities
+through the private channel described in the [security policy](SECURITY.md).
 
 Thank you for contributing!
 

@@ -372,13 +372,18 @@ fn main() {
         exit(1);
     }
 
-    let lock_updated = match update_cargo_lock(&cargo_lock, "link-assistant-router", &new_version) {
-        Ok(updated) => updated,
-        Err(e) => {
-            eprintln!("Error: {e}");
-            exit(1);
+    let fuzz_lock = format!("{rust_root}/fuzz/Cargo.lock");
+    let mut updated_locks = Vec::new();
+    for lock in [&cargo_lock, &fuzz_lock] {
+        match update_cargo_lock(lock, "link-assistant-router", &new_version) {
+            Ok(true) => updated_locks.push(lock.as_str()),
+            Ok(false) => (),
+            Err(e) => {
+                eprintln!("Error: {e}");
+                exit(1);
+            }
         }
-    };
+    }
 
     // Synchronize every official package and publication before the immutable tag.
     let has_contracts = std::path::Path::new("schemas/operation-catalog.v1.json").exists();
@@ -416,9 +421,7 @@ fn main() {
     // again -- the very accumulation issue #337 was about. Staging the
     // directory records the removals with the release that consumed them.
     let mut release_files = vec!["add", &cargo_toml, &changelog_file, &changelog_dir];
-    if lock_updated {
-        release_files.push(&cargo_lock);
-    }
+    release_files.extend(updated_locks);
     if has_contracts {
         release_files.extend([
             "schemas",
@@ -661,7 +664,7 @@ version = "1.2.3"
     /// because staging is a property of the commit, not of the collector, so
     /// this drives a real repository.
     #[test]
-    fn a_release_commit_stages_the_fragments_it_consumed() {
+    fn a_release_commit_stages_consumed_fragments_and_synchronized_locks() {
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .expect("clock")
@@ -683,9 +686,18 @@ version = "1.2.3"
         .expect("seed the changelog");
         fs::write(
             root.join("Cargo.toml"),
-            "[package]\nname = \"sim\"\nversion = \"0.1.0\"\n",
+            "[package]\nname = \"link-assistant-router\"\nversion = \"0.1.0\"\n",
         )
         .expect("seed the manifest");
+        fs::create_dir_all(root.join("fuzz")).expect("create the fuzz workspace");
+        let lockfiles = ["Cargo.lock", "fuzz/Cargo.lock"];
+        for lock in lockfiles {
+            fs::write(
+                root.join(lock),
+                "version = 4\n\n[[package]]\nname = \"link-assistant-router\"\nversion = \"0.1.0\"\n",
+            )
+            .expect("seed the lockfile");
+        }
 
         let git = |arguments: &[&str]| {
             std::process::Command::new("git")
@@ -719,7 +731,6 @@ version = "1.2.3"
             "the release must commit: {}",
             String::from_utf8_lossy(&released.stderr)
         );
-
         let tracked = git(&["ls-tree", "HEAD", "--name-only", "changelog.d/"]);
         let tracked = String::from_utf8_lossy(&tracked.stdout);
         assert!(
@@ -730,6 +741,14 @@ version = "1.2.3"
             tracked.contains("README.md"),
             "the directory's documentation is not a fragment: {tracked}"
         );
+        for lock in lockfiles {
+            let committed = git(&["show", &format!("HEAD:{lock}")]);
+            assert!(committed.status.success(), "{lock} must be tracked");
+            assert!(
+                String::from_utf8_lossy(&committed.stdout).contains("version = \"0.2.0\""),
+                "{lock} must record the released version"
+            );
+        }
 
         fs::remove_dir_all(&root).expect("clean up");
     }

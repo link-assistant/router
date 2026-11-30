@@ -11,6 +11,7 @@ permissions:
 concurrency:
   group: verify-github-releases
   cancel-in-progress: false
+  queue: max
 
 env:
   GIT_CONFIG_COUNT: '1'
@@ -139,3 +140,22 @@ jobs:
             --repository "${{ github.repository }}" \
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
             --asset-dir published
+
+  report-schedule:
+    name: Report scheduled result
+    needs: [javascript, verify-github-releases, verify-release-provenance]
+    if: ${{ !cancelled() && github.event_name == 'schedule' && github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_RESULTS: ${{ toJSON(needs) }}
+        run: node scripts/report-scheduled-workflow.mjs

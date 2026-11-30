@@ -85,6 +85,11 @@ immediately, and visible metadata must pass all identity and integrity checks.
 
 ## Retry an existing release
 
+`release_mode=recover` uses main's current version. It cannot select an older
+release. For an older tag, review the exact tag's availability for the
+current same-SHA JavaScript gate and the publishing commands' effect on
+registry defaults before dispatching `retry-registries`.
+
 After publisher configuration is repaired and this workflow is merged, run:
 
 ```sh

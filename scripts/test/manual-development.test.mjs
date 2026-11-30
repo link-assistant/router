@@ -9,6 +9,7 @@ import { auditManualDevelopment, readWorkflowSources } from '../check-manual-dev
 import { MANUAL_STAGES, MANUAL_WORKFLOW, MANUAL_AGGREGATE, RUST_BLOCK, LANE_FILES } from '../manual-development-policy.mjs';
 import { runManualDevelopment } from '../check-manual-development-local.mjs';
 import { auditWorkflows, STAGES } from '../check-js-first-workflows.mjs';
+import { isCiObserverJob } from '../ci-observer-jobs.mjs';
 import './check-native-profile-oracle-sources.test.mjs';
 const require = createRequire(new URL('../ci/package.json', import.meta.url));
 const { parse, stringify } = require('yaml');
@@ -33,7 +34,7 @@ test('actual manual workflow is SHA-pinned, fail-closed, and preserves the compl
     const doc = parse(source);
     for (const [id, job] of Object.entries(doc.jobs)) {
       if (job.uses === `./.github/workflows/${MANUAL_WORKFLOW}`) job.uses = './.github/workflows/javascript-first.yml';
-      if (id !== 'javascript') job.if = job.if.slice(RUST_BLOCK.length, -1);
+      if (id !== 'javascript' && !isCiObserverJob(name, id, job)) job.if = job.if.slice(RUST_BLOCK.length, -1);
     }
     before[name] = stringify(doc);
   }
@@ -51,6 +52,7 @@ test('manual lane refuses missing, skipped, ignored, reordered or substituted ch
     doc => { doc.jobs.typescript.steps.find(step => step.run === 'node scripts/check-native-typescript.mjs').run = 'true'; },
     doc => { doc.jobs.typescript.steps.find(step => step.run?.startsWith('npm run typecheck')).if = '${{ false }}'; },
     doc => { doc.jobs.lint.steps.find(step => step.run === 'npm ci --prefix js --ignore-scripts').run = 'npm install --prefix js'; },
+    doc => { delete doc.jobs.lint.steps.find(step => step.uses?.startsWith('actions/setup-node@')).with['package-manager-cache']; },
     doc => { doc.jobs.lint.steps.reverse(); },
     doc => { doc.jobs.typescript.steps.at(-1).if = '${{ success() }}'; },
     doc => { doc.jobs.lint.steps.push({ run: 'cargo check' }); },
@@ -72,6 +74,9 @@ test('immutable SHA, read-only permissions and aggregate-derived Rust admission 
     doc => { delete doc.on.workflow_call.outputs; },
     doc => { doc.on.push = null; },
     doc => { doc.permissions.contents = 'write'; },
+    doc => { delete doc['cache-mode']; },
+    doc => { doc['cache-mode'] = 'write'; },
+    doc => { doc.jobs.lint['cache-mode'] = 'write'; },
     doc => { doc.jobs['node-tests'].steps[0].with.ref = 'main'; },
     doc => { doc.jobs['node-tests'].steps.find(step => step.env?.EXPECTED_SHA).run = 'true'; },
   ]) assert.ok(mutation(MANUAL_WORKFLOW, change).length);
@@ -90,6 +95,34 @@ test('every caller retains its same-SHA Rust admission guard, original dependenc
   assert.ok(mutation('bindings.yml', doc => { delete doc.jobs.javascript.if; }).length);
   assert.ok(mutation('release.yml', doc => { doc.jobs['release-javascript'].with.sha = 'main'; }).length);
   assert.ok(mutation('javascript-first.yml', doc => { doc.jobs.parity.steps = [{ run: 'true' }]; }).length);
+});
+
+test('terminal observers are exact, and workflow and job cancellation cannot bypass main checks', { timeout: 30_000 }, () => {
+  for (const name of ['delivery.yml', 'verify-releases.yml', 'fuzz.yml']) {
+    const doc = parse(sources[name]);
+    assert.ok(isCiObserverJob(name, 'report-schedule', doc.jobs['report-schedule']));
+    assert.ok(mutation(name, workflow => {
+      workflow.jobs['report-schedule'].if = '${{ always() }}';
+    }).length);
+    assert.ok(mutation(name, workflow => {
+      workflow.jobs['report-schedule'].steps[1].run = 'cargo check';
+    }).length);
+  }
+  const policy = parse(sources['workflows.yml']);
+  assert.ok(isCiObserverJob('workflows.yml', 'required', policy.jobs.required));
+  assert.ok(mutation('workflows.yml', doc => { doc.jobs.required.needs.pop(); }).length);
+  for (const [name, source] of Object.entries(sources)) {
+    const workflow = parse(source);
+    if (!Object.hasOwn(workflow.on ?? {}, 'push')) continue;
+    assert.equal(workflow.concurrency['cancel-in-progress'], false, name);
+    assert.ok(mutation(name, doc => { doc.concurrency['cancel-in-progress'] = true; }).length, name);
+    assert.ok(mutation(name, doc => {
+      doc.concurrency = { group: 'shared-main', 'cancel-in-progress': false };
+    }).some(error => error.includes('retain queued runs')), name);
+  }
+  assert.ok(mutation('workflows.yml', doc => {
+    doc.jobs.actionlint.concurrency = { group: 'main', 'cancel-in-progress': true };
+  }).length);
 });
 
 test('archived native profiles require explicit opt-in on supported runners', { timeout: 30_000 }, () => {

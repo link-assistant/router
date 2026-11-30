@@ -32,6 +32,24 @@ function requireToken(value, operation) {
   return value;
 }
 
+function uploadCleanupLocation(location, uploads) {
+  if (!location) throw new ProbeFailure('unknown', 'Registry omitted the upload cleanup location');
+  let cleanup;
+  try {
+    cleanup = new URL(location, uploads);
+  } catch {
+    throw new ProbeFailure('unknown', 'Registry returned an invalid upload cleanup URL');
+  }
+  const { origin, pathname } = new URL(uploads);
+  if (cleanup.origin !== origin || cleanup.username || cleanup.password) {
+    throw new ProbeFailure('unknown', 'Registry returned an upload cleanup location outside its authenticated origin');
+  }
+  if (!cleanup.pathname.startsWith(pathname) || cleanup.pathname === pathname) {
+    throw new ProbeFailure('unknown', 'Registry returned an upload cleanup location outside the current image upload path');
+  }
+  return cleanup;
+}
+
 export async function validateRegistryCredentials(env, fetchImpl = globalThis.fetch) {
   const request = (url, options) => fetchImpl(url, {
     ...options, redirect: 'error', signal: AbortSignal.timeout(15_000),
@@ -125,14 +143,16 @@ export async function validateRegistryCredentials(env, fetchImpl = globalThis.fe
     const uploads = `${endpoint}/blobs/uploads/`;
     const opened = await request(uploads, { method: 'POST', headers: bearer(pushToken) });
     requireStatus(opened, [202], 'Registry blob-upload permission check');
-    const location = opened.headers.get('location');
-    const cleanup = location && new URL(location, uploads);
-    const uploadPath = new URL(uploads).pathname;
-    if (!cleanup || cleanup.origin !== registry || cleanup.username || cleanup.password ||
-        !cleanup.pathname.startsWith(uploadPath) || cleanup.pathname === uploadPath) {
-      throw new ProbeFailure('unknown', 'Registry returned a missing or unexpected upload cleanup location');
-    }
+    const cleanup = uploadCleanupLocation(opened.headers.get('location'), uploads);
     const deleted = await request(cleanup, { method: 'DELETE', headers: bearer(pushToken) });
+    if (deleted.status === 401) {
+      const challenge = deleted.headers.get('www-authenticate') ?? '';
+      const scopes = challenge.match(/(?:^Bearer\s+|,\s*)scope\s*=\s*"([^"]*)"/i)?.[1].split(/\s+/) ?? [];
+      const imageScope = `repository:${image}:`;
+      if (scopes.some(scope => scope.startsWith(imageScope) && scope.slice(imageScope.length).split(',').includes('delete'))) {
+        throw new ProbeFailure('denied', 'Empty upload cleanup returned HTTP 401 and requested delete permission for the current image');
+      }
+    }
     requireStatus(deleted, [204], 'Empty upload cleanup');
     return { verdict: 'verified', detail: 'Registry accepted and cancelled an empty upload session' };
   };
