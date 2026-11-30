@@ -60,8 +60,16 @@ async fn policy_dispatch_retries_capacity_before_ordinary_account_failover() {
 
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body, codex_stream_from("primary"));
-    assert_eq!(pool.vendor.accounts_seen(), ["primary", "primary", "primary"]);
-    assert!(pool.vendor.seen().iter().all(|(_, _, body)| body == &request));
+    assert_eq!(
+        pool.vendor.accounts_seen(),
+        ["primary", "primary", "primary"]
+    );
+    assert!(
+        pool.vendor
+            .seen()
+            .iter()
+            .all(|(_, _, body)| body == &request)
+    );
 }
 
 #[tokio::test]

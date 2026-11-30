@@ -157,8 +157,16 @@ async fn codex_capacity_retries_http_and_sse_on_the_same_account_without_failove
 
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body, codex_stream_from("primary"));
-    assert_eq!(pool.vendor.accounts_seen(), ["primary", "primary", "primary"]);
-    assert!(pool.vendor.seen().iter().all(|(_, _, body)| body == &request));
+    assert_eq!(
+        pool.vendor.accounts_seen(),
+        ["primary", "primary", "primary"]
+    );
+    assert!(
+        pool.vendor
+            .seen()
+            .iter()
+            .all(|(_, _, body)| body == &request)
+    );
     let record = pool
         .state
         .token_manager
@@ -185,7 +193,9 @@ async fn codex_capacity_is_relayed_without_replay_after_sse_output() {
         }],
     );
 
-    let (status, body) = pool.send_codex(&codex_turn("already producing output")).await;
+    let (status, body) = pool
+        .send_codex(&codex_turn("already producing output"))
+        .await;
 
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body, stream);

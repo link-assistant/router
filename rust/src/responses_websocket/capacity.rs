@@ -76,7 +76,8 @@ impl SocketCapacity {
             {
                 turn.prelude_bytes += text.len();
                 turn.prelude.push(text);
-                turn.wake.get_or_insert_with(|| Instant::now() + PRELUDE_WAIT);
+                turn.wake
+                    .get_or_insert_with(|| Instant::now() + PRELUDE_WAIT);
                 return Vec::new();
             }
         }

@@ -7,10 +7,10 @@ use serde_json::Value;
 use tokio_tungstenite::tungstenite;
 
 use super::{
-    AppState, MAX_CONNECTION_AGE, MAX_NAMED_STREAMS, Surface, UpstreamTarget, capacity::SocketCapacity,
-    downstream_to_upstream, fail_and_close, reserve_turn, session::payload_rule_error,
-    target_state, thinking_controls, tracking::TurnTracking, upstream_to_downstream,
-    validate_stream_id, websocket_error,
+    AppState, MAX_CONNECTION_AGE, MAX_NAMED_STREAMS, Surface, UpstreamTarget,
+    capacity::SocketCapacity, downstream_to_upstream, fail_and_close, reserve_turn,
+    session::payload_rule_error, target_state, thinking_controls, tracking::TurnTracking,
+    upstream_to_downstream, validate_stream_id, websocket_error,
 };
 use crate::output_limit::ResponsesFrame;
 
@@ -363,7 +363,14 @@ async fn forward_buffered(
     frames: Vec<tungstenite::Utf8Bytes>,
 ) -> bool {
     for frame in frames {
-        if !forward_message(downstream, tracking, privacy, tungstenite::Message::Text(frame)).await {
+        if !forward_message(
+            downstream,
+            tracking,
+            privacy,
+            tungstenite::Message::Text(frame),
+        )
+        .await
+        {
             return false;
         }
     }

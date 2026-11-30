@@ -58,7 +58,8 @@ impl PoolResponse {
         let mut prefix = BytesMut::new();
         let mut pending = None;
         let inspect_error = !status.is_success();
-        let inspect_capacity = inspect_capacity && crate::request_log::body_is_inspectable(&headers);
+        let inspect_capacity =
+            inspect_capacity && crate::request_log::body_is_inspectable(&headers);
         let mut stream_probe =
             (inspect_capacity && inspect_stream && !inspect_error).then(StreamProbe::default);
         let mut capacity_retry_after = None;
