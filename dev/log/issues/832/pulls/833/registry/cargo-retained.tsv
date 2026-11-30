@@ -1,0 +1,435 @@
+Lockfile	Package	Resolved version	Registry stable release	Resolved parent requirements	Latest Rust floor	Registry
+Cargo.lock	allocator-api2	0.2.22	0.4.0	hashbrown@0.17.2 (^0.2.9)	1.64.0	https://index.crates.io/al/lo/allocator-api2
+Cargo.lock	anes	0.1.6	0.2.1	criterion@0.8.2 (^0.1.4)		https://index.crates.io/an/es/anes
+Cargo.lock	asn1-rs-derive	0.6.0	0.7.0	asn1-rs@0.7.2 (^0.6)		https://index.crates.io/as/n1/asn1-rs-derive
+Cargo.lock	asn1-rs-impl	0.2.0	0.3.0	asn1-rs@0.7.2 (^0.2)		https://index.crates.io/as/n1/asn1-rs-impl
+Cargo.lock	base64	0.22.1	0.23.1	axum@0.8.9 (^0.22.1)	1.71.0	https://index.crates.io/ba/se/base64
+Cargo.lock	bit-set	0.8.0	0.11.1	fancy-regex@0.20.2 (^0.8)	1.85.0	https://index.crates.io/bi/t-/bit-set
+Cargo.lock	bit-vec	0.8.0	0.10.2	bit-set@0.8.0 (^0.8.0)	1.85.0	https://index.crates.io/bi/t-/bit-vec
+Cargo.lock	bit-vec	0.9.1	0.10.2	yasna@0.6.0 (^0.9.1)	1.85.0	https://index.crates.io/bi/t-/bit-vec
+Cargo.lock	bitflags	1.3.2	2.13.2	portable-pty@0.9.0 (^1.3)	1.56.0	https://index.crates.io/bi/tf/bitflags
+Cargo.lock	block-buffer	0.10.4	0.12.1	digest@0.10.7 (^0.10)	1.85	https://index.crates.io/bl/oc/block-buffer
+Cargo.lock	cfg_aliases	0.1.1	0.2.2	nix@0.28.0 (^0.1.1)		https://index.crates.io/cf/g_/cfg_aliases
+Cargo.lock	core-foundation	0.9.4	0.10.1	system-configuration@0.7.0 (^0.9)	1.65	https://index.crates.io/co/re/core-foundation
+Cargo.lock	cpufeatures	0.2.17	0.3.1	sha1@0.10.7 (^0.2)	1.85	https://index.crates.io/cp/uf/cpufeatures
+Cargo.lock	crypto-common	0.1.7	0.2.2	digest@0.10.7 (^0.1.3)	1.85	https://index.crates.io/cr/yp/crypto-common
+Cargo.lock	digest	0.10.7	0.11.3	sha1@0.10.7 (^0.10.7)	1.85	https://index.crates.io/di/ge/digest
+Cargo.lock	downcast-rs	1.2.1	2.0.2	portable-pty@0.9.0 (^1.0)	1.56	https://index.crates.io/do/wn/downcast-rs
+Cargo.lock	generic-array	0.14.7	1.4.5	block-buffer@0.10.4 (^0.14); crypto-common@0.1.7 (=0.14.7)	1.65	https://index.crates.io/ge/ne/generic-array
+Cargo.lock	getrandom	0.2.17	0.4.3	ring@0.17.14 (^0.2.10)	1.85	https://index.crates.io/ge/tr/getrandom
+Cargo.lock	getrandom	0.3.4	0.4.3	jsonschema-value@0.63.2 (^0.3.4); jsonschema@0.63.2 (^0.3.4); rand_core@0.9.5 (^0.3.0); referencing@0.63.2 (^0.3.4, ^0.4)	1.85	https://index.crates.io/ge/tr/getrandom
+Cargo.lock	itertools	0.13.0	0.15.0	criterion-plot@0.8.2 (^0.13); criterion@0.8.2 (^0.13)	1.63.0	https://index.crates.io/it/er/itertools
+Cargo.lock	links-notation	0.31.8	0.32.0	lino-objects-codec@1.1.0 (^0.31.8)	1.87	https://index.crates.io/li/nk/links-notation
+Cargo.lock	lock_api	0.4.14	0.5.0	parking_lot@0.12.5 (^0.4.14)	1.95	https://index.crates.io/lo/ck/lock_api
+Cargo.lock	matchit	0.8.4	0.9.2	axum@0.8.9 (=0.8.4)	1.66	https://index.crates.io/ma/tc/matchit
+Cargo.lock	nix	0.28.0	0.32.0	portable-pty@0.9.0 (^0.28)	1.69	https://index.crates.io/3/n/nix
+Cargo.lock	nix	0.31.4	0.32.0	os_info@3.15.0 (^0.31)	1.69	https://index.crates.io/3/n/nix
+Cargo.lock	nom	7.1.3	8.0.0	asn1-rs@0.7.2 (^7.0); der-parser@10.0.0 (^7.0); rusticata-macros@4.1.0 (^7.0); x509-parser@0.18.1 (^7.0)	1.65.0	https://index.crates.io/3/n/nom
+Cargo.lock	num-bigint	0.4.8	0.5.1	der-parser@10.0.0 (^0.4); fraction@0.17.0 (^0.4.8); num-rational@0.4.2 (^0.4.0); num@0.4.3 (^0.4.5)	1.60	https://index.crates.io/nu/m-/num-bigint
+Cargo.lock	parking_lot	0.12.5	0.13.0	referencing@0.63.2 (^0.12.3)	1.95	https://index.crates.io/pa/rk/parking_lot
+Cargo.lock	parking_lot_core	0.9.12	0.10.0	parking_lot@0.12.5 (^0.9.12)	1.95	https://index.crates.io/pa/rk/parking_lot_core
+Cargo.lock	platform-data	2.0.0	3.0.0	doublets@0.21.0 (^2.0.0)	1.85	https://index.crates.io/pl/at/platform-data
+Cargo.lock	platform-mem	0.4.0	0.7.1	doublets@0.21.0 (^0.4.0)	1.85	https://index.crates.io/pl/at/platform-mem
+Cargo.lock	quick-error	1.2.3	2.0.1	rusty-fork@0.3.1 (^1.2)		https://index.crates.io/qu/ic/quick-error
+Cargo.lock	quinn-udp	0.5.16	0.6.3	quinn@0.11.12 (^0.5)	1.88.0	https://index.crates.io/qu/in/quinn-udp
+Cargo.lock	r-efi	5.3.0	7.2.0	getrandom@0.3.4 (^5.1)	1.68	https://index.crates.io/r-/ef/r-efi
+Cargo.lock	r-efi	6.0.0	7.2.0	getrandom@0.4.3 (^6)	1.68	https://index.crates.io/r-/ef/r-efi
+Cargo.lock	rand	0.9.5	0.10.4	tungstenite@0.29.0 (^0.9.0)	1.85	https://index.crates.io/ra/nd/rand
+Cargo.lock	rand_chacha	0.9.0	0.10.0	rand@0.9.5 (^0.9.0)	1.85	https://index.crates.io/ra/nd/rand_chacha
+Cargo.lock	rand_core	0.9.5	0.10.1	rand@0.9.5 (^0.9.0); rand_chacha@0.9.0 (^0.9.0)	1.85	https://index.crates.io/ra/nd/rand_core
+Cargo.lock	redox_syscall	0.5.18	0.10.0	parking_lot_core@0.9.12 (^0.5)		https://index.crates.io/re/do/redox_syscall
+Cargo.lock	rusticata-macros	4.1.0	5.0.0	asn1-rs@0.7.2 (^4.0); der-parser@10.0.0 (^4.0); x509-parser@0.18.1 (^4.0)	1.65	https://index.crates.io/ru/st/rusticata-macros
+Cargo.lock	sha1	0.10.7	0.11.0	axum@0.8.9 (^0.10); tungstenite@0.29.0 (^0.10)	1.85	https://index.crates.io/sh/a1/sha1
+Cargo.lock	syn	2.0.119	3.0.10	asn1-rs-derive@0.6.0 (^2.0); asn1-rs-impl@0.2.0 (^2.0); axum-macros@0.5.1 (^2.0); curve25519-dalek-derive@0.1.1 (^2.0.27); jni-macros@0.22.4 (^2.0); jni-sys-macros@0.4.1 (^2); rust-embed-impl@8.14.0 (^2); strum_macros@0.28.0 (^2.0); synstructure@0.13.2 (^2); thiserror-impl@1.0.69 (^2.0.87); tracing-attributes@0.1.31 (^2.0); windows-implement@0.60.2 (^2.0); windows-interface@0.59.3 (^2.0); zerocopy-derive@0.8.66 (^2.0.46); zeroize_derive@1.5.0 (^2)	1.71	https://index.crates.io/3/s/syn
+Cargo.lock	synstructure	0.13.2	0.14.0	asn1-rs-derive@0.6.0 (^0.13)	1.71	https://index.crates.io/sy/ns/synstructure
+Cargo.lock	system-configuration	0.7.0	0.8.0	hyper-util@0.1.21 (^0.7)	1.64.0	https://index.crates.io/sy/st/system-configuration
+Cargo.lock	thiserror	1.0.69	2.0.21	filedescriptor@0.8.3 (^1.0)	1.77	https://index.crates.io/th/is/thiserror
+Cargo.lock	thiserror-impl	1.0.69	2.0.21	thiserror@1.0.69 (=1.0.69)	1.77	https://index.crates.io/th/is/thiserror-impl
+Cargo.lock	tokio-tungstenite	0.29.0	0.30.0	axum@0.8.9 (^0.29.0)	1.85	https://index.crates.io/to/ki/tokio-tungstenite
+Cargo.lock	tower-http	0.6.11	0.7.1	reqwest@0.13.5 (^0.6.8)	1.65	https://index.crates.io/to/we/tower-http
+Cargo.lock	tungstenite	0.29.0	0.30.0	tokio-tungstenite@0.29.0 (^0.29.0)	1.85	https://index.crates.io/tu/ng/tungstenite
+Cargo.lock	wasi	0.11.1+wasi-snapshot-preview1	0.14.7+wasi-0.2.4	getrandom@0.2.17 (^0.11); mio@1.2.5 (^0.11.0)	1.82.0	https://index.crates.io/wa/si/wasi
+Cargo.lock	wasip2	1.0.4+wasi-0.2.12	2.0.1+wasi-0.2.12	getrandom@0.3.4 (^1)	1.87.0	https://index.crates.io/wa/si/wasip2
+Cargo.lock	wasm-streams	0.5.0	0.7.1	reqwest@0.13.5 (^0.5)	1.88	https://index.crates.io/wa/sm/wasm-streams
+Cargo.lock	webpki-roots	0.26.11	1.0.12	tokio-tungstenite@0.30.0 (^0.26.0)	1.71	https://index.crates.io/we/bp/webpki-roots
+Cargo.lock	windows	0.62.2	0.101.0	process-wrap@11.0.0 (^0.62.2)	1.85	https://index.crates.io/wi/nd/windows
+Cargo.lock	windows-collections	0.3.2	0.101.0	windows@0.62.2 (^0.3.2)	1.85	https://index.crates.io/wi/nd/windows-collections
+Cargo.lock	windows-core	0.62.2	0.101.0	iana-time-zone@0.1.65 (>=0.56, <=0.62); windows-collections@0.3.2 (^0.62.2); windows-future@0.3.2 (^0.62.2); windows-numerics@0.3.1 (^0.62.2); windows@0.62.2 (^0.62.2)	1.85	https://index.crates.io/wi/nd/windows-core
+Cargo.lock	windows-future	0.3.2	0.101.0	windows@0.62.2 (^0.3.2)	1.85	https://index.crates.io/wi/nd/windows-future
+Cargo.lock	windows-implement	0.60.2	0.101.0	windows-core@0.62.2 (^0.60.2)	1.85	https://index.crates.io/wi/nd/windows-implement
+Cargo.lock	windows-interface	0.59.3	0.101.0	windows-core@0.62.2 (^0.59.3)	1.85	https://index.crates.io/wi/nd/windows-interface
+Cargo.lock	windows-link	0.2.1	0.101.0	chrono@0.4.45 (^0.2); jni@0.22.4 (^0.2); parking_lot_core@0.9.12 (^0.2.0); windows-core@0.62.2 (^0.2.1); windows-future@0.3.2 (^0.2.1); windows-numerics@0.3.1 (^0.2.1); windows-registry@0.6.1 (^0.2.1); windows-result@0.4.1 (^0.2.1); windows-strings@0.5.1 (^0.2.1); windows-sys@0.61.2 (^0.2.1); windows-threading@0.2.1 (^0.2.1)	1.85	https://index.crates.io/wi/nd/windows-link
+Cargo.lock	windows-numerics	0.3.1	0.101.0	windows@0.62.2 (^0.3.1)	1.85	https://index.crates.io/wi/nd/windows-numerics
+Cargo.lock	windows-registry	0.6.1	0.101.0	hyper-util@0.1.21 (>=0.3, <0.7)	1.85	https://index.crates.io/wi/nd/windows-registry
+Cargo.lock	windows-result	0.4.1	0.101.0	windows-core@0.62.2 (^0.4.1); windows-registry@0.6.1 (^0.4.1)	1.85	https://index.crates.io/wi/nd/windows-result
+Cargo.lock	windows-strings	0.5.1	0.101.0	windows-core@0.62.2 (^0.5.1); windows-registry@0.6.1 (^0.5.1)	1.85	https://index.crates.io/wi/nd/windows-strings
+Cargo.lock	windows-sys	0.52.0	0.101.0	ring@0.17.14 (^0.52)	1.85	https://index.crates.io/wi/nd/windows-sys
+Cargo.lock	windows-sys	0.61.2	0.101.0	anstyle-query@1.1.5 (>=0.60.2, <0.62); anstyle-wincon@3.0.11 (>=0.60.2, <0.62); ctrlc@3.5.3 (^0.61); errno@0.3.15 (>=0.52, <0.62); link-cli@3.5.2 (^0.61.2); mio@1.2.5 (^0.61); nu-ansi-term@0.50.3 (>=0.59, <=0.61); os_info@3.15.0 (^0.61); quinn-udp@0.5.16 (>=0.52, <=0.61); reflink-copy@0.1.33 (>=0.59.0, <0.62.0); rustix@1.1.6 (>=0.52, <0.62); rustls-platform-verifier@0.7.1 (>=0.52.0, <0.62.0); schannel@0.1.30 (^0.61); serial2@0.2.39 (^0.61); socket2@0.6.5 (>=0.60, <0.62); tempfile@3.27.0 (>=0.52, <0.62); tokio@1.54.1 (^0.61); winapi-util@0.1.11 (>=0.48.0, <=0.61)	1.85	https://index.crates.io/wi/nd/windows-sys
+Cargo.lock	windows-targets	0.52.6	0.53.5	windows-sys@0.52.0 (^0.52.0)	1.60	https://index.crates.io/wi/nd/windows-targets
+Cargo.lock	windows-threading	0.2.1	0.101.0	windows-future@0.3.2 (^0.2.1)	1.85	https://index.crates.io/wi/nd/windows-threading
+Cargo.lock	windows_aarch64_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_aarch64_gnullvm
+Cargo.lock	windows_aarch64_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_aarch64_msvc
+Cargo.lock	windows_i686_gnu	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_gnu
+Cargo.lock	windows_i686_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_gnullvm
+Cargo.lock	windows_i686_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_msvc
+Cargo.lock	windows_x86_64_gnu	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_gnu
+Cargo.lock	windows_x86_64_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_gnullvm
+Cargo.lock	windows_x86_64_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_msvc
+Cargo.lock	winreg	0.10.1	0.56.0	portable-pty@0.9.0 (^0.10)	1.60	https://index.crates.io/wi/nr/winreg
+Cargo.lock	wit-bindgen	0.57.1	0.63.0	wasip2@1.0.4+wasi-0.2.12 (^0.57.1)		https://index.crates.io/wi/t-/wit-bindgen
+rust/fuzz/Cargo.lock	allocator-api2	0.2.22	0.4.0	hashbrown@0.17.2 (^0.2.9)	1.64.0	https://index.crates.io/al/lo/allocator-api2
+rust/fuzz/Cargo.lock	asn1-rs-derive	0.6.0	0.7.0	asn1-rs@0.7.2 (^0.6)		https://index.crates.io/as/n1/asn1-rs-derive
+rust/fuzz/Cargo.lock	asn1-rs-impl	0.2.0	0.3.0	asn1-rs@0.7.2 (^0.2)		https://index.crates.io/as/n1/asn1-rs-impl
+rust/fuzz/Cargo.lock	base64	0.22.1	0.23.1	axum@0.8.9 (^0.22.1)	1.71.0	https://index.crates.io/ba/se/base64
+rust/fuzz/Cargo.lock	bit-set	0.8.0	0.11.1	fancy-regex@0.20.2 (^0.8)	1.85.0	https://index.crates.io/bi/t-/bit-set
+rust/fuzz/Cargo.lock	bit-vec	0.8.0	0.10.2	bit-set@0.8.0 (^0.8.0)	1.85.0	https://index.crates.io/bi/t-/bit-vec
+rust/fuzz/Cargo.lock	bit-vec	0.9.1	0.10.2	yasna@0.6.0 (^0.9.1)	1.85.0	https://index.crates.io/bi/t-/bit-vec
+rust/fuzz/Cargo.lock	bitflags	1.3.2	2.13.2	portable-pty@0.9.0 (^1.3)	1.56.0	https://index.crates.io/bi/tf/bitflags
+rust/fuzz/Cargo.lock	block-buffer	0.10.4	0.12.1	digest@0.10.7 (^0.10)	1.85	https://index.crates.io/bl/oc/block-buffer
+rust/fuzz/Cargo.lock	cfg_aliases	0.1.1	0.2.2	nix@0.28.0 (^0.1.1)		https://index.crates.io/cf/g_/cfg_aliases
+rust/fuzz/Cargo.lock	core-foundation	0.9.4	0.10.1	system-configuration@0.7.0 (^0.9)	1.65	https://index.crates.io/co/re/core-foundation
+rust/fuzz/Cargo.lock	cpufeatures	0.2.17	0.3.1	sha1@0.10.7 (^0.2)	1.85	https://index.crates.io/cp/uf/cpufeatures
+rust/fuzz/Cargo.lock	crypto-common	0.1.7	0.2.2	digest@0.10.7 (^0.1.3)	1.85	https://index.crates.io/cr/yp/crypto-common
+rust/fuzz/Cargo.lock	digest	0.10.7	0.11.3	sha1@0.10.7 (^0.10.7)	1.85	https://index.crates.io/di/ge/digest
+rust/fuzz/Cargo.lock	downcast-rs	1.2.1	2.0.2	portable-pty@0.9.0 (^1.0)	1.56	https://index.crates.io/do/wn/downcast-rs
+rust/fuzz/Cargo.lock	generic-array	0.14.7	1.4.5	block-buffer@0.10.4 (^0.14); crypto-common@0.1.7 (=0.14.7)	1.65	https://index.crates.io/ge/ne/generic-array
+rust/fuzz/Cargo.lock	getrandom	0.2.17	0.4.3	ring@0.17.14 (^0.2.10)	1.85	https://index.crates.io/ge/tr/getrandom
+rust/fuzz/Cargo.lock	getrandom	0.3.4	0.4.3	jsonschema-value@0.63.2 (^0.3.4); jsonschema@0.63.2 (^0.3.4); rand_core@0.9.5 (^0.3.0); referencing@0.63.2 (^0.3.4, ^0.4)	1.85	https://index.crates.io/ge/tr/getrandom
+rust/fuzz/Cargo.lock	links-notation	0.31.8	0.32.0	lino-objects-codec@1.1.0 (^0.31.8)	1.87	https://index.crates.io/li/nk/links-notation
+rust/fuzz/Cargo.lock	lock_api	0.4.14	0.5.0	parking_lot@0.12.5 (^0.4.14)	1.95	https://index.crates.io/lo/ck/lock_api
+rust/fuzz/Cargo.lock	matchit	0.8.4	0.9.2	axum@0.8.9 (=0.8.4)	1.66	https://index.crates.io/ma/tc/matchit
+rust/fuzz/Cargo.lock	nix	0.28.0	0.32.0	portable-pty@0.9.0 (^0.28)	1.69	https://index.crates.io/3/n/nix
+rust/fuzz/Cargo.lock	nix	0.31.4	0.32.0	os_info@3.15.0 (^0.31)	1.69	https://index.crates.io/3/n/nix
+rust/fuzz/Cargo.lock	nom	7.1.3	8.0.0	asn1-rs@0.7.2 (^7.0); der-parser@10.0.0 (^7.0); rusticata-macros@4.1.0 (^7.0); x509-parser@0.18.1 (^7.0)	1.65.0	https://index.crates.io/3/n/nom
+rust/fuzz/Cargo.lock	num-bigint	0.4.8	0.5.1	der-parser@10.0.0 (^0.4); fraction@0.17.0 (^0.4.8); num-rational@0.4.2 (^0.4.0); num@0.4.3 (^0.4.5)	1.60	https://index.crates.io/nu/m-/num-bigint
+rust/fuzz/Cargo.lock	parking_lot	0.12.5	0.13.0	referencing@0.63.2 (^0.12.3)	1.95	https://index.crates.io/pa/rk/parking_lot
+rust/fuzz/Cargo.lock	parking_lot_core	0.9.12	0.10.0	parking_lot@0.12.5 (^0.9.12)	1.95	https://index.crates.io/pa/rk/parking_lot_core
+rust/fuzz/Cargo.lock	platform-data	2.0.0	3.0.0	doublets@0.21.0 (^2.0.0)	1.85	https://index.crates.io/pl/at/platform-data
+rust/fuzz/Cargo.lock	platform-mem	0.4.0	0.7.1	doublets@0.21.0 (^0.4.0)	1.85	https://index.crates.io/pl/at/platform-mem
+rust/fuzz/Cargo.lock	quinn-udp	0.5.16	0.6.3	quinn@0.11.12 (^0.5)	1.88.0	https://index.crates.io/qu/in/quinn-udp
+rust/fuzz/Cargo.lock	r-efi	5.3.0	7.2.0	getrandom@0.3.4 (^5.1)	1.68	https://index.crates.io/r-/ef/r-efi
+rust/fuzz/Cargo.lock	r-efi	6.0.0	7.2.0	getrandom@0.4.3 (^6)	1.68	https://index.crates.io/r-/ef/r-efi
+rust/fuzz/Cargo.lock	rand	0.9.5	0.10.4	tungstenite@0.29.0 (^0.9.0)	1.85	https://index.crates.io/ra/nd/rand
+rust/fuzz/Cargo.lock	rand_chacha	0.9.0	0.10.0	rand@0.9.5 (^0.9.0)	1.85	https://index.crates.io/ra/nd/rand_chacha
+rust/fuzz/Cargo.lock	rand_core	0.9.5	0.10.1	rand@0.9.5 (^0.9.0); rand_chacha@0.9.0 (^0.9.0)	1.85	https://index.crates.io/ra/nd/rand_core
+rust/fuzz/Cargo.lock	redox_syscall	0.5.18	0.10.0	parking_lot_core@0.9.12 (^0.5)		https://index.crates.io/re/do/redox_syscall
+rust/fuzz/Cargo.lock	rusticata-macros	4.1.0	5.0.0	asn1-rs@0.7.2 (^4.0); der-parser@10.0.0 (^4.0); x509-parser@0.18.1 (^4.0)	1.65	https://index.crates.io/ru/st/rusticata-macros
+rust/fuzz/Cargo.lock	sha1	0.10.7	0.11.0	axum@0.8.9 (^0.10); tungstenite@0.29.0 (^0.10)	1.85	https://index.crates.io/sh/a1/sha1
+rust/fuzz/Cargo.lock	syn	2.0.119	3.0.10	asn1-rs-derive@0.6.0 (^2.0); asn1-rs-impl@0.2.0 (^2.0); axum-macros@0.5.1 (^2.0); curve25519-dalek-derive@0.1.1 (^2.0.27); jni-macros@0.22.4 (^2.0); jni-sys-macros@0.4.1 (^2); rust-embed-impl@8.14.0 (^2); strum_macros@0.28.0 (^2.0); synstructure@0.13.2 (^2); thiserror-impl@1.0.69 (^2.0.87); tracing-attributes@0.1.31 (^2.0); windows-implement@0.60.2 (^2.0); windows-interface@0.59.3 (^2.0); zerocopy-derive@0.8.66 (^2.0.46); zeroize_derive@1.5.0 (^2)	1.71	https://index.crates.io/3/s/syn
+rust/fuzz/Cargo.lock	synstructure	0.13.2	0.14.0	asn1-rs-derive@0.6.0 (^0.13)	1.71	https://index.crates.io/sy/ns/synstructure
+rust/fuzz/Cargo.lock	system-configuration	0.7.0	0.8.0	hyper-util@0.1.21 (^0.7)	1.64.0	https://index.crates.io/sy/st/system-configuration
+rust/fuzz/Cargo.lock	thiserror	1.0.69	2.0.21	filedescriptor@0.8.3 (^1.0)	1.77	https://index.crates.io/th/is/thiserror
+rust/fuzz/Cargo.lock	thiserror-impl	1.0.69	2.0.21	thiserror@1.0.69 (=1.0.69)	1.77	https://index.crates.io/th/is/thiserror-impl
+rust/fuzz/Cargo.lock	tokio-tungstenite	0.29.0	0.30.0	axum@0.8.9 (^0.29.0)	1.85	https://index.crates.io/to/ki/tokio-tungstenite
+rust/fuzz/Cargo.lock	tower-http	0.6.11	0.7.1	reqwest@0.13.5 (^0.6.8)	1.65	https://index.crates.io/to/we/tower-http
+rust/fuzz/Cargo.lock	tungstenite	0.29.0	0.30.0	tokio-tungstenite@0.29.0 (^0.29.0)	1.85	https://index.crates.io/tu/ng/tungstenite
+rust/fuzz/Cargo.lock	wasi	0.11.1+wasi-snapshot-preview1	0.14.7+wasi-0.2.4	getrandom@0.2.17 (^0.11); mio@1.2.5 (^0.11.0)	1.82.0	https://index.crates.io/wa/si/wasi
+rust/fuzz/Cargo.lock	wasip2	1.0.4+wasi-0.2.12	2.0.1+wasi-0.2.12	getrandom@0.3.4 (^1)	1.87.0	https://index.crates.io/wa/si/wasip2
+rust/fuzz/Cargo.lock	wasm-streams	0.5.0	0.7.1	reqwest@0.13.5 (^0.5)	1.88	https://index.crates.io/wa/sm/wasm-streams
+rust/fuzz/Cargo.lock	webpki-roots	0.26.11	1.0.12	tokio-tungstenite@0.30.0 (^0.26.0)	1.71	https://index.crates.io/we/bp/webpki-roots
+rust/fuzz/Cargo.lock	windows	0.62.2	0.101.0	process-wrap@11.0.0 (^0.62.2)	1.85	https://index.crates.io/wi/nd/windows
+rust/fuzz/Cargo.lock	windows-collections	0.3.2	0.101.0	windows@0.62.2 (^0.3.2)	1.85	https://index.crates.io/wi/nd/windows-collections
+rust/fuzz/Cargo.lock	windows-core	0.62.2	0.101.0	iana-time-zone@0.1.65 (>=0.56, <=0.62); windows-collections@0.3.2 (^0.62.2); windows-future@0.3.2 (^0.62.2); windows-numerics@0.3.1 (^0.62.2); windows@0.62.2 (^0.62.2)	1.85	https://index.crates.io/wi/nd/windows-core
+rust/fuzz/Cargo.lock	windows-future	0.3.2	0.101.0	windows@0.62.2 (^0.3.2)	1.85	https://index.crates.io/wi/nd/windows-future
+rust/fuzz/Cargo.lock	windows-implement	0.60.2	0.101.0	windows-core@0.62.2 (^0.60.2)	1.85	https://index.crates.io/wi/nd/windows-implement
+rust/fuzz/Cargo.lock	windows-interface	0.59.3	0.101.0	windows-core@0.62.2 (^0.59.3)	1.85	https://index.crates.io/wi/nd/windows-interface
+rust/fuzz/Cargo.lock	windows-link	0.2.1	0.101.0	chrono@0.4.45 (^0.2); jni@0.22.4 (^0.2); parking_lot_core@0.9.12 (^0.2.0); windows-core@0.62.2 (^0.2.1); windows-future@0.3.2 (^0.2.1); windows-numerics@0.3.1 (^0.2.1); windows-registry@0.6.1 (^0.2.1); windows-result@0.4.1 (^0.2.1); windows-strings@0.5.1 (^0.2.1); windows-sys@0.61.2 (^0.2.1); windows-threading@0.2.1 (^0.2.1)	1.85	https://index.crates.io/wi/nd/windows-link
+rust/fuzz/Cargo.lock	windows-numerics	0.3.1	0.101.0	windows@0.62.2 (^0.3.1)	1.85	https://index.crates.io/wi/nd/windows-numerics
+rust/fuzz/Cargo.lock	windows-registry	0.6.1	0.101.0	hyper-util@0.1.21 (>=0.3, <0.7)	1.85	https://index.crates.io/wi/nd/windows-registry
+rust/fuzz/Cargo.lock	windows-result	0.4.1	0.101.0	windows-core@0.62.2 (^0.4.1); windows-registry@0.6.1 (^0.4.1)	1.85	https://index.crates.io/wi/nd/windows-result
+rust/fuzz/Cargo.lock	windows-strings	0.5.1	0.101.0	windows-core@0.62.2 (^0.5.1); windows-registry@0.6.1 (^0.5.1)	1.85	https://index.crates.io/wi/nd/windows-strings
+rust/fuzz/Cargo.lock	windows-sys	0.52.0	0.101.0	ring@0.17.14 (^0.52)	1.85	https://index.crates.io/wi/nd/windows-sys
+rust/fuzz/Cargo.lock	windows-sys	0.61.2	0.101.0	anstyle-query@1.1.5 (>=0.60.2, <0.62); anstyle-wincon@3.0.11 (>=0.60.2, <0.62); ctrlc@3.5.3 (^0.61); errno@0.3.15 (>=0.52, <0.62); link-cli@3.5.2 (^0.61.2); mio@1.2.5 (^0.61); nu-ansi-term@0.50.3 (>=0.59, <=0.61); os_info@3.15.0 (^0.61); quinn-udp@0.5.16 (>=0.52, <=0.61); reflink-copy@0.1.33 (>=0.59.0, <0.62.0); rustix@1.1.6 (>=0.52, <0.62); rustls-platform-verifier@0.7.1 (>=0.52.0, <0.62.0); schannel@0.1.30 (^0.61); serial2@0.2.39 (^0.61); socket2@0.6.5 (>=0.60, <0.62); tempfile@3.27.0 (>=0.52, <0.62); tokio@1.54.1 (^0.61); winapi-util@0.1.11 (>=0.48.0, <=0.61)	1.85	https://index.crates.io/wi/nd/windows-sys
+rust/fuzz/Cargo.lock	windows-targets	0.52.6	0.53.5	windows-sys@0.52.0 (^0.52.0)	1.60	https://index.crates.io/wi/nd/windows-targets
+rust/fuzz/Cargo.lock	windows-threading	0.2.1	0.101.0	windows-future@0.3.2 (^0.2.1)	1.85	https://index.crates.io/wi/nd/windows-threading
+rust/fuzz/Cargo.lock	windows_aarch64_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_aarch64_gnullvm
+rust/fuzz/Cargo.lock	windows_aarch64_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_aarch64_msvc
+rust/fuzz/Cargo.lock	windows_i686_gnu	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_gnu
+rust/fuzz/Cargo.lock	windows_i686_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_gnullvm
+rust/fuzz/Cargo.lock	windows_i686_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_msvc
+rust/fuzz/Cargo.lock	windows_x86_64_gnu	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_gnu
+rust/fuzz/Cargo.lock	windows_x86_64_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_gnullvm
+rust/fuzz/Cargo.lock	windows_x86_64_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_msvc
+rust/fuzz/Cargo.lock	winreg	0.10.1	0.56.0	portable-pty@0.9.0 (^0.10)	1.60	https://index.crates.io/wi/nr/winreg
+rust/fuzz/Cargo.lock	wit-bindgen	0.57.1	0.63.0	wasip2@1.0.4+wasi-0.2.12 (^0.57.1)		https://index.crates.io/wi/t-/wit-bindgen
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	allocator-api2	0.2.22	0.4.0	hashbrown@0.16.1 (^0.2.9); hashbrown@0.17.2 (^0.2.9)	1.64.0	https://index.crates.io/al/lo/allocator-api2
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	base64	0.22.1	0.23.1	gix-transport@0.62.0 (^0.22.1)	1.71.0	https://index.crates.io/ba/se/base64
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	bitflags	1.3.2	2.13.2	defmt@1.2.0 (^1)	1.56.0	https://index.crates.io/bi/tf/bitflags
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	defmt	0.3.101	1.2.0	faster-hex@0.10.1 (^0.3); faster-hex@2.1.0 (^0.3)	1.81	https://index.crates.io/de/fm/defmt
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	dua-core	4.2.0	6.1.0	gix-worktree@0.59.0 (^4.1.0)	1.88	https://index.crates.io/du/a-/dua-core
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	foldhash	0.1.5	0.2.0	hashbrown@0.15.5 (^0.1.2)	1.60	https://index.crates.io/fo/ld/foldhash
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	getrandom	0.2.17	0.4.3	ring@0.17.14 (^0.2.10)	1.85	https://index.crates.io/ge/tr/getrandom
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix	0.90.0	0.91.0	rustsec@0.34.1 (^0.90)	1.95	https://index.crates.io/3/g/gix
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-actor	0.44.1	0.45.0	gix-object@0.66.1 (^0.44.1); gix-ref@0.69.1 (^0.44.1); gix@0.90.0 (^0.44.1)	1.88	https://index.crates.io/gi/x-/gix-actor
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-attributes	0.37.1	0.38.0	gix-diff@0.70.0 (^0.37.1); gix-filter@0.36.1 (^0.37.1); gix-pathspec@0.22.1 (^0.37.1); gix-worktree-stream@0.39.0 (^0.37.1); gix-worktree@0.59.0 (^0.37.1); gix@0.90.0 (^0.37.1)	1.95	https://index.crates.io/gi/x-/gix-attributes
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-commitgraph	0.42.0	0.43.0	gix-negotiate@0.38.0 (^0.42.0); gix-revision@0.52.0 (^0.42.0); gix-revwalk@0.38.0 (^0.42.0); gix-traverse@0.64.0 (^0.42.0); gix@0.90.0 (^0.42.0)	1.95	https://index.crates.io/gi/x-/gix-commitgraph
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-config	0.62.2	0.63.0	gix-submodule@0.36.1 (^0.62.1); gix@0.90.0 (^0.62.1)	1.95	https://index.crates.io/gi/x-/gix-config
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-credentials	0.42.1	0.43.0	gix-protocol@0.68.0 (^0.42.1); gix-transport@0.62.0 (^0.42.1); gix@0.90.0 (^0.42.1)	1.95	https://index.crates.io/gi/x-/gix-credentials
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-date	0.18.1	0.19.0	gix-actor@0.44.1 (^0.18.1); gix-credentials@0.42.1 (^0.18.1); gix-negotiate@0.38.0 (^0.18.1); gix-object@0.66.1 (^0.18.1); gix-protocol@0.68.0 (^0.18.1); gix-revision@0.52.0 (^0.18.1); gix-revwalk@0.38.0 (^0.18.1); gix-traverse@0.64.0 (^0.18.1); gix@0.90.0 (^0.18.1)	1.88	https://index.crates.io/gi/x-/gix-date
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-diff	0.70.0	0.71.0	gix-status@0.37.0 (^0.70.0); gix@0.90.0 (^0.70.0)	1.95	https://index.crates.io/gi/x-/gix-diff
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-dir	0.32.0	0.33.0	gix-status@0.37.0 (^0.32.0); gix@0.90.0 (^0.32.0)	1.95	https://index.crates.io/gi/x-/gix-dir
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-discover	0.57.1	0.58.0	gix-dir@0.32.0 (^0.57.1); gix@0.90.0 (^0.57.1)	1.95	https://index.crates.io/gi/x-/gix-discover
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-filter	0.36.1	0.37.0	gix-diff@0.70.0 (^0.36.1); gix-status@0.37.0 (^0.36.1); gix-worktree-state@0.37.0 (^0.36.1); gix-worktree-stream@0.39.0 (^0.36.1); gix@0.90.0 (^0.36.1)	1.95	https://index.crates.io/gi/x-/gix-filter
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-fs	0.24.1	1.0.0	gix-diff@0.70.0 (^0.24.1); gix-dir@0.32.0 (^0.24.1); gix-discover@0.57.1 (^0.24.1); gix-glob@0.29.1 (^0.24.1); gix-index@0.58.0 (^0.24.1); gix-lock@26.0.1 (^0.24.1); gix-odb@0.87.0 (^0.24.1); gix-ref@0.69.1 (^0.24.1); gix-status@0.37.0 (^0.24.1); gix-tempfile@26.0.1 (^0.24.1); gix-worktree-state@0.37.0 (^0.24.1); gix-worktree-stream@0.39.0 (^0.24.1); gix-worktree@0.59.0 (^0.24.1); gix@0.90.0 (^0.24.1)	1.95	https://index.crates.io/gi/x-/gix-fs
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-glob	0.29.1	0.30.0	gix-attributes@0.37.1 (^0.29.1); gix-config@0.62.2 (^0.29.1); gix-ignore@0.24.1 (^0.29.1); gix-pathspec@0.22.1 (^0.29.1); gix-worktree@0.59.0 (^0.29.1); gix@0.90.0 (^0.29.1)	1.95	https://index.crates.io/gi/x-/gix-glob
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-hash	0.28.1	0.29.0	gix-commitgraph@0.42.0 (^0.28.1); gix-diff@0.70.0 (^0.28.1); gix-filter@0.36.1 (^0.28.1); gix-hashtable@0.18.1 (^0.28.1); gix-index@0.58.0 (^0.28.1); gix-negotiate@0.38.0 (^0.28.1); gix-note@0.3.1 (^0.28.1); gix-object@0.66.1 (^0.28.1); gix-odb@0.87.0 (^0.28.1); gix-pack@0.77.0 (^0.28.1); gix-protocol@0.68.0 (^0.28.1); gix-ref@0.69.1 (^0.28.1); gix-refspec@0.47.1 (^0.28.1); gix-revision@0.52.0 (^0.28.1); gix-revwalk@0.38.0 (^0.28.1); gix-shallow@0.15.1 (^0.28.1); gix-status@0.37.0 (^0.28.1); gix-traverse@0.64.0 (^0.28.1); gix-worktree-stream@0.39.0 (^0.28.1); gix-worktree@0.59.0 (^0.28.1); gix@0.90.0 (^0.28.1)	1.95	https://index.crates.io/gi/x-/gix-hash
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-hashtable	0.18.1	0.19.0	gix-object@0.66.1 (^0.18.0); gix-odb@0.87.0 (^0.18.0); gix-pack@0.77.0 (^0.18.0); gix-revision@0.52.0 (^0.18.0); gix-revwalk@0.38.0 (^0.18.0); gix-traverse@0.64.0 (^0.18.0); gix@0.90.0 (^0.18.0)	1.95	https://index.crates.io/gi/x-/gix-hashtable
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-ignore	0.24.1	0.25.0	gix-dir@0.32.0 (^0.24.0); gix-worktree@0.59.0 (^0.24.0); gix@0.90.0 (^0.24.0)	1.95	https://index.crates.io/gi/x-/gix-ignore
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-index	0.58.0	0.59.0	gix-diff@0.70.0 (^0.58.0); gix-dir@0.32.0 (^0.58.0); gix-status@0.37.0 (^0.58.0); gix-worktree-state@0.37.0 (^0.58.0); gix-worktree@0.59.0 (^0.58.0); gix@0.90.0 (^0.58.0)	1.95	https://index.crates.io/gi/x-/gix-index
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-lock	26.0.1	27.0.0	gix-index@0.58.0 (^26.0.0); gix-protocol@0.68.0 (^26.0.0); gix-ref@0.69.1 (^26.0.0); gix-shallow@0.15.1 (^26.0.0); gix@0.90.0 (^26.0.0)	1.95	https://index.crates.io/gi/x-/gix-lock
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-negotiate	0.38.0	0.39.0	gix-protocol@0.68.0 (^0.38.0); gix@0.90.0 (^0.38.0)	1.95	https://index.crates.io/gi/x-/gix-negotiate
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-note	0.3.1	0.4.0	gix@0.90.0 (^0.3.1)	1.95	https://index.crates.io/gi/x-/gix-note
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-object	0.66.1	0.67.0	gix-diff@0.70.0 (^0.66.1); gix-dir@0.32.0 (^0.66.1); gix-filter@0.36.1 (^0.66.1); gix-index@0.58.0 (^0.66.1); gix-negotiate@0.38.0 (^0.66.1); gix-note@0.3.1 (^0.66.1); gix-odb@0.87.0 (^0.66.1); gix-pack@0.77.0 (^0.66.1); gix-protocol@0.68.0 (^0.66.1); gix-ref@0.69.1 (^0.66.1); gix-revision@0.52.0 (^0.66.1); gix-revwalk@0.38.0 (^0.66.1); gix-status@0.37.0 (^0.66.1); gix-traverse@0.64.0 (^0.66.1); gix-worktree-state@0.37.0 (^0.66.1); gix-worktree-stream@0.39.0 (^0.66.1); gix-worktree@0.59.0 (^0.66.1); gix@0.90.0 (^0.66.1)	1.95	https://index.crates.io/gi/x-/gix-object
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-odb	0.87.0	0.88.0	gix@0.90.0 (^0.87.0)	1.95	https://index.crates.io/gi/x-/gix-odb
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-pack	0.77.0	0.78.0	gix-odb@0.87.0 (^0.77.0); gix@0.90.0 (^0.77.0)	1.95	https://index.crates.io/gi/x-/gix-pack
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-pathspec	0.22.1	0.23.0	gix-diff@0.70.0 (^0.22.1); gix-dir@0.32.0 (^0.22.1); gix-status@0.37.0 (^0.22.1); gix-submodule@0.36.1 (^0.22.1); gix@0.90.0 (^0.22.1)	1.95	https://index.crates.io/gi/x-/gix-pathspec
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-protocol	0.68.0	0.69.0	gix@0.90.0 (^0.68.0)	1.95	https://index.crates.io/gi/x-/gix-protocol
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-ref	0.69.1	0.70.0	gix-config@0.62.2 (^0.69.1); gix-discover@0.57.1 (^0.69.1); gix-protocol@0.68.0 (^0.69.1); gix@0.90.0 (^0.69.1)	1.95	https://index.crates.io/gi/x-/gix-ref
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-refspec	0.47.1	0.48.0	gix-protocol@0.68.0 (^0.47.1); gix-submodule@0.36.1 (^0.47.1); gix@0.90.0 (^0.47.1)	1.95	https://index.crates.io/gi/x-/gix-refspec
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-revision	0.52.0	0.53.0	gix@0.90.0 (^0.52.0)	1.95	https://index.crates.io/gi/x-/gix-revision
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-revwalk	0.38.0	0.39.0	gix-negotiate@0.38.0 (^0.38.0); gix-protocol@0.68.0 (^0.38.0); gix-revision@0.52.0 (^0.38.0); gix-traverse@0.64.0 (^0.38.0); gix@0.90.0 (^0.38.0)	1.95	https://index.crates.io/gi/x-/gix-revwalk
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-sec	0.16.1	0.17.0	gix-config@0.62.2 (^0.16.1); gix-credentials@0.42.1 (^0.16.0); gix-discover@0.57.1 (^0.16.0); gix-transport@0.62.0 (^0.16.0); gix@0.90.0 (^0.16.0)	1.88	https://index.crates.io/gi/x-/gix-sec
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-shallow	0.15.1	0.16.0	gix-protocol@0.68.0 (^0.15.1); gix@0.90.0 (^0.15.1)	1.95	https://index.crates.io/gi/x-/gix-shallow
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-status	0.37.0	0.38.0	gix@0.90.0 (^0.37.0)	1.95	https://index.crates.io/gi/x-/gix-status
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-submodule	0.36.1	0.37.0	gix@0.90.0 (^0.36.1)	1.95	https://index.crates.io/gi/x-/gix-submodule
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-tempfile	26.0.1	27.0.0	gix-diff@0.70.0 (^26.0.0); gix-lock@26.0.1 (^26.0.0); gix-object@0.66.1 (^26.0.0); gix-pack@0.77.0 (^26.0.0); gix-ref@0.69.1 (^26.0.0); gix@0.90.0 (^26.0.0)	1.95	https://index.crates.io/gi/x-/gix-tempfile
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-transport	0.62.0	0.63.0	gix-protocol@0.68.0 (^0.62.0); gix@0.90.0 (^0.62.0)	1.95	https://index.crates.io/gi/x-/gix-transport
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-traverse	0.64.0	0.65.0	gix-diff@0.70.0 (^0.64.0); gix-index@0.58.0 (^0.64.0); gix-worktree-stream@0.39.0 (^0.64.0); gix@0.90.0 (^0.64.0)	1.95	https://index.crates.io/gi/x-/gix-traverse
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-url	0.40.1	0.41.0	gix-credentials@0.42.1 (^0.40.1); gix-submodule@0.36.1 (^0.40.1); gix-transport@0.62.0 (^0.40.1); gix@0.90.0 (^0.40.1)	1.88	https://index.crates.io/gi/x-/gix-url
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-worktree	0.59.0	0.60.0	gix-diff@0.70.0 (^0.59.0); gix-dir@0.32.0 (^0.59.0); gix-status@0.37.0 (^0.59.0); gix-worktree-state@0.37.0 (^0.59.0); gix@0.90.0 (^0.59.0)	1.95	https://index.crates.io/gi/x-/gix-worktree
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-worktree-state	0.37.0	0.38.0	gix@0.90.0 (^0.37.0)	1.95	https://index.crates.io/gi/x-/gix-worktree-state
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	gix-worktree-stream	0.39.0	0.40.0	gix@0.90.0 (^0.39.0)	1.95	https://index.crates.io/gi/x-/gix-worktree-stream
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	hashbrown	0.14.5	0.17.2	dashmap@6.2.1 (^0.14.5)	1.85.0	https://index.crates.io/ha/sh/hashbrown
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	hashbrown	0.15.5	0.17.2	petgraph@0.8.3 (^0.15.0)	1.85.0	https://index.crates.io/ha/sh/hashbrown
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	hashbrown	0.16.1	0.17.2	clru@0.6.3 (^0.16); gix-status@0.37.0 (^0.16.0)	1.85.0	https://index.crates.io/ha/sh/hashbrown
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	jiff	0.2.46	1.0.3	gix-date@0.18.1 (^0.2.25); rustsec@0.34.1 (^0.2)	1.85	https://index.crates.io/ji/ff/jiff
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	jiff-core	0.1.8	1.0.2	jiff-static@0.2.46 (^0.1.8); jiff@0.2.46 (^0.1.8)	1.85	https://index.crates.io/ji/ff/jiff-core
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	jiff-static	0.2.46	1.0.3	jiff@0.2.46 (=0.2.46, ^0.2)	1.85	https://index.crates.io/ji/ff/jiff-static
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	jiff-tzdb	0.1.10	1.0.0	jiff-tzdb-platform@0.1.3 (^0.1.4)	1.85	https://index.crates.io/ji/ff/jiff-tzdb
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	jiff-tzdb-platform	0.1.3	1.0.0	jiff@0.2.46 (^0.1.3)	1.85	https://index.crates.io/ji/ff/jiff-tzdb-platform
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	lock_api	0.4.14	0.5.0	dashmap@6.2.1 (^0.4.13); parking_lot@0.12.5 (^0.4.14)	1.95	https://index.crates.io/lo/ck/lock_api
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	object	0.40.0	0.41.0	cargo-audit@0.23.0 (^0.40)	1.85	https://index.crates.io/ob/je/object
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	parking_lot	0.12.5	0.13.0	gix-hashtable@0.18.1 (^0.12.4); gix-odb@0.87.0 (^0.12.4); gix-pack@0.77.0 (^0.12.4); gix-tempfile@26.0.1 (^0.12.4); gix-transport@0.62.0 (^0.12.4); gix-worktree-stream@0.39.0 (^0.12.4); prodash@31.0.1 (^0.12.1)	1.95	https://index.crates.io/pa/rk/parking_lot
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	parking_lot_core	0.9.12	0.10.0	dashmap@6.2.1 (^0.9.11); parking_lot@0.12.5 (^0.9.12)	1.95	https://index.crates.io/pa/rk/parking_lot_core
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	quinn-udp	0.5.16	0.6.3	quinn@0.11.12 (^0.5)	1.88.0	https://index.crates.io/qu/in/quinn-udp
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	r-efi	6.0.0	7.2.0	getrandom@0.4.3 (^6)	1.68	https://index.crates.io/r-/ef/r-efi
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	redox_syscall	0.5.18	0.10.0	parking_lot_core@0.9.12 (^0.5)		https://index.crates.io/re/do/redox_syscall
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	redox_syscall	0.9.5	0.10.0	parking_lot_core@0.10.0 (^0.9.2)		https://index.crates.io/re/do/redox_syscall
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	syn	2.0.119	3.0.10	jiff-static@0.2.46 (^2.0.98); jni-macros@0.22.4 (^2.0); jni-sys-macros@0.4.1 (^2)	1.71	https://index.crates.io/3/s/syn
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	tame-index	0.26.3	0.28.0	rustsec@0.34.1 (^0.26)	1.85.0	https://index.crates.io/ta/me/tame-index
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	topological-sort	0.2.2	0.3.1	auditable-serde@0.9.0 (^0.2.2)	1.88.0	https://index.crates.io/to/po/topological-sort
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	tower-http	0.6.11	0.7.1	reqwest@0.13.5 (^0.6.8)	1.65	https://index.crates.io/to/we/tower-http
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	wasi	0.11.1+wasi-snapshot-preview1	0.14.7+wasi-0.2.4	getrandom@0.2.17 (^0.11); mio@1.2.5 (^0.11.0)	1.82.0	https://index.crates.io/wa/si/wasi
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	wasmparser	0.207.0	0.263.0	auditable-extract@0.3.5 (^0.207.0)	1.88.0	https://index.crates.io/wa/sm/wasmparser
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	wasmparser	0.255.0	0.263.0	object@0.40.0 (^0.255.0)	1.88.0	https://index.crates.io/wa/sm/wasmparser
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	windows-link	0.2.1	0.101.0	jiff@0.2.46 (^0.2.1); jni@0.22.4 (^0.2); parking_lot_core@0.10.0 (^0.2.1); parking_lot_core@0.9.12 (^0.2.0); windows-sys@0.61.2 (^0.2.1)	1.85	https://index.crates.io/wi/nd/windows-link
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	windows-sys	0.52.0	0.101.0	ring@0.17.14 (^0.52)	1.85	https://index.crates.io/wi/nd/windows-sys
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	windows-sys	0.61.2	0.101.0	anstyle-query@1.1.5 (>=0.60.2, <0.62); anstyle-wincon@3.0.11 (>=0.60.2, <0.62); dua-core@4.2.0 (^0.61.1); errno@0.3.15 (>=0.52, <0.62); gix-sec@0.16.1 (^0.61.1); gix-tempfile@26.0.1 (^0.61.1); home@0.5.12 (^0.61); mio@1.2.5 (^0.61); nu-ansi-term@0.50.3 (>=0.59, <=0.61); quinn-udp@0.5.16 (>=0.52, <=0.61); rustix@1.1.6 (>=0.52, <0.62); rustls-platform-verifier@0.7.1 (>=0.52.0, <0.62.0); schannel@0.1.30 (^0.61); socket2@0.6.5 (>=0.60, <0.62); tempfile@3.27.0 (>=0.52, <0.62); tokio@1.54.1 (^0.61); winapi-util@0.1.11 (>=0.48.0, <=0.61); winreg@0.56.0 (>=0.59, <=0.61)	1.85	https://index.crates.io/wi/nd/windows-sys
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	windows-targets	0.52.6	0.53.5	windows-sys@0.52.0 (^0.52.0)	1.60	https://index.crates.io/wi/nd/windows-targets
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	windows_aarch64_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_aarch64_gnullvm
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	windows_aarch64_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_aarch64_msvc
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	windows_i686_gnu	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_gnu
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	windows_i686_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_gnullvm
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	windows_i686_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_msvc
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	windows_x86_64_gnu	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_gnu
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	windows_x86_64_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_gnullvm
+scripts/ci/cargo-tools/cargo-audit/Cargo.lock	windows_x86_64_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_msvc
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	base64	0.22.1	0.23.1	cyclonedx-bom@0.9.0 (^0.22.1)	1.71.0	https://index.crates.io/ba/se/base64
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	phf	0.11.3	0.14.0	purl@0.1.6 (^0.11.1)	1.85	https://index.crates.io/3/p/phf
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	phf_generator	0.11.3	0.14.0	phf_macros@0.11.3 (^0.11.1)	1.85	https://index.crates.io/ph/f_/phf_generator
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	phf_macros	0.11.3	0.14.0	phf@0.11.3 (^0.11.3)	1.85	https://index.crates.io/ph/f_/phf_macros
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	phf_shared	0.11.3	0.14.0	phf@0.11.3 (^0.11.3); phf_generator@0.11.3 (^0.11.2); phf_macros@0.11.3 (^0.11.2)	1.85	https://index.crates.io/ph/f_/phf_shared
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	r-efi	6.0.0	7.2.0	getrandom@0.4.3 (^6)	1.68	https://index.crates.io/r-/ef/r-efi
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	rand	0.8.8	0.10.4	phf_generator@0.11.3 (^0.8)	1.85	https://index.crates.io/ra/nd/rand
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	rand_core	0.6.4	0.10.1	rand@0.8.8 (^0.6.0)	1.85	https://index.crates.io/ra/nd/rand_core
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	syn	2.0.119	3.0.10	cyclonedx-bom-macros@0.1.0 (^2.0.48); phf_macros@0.11.3 (^2); strum_macros@0.28.0 (^2.0)	1.71	https://index.crates.io/3/s/syn
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	termtree	0.5.1	1.0.0	predicates-tree@1.0.13 (^0.5.0)	1.74	https://index.crates.io/te/rm/termtree
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	validator	0.20.0	0.21.0	cargo-cyclonedx@0.5.10 (^0.20.0)	1.88	https://index.crates.io/va/li/validator
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	windows-link	0.2.1	0.101.0	windows-sys@0.61.2 (^0.2.1)	1.85	https://index.crates.io/wi/nd/windows-link
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	windows-sys	0.61.2	0.101.0	anstyle-query@1.1.5 (>=0.60.2, <0.62); anstyle-wincon@3.0.11 (>=0.60.2, <0.62); errno@0.3.15 (>=0.52, <0.62); rustix@1.1.6 (>=0.52, <0.62); tempfile@3.27.0 (>=0.52, <0.62); winapi-util@0.1.11 (>=0.48.0, <=0.61)	1.85	https://index.crates.io/wi/nd/windows-sys
+scripts/ci/cargo-tools/cargo-cyclonedx/Cargo.lock	xml-rs	0.8.29	1.0.0	cyclonedx-bom@0.9.0 (^0.8.16)	1.85	https://index.crates.io/xm/l-/xml-rs
+scripts/ci/cargo-tools/cargo-fuzz/Cargo.lock	r-efi	6.0.0	7.2.0	getrandom@0.4.3 (^6)	1.68	https://index.crates.io/r-/ef/r-efi
+scripts/ci/cargo-tools/cargo-fuzz/Cargo.lock	termtree	0.5.1	1.0.0	predicates-tree@1.0.13 (^0.5.0)	1.74	https://index.crates.io/te/rm/termtree
+scripts/ci/cargo-tools/cargo-fuzz/Cargo.lock	windows-link	0.2.1	0.101.0	windows-sys@0.61.2 (^0.2.1)	1.85	https://index.crates.io/wi/nd/windows-link
+scripts/ci/cargo-tools/cargo-fuzz/Cargo.lock	windows-sys	0.61.2	0.101.0	anstyle-query@1.1.5 (>=0.60.2, <0.62); anstyle-wincon@3.0.11 (>=0.60.2, <0.62); errno@0.3.15 (>=0.52, <0.62); rustix@1.1.6 (>=0.52, <0.62); tempfile@3.27.0 (>=0.52, <0.62)	1.85	https://index.crates.io/wi/nd/windows-sys
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	console	0.15.11	0.16.6	cargo-mutants@27.1.0 (^0.15)	1.71	https://index.crates.io/co/ns/console
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	flickzeug	0.4.5	0.6.0	cargo-mutants@27.1.0 (^0.4.5)	1.88	https://index.crates.io/fl/ic/flickzeug
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	itertools	0.13.0	0.15.0	cargo-mutants@27.1.0 (^0.13)	1.63.0	https://index.crates.io/it/er/itertools
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	jiff	0.1.29	1.0.3	cargo-mutants@27.1.0 (^0.1)	1.85	https://index.crates.io/ji/ff/jiff
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	libredox	0.1.25	0.2.2	whoami@1.6.1 (^0.1.1)		https://index.crates.io/li/br/libredox
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	mutants	0.0.3	0.0.4	cargo-mutants@27.1.0 (^0.0.3)		https://index.crates.io/mu/ta/mutants
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	nextest-metadata	0.12.3	0.15.0	cargo-mutants@27.1.0 (^0.12.1)	1.86	https://index.crates.io/ne/xt/nextest-metadata
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	nix	0.30.1	0.32.0	cargo-mutants@27.1.0 (^0.30)	1.69	https://index.crates.io/3/n/nix
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	nom	7.1.3	8.0.0	color-print-proc-macro@0.3.7 (^7.1)	1.65.0	https://index.crates.io/3/n/nom
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	quick-error	1.2.3	2.0.1	rusty-fork@0.3.1 (^1.2)		https://index.crates.io/qu/ic/quick-error
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	r-efi	6.0.0	7.2.0	getrandom@0.4.3 (^6)	1.68	https://index.crates.io/r-/ef/r-efi
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	redox_syscall	0.9.5	0.10.0	libredox@0.1.25 (^0.9.2)		https://index.crates.io/re/do/redox_syscall
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	schemars	0.9.0	1.2.3	cargo-mutants@27.1.0 (^0.9)	1.74	https://index.crates.io/sc/he/schemars
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	schemars_derive	0.9.0	1.2.3	schemars@0.9.0 (=0.9.0)	1.74	https://index.crates.io/sc/he/schemars_derive
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	serde_derive_internals	0.29.1	0.30.0	schemars_derive@0.9.0 (^0.29)	1.71	https://index.crates.io/se/rd/serde_derive_internals
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	similar	2.7.0	3.2.1	cargo-mutants@27.1.0 (^2.1); insta@1.49.0 (^2.1.0)	1.85	https://index.crates.io/si/mi/similar
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	strum	0.26.3	0.28.0	cargo-mutants@27.1.0 (^0.26)	1.71	https://index.crates.io/st/ru/strum
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	strum_macros	0.26.4	0.28.0	strum@0.26.3 (^0.26, ^0.26.3)	1.71	https://index.crates.io/st/ru/strum_macros
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	syn	2.0.119	3.0.10	cargo-mutants@27.1.0 (^2.0.104); color-print-proc-macro@0.3.7 (^2.0); schemars_derive@0.9.0 (^2.0); serde_derive_internals@0.29.1 (^2.0.46); strum_macros@0.26.4 (^2.0); test-log-core@0.2.21 (^2.0); test-log-macros@0.2.21 (^2.0); tracing-attributes@0.1.31 (^2.0)	1.71	https://index.crates.io/3/s/syn
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	target-lexicon	0.13.5	0.13.6	cfg-expr@0.20.11 (=0.13.5); target-spec@3.8.0 (^0.13.5)		https://index.crates.io/ta/rg/target-lexicon
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	termtree	0.5.1	1.0.0	predicates-tree@1.0.13 (^0.5.0)	1.74	https://index.crates.io/te/rm/termtree
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	wasite	0.1.0	1.0.2	whoami@1.6.1 (^0.1)	1.65	https://index.crates.io/wa/si/wasite
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	whoami	1.6.1	2.1.3	cargo-mutants@27.1.0 (^1.5)	1.75	https://index.crates.io/wh/oa/whoami
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	windows-link	0.2.1	0.101.0	windows-sys@0.61.2 (^0.2.1)	1.85	https://index.crates.io/wi/nd/windows-link
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	windows-sys	0.59.0	0.101.0	console@0.15.11 (^0.59)	1.85	https://index.crates.io/wi/nd/windows-sys
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	windows-sys	0.61.2	0.101.0	anstyle-query@1.1.5 (>=0.60.2, <0.62); anstyle-wincon@3.0.11 (>=0.60.2, <0.62); console@0.16.6 (^0.61); ctrlc@3.5.3 (^0.61); errno@0.3.15 (>=0.52, <0.62); nu-ansi-term@0.50.3 (>=0.59, <=0.61); rustix@1.1.6 (>=0.52, <0.62); tempfile@3.27.0 (>=0.52, <0.62); terminal_size@0.4.4 (>=0.59, <=0.61); winapi-util@0.1.11 (>=0.48.0, <=0.61)	1.85	https://index.crates.io/wi/nd/windows-sys
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	windows-targets	0.52.6	0.53.5	windows-sys@0.59.0 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows-targets
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	windows_aarch64_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_aarch64_gnullvm
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	windows_aarch64_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_aarch64_msvc
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	windows_i686_gnu	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_gnu
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	windows_i686_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_gnullvm
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	windows_i686_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_msvc
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	windows_x86_64_gnu	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_gnu
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	windows_x86_64_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_gnullvm
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	windows_x86_64_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_msvc
+scripts/ci/cargo-tools/cargo-mutants/Cargo.lock	yansi	0.5.1	1.0.1	nutmeg@0.1.7 (^0.5)	1.63	https://index.crates.io/ya/ns/yansi
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	allocator-api2	0.2.22	0.4.0	hashbrown@0.16.1 (^0.2.9); hashbrown@0.17.2 (^0.2.9)	1.64.0	https://index.crates.io/al/lo/allocator-api2
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	bitflags	1.3.2	2.13.2	defmt@1.2.0 (^1)	1.56.0	https://index.crates.io/bi/tf/bitflags
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	block-buffer	0.10.4	0.12.1	digest@0.10.7 (^0.10)	1.85	https://index.crates.io/bl/oc/block-buffer
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	clap-cargo	0.18.3	0.19.1	cargo-semver-checks@0.51.0 (^0.18.0)	1.86	https://index.crates.io/cl/ap/clap-cargo
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	core-foundation	0.9.4	0.10.1	system-configuration@0.7.0 (^0.9)	1.65	https://index.crates.io/co/re/core-foundation
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	cpufeatures	0.2.17	0.3.1	sha1@0.10.7 (^0.2)	1.85	https://index.crates.io/cp/uf/cpufeatures
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	crypto-common	0.1.7	0.2.2	digest@0.10.7 (^0.1.3)	1.85	https://index.crates.io/cr/yp/crypto-common
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	darling	0.20.11	0.24.1	derive_builder_core@0.20.2 (^0.20.10)	1.88.0	https://index.crates.io/da/rl/darling
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	darling_core	0.20.11	0.24.1	darling@0.20.11 (=0.20.11); darling_macro@0.20.11 (=0.20.11)	1.88.0	https://index.crates.io/da/rl/darling_core
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	darling_macro	0.20.11	0.24.1	darling@0.20.11 (=0.20.11)	1.88.0	https://index.crates.io/da/rl/darling_macro
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	defmt	0.3.101	1.2.0	faster-hex@0.10.1 (^0.3)	1.81	https://index.crates.io/de/fm/defmt
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	digest	0.10.7	0.11.3	sha1-checked@0.10.0 (^0.10.7); sha1@0.10.7 (^0.10.7)	1.85	https://index.crates.io/di/ge/digest
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	generic-array	0.14.7	1.4.5	block-buffer@0.10.4 (^0.14); crypto-common@0.1.7 (=0.14.7)	1.65	https://index.crates.io/ge/ne/generic-array
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	getrandom	0.2.17	0.4.3	ring@0.17.14 (^0.2.10)	1.85	https://index.crates.io/ge/tr/getrandom
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix	0.85.0	0.91.0	cargo-semver-checks@0.51.0 (^0.85.0)	1.95	https://index.crates.io/3/g/gix
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-actor	0.41.2	0.45.0	gix-object@0.62.0 (^0.41.1); gix-ref@0.65.0 (^0.41.1); gix@0.85.0 (^0.41.1)	1.88	https://index.crates.io/gi/x-/gix-actor
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-attributes	0.33.2	0.38.0	gix-filter@0.32.0 (^0.33.2); gix-worktree-stream@0.34.0 (^0.33.2)	1.95	https://index.crates.io/gi/x-/gix-attributes
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-bitmap	0.3.3	0.6.2	gix-index@0.53.0 (^0.3.2)	1.88	https://index.crates.io/gi/x-/gix-bitmap
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-chunk	0.7.3	0.10.2	gix-commitgraph@0.37.1 (^0.7.2); gix-pack@0.72.0 (^0.7.2)	1.88	https://index.crates.io/gi/x-/gix-chunk
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-command	0.9.2	0.12.2	gix-filter@0.32.0 (^0.9.1); gix-transport@0.57.2 (^0.9.1)	1.88	https://index.crates.io/gi/x-/gix-command
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-commitgraph	0.37.1	0.43.0	gix-revision@0.47.0 (^0.37.1); gix-revwalk@0.33.0 (^0.37.1); gix-traverse@0.59.0 (^0.37.1); gix@0.85.0 (^0.37.1)	1.95	https://index.crates.io/gi/x-/gix-commitgraph
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-config	0.58.0	0.63.0	gix@0.85.0 (^0.58.0)	1.95	https://index.crates.io/gi/x-/gix-config
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-config-value	0.18.1	0.21.2	gix-config@0.58.0 (^0.18.1)	1.88	https://index.crates.io/gi/x-/gix-config-value
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-date	0.15.6	0.19.0	gix-actor@0.41.2 (^0.15.6); gix-object@0.62.0 (^0.15.5); gix-protocol@0.63.0 (^0.15.5); gix-revision@0.47.0 (^0.15.5); gix-revwalk@0.33.0 (^0.15.5); gix-traverse@0.59.0 (^0.15.5); gix@0.85.0 (^0.15.5)	1.88	https://index.crates.io/gi/x-/gix-date
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-diff	0.65.0	0.71.0	gix@0.85.0 (^0.65.0)	1.95	https://index.crates.io/gi/x-/gix-diff
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-discover	0.53.0	0.58.0	gix@0.85.0 (^0.53.0)	1.95	https://index.crates.io/gi/x-/gix-discover
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-error	0.2.5	0.5.3	gix-actor@0.41.2 (^0.2.5); gix-bitmap@0.3.3 (^0.2.5); gix-chunk@0.7.3 (^0.2.5); gix-commitgraph@0.37.1 (^0.2.4); gix-date@0.15.6 (^0.2.5); gix-pack@0.72.0 (^0.2.4); gix-quote@0.7.2 (^0.2.4); gix-refspec@0.43.0 (^0.2.4); gix-revision@0.47.0 (^0.2.4); gix-revwalk@0.33.0 (^0.2.4); gix-worktree-stream@0.34.0 (^0.2.4); gix@0.85.0 (^0.2.4)	1.88	https://index.crates.io/gi/x-/gix-error
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-features	0.48.1	0.50.0	gix-config@0.58.0 (^0.48.1); gix-fs@0.21.2 (^0.48.1); gix-glob@0.26.1 (^0.48.1); gix-hash@0.25.1 (^0.48.1); gix-index@0.53.0 (^0.48.1); gix-object@0.62.0 (^0.48.1); gix-odb@0.82.0 (^0.48.1); gix-pack@0.72.0 (^0.48.1); gix-protocol@0.63.0 (^0.48.1); gix-ref@0.65.0 (^0.48.1); gix-transport@0.57.2 (^0.48.1); gix-worktree-stream@0.34.0 (^0.48.1); gix@0.85.0 (^0.48.1)	1.88	https://index.crates.io/gi/x-/gix-features
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-filter	0.32.0	0.37.0	gix-worktree-stream@0.34.0 (^0.32.0)	1.95	https://index.crates.io/gi/x-/gix-filter
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-fs	0.21.2	1.0.0	gix-discover@0.53.0 (^0.21.2); gix-index@0.53.0 (^0.21.2); gix-odb@0.82.0 (^0.21.2); gix-ref@0.65.0 (^0.21.2); gix-tempfile@23.0.2 (^0.21.2); gix-worktree-stream@0.34.0 (^0.21.2); gix@0.85.0 (^0.21.2)	1.95	https://index.crates.io/gi/x-/gix-fs
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-glob	0.26.1	0.30.0	gix-attributes@0.33.2 (^0.26.1); gix-config@0.58.0 (^0.26.1); gix-refspec@0.43.0 (^0.26.1); gix@0.85.0 (^0.26.1)	1.95	https://index.crates.io/gi/x-/gix-glob
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-hash	0.25.1	0.29.0	gix-commitgraph@0.37.1 (^0.25.1); gix-diff@0.65.0 (^0.25.1); gix-filter@0.32.0 (^0.25.1); gix-hashtable@0.15.2 (^0.25.1); gix-index@0.53.0 (^0.25.1); gix-object@0.62.0 (^0.25.1); gix-odb@0.82.0 (^0.25.1); gix-pack@0.72.0 (^0.25.1); gix-protocol@0.63.0 (^0.25.1); gix-ref@0.65.0 (^0.25.1); gix-refspec@0.43.0 (^0.25.1); gix-revision@0.47.0 (^0.25.1); gix-revwalk@0.33.0 (^0.25.1); gix-shallow@0.12.1 (^0.25.1); gix-traverse@0.59.0 (^0.25.1); gix-worktree-stream@0.34.0 (^0.25.1); gix@0.85.0 (^0.25.1)	1.95	https://index.crates.io/gi/x-/gix-hash
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-hashtable	0.15.2	0.19.0	gix-object@0.62.0 (^0.15.2); gix-odb@0.82.0 (^0.15.2); gix-pack@0.72.0 (^0.15.2); gix-revision@0.47.0 (^0.15.2); gix-revwalk@0.33.0 (^0.15.2); gix-traverse@0.59.0 (^0.15.2); gix@0.85.0 (^0.15.2)	1.95	https://index.crates.io/gi/x-/gix-hashtable
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-index	0.53.0	0.59.0	gix@0.85.0 (^0.53.0)	1.95	https://index.crates.io/gi/x-/gix-index
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-lock	23.0.1	27.0.0	gix-index@0.53.0 (^23.0.0); gix-ref@0.65.0 (^23.0.0); gix-shallow@0.12.1 (^23.0.0); gix@0.85.0 (^23.0.0)	1.95	https://index.crates.io/gi/x-/gix-lock
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-object	0.62.0	0.67.0	gix-diff@0.65.0 (^0.62.0); gix-filter@0.32.0 (^0.62.0); gix-index@0.53.0 (^0.62.0); gix-odb@0.82.0 (^0.62.0); gix-pack@0.72.0 (^0.62.0); gix-ref@0.65.0 (^0.62.0); gix-revision@0.47.0 (^0.62.0); gix-revwalk@0.33.0 (^0.62.0); gix-traverse@0.59.0 (^0.62.0); gix-worktree-stream@0.34.0 (^0.62.0); gix@0.85.0 (^0.62.0)	1.95	https://index.crates.io/gi/x-/gix-object
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-odb	0.82.0	0.88.0	gix@0.85.0 (^0.82.0)	1.95	https://index.crates.io/gi/x-/gix-odb
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-pack	0.72.0	0.78.0	gix-odb@0.82.0 (^0.72.0); gix@0.85.0 (^0.72.0)	1.95	https://index.crates.io/gi/x-/gix-pack
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-packetline	0.21.5	0.24.2	gix-filter@0.32.0 (^0.21.5); gix-transport@0.57.2 (^0.21.5)	1.95	https://index.crates.io/gi/x-/gix-packetline
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-path	0.12.6	0.14.2	gix-attributes@0.33.2 (^0.12.1); gix-command@0.9.2 (^0.12.4); gix-config-value@0.18.1 (^0.12.1); gix-config@0.58.0 (^0.12.1); gix-discover@0.53.0 (^0.12.1); gix-features@0.48.1 (^0.12.1); gix-filter@0.32.0 (^0.12.1); gix-fs@0.21.2 (^0.12.1); gix-glob@0.26.1 (^0.12.1); gix-odb@0.82.0 (^0.12.1); gix-pack@0.72.0 (^0.12.1); gix-ref@0.65.0 (^0.12.1); gix-sec@0.14.2 (^0.12.3); gix-url@0.36.2 (^0.12.2); gix-worktree-stream@0.34.0 (^0.12.1); gix@0.85.0 (^0.12.1)	1.88	https://index.crates.io/gi/x-/gix-path
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-protocol	0.63.0	0.69.0	gix@0.85.0 (^0.63.0)	1.95	https://index.crates.io/gi/x-/gix-protocol
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-quote	0.7.2	0.10.2	gix-attributes@0.33.2 (^0.7.2); gix-command@0.9.2 (^0.7.2); gix-filter@0.32.0 (^0.7.2); gix-odb@0.82.0 (^0.7.2); gix-transport@0.57.2 (^0.7.2)	1.88	https://index.crates.io/gi/x-/gix-quote
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-ref	0.65.0	0.70.0	gix-config@0.58.0 (^0.65.0); gix-discover@0.53.0 (^0.65.0); gix-protocol@0.63.0 (^0.65.0); gix@0.85.0 (^0.65.0)	1.95	https://index.crates.io/gi/x-/gix-ref
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-refspec	0.43.0	0.48.0	gix@0.85.0 (^0.43.0)	1.95	https://index.crates.io/gi/x-/gix-refspec
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-revision	0.47.0	0.53.0	gix-refspec@0.43.0 (^0.47.0); gix@0.85.0 (^0.47.0)	1.95	https://index.crates.io/gi/x-/gix-revision
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-revwalk	0.33.0	0.39.0	gix-revision@0.47.0 (^0.33.0); gix-traverse@0.59.0 (^0.33.0); gix@0.85.0 (^0.33.0)	1.95	https://index.crates.io/gi/x-/gix-revwalk
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-sec	0.14.2	0.17.0	gix-config@0.58.0 (^0.14.1); gix-discover@0.53.0 (^0.14.1); gix-transport@0.57.2 (^0.14.1); gix@0.85.0 (^0.14.1)	1.88	https://index.crates.io/gi/x-/gix-sec
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-shallow	0.12.1	0.16.0	gix-protocol@0.63.0 (^0.12.1); gix@0.85.0 (^0.12.1)	1.95	https://index.crates.io/gi/x-/gix-shallow
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-tempfile	23.0.2	27.0.0	gix-lock@23.0.1 (^23.0.0); gix-ref@0.65.0 (^23.0.0); gix@0.85.0 (^23.0.0)	1.95	https://index.crates.io/gi/x-/gix-tempfile
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-trace	0.1.21	0.3.2	gix-attributes@0.33.2 (^0.1.20); gix-command@0.9.2 (^0.1.20); gix-features@0.48.1 (^0.1.20); gix-filter@0.32.0 (^0.1.20); gix-packetline@0.21.5 (^0.1.20); gix-path@0.12.6 (^0.1.21); gix-revision@0.47.0 (^0.1.20); gix@0.85.0 (^0.1.20)	1.88	https://index.crates.io/gi/x-/gix-trace
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-transport	0.57.2	0.63.0	gix-protocol@0.63.0 (^0.57.2)	1.95	https://index.crates.io/gi/x-/gix-transport
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-traverse	0.59.0	0.65.0	gix-index@0.53.0 (^0.59.0); gix-worktree-stream@0.34.0 (^0.59.0); gix@0.85.0 (^0.59.0)	1.95	https://index.crates.io/gi/x-/gix-traverse
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-url	0.36.2	0.41.0	gix-transport@0.57.2 (^0.36.1); gix@0.85.0 (^0.36.1)	1.88	https://index.crates.io/gi/x-/gix-url
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-utils	0.3.6	0.5.3	gix-features@0.48.1 (^0.3.3); gix-filter@0.32.0 (^0.3.3); gix-fs@0.21.2 (^0.3.3); gix-index@0.53.0 (^0.3.3); gix-lock@23.0.1 (^0.3.3); gix-object@0.62.0 (^0.3.3); gix-protocol@0.63.0 (^0.3.3); gix-quote@0.7.2 (^0.3.3); gix-ref@0.65.0 (^0.3.3); gix@0.85.0 (^0.3.3)	1.88	https://index.crates.io/gi/x-/gix-utils
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-validate	0.11.4	0.13.2	gix-index@0.53.0 (^0.11.2); gix-object@0.62.0 (^0.11.2); gix-path@0.12.6 (^0.11.4); gix-ref@0.65.0 (^0.11.2); gix-refspec@0.43.0 (^0.11.2); gix@0.85.0 (^0.11.2)	1.88	https://index.crates.io/gi/x-/gix-validate
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	gix-worktree-stream	0.34.0	0.40.0	gix@0.85.0 (^0.34.0)	1.95	https://index.crates.io/gi/x-/gix-worktree-stream
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	hashbrown	0.16.1	0.17.2	clru@0.6.3 (^0.16)	1.85.0	https://index.crates.io/ha/sh/hashbrown
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	jiff	0.2.46	1.0.3	gix-date@0.15.6 (^0.2.25)	1.85	https://index.crates.io/ji/ff/jiff
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	jiff-core	0.1.8	1.0.2	jiff-static@0.2.46 (^0.1.8); jiff@0.2.46 (^0.1.8)	1.85	https://index.crates.io/ji/ff/jiff-core
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	jiff-static	0.2.46	1.0.3	jiff@0.2.46 (=0.2.46, ^0.2)	1.85	https://index.crates.io/ji/ff/jiff-static
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	jiff-tzdb	0.1.10	1.0.0	jiff-tzdb-platform@0.1.3 (^0.1.4)	1.85	https://index.crates.io/ji/ff/jiff-tzdb
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	jiff-tzdb-platform	0.1.3	1.0.0	jiff@0.2.46 (^0.1.3)	1.85	https://index.crates.io/ji/ff/jiff-tzdb-platform
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	kstring	2.0.2	2.0.5	gix-attributes@0.33.2 (^2.0.0)	1.96.0	https://index.crates.io/ks/tr/kstring
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	libredox	0.1.25	0.2.2	redox_users@0.5.3 (^0.1.3)		https://index.crates.io/li/br/libredox
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	lock_api	0.4.14	0.5.0	parking_lot@0.12.5 (^0.4.14)	1.95	https://index.crates.io/lo/ck/lock_api
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	num-modular	0.6.5	0.7.0	num-order@1.2.0 (^0.6.1)	1.65	https://index.crates.io/nu/m-/num-modular
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	object	0.39.1	0.41.0	ar_archive_writer@0.5.5 (^0.39)	1.85	https://index.crates.io/ob/je/object
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	object	0.40.0	0.41.0	backtrace@0.3.77 (^0.40.0)	1.85	https://index.crates.io/ob/je/object
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	parking_lot	0.12.5	0.13.0	gix-features@0.48.1 (^0.12.4); gix-hashtable@0.15.2 (^0.12.4); gix-odb@0.82.0 (^0.12.4); gix-tempfile@23.0.2 (^0.12.4); gix-worktree-stream@0.34.0 (^0.12.4); prodash@31.0.1 (^0.12.1)	1.95	https://index.crates.io/pa/rk/parking_lot
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	parking_lot_core	0.9.12	0.10.0	parking_lot@0.12.5 (^0.9.12)	1.95	https://index.crates.io/pa/rk/parking_lot_core
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	r-efi	6.0.0	7.2.0	getrandom@0.4.3 (^6)	1.68	https://index.crates.io/r-/ef/r-efi
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	redox_syscall	0.5.18	0.10.0	parking_lot_core@0.9.12 (^0.5)		https://index.crates.io/re/do/redox_syscall
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	rustdoc-types	0.57.4	0.61.0	trustfall-rustdoc-adapter@57.1.6 (^0.57.0)	1.85.0	https://index.crates.io/ru/st/rustdoc-types
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	rustdoc-types	0.60.0	0.61.0	trustfall-rustdoc-adapter@60.0.6 (^0.60.0)	1.85.0	https://index.crates.io/ru/st/rustdoc-types
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	sha1	0.10.7	0.11.0	sha1-checked@0.10.0 (^0.10.6)	1.85	https://index.crates.io/sh/a1/sha1
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	similar	2.7.0	3.2.1	insta@1.49.0 (^2.1.0)	1.85	https://index.crates.io/si/mi/similar
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	syn	2.0.119	3.0.10	darling_core@0.20.11 (^2.0.15); darling_macro@0.20.11 (^2.0.15); derive_builder_core@0.20.2 (^2.0.15); derive_builder_macro@0.20.2 (^2.0.15); git-version-macro@0.3.9 (^2.0); jiff-static@0.2.46 (^2.0.98); jni-macros@0.22.4 (^2.0); jni-sys-macros@0.4.1 (^2); maybe-async@0.2.11 (^2.0); trustfall_derive@0.3.1 (^2.0); windows-implement@0.57.0 (^2.0); windows-implement@0.60.2 (^2.0); windows-interface@0.57.0 (^2.0); windows-interface@0.59.3 (^2.0)	1.71	https://index.crates.io/3/s/syn
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	sysinfo	0.33.1	0.40.5	bugreport@0.6.0 (^0.33.1)	1.95	https://index.crates.io/sy/si/sysinfo
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	sysinfo	0.38.4	0.40.5	human-panic@2.0.8 (^0.38.3)	1.95	https://index.crates.io/sy/si/sysinfo
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	system-configuration	0.7.0	0.8.0	hyper-util@0.1.21 (^0.7)	1.64.0	https://index.crates.io/sy/st/system-configuration
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	tame-index	0.26.3	0.28.0	cargo-semver-checks@0.51.0 (^0.26)	1.85.0	https://index.crates.io/ta/me/tame-index
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	termtree	0.5.1	1.0.0	predicates-tree@1.0.13 (^0.5.0)	1.74	https://index.crates.io/te/rm/termtree
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	tower-http	0.6.11	0.7.1	reqwest@0.13.5 (^0.6.8)	1.65	https://index.crates.io/to/we/tower-http
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	trustfall-rustdoc-adapter	57.1.6	61.0.6	trustfall_rustdoc@0.41.0 (>=57.1.0, <57.2.0, >=60.0.0, <60.1.0, >=61.0.0, <61.1.0)	1.93	https://index.crates.io/tr/us/trustfall-rustdoc-adapter
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	trustfall-rustdoc-adapter	60.0.6	61.0.6	trustfall_rustdoc@0.41.0 (>=57.1.0, <57.2.0, >=60.0.0, <60.1.0, >=61.0.0, <61.1.0)	1.93	https://index.crates.io/tr/us/trustfall-rustdoc-adapter
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	vte	0.14.1	0.15.0	strip-ansi-escapes@0.2.1 (^0.14)	1.62.1	https://index.crates.io/3/v/vte
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	wasi	0.11.1+wasi-snapshot-preview1	0.14.7+wasi-0.2.4	getrandom@0.2.17 (^0.11); mio@1.2.5 (^0.11.0)	1.82.0	https://index.crates.io/wa/si/wasi
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows	0.57.0	0.101.0	sysinfo@0.33.1 (>=0.54, <=0.57)	1.85	https://index.crates.io/wi/nd/windows
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows	0.62.2	0.101.0	sysinfo@0.38.4 (>=0.62, <0.63)	1.85	https://index.crates.io/wi/nd/windows
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-collections	0.3.2	0.101.0	windows@0.62.2 (^0.3.2)	1.85	https://index.crates.io/wi/nd/windows-collections
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-core	0.57.0	0.101.0	windows@0.57.0 (^0.57.0)	1.85	https://index.crates.io/wi/nd/windows-core
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-core	0.62.2	0.101.0	windows-collections@0.3.2 (^0.62.2); windows-future@0.3.2 (^0.62.2); windows-numerics@0.3.1 (^0.62.2); windows@0.62.2 (^0.62.2)	1.85	https://index.crates.io/wi/nd/windows-core
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-future	0.3.2	0.101.0	windows@0.62.2 (^0.3.2)	1.85	https://index.crates.io/wi/nd/windows-future
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-implement	0.57.0	0.101.0	windows-core@0.57.0 (^0.57.0)	1.85	https://index.crates.io/wi/nd/windows-implement
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-implement	0.60.2	0.101.0	windows-core@0.62.2 (^0.60.2)	1.85	https://index.crates.io/wi/nd/windows-implement
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-interface	0.57.0	0.101.0	windows-core@0.57.0 (^0.57.0)	1.85	https://index.crates.io/wi/nd/windows-interface
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-interface	0.59.3	0.101.0	windows-core@0.62.2 (^0.59.3)	1.85	https://index.crates.io/wi/nd/windows-interface
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-link	0.2.1	0.101.0	backtrace@0.3.77 (^0.2); jiff@0.2.46 (^0.2.1); jni@0.22.4 (^0.2); parking_lot_core@0.9.12 (^0.2.0); windows-core@0.62.2 (^0.2.1); windows-future@0.3.2 (^0.2.1); windows-numerics@0.3.1 (^0.2.1); windows-registry@0.6.1 (^0.2.1); windows-result@0.4.1 (^0.2.1); windows-strings@0.5.1 (^0.2.1); windows-sys@0.61.2 (^0.2.1); windows-threading@0.2.1 (^0.2.1)	1.85	https://index.crates.io/wi/nd/windows-link
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-numerics	0.3.1	0.101.0	windows@0.62.2 (^0.3.1)	1.85	https://index.crates.io/wi/nd/windows-numerics
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-registry	0.6.1	0.101.0	hyper-util@0.1.21 (>=0.3, <0.7)	1.85	https://index.crates.io/wi/nd/windows-registry
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-result	0.1.2	0.101.0	windows-core@0.57.0 (^0.1.1)	1.85	https://index.crates.io/wi/nd/windows-result
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-result	0.4.1	0.101.0	windows-core@0.62.2 (^0.4.1); windows-registry@0.6.1 (^0.4.1)	1.85	https://index.crates.io/wi/nd/windows-result
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-strings	0.5.1	0.101.0	windows-core@0.62.2 (^0.5.1); windows-registry@0.6.1 (^0.5.1)	1.85	https://index.crates.io/wi/nd/windows-strings
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-sys	0.52.0	0.101.0	ring@0.17.14 (^0.52)	1.85	https://index.crates.io/wi/nd/windows-sys
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-sys	0.61.2	0.101.0	anstyle-query@1.1.5 (>=0.60.2, <0.62); anstyle-wincon@3.0.11 (>=0.60.2, <0.62); console@0.16.6 (^0.61); errno@0.3.15 (>=0.52, <0.62); gix-sec@0.14.2 (^0.61.1); mio@1.2.5 (^0.61); rustix@1.1.6 (>=0.52, <0.62); rustls-platform-verifier@0.7.1 (>=0.52.0, <0.62.0); schannel@0.1.30 (^0.61); socket2@0.6.5 (>=0.60, <0.62); stacker@0.1.25 (>=0.60.0, <0.62.0); tempfile@3.27.0 (>=0.52, <0.62); tokio@1.54.1 (^0.61); winapi-util@0.1.11 (>=0.48.0, <=0.61)	1.85	https://index.crates.io/wi/nd/windows-sys
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-targets	0.52.6	0.53.5	windows-core@0.57.0 (^0.52.5); windows-result@0.1.2 (^0.52.5); windows-sys@0.52.0 (^0.52.0); windows@0.57.0 (^0.52.5)	1.60	https://index.crates.io/wi/nd/windows-targets
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows-threading	0.2.1	0.101.0	windows-future@0.3.2 (^0.2.1)	1.85	https://index.crates.io/wi/nd/windows-threading
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows_aarch64_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_aarch64_gnullvm
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows_aarch64_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_aarch64_msvc
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows_i686_gnu	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_gnu
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows_i686_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_gnullvm
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows_i686_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_msvc
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows_x86_64_gnu	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_gnu
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows_x86_64_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_gnullvm
+scripts/ci/cargo-tools/cargo-semver-checks/Cargo.lock	windows_x86_64_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_msvc
+scripts/ci/cargo-tools/rust-script/Cargo.lock	block-buffer	0.10.4	0.12.1	digest@0.10.7 (^0.10)	1.85	https://index.crates.io/bl/oc/block-buffer
+scripts/ci/cargo-tools/rust-script/Cargo.lock	cpufeatures	0.2.17	0.3.1	sha1@0.10.7 (^0.2)	1.85	https://index.crates.io/cp/uf/cpufeatures
+scripts/ci/cargo-tools/rust-script/Cargo.lock	crypto-common	0.1.7	0.2.2	digest@0.10.7 (^0.1.3)	1.85	https://index.crates.io/cr/yp/crypto-common
+scripts/ci/cargo-tools/rust-script/Cargo.lock	digest	0.10.7	0.11.3	sha1@0.10.7 (^0.10.7)	1.85	https://index.crates.io/di/ge/digest
+scripts/ci/cargo-tools/rust-script/Cargo.lock	dirs	6.0.0	7.0.0	rust-script@0.36.0 (^6)		https://index.crates.io/di/rs/dirs
+scripts/ci/cargo-tools/rust-script/Cargo.lock	generic-array	0.14.7	1.4.5	block-buffer@0.10.4 (^0.14); crypto-common@0.1.7 (=0.14.7)	1.65	https://index.crates.io/ge/ne/generic-array
+scripts/ci/cargo-tools/rust-script/Cargo.lock	itertools	0.4.19	0.15.0	scan-rules@0.2.0 (^0.4.0)	1.63.0	https://index.crates.io/it/er/itertools
+scripts/ci/cargo-tools/rust-script/Cargo.lock	lazy_static	0.1.16	1.5.1	scan-rules@0.2.0 (^0.1.14)		https://index.crates.io/la/zy/lazy_static
+scripts/ci/cargo-tools/rust-script/Cargo.lock	libredox	0.1.25	0.2.2	redox_users@0.5.3 (^0.1.3)		https://index.crates.io/li/br/libredox
+scripts/ci/cargo-tools/rust-script/Cargo.lock	r-efi	6.0.0	7.2.0	getrandom@0.4.3 (^6)	1.68	https://index.crates.io/r-/ef/r-efi
+scripts/ci/cargo-tools/rust-script/Cargo.lock	rustc_version	0.1.7	0.4.1	scan-rules@0.2.0 (^0.1.4); strcursor@0.2.5 (^0.1.4)	1.32	https://index.crates.io/ru/st/rustc_version
+scripts/ci/cargo-tools/rust-script/Cargo.lock	semver	0.1.20	1.0.28	rustc_version@0.1.7 (^0.1)	1.68	https://index.crates.io/se/mv/semver
+scripts/ci/cargo-tools/rust-script/Cargo.lock	sha1	0.10.7	0.11.0	rust-script@0.36.0 (^0.10)	1.85	https://index.crates.io/sh/a1/sha1
+scripts/ci/cargo-tools/rust-script/Cargo.lock	toml	0.9.12+spec-1.1.0	1.2.3+spec-1.1.0	rust-script@0.36.0 (^0.9)	1.85	https://index.crates.io/to/ml/toml
+scripts/ci/cargo-tools/rust-script/Cargo.lock	toml_datetime	0.7.5+spec-1.1.0	1.1.3+spec-1.1.0	toml@0.9.12+spec-1.1.0 (^0.7.5)	1.85	https://index.crates.io/to/ml/toml_datetime
+scripts/ci/cargo-tools/rust-script/Cargo.lock	unicode-segmentation	0.1.2	1.13.3	strcursor@0.2.5 (^0.1.0, < 0.1.3)	1.85.0	https://index.crates.io/un/ic/unicode-segmentation
+scripts/ci/cargo-tools/rust-script/Cargo.lock	windows-link	0.2.1	0.101.0	windows-sys@0.61.2 (^0.2.1)	1.85	https://index.crates.io/wi/nd/windows-link
+scripts/ci/cargo-tools/rust-script/Cargo.lock	windows-sys	0.59.0	0.101.0	winreg@0.55.0 (^0.59)	1.85	https://index.crates.io/wi/nd/windows-sys
+scripts/ci/cargo-tools/rust-script/Cargo.lock	windows-sys	0.61.2	0.101.0	anstyle-query@1.1.5 (>=0.60.2, <0.62); anstyle-wincon@3.0.11 (>=0.60.2, <0.62); errno@0.3.15 (>=0.52, <0.62); rustix@1.1.6 (>=0.52, <0.62); tempfile@3.27.0 (>=0.52, <0.62)	1.85	https://index.crates.io/wi/nd/windows-sys
+scripts/ci/cargo-tools/rust-script/Cargo.lock	windows-targets	0.52.6	0.53.5	windows-sys@0.59.0 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows-targets
+scripts/ci/cargo-tools/rust-script/Cargo.lock	windows_aarch64_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_aarch64_gnullvm
+scripts/ci/cargo-tools/rust-script/Cargo.lock	windows_aarch64_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_aarch64_msvc
+scripts/ci/cargo-tools/rust-script/Cargo.lock	windows_i686_gnu	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_gnu
+scripts/ci/cargo-tools/rust-script/Cargo.lock	windows_i686_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_gnullvm
+scripts/ci/cargo-tools/rust-script/Cargo.lock	windows_i686_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_i686_msvc
+scripts/ci/cargo-tools/rust-script/Cargo.lock	windows_x86_64_gnu	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_gnu
+scripts/ci/cargo-tools/rust-script/Cargo.lock	windows_x86_64_gnullvm	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_gnullvm
+scripts/ci/cargo-tools/rust-script/Cargo.lock	windows_x86_64_msvc	0.52.6	0.53.1	windows-targets@0.52.6 (^0.52.6)	1.60	https://index.crates.io/wi/nd/windows_x86_64_msvc
+scripts/ci/cargo-tools/rust-script/Cargo.lock	winnow	0.7.15	1.0.5	toml@0.9.12+spec-1.1.0 (^0.7.13)	1.65.0	https://index.crates.io/wi/nn/winnow
+scripts/ci/cargo-tools/rust-script/Cargo.lock	winreg	0.55.0	0.56.0	rust-script@0.36.0 (^0.55)	1.60	https://index.crates.io/wi/nr/winreg
