@@ -154,3 +154,35 @@ fn restarting_releases_stale_dollar_reservations() {
     let budget = store.get("budgeted").unwrap().unwrap().budget.unwrap();
     assert_eq!(budget.reserved_microusd, 0);
 }
+
+/// Merging two copies of a token keeps the stricter budget: two budgets
+/// reconcile to the larger spend and smaller limit, and a budget only one
+/// copy still carries is restored rather than dropped (issue #835).
+#[test]
+fn merging_copies_reconciles_both_budgets_and_restores_a_lost_one() {
+    let merged = |current: Option<TokenBudget>, other: Option<TokenBudget>| {
+        let mut record = sample_record("merged");
+        record.budget = current;
+        let mut copy = record.clone();
+        copy.budget = other;
+        crate::storage::merge_safer_record(&mut record, &copy);
+        record.budget
+    };
+    let spent = |limit: u64, spent_microusd: u64| TokenBudget {
+        spent_microusd,
+        ..TokenBudget::new(limit, BudgetReset::Daily, MIDNIGHT)
+    };
+
+    let both = merged(Some(spent(5_000, 100)), Some(spent(3_000, 700))).expect("kept");
+    assert_eq!((both.limit_microusd, both.spent_microusd), (3_000, 700));
+
+    let restored = merged(None, Some(spent(2_000, 400))).expect("restored");
+    assert_eq!(
+        (restored.limit_microusd, restored.spent_microusd),
+        (2_000, 400)
+    );
+
+    let kept = merged(Some(spent(2_000, 400)), None).expect("kept");
+    assert_eq!((kept.limit_microusd, kept.spent_microusd), (2_000, 400));
+    assert_eq!(merged(None, None), None);
+}

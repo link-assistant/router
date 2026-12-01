@@ -199,3 +199,23 @@ fn an_operator_override_beats_the_catalog_and_gemini_names_resolve() {
     assert_eq!(model_price(&state, "models/priced-model"), overridden);
     assert_eq!(model_price(&state, "unpriced-model"), None);
 }
+
+/// A bare token count settles the guard: it is recorded against the token
+/// and charged at the model's dearest rate, since its class is unknown.
+#[test]
+fn a_bare_token_count_settles_at_the_dearest_rate() {
+    let root = tempfile::tempdir().expect("data dir");
+    let state = state(root.path());
+    let id = token(&state, Some(1_000_000));
+
+    let guard = admit(&state, &id, &body("priced-model"), None).expect("admitted");
+    guard.settle(300);
+    let settled = budget(&state, &id);
+    // 300 tokens at the $25-per-million output rate.
+    assert_eq!(
+        (settled.spent_microusd, settled.reserved_microusd),
+        (7_500, 0)
+    );
+    let record = state.token_manager.store().get(&id).expect("read");
+    assert_eq!(record.expect("stored").used_tokens, 300);
+}
