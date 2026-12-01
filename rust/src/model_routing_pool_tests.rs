@@ -119,6 +119,7 @@ impl PoolHarness {
                 sliding_window_seconds: None,
                 client_kind: Some(client.canonical_name()),
                 principal_id: Some(principal),
+                budget: None,
             })
             .unwrap()
             .0
@@ -331,6 +332,7 @@ fn bound_token(state: &AppState, client: crate::clients::ClientKind) -> String {
             sliding_window_seconds: None,
             client_kind: Some(client.canonical_name()),
             principal_id: Some(crate::credential_recovery_store::PRIMARY_ACCOUNT),
+            budget: None,
         })
         .unwrap()
         .0
@@ -618,6 +620,7 @@ async fn anthropic_bridge_selects_account_before_its_live_model() {
                 sliding_window_seconds: None,
                 client_kind: Some(crate::clients::ClientKind::ClaudeCode.canonical_name()),
                 principal_id: Some("account-1"),
+                budget: None,
             },
             &crate::model_contract::ModelAccessPolicy {
                 allowed_models: vec!["claude/catalog-choice".to_string()],

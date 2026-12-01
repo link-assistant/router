@@ -171,6 +171,7 @@ async fn real_lefine_catalog_and_operator_surfaces_are_secret_free() {
             sliding_window_seconds: None,
             client_kind: Some("opencode"),
             principal_id: Some("primary"),
+            budget: None,
         })
         .expect("issue OpenCode token");
     let app = link_assistant_router::server_router::router_for_listener(
@@ -290,6 +291,7 @@ async fn real_lefine_inference_requires_separate_explicit_opt_in() {
             sliding_window_seconds: None,
             client_kind: Some("opencode"),
             principal_id: Some("primary"),
+            budget: None,
         })
         .expect("issue OpenCode token");
     let app = link_assistant_router::server_router::router_for_listener(

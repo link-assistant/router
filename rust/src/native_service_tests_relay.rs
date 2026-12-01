@@ -295,6 +295,7 @@ async fn codex_control_plane_requires_one_account_in_a_multi_account_pool() {
             sliding_window_seconds: None,
             client_kind: Some(ClientKind::Codex.canonical_name()),
             principal_id: Some("principal-a"),
+            budget: None,
         })
         .unwrap()
         .0;

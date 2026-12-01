@@ -8,7 +8,7 @@
 //! ([`crate::storage::TokenStore::try_admit_request_reserving`]) untouched, so
 //! nothing about unbudgeted tokens changes.
 
-use super::{BudgetFacts, DollarBudgetFacts, TokenError, TokenManager};
+use super::{BudgetFacts, DollarBudgetFacts, RotateOverrides, TokenError, TokenManager};
 use crate::storage::{
     RequestAdmission, Spend, SpendAdmission, StorageError, admit_request_spending, settle_spending,
 };
@@ -177,6 +177,34 @@ impl TokenManager {
             Ok(RequestAdmission::RateLimitExceeded) => Err(TokenError::RateLimitExceeded),
             Err(e) => Err(TokenError::Storage(e.to_string())),
         }
+    }
+}
+
+/// The dollar budget a rotated token's replacement carries.
+///
+/// Without overrides the stored budget carries over with its period spend,
+/// so rotating is never a way to reset it. A limit gives an unbudgeted token
+/// a fresh budget; a reset alone has no limit to apply to and is refused.
+pub(super) fn rotated_budget(
+    current: Option<&TokenBudget>,
+    overrides: &RotateOverrides<'_>,
+) -> Result<Option<TokenBudget>, TokenError> {
+    let now = crate::operation_context::now().timestamp();
+    match (current, overrides.budget_limit_microusd) {
+        (Some(budget), limit) => Ok(Some(budget.carried(
+            limit,
+            overrides.budget_reset,
+            now,
+        ))),
+        (None, Some(limit)) => Ok(Some(TokenBudget::new(
+            limit,
+            overrides.budget_reset.unwrap_or_default(),
+            now,
+        ))),
+        (None, None) if overrides.budget_reset.is_some() => Err(TokenError::Invalid(
+            "budget_reset needs budget_usd on a token without a dollar budget".to_string(),
+        )),
+        (None, None) => Ok(None),
     }
 }
 

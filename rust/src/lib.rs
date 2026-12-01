@@ -180,6 +180,7 @@ pub mod tls_cli;
 pub mod token;
 pub mod token_admin;
 pub mod token_budget;
+pub mod budget_usage;
 mod token_http;
 pub mod token_import;
 pub mod token_report;

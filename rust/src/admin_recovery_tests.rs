@@ -164,6 +164,7 @@ fn an_expired_or_revoked_administrator_is_not_counted_as_retained() {
             sliding_window_seconds: None,
             client_kind: None,
             principal_id: None,
+            budget: None,
         })
         .expect("an expired admin token");
     let expired_id = crate::managed_server::token_subject(&expired).expect("its subject");

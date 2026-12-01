@@ -666,6 +666,7 @@ async fn native_file_lifecycle_is_principal_scoped_and_account_pinned() {
                 sliding_window_seconds: None,
                 client_kind: Some(ClientKind::ClaudeCode.canonical_name()),
                 principal_id: Some(principal),
+                budget: None,
             })
             .unwrap()
             .0

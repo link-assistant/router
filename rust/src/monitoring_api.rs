@@ -56,7 +56,8 @@ pub async fn usage_endpoint(
     if !is_admin_authorised(&state, &headers) {
         return admin_required();
     }
-    let snap = crate::metrics::usage_snapshot(&state.metrics);
+    let mut snap = crate::metrics::usage_snapshot(&state.metrics);
+    snap.token_budgets = crate::budget_usage::token_budgets(&state.token_manager);
     (StatusCode::OK, axum::Json(snap)).into_response()
 }
 

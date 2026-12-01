@@ -394,6 +394,7 @@ async fn lefine_usage_route_reports_unavailable_only_to_compatible_clients() {
                 sliding_window_seconds: None,
                 client_kind: Some(client.canonical_name()),
                 principal_id: Some("primary"),
+                budget: None,
             })
             .unwrap()
     };
@@ -593,6 +594,7 @@ async fn usage_api_filters_by_signed_client_and_never_calls_inference() {
             sliding_window_seconds: None,
             client_kind: Some("claude"),
             principal_id: Some("primary"),
+            budget: None,
         })
         .unwrap();
     let app = axum::Router::new()

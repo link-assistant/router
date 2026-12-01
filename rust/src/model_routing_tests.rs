@@ -92,6 +92,7 @@ pub(crate) fn bound_client_token(
             sliding_window_seconds: None,
             client_kind: Some(client.canonical_name()),
             principal_id: Some(principal),
+            budget: None,
         })
         .unwrap()
         .0;

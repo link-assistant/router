@@ -146,6 +146,9 @@ pub struct IssueRequest<'a> {
     pub client_kind: Option<&'a str>,
     /// Subscriber/account principal, paired with `client_kind`.
     pub principal_id: Option<&'a str>,
+    /// Dollar limit across every model the token reaches (issue #835);
+    /// `None` means no monetary limit.
+    pub budget: Option<crate::token_budget::TokenBudget>,
 }
 
 /// Constraint changes to apply while rotating a token.
@@ -167,6 +170,11 @@ pub struct RotateOverrides<'a> {
     pub rate_limit_per_minute: Option<u64>,
     /// Replacement account pin.
     pub account: Option<&'a str>,
+    /// Replacement dollar limit, in micro-USD (issue #835). The period's
+    /// spend carries over; a token without a budget gains one.
+    pub budget_limit_microusd: Option<u64>,
+    /// Replacement dollar-budget reset.
+    pub budget_reset: Option<crate::token_budget::BudgetReset>,
 }
 
 /// Largest TTL an issued token may carry, in hours (about ten years).
@@ -205,6 +213,13 @@ impl IssueRequest<'_> {
         }
         if self.rate_limit_per_minute == Some(0) {
             return Err("rate_limit_per_minute must be greater than zero.".to_string());
+        }
+        if self
+            .budget
+            .as_ref()
+            .is_some_and(|budget| budget.limit_microusd == 0)
+        {
+            return Err("budget_usd must be greater than zero.".to_string());
         }
         if !matches!(self.scope, "" | ADMIN_SCOPE | CONFIG_WRITE_SCOPE) {
             return Err(format!(
@@ -339,6 +354,7 @@ impl TokenManager {
             sliding_window_seconds: None,
             client_kind: None,
             principal_id: None,
+            budget: None,
         })
     }
 
@@ -365,6 +381,7 @@ impl TokenManager {
             sliding_window_seconds: None,
             client_kind: None,
             principal_id: None,
+            budget: None,
         })
     }
 
@@ -488,7 +505,7 @@ impl TokenManager {
             client_kind: claims.client_kind,
             principal_id: claims.principal_id,
             model_policy: model_policy.clone(),
-            budget: None,
+            budget: request.budget.clone(),
         };
         let id = record.id.clone();
         // A token that was handed out but never stored is worse than a
@@ -823,6 +840,7 @@ impl TokenManager {
             sliding_window_seconds: None,
             client_kind: record.client_kind.as_deref(),
             principal_id: record.principal_id.as_deref(),
+            budget: spend::rotated_budget(record.budget.as_ref(), overrides)?,
         };
         request.validate().map_err(TokenError::Invalid)?;
         let replacement = self

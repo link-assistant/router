@@ -159,6 +159,10 @@ pub struct UsageSnapshot {
     pub account_calls: HashMap<String, u64>,
     /// Per-token request counts keyed by router token id.
     pub token_calls: HashMap<String, TokenUsage>,
+    /// Dollar budgets of usable tokens, keyed by router token id (issue
+    /// #835). Read from the token store by the usage endpoint; empty in a
+    /// bare metrics snapshot.
+    pub token_budgets: HashMap<String, crate::budget_usage::TokenBudgetUsage>,
 }
 
 #[must_use]
@@ -176,6 +180,7 @@ pub fn usage_snapshot(m: &Metrics) -> UsageSnapshot {
         status_counts: m.status_counts.lock().map_or_default(|g| g.clone()),
         account_calls: m.account_calls.lock().map_or_default(|g| g.clone()),
         token_calls: m.token_calls.lock().map_or_default(|g| g.clone()),
+        token_budgets: HashMap::new(),
     }
 }
 

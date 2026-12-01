@@ -106,6 +106,7 @@ fn supplied_client_token(home: &Path, storage: &str, client: &str) -> String {
             sliding_window_seconds: None,
             client_kind: Some(client),
             principal_id: Some("primary"),
+            budget: None,
         })
         .expect("issue bound operator-owned token")
 }

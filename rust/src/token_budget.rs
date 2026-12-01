@@ -146,6 +146,30 @@ impl TokenBudget {
         self.spent_microusd = self.spent_microusd.saturating_add(actual);
     }
 
+    /// The budget a replacement credential inherits on rotation.
+    ///
+    /// The period's spend carries over, so a rotation can never hand the
+    /// holder fresh money. Reservations stay behind: the requests that made
+    /// them settle against the credential they were admitted under. A new
+    /// `limit` or `reset` replaces the stored one; changing the reset starts
+    /// a period of the new kind that contains `now`.
+    #[must_use]
+    pub fn carried(&self, limit: Option<u64>, reset: Option<BudgetReset>, now: i64) -> Self {
+        let mut next = self.clone();
+        next.roll(now);
+        next.reserved_microusd = 0;
+        if let Some(limit) = limit {
+            next.limit_microusd = limit;
+        }
+        if let Some(reset) = reset
+            && reset != next.reset
+        {
+            next.reset = reset;
+            next.period_started_at = period_start(reset, now);
+        }
+        next
+    }
+
     /// Reconcile two copies of one budget, keeping the one that has spent more.
     ///
     /// A later period supersedes an earlier one; within one period the larger

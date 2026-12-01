@@ -262,6 +262,7 @@ fn request<'a>(label: &'a str, scope: &'a str) -> IssueRequest<'a> {
         sliding_window_seconds: None,
         client_kind: None,
         principal_id: None,
+        budget: None,
     }
 }
 
@@ -274,6 +275,8 @@ fn rotate_request(id: String) -> RotateClientTokenRequest {
         max_tokens: None,
         rate_limit_per_minute: None,
         account: None,
+        budget_usd: None,
+        budget_reset: None,
     }
 }
 
@@ -379,5 +382,67 @@ async fn admin_rotation_requires_proof_of_possession_and_revokes_the_caller() {
             .expect("read old admin token")
             .expect("old token remains auditable")
             .revoked
+    );
+}
+
+/// `budget_usd` and `budget_reset` on issue and rotation (issue #835).
+#[tokio::test]
+async fn issue_and_rotation_set_a_validated_dollar_budget() {
+    let (state, _data) = state();
+    let issue = |body: serde_json::Value| {
+        let state = state.clone();
+        async move {
+            crate::token_admin::issue_token(
+                State(state),
+                HeaderMap::new(),
+                Json(serde_json::from_value(body).expect("issue body")),
+            )
+            .await
+            .into_response()
+        }
+    };
+
+    for invalid in [
+        serde_json::json!({"budget_usd": 0.0}),
+        serde_json::json!({"budget_usd": -1.0}),
+        serde_json::json!({"budget_reset": "daily"}),
+    ] {
+        let response = issue(invalid.clone()).await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{invalid}");
+    }
+
+    let response = issue(serde_json::json!({"budget_usd": 2.5, "budget_reset": "daily"})).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = json(response).await;
+    assert_eq!(body["budget_usd"], 2.5);
+    assert_eq!(body["budget_reset"], "daily");
+    let token = body["token"].as_str().expect("token");
+    let id = state.token_manager.validate_token(token).expect("valid").sub;
+    let budget = state.token_manager.budget_for(&id).unwrap().unwrap();
+    assert_eq!(
+        (budget.limit_microusd, budget.reset),
+        (2_500_000, crate::token_budget::BudgetReset::Daily)
+    );
+
+    let mut rotation = rotate_request(id);
+    rotation.budget_usd = Some(-3.0);
+    let response = rotate_client_token(State(state.clone()), HeaderMap::new(), Json(rotation))
+        .await
+        .into_response();
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    let mut rotation = rotate_request(
+        state.token_manager.validate_token(token).expect("still valid").sub,
+    );
+    rotation.budget_usd = Some(4.0);
+    let response = rotate_client_token(State(state.clone()), HeaderMap::new(), Json(rotation))
+        .await
+        .into_response();
+    assert_eq!(response.status(), StatusCode::OK);
+    let replacement = json(response).await["token"].as_str().unwrap().to_string();
+    let next = state.token_manager.validate_token(&replacement).expect("valid").sub;
+    let budget = state.token_manager.budget_for(&next).unwrap().unwrap();
+    assert_eq!(
+        (budget.limit_microusd, budget.reset),
+        (4_000_000, crate::token_budget::BudgetReset::Daily)
     );
 }

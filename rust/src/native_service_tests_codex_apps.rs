@@ -38,6 +38,7 @@ fn codex_apps_token(state: &AppState, principal: &str) -> String {
             sliding_window_seconds: None,
             client_kind: Some(ClientKind::Codex.canonical_name()),
             principal_id: Some(principal),
+            budget: None,
         })
         .unwrap()
         .0;

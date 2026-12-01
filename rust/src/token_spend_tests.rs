@@ -119,3 +119,90 @@ fn concurrent_budgeted_requests_never_overshoot() {
     let budget = manager.budget_for(&id).unwrap().unwrap();
     assert_eq!(budget.reserved_microusd, 900);
 }
+
+#[test]
+fn rotation_carries_the_period_spend_and_applies_overrides() {
+    let (manager, id) = budgeted(1_000, BudgetReset::None);
+    assert!(
+        manager
+            .enforce_spending_budget(&id, 1, || Some(300), "m")
+            .expect("admit")
+    );
+    manager
+        .settle_spending(
+            &id,
+            Spend {
+                reserved_tokens: 1,
+                actual_tokens: 1,
+                reserved_microusd: 300,
+                actual_microusd: 200,
+            },
+            true,
+        )
+        .expect("settle");
+    let replacement = manager
+        .rotate_token_with(
+            &id,
+            &RotateOverrides {
+                budget_limit_microusd: Some(5_000),
+                budget_reset: Some(BudgetReset::Daily),
+                ..RotateOverrides::default()
+            },
+        )
+        .expect("rotate");
+    let next = manager.validate_token(&replacement).expect("validate").sub;
+    let budget = manager.budget_for(&next).unwrap().unwrap();
+    // A new reset kind starts a fresh period; the limit is replaced.
+    assert_eq!(
+        (budget.limit_microusd, budget.reset, budget.reserved_microusd),
+        (5_000, BudgetReset::Daily, 0)
+    );
+
+    // Without overrides the spend carries over unchanged.
+    let (manager, id) = budgeted(1_000, BudgetReset::Daily);
+    manager
+        .settle_spending(
+            &id,
+            Spend {
+                actual_microusd: 400,
+                ..Spend::default()
+            },
+            true,
+        )
+        .expect("settle");
+    let replacement = manager
+        .rotate_token_with(&id, &RotateOverrides::default())
+        .expect("rotate");
+    let next = manager.validate_token(&replacement).expect("validate").sub;
+    let budget = manager.budget_for(&next).unwrap().unwrap();
+    assert_eq!((budget.spent_microusd, budget.remaining()), (400, 600));
+}
+
+#[test]
+fn rotation_refuses_a_reset_without_a_limit_on_an_unbudgeted_token() {
+    let manager = TokenManager::new("spend-secret");
+    let token = manager.issue_token(1, "plain").expect("issue");
+    let id = manager.validate_token(&token).expect("validate").sub;
+    assert!(matches!(
+        manager.rotate_token_with(
+            &id,
+            &RotateOverrides {
+                budget_reset: Some(BudgetReset::Daily),
+                ..RotateOverrides::default()
+            },
+        ),
+        Err(TokenError::Invalid(_))
+    ));
+    let replacement = manager
+        .rotate_token_with(
+            &id,
+            &RotateOverrides {
+                budget_limit_microusd: Some(7),
+                ..RotateOverrides::default()
+            },
+        )
+        .expect("a limit gives the token a budget");
+    let next = manager.validate_token(&replacement).expect("validate").sub;
+    let budget = manager.budget_for(&next).unwrap().unwrap();
+    assert_eq!((budget.limit_microusd, budget.reset), (7, BudgetReset::None));
+}
