@@ -524,18 +524,10 @@ pub async fn forward_chat_completions(
         Ok(claims) => claims,
         Err(response) => return *response,
     };
-    let reserved = crate::token_reservation::estimate(&body).total();
-    if let Err(e) = state
-        .token_manager
-        .enforce_request_budget_reserving(&claims.sub, reserved)
-    {
-        return crate::token_http::budget_error_response(&e);
-    }
-    let mut reservation = crate::usage::ReservationGuard::new(
-        state.token_manager.clone(),
-        claims.sub.clone(),
-        reserved,
-    );
+    let mut reservation = match crate::spend_admission::admit(state, &claims.sub, &body, None) {
+        Ok(reservation) => reservation,
+        Err(e) => return crate::token_http::budget_error_response(&e),
+    };
     crate::audit::record_authorised_request(
         state,
         &claims,
@@ -573,9 +565,7 @@ pub async fn forward_chat_completions(
 
     match completion.await {
         Ok(result) => {
-            reservation
-                .take()
-                .settle(crate::usage::token_count(&result.raw).unwrap_or(0));
+            reservation.take().settle_response(&result.raw);
             state
                 .metrics
                 .record_request(crate::metrics::Surface::OpenAIChat, 200, None);
@@ -608,7 +598,7 @@ fn stream_chat_completion(
     tokio::spawn(async move {
         let frames = match completion.await {
             Ok(result) => {
-                reservation.settle(crate::usage::token_count(&result.raw).unwrap_or(0));
+                reservation.settle_response(&result.raw);
                 metrics.record_request(crate::metrics::Surface::OpenAIChat, 200, None);
                 chat_completion_stream_frames(&model, &result.content)
             }

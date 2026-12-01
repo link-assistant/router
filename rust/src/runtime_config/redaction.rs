@@ -96,7 +96,7 @@ pub(super) fn applied(path: &[String], value: &Value) -> Value {
 pub(super) fn diff(before: &Value, after: &Value) -> Value {
     let changed = |left: &Value, right: &Value, key: &str| left.get(key) != right.get(key);
     let mut output = Map::new();
-    for section in ["cli", "cors", "payload"] {
+    for section in ["cli", "cors", "payload", "pricing"] {
         if !changed(before, after, section) {
             continue;
         }

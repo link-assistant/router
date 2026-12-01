@@ -326,22 +326,21 @@ async fn forward_subscription_openai_inner(
     let native_protocol = native_route
         && response_shape == SubscriptionResponseShape::Passthrough
         && entitlement == crate::client_policy::EntitlementDecision::Native;
-    let reserved = crate::token_reservation::estimate(routing_body).total();
-    if let Err(e) = state
-        .token_manager
-        .enforce_request_budget_reserving(&claims.sub, reserved)
-    {
-        return crate::token_http::budget_error_response(&e);
-    }
-    let reservation = crate::usage::ReservationGuard::new(
-        state.token_manager.clone(),
-        claims.sub.clone(),
-        reserved,
-    );
     let resolved_model = body
         .get("model")
         .and_then(serde_json::Value::as_str)
         .map(str::to_string);
+    // A dollar budget prices the client's selector, then the upstream model
+    // it resolved to (issue #835).
+    let reservation =
+        match crate::spend_admission::admit_priced(state, &claims.sub, routing_body, None, || {
+            resolved_model
+                .as_deref()
+                .and_then(|model| crate::spend_admission::model_price(state, model))
+        }) {
+            Ok(reservation) => reservation,
+            Err(e) => return crate::token_http::budget_error_response(&e),
+        };
     crate::audit::record_authorised_request_with_resolved_model_and_entitlement(
         state,
         &claims,

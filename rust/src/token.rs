@@ -540,7 +540,7 @@ impl TokenManager {
         token_id: &str,
         reserve: u64,
     ) -> Result<(), TokenError> {
-        self.enforce_spending_budget(token_id, reserve, None, "this request")
+        self.enforce_spending_budget(token_id, reserve, || None, "this request")
             .map(|_| ())
     }
 

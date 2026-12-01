@@ -695,26 +695,21 @@ async fn proxy_handler_with_subscription(
         return response;
     }
 
-    // Enforce the per-token budgets (max_requests, rate limit, and the token
-    // spend cap). The spend cap reserves this request's declared output budget
-    // so one response cannot push the persisted total past it (issue #195).
-    let reservation = crate::token_reservation::estimate(&routing_body).total();
-    if let Err(e) = state
-        .token_manager
-        .enforce_request_budget_reserving(&claims.sub, reservation)
-    {
-        state
-            .logger
-            .debug(|| format!("Token budget check failed: {e}"));
-        return crate::token_http::budget_error_response(&e);
-    }
-    // Every early return from here on must release the reservation, so bind it
-    // to a guard that settles on drop.
-    let mut reservation = crate::usage::ReservationGuard::new(
-        state.token_manager.clone(),
-        claims.sub.clone(),
-        reservation,
-    );
+    // Enforce the per-token budgets (max_requests, rate limit, the token
+    // spend cap, and the dollar budget). The caps reserve this request's
+    // declared output budget so one response cannot push the persisted total
+    // past them (issues #195 and #835). Every early return from here on must
+    // release the reservation, so it is bound to a guard that settles on drop.
+    let mut reservation =
+        match crate::spend_admission::admit(&state, &claims.sub, &routing_body, None) {
+            Ok(reservation) => reservation,
+            Err(e) => {
+                state
+                    .logger
+                    .debug(|| format!("Token budget check failed: {e}"));
+                return crate::token_http::budget_error_response(&e);
+            }
+        };
 
     crate::audit::record_authorised_request(
         &state,

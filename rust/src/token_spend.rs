@@ -17,15 +17,17 @@ use crate::token_budget::TokenBudget;
 impl TokenManager {
     /// Enforce every per-token budget, including the dollar budget.
     ///
-    /// `reserve` is the request's worst-case token count and `quote` its
-    /// worst-case cost in micro-USD, `None` when `model` has no known price.
+    /// `reserve` is the request's worst-case token count and `quote` yields
+    /// its worst-case cost in micro-USD, `None` when `model` has no known
+    /// price. `quote` runs only for a token that has a dollar budget, so
+    /// unbudgeted requests never pay for a price lookup.
     /// Returns whether a dollar reservation was made; the caller must settle
     /// the request with [`TokenManager::settle_spending`], passing that flag.
     pub fn enforce_spending_budget(
         &self,
         token_id: &str,
         reserve: u64,
-        quote: Option<u64>,
+        quote: impl FnOnce() -> Option<u64>,
         model: &str,
     ) -> Result<bool, TokenError> {
         // An emergency-bypassed request has no record and must change none.
@@ -41,6 +43,7 @@ impl TokenManager {
         if !budgeted {
             return self.admit_unbudgeted(token_id, reserve).map(|()| false);
         }
+        let quote = quote();
         let now = crate::operation_context::now().timestamp();
         let mut outcome = None;
         let stored = self.store.update_record(token_id, &mut |record| {

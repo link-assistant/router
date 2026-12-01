@@ -288,6 +288,7 @@ pub(crate) async fn forward_provider_at_routed(
             && protocol == crate::client_policy::ClientProtocol::OpenAIChat);
     let mut selector_kind = crate::model_contract::ModelSelectorKind::Unknown;
     let mut operator_mapping = false;
+    let mut listed_price = None;
     let client = match crate::client_policy::bound_client(&claims) {
         Ok((client, _)) => client,
         Err(error) => {
@@ -333,6 +334,8 @@ pub(crate) async fn forward_provider_at_routed(
         selector_kind = crate::model_contract::ModelSelectorKind::from_catalog_value(
             selected.and_then(|candidate| candidate.raw.get("selector_kind")),
         );
+        listed_price =
+            selected.and_then(|candidate| crate::model_catalog::record_price(&candidate.raw));
         if let Some(upstream) = selected
             .and_then(|candidate| candidate.raw.get("router_upstream_model"))
             .and_then(serde_json::Value::as_str)
@@ -346,23 +349,32 @@ pub(crate) async fn forward_provider_at_routed(
     // Per-token request budgets apply to every upstream, not just the
     // subscription ones, so a task token cannot escape its cap by being
     // pointed at an OpenAI-compatible gateway.
-    let reserved = crate::token_reservation::estimate(&body).total();
-    if let Err(e) = state
-        .token_manager
-        .enforce_request_budget_reserving(&claims.sub, reserved)
-    {
-        return crate::token_http::budget_error_response(&e);
-    }
-    let mut reservation = crate::usage::ReservationGuard::new(
-        state.token_manager.clone(),
-        claims.sub.clone(),
-        reserved,
-    );
     if !matches!(body.get("model").and_then(serde_json::Value::as_str), Some(s) if !s.is_empty())
         && let Some(model) = provider.default_model.as_deref()
     {
         body["model"] = serde_json::Value::String(model.to_string());
     }
+    // A dollar budget prices the caller's selector first, so an operator
+    // override for the name clients send applies; the provider's live
+    // listing is the fallback (issue #835).
+    let priced_model = if requested_model.is_empty() {
+        body.get("model")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    } else {
+        requested_model.clone()
+    };
+    let mut reservation = match crate::spend_admission::admit_priced(
+        state,
+        &claims.sub,
+        &body,
+        Some(&priced_model),
+        || listed_price,
+    ) {
+        Ok(reservation) => reservation,
+        Err(e) => return crate::token_http::budget_error_response(&e),
+    };
     let resolved_model = body
         .get("model")
         .and_then(serde_json::Value::as_str)

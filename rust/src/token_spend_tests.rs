@@ -21,7 +21,7 @@ fn an_unbudgeted_token_is_admitted_without_a_price() {
     let token = manager.issue_token(1, "plain").expect("issue");
     let id = manager.validate_token(&token).expect("validate").sub;
     assert!(matches!(
-        manager.enforce_spending_budget(&id, 10, None, "unpriced"),
+        manager.enforce_spending_budget(&id, 10, || None, "unpriced"),
         Ok(false)
     ));
 }
@@ -30,11 +30,11 @@ fn an_unbudgeted_token_is_admitted_without_a_price() {
 fn a_request_that_does_not_fit_is_refused_with_what_is_left() {
     let (manager, id) = budgeted(1_000, BudgetReset::Daily);
     assert!(matches!(
-        manager.enforce_spending_budget(&id, 10, Some(600), "m"),
+        manager.enforce_spending_budget(&id, 10, || Some(600), "m"),
         Ok(true)
     ));
     let refused = manager
-        .enforce_spending_budget(&id, 10, Some(600), "m")
+        .enforce_spending_budget(&id, 10, || Some(600), "m")
         .expect_err("second request overshoots");
     let TokenError::BudgetExceeded(facts) = refused else {
         panic!("expected BudgetExceeded, got {refused:?}");
@@ -49,7 +49,7 @@ fn a_request_that_does_not_fit_is_refused_with_what_is_left() {
 fn settlement_swaps_the_reservation_for_the_actual_cost() {
     let (manager, id) = budgeted(1_000, BudgetReset::None);
     assert!(matches!(
-        manager.enforce_spending_budget(&id, 10, Some(900), "m"),
+        manager.enforce_spending_budget(&id, 10, || Some(900), "m"),
         Ok(true)
     ));
     manager
@@ -80,7 +80,7 @@ fn settlement_swaps_the_reservation_for_the_actual_cost() {
 fn a_budgeted_token_refuses_an_unpriced_model() {
     let (manager, id) = budgeted(1_000, BudgetReset::None);
     assert!(matches!(
-        manager.enforce_spending_budget(&id, 10, None, "mystery-model"),
+        manager.enforce_spending_budget(&id, 10, || None, "mystery-model"),
         Err(TokenError::BudgetPriceUnknown(model)) if model == "mystery-model"
     ));
     // The legacy entry point cannot price a request, so it refuses too.
@@ -107,7 +107,7 @@ fn concurrent_budgeted_requests_never_overshoot() {
         for _ in 0..16 {
             scope.spawn(|| {
                 if manager
-                    .enforce_spending_budget(&id, 1, Some(300), "m")
+                    .enforce_spending_budget(&id, 1, || Some(300), "m")
                     .is_ok_and(|budgeted| budgeted)
                 {
                     admitted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);

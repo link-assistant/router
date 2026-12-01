@@ -19,6 +19,7 @@
 use serde_json::Value;
 
 use crate::token::TokenManager;
+use crate::usage_cost::{CostParts, MoneyReservation};
 
 /// Extract input plus output tokens from one vendor JSON payload.
 #[must_use]
@@ -222,6 +223,10 @@ pub struct UsageTracker {
     saw_final_usage: bool,
     /// Spend reserved for this request at admission, released on drop.
     reserved_tokens: u64,
+    /// Usage split by price class, for a dollar budget (issue #835).
+    cost: CostParts,
+    /// The dollar reservation, when the token has a dollar budget.
+    money: Option<MoneyReservation>,
 }
 
 impl UsageTracker {
@@ -253,7 +258,16 @@ impl UsageTracker {
             streamed_chars: 0,
             saw_final_usage: false,
             reserved_tokens,
+            cost: CostParts::default(),
+            money: None,
         }
+    }
+
+    /// Settle a dollar reservation along with the token one (issue #835).
+    #[must_use]
+    pub const fn with_money(mut self, money: Option<MoneyReservation>) -> Self {
+        self.money = money;
+        self
     }
 
     /// Feed the next raw response chunk.
@@ -292,6 +306,7 @@ impl UsageTracker {
             // A complete JSON body carries the final usage by definition.
             self.saw_final_usage = true;
         }
+        self.cost.add(&value);
         if let Some((total, input, output)) = token_parts(&value) {
             self.total_tokens = self.total_tokens.max(total.unwrap_or(0));
             self.input_tokens = self.input_tokens.max(input.unwrap_or(0));
@@ -306,13 +321,8 @@ impl UsageTracker {
     /// mid-stream is never charged as almost free (issue #668).
     #[must_use]
     pub fn settlement(&self) -> Settlement {
-        let estimate = if self.saw_sse && !self.saw_final_usage {
-            self.streamed_chars.div_ceil(ESTIMATED_CHARS_PER_TOKEN)
-        } else {
-            0
-        };
-        let estimated = estimate > self.output_tokens;
-        let output = self.output_tokens.max(estimate);
+        let estimated = self.estimated_output() > self.output_tokens;
+        let output = self.output_tokens.max(self.estimated_output());
         let tokens = if estimated {
             // A total reported before the cut cannot include the estimate.
             self.input_tokens
@@ -323,6 +333,15 @@ impl UsageTracker {
                 .max(self.input_tokens.saturating_add(self.output_tokens))
         };
         Settlement { tokens, estimated }
+    }
+
+    /// Output estimated from streamed content when the final usage is missing.
+    fn estimated_output(&self) -> u64 {
+        if self.saw_sse && !self.saw_final_usage {
+            self.streamed_chars.div_ceil(ESTIMATED_CHARS_PER_TOKEN)
+        } else {
+            0
+        }
     }
 }
 
@@ -339,6 +358,7 @@ pub struct ReservationGuard {
     manager: TokenManager,
     token_id: String,
     reserved_tokens: u64,
+    money: Option<MoneyReservation>,
 }
 
 impl ReservationGuard {
@@ -348,7 +368,15 @@ impl ReservationGuard {
             manager,
             token_id: token_id.into(),
             reserved_tokens,
+            money: None,
         }
+    }
+
+    /// Hold a dollar reservation too (issue #835).
+    #[must_use]
+    pub const fn with_money(mut self, money: Option<MoneyReservation>) -> Self {
+        self.money = money;
+        self
     }
 
     /// Tokens reserved for this request.
@@ -363,6 +391,7 @@ impl ReservationGuard {
     pub fn into_tracker(mut self) -> UsageTracker {
         let reserved = std::mem::take(&mut self.reserved_tokens);
         UsageTracker::with_reservation(self.manager.clone(), self.token_id.clone(), reserved)
+            .with_money(self.money.take())
     }
 
     /// Detach the reservation, leaving this guard with nothing left to release.
@@ -375,32 +404,80 @@ impl ReservationGuard {
             manager: self.manager.clone(),
             token_id: self.token_id.clone(),
             reserved_tokens: std::mem::take(&mut self.reserved_tokens),
+            money: self.money.take(),
         }
     }
 
     /// Release the reservation now, recording `actual` usage against it.
     ///
     /// Used by non-streaming paths that already have the complete response.
+    ///
+    /// A dollar budget is charged as if every token were at the model's
+    /// dearest rate, since a bare count says nothing about its class; prefer
+    /// [`ReservationGuard::settle_response`] when the response is at hand.
     pub fn settle(mut self, actual: u64) {
+        let priced = crate::token_budget::PricedUsage {
+            unclassified: actual,
+            ..Default::default()
+        };
+        self.release(actual, &priced);
+    }
+
+    /// Release the reservation now, recording the usage `response` reports.
+    pub fn settle_response(mut self, response: &Value) {
+        let actual = token_count(response).unwrap_or(0);
+        let mut parts = CostParts::default();
+        parts.add(response);
+        self.release(actual, &parts.priced(0, actual));
+    }
+
+    fn release(&mut self, actual: u64, priced: &crate::token_budget::PricedUsage) {
         let reserved = std::mem::take(&mut self.reserved_tokens);
-        if let Err(error) = self
-            .manager
-            .settle_token_usage(&self.token_id, reserved, actual)
-        {
-            tracing::warn!(token_id = %self.token_id, "failed to persist token usage: {error}");
-        }
+        settle(
+            &self.manager,
+            &self.token_id,
+            reserved,
+            actual,
+            self.money.take().map(|money| (money, priced)),
+        );
     }
 }
 
 impl Drop for ReservationGuard {
     fn drop(&mut self) {
-        if self.reserved_tokens == 0 {
+        if self.reserved_tokens == 0 && self.money.is_none() {
             return;
         }
-        let reserved = std::mem::take(&mut self.reserved_tokens);
-        if let Err(error) = self.manager.settle_token_usage(&self.token_id, reserved, 0) {
-            tracing::warn!(token_id = %self.token_id, "failed to release token reservation: {error}");
+        self.release(0, &crate::token_budget::PricedUsage::default());
+    }
+}
+
+/// Record a request's usage and release its reservations.
+fn settle(
+    manager: &TokenManager,
+    token_id: &str,
+    reserved_tokens: u64,
+    actual_tokens: u64,
+    money: Option<(MoneyReservation, &crate::token_budget::PricedUsage)>,
+) {
+    let result = match money {
+        Some((money, priced)) => manager.settle_spending(
+            token_id,
+            crate::storage::Spend {
+                reserved_tokens,
+                actual_tokens,
+                reserved_microusd: money.reserved_microusd,
+                actual_microusd: money.price.cost(priced),
+            },
+            true,
+        ),
+        None if reserved_tokens > 0 || actual_tokens > 0 => {
+            manager.settle_token_usage(token_id, reserved_tokens, actual_tokens)
         }
+        None => Ok(()),
+    };
+    if let Err(error) = result {
+        tracing::warn!(token_id = %token_id, "failed to persist token usage: {error}");
     }
 }
 
@@ -428,13 +505,14 @@ impl Drop for UsageTracker {
         }
         // Settle unconditionally: a request that reported no usage still has to
         // give its reservation back, or the budget leaks until restart.
-        if (tokens > 0 || self.reserved_tokens > 0)
-            && let Err(error) =
-                self.manager
-                    .settle_token_usage(&self.token_id, self.reserved_tokens, tokens)
-        {
-            tracing::warn!(token_id = %self.token_id, "failed to persist token usage: {error}");
-        }
+        let priced = self.cost.priced(self.estimated_output(), tokens);
+        settle(
+            &self.manager,
+            &self.token_id,
+            self.reserved_tokens,
+            tokens,
+            self.money.map(|money| (money, &priced)),
+        );
     }
 }
 

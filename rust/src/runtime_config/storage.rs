@@ -9,7 +9,7 @@ use toml_edit::{
 };
 
 pub(super) const MAX_BYTES: usize = 256 * 1024;
-const JSON_SECTIONS: [&str; 3] = ["cli-json", "cors-json", "payload-json"];
+const JSON_SECTIONS: [&str; 4] = ["cli-json", "cors-json", "payload-json", "pricing-json"];
 
 pub(super) fn read(path: &Path) -> io::Result<Option<String>> {
     match std::fs::symlink_metadata(path) {
