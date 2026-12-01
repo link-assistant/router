@@ -37,6 +37,8 @@ pub mod reason {
     pub const REQUEST_BUDGET: &str = "request_budget";
     pub const TOKEN_BUDGET: &str = "token_budget";
     pub const RATE_LIMIT: &str = "rate_limit";
+    pub const DOLLAR_BUDGET: &str = "budget_exceeded";
+    pub const PRICE_UNKNOWN: &str = "budget_price_unknown";
     pub const MODEL_POLICY: &str = "model_policy";
     pub const INSUFFICIENT_SCOPE: &str = "insufficient_scope";
     pub const RUN_LEASE_UNRENEWABLE: &str = "run_lease_unrenewable";
@@ -63,6 +65,8 @@ impl TokenError {
             Self::LimitExceeded(_) => reason::REQUEST_BUDGET,
             Self::TokenLimitExceeded(_) => reason::TOKEN_BUDGET,
             Self::RateLimitExceeded => reason::RATE_LIMIT,
+            Self::BudgetExceeded(_) => reason::DOLLAR_BUDGET,
+            Self::BudgetPriceUnknown(_) => reason::PRICE_UNKNOWN,
             Self::Storage(_) => reason::STORAGE,
         }
     }

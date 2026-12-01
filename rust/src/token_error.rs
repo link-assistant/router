@@ -41,6 +41,12 @@ pub enum TokenError {
     TokenLimitExceeded(Option<BudgetFacts>),
     /// Token has reached its configured one-minute request rate.
     RateLimitExceeded,
+    /// The request's worst-case cost does not fit what is left of the token's
+    /// dollar budget (issue #835).
+    BudgetExceeded(DollarBudgetFacts),
+    /// The token has a dollar budget but the requested model has no known
+    /// price, so its cost cannot be bounded before the call (issue #835).
+    BudgetPriceUnknown(String),
     /// Storage backend failure.
     Storage(String),
 }
@@ -63,6 +69,44 @@ pub struct BudgetFacts {
     pub used: u64,
     /// The bound it was measured against.
     pub limit: u64,
+}
+
+/// What is left of a token's dollar budget when a request was refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DollarBudgetFacts {
+    /// Micro-USD left after spend and open reservations.
+    pub remaining_microusd: u64,
+    /// When a daily budget resets; `None` for a lifetime budget.
+    pub reset_at: Option<i64>,
+}
+
+impl DollarBudgetFacts {
+    /// What is left, in dollars.
+    #[must_use]
+    pub fn remaining_usd(&self) -> f64 {
+        crate::token_budget::microusd_to_usd(self.remaining_microusd)
+    }
+
+    /// The reset time as RFC 3339, when the budget resets.
+    #[must_use]
+    pub fn reset_at_rfc3339(&self) -> Option<String> {
+        self.reset_at.map(render_time)
+    }
+
+    /// Whole seconds until the reset, at least one, for `Retry-After`.
+    #[must_use]
+    pub fn retry_after_seconds(&self, now: i64) -> Option<i64> {
+        self.reset_at
+            .map(|reset_at| reset_at.saturating_sub(now).max(1))
+    }
+
+    fn describe(&self) -> String {
+        let remaining = format!("${:.6} remaining", self.remaining_usd());
+        match self.reset_at_rfc3339() {
+            Some(reset) => format!("{remaining}, resets at {reset}"),
+            None => remaining,
+        }
+    }
 }
 
 /// Render a unix timestamp for a person reading an error message.
@@ -135,6 +179,15 @@ impl std::fmt::Display for TokenError {
                 facts.used, facts.limit
             ),
             Self::RateLimitExceeded => write!(f, "Token has reached its per-minute rate limit"),
+            Self::BudgetExceeded(facts) => write!(
+                f,
+                "Token has reached its dollar budget: {}",
+                facts.describe()
+            ),
+            Self::BudgetPriceUnknown(model) => write!(
+                f,
+                "Token has a dollar budget but model '{model}' has no known price"
+            ),
             Self::Storage(msg) => write!(f, "Token storage error: {msg}"),
         }
     }
@@ -193,6 +246,16 @@ impl TokenError {
                 facts.used, facts.limit
             )),
             Self::RateLimitExceeded => Cow::Borrowed("Token has reached its per-minute rate limit"),
+            Self::BudgetExceeded(facts) => Cow::Owned(format!(
+                "Token has reached its dollar budget: {}. This request's worst-case cost does \
+                 not fit; wait for the reset, lower max_tokens, or use a token with a larger \
+                 --budget-usd.",
+                facts.describe()
+            )),
+            Self::BudgetPriceUnknown(model) => Cow::Owned(format!(
+                "Token has a dollar budget but model '{model}' has no known price, so the \
+                 request's cost cannot be bounded. Ask the operator to add a price for it."
+            )),
             Self::Storage(_) => Cow::Borrowed("token validation failed"),
         }
     }

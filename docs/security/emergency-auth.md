@@ -84,7 +84,7 @@ told apart from any other:
 | `expired`, `revoked` | The record's own state. |
 | `missing_record` | Signature fine, durable record absent — the rollback case; fix with `router tokens import`. |
 | `binding_mismatch`, `insufficient_scope`, `model_policy` | Record present, request not permitted. |
-| `request_budget`, `token_budget`, `rate_limit` | Budget or rate exhausted. |
+| `request_budget`, `token_budget`, `rate_limit`, `budget_exceeded`, `budget_price_unknown` | Budget or rate exhausted, or a dollar-budgeted request names an unpriced model. |
 | `run_lease_unrenewable` | The run's lease cannot be renewed. |
 | `unsupported_lease_endpoint` | Wrapper heartbeat against a server older than run leases (404/405); the token stays valid until its expiry. |
 

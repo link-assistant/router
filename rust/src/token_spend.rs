@@ -1,0 +1,182 @@
+//! Dollar-budget admission and settlement for client tokens (issue #835).
+//!
+//! The store-level rules live in [`crate::storage::admit_request_spending`]
+//! and [`crate::storage::settle_spending`]; this module runs them under the
+//! store's lock and maps their verdicts to [`TokenError`]s.
+//!
+//! A token without a budget keeps the original admission path
+//! ([`crate::storage::TokenStore::try_admit_request_reserving`]) untouched, so
+//! nothing about unbudgeted tokens changes.
+
+use super::{BudgetFacts, DollarBudgetFacts, TokenError, TokenManager};
+use crate::storage::{
+    RequestAdmission, Spend, SpendAdmission, StorageError, admit_request_spending, settle_spending,
+};
+use crate::token_budget::TokenBudget;
+
+impl TokenManager {
+    /// Enforce every per-token budget, including the dollar budget.
+    ///
+    /// `reserve` is the request's worst-case token count and `quote` its
+    /// worst-case cost in micro-USD, `None` when `model` has no known price.
+    /// Returns whether a dollar reservation was made; the caller must settle
+    /// the request with [`TokenManager::settle_spending`], passing that flag.
+    pub fn enforce_spending_budget(
+        &self,
+        token_id: &str,
+        reserve: u64,
+        quote: Option<u64>,
+        model: &str,
+    ) -> Result<bool, TokenError> {
+        // An emergency-bypassed request has no record and must change none.
+        if crate::emergency_auth::is_synthetic_id(token_id) {
+            return Ok(false);
+        }
+        let budgeted = self
+            .store
+            .get(token_id)
+            .map_err(|error| TokenError::Storage(error.to_string()))
+            .inspect_err(|error| self.diagnostics.record_error(error, None))?
+            .is_some_and(|record| record.budget.is_some());
+        if !budgeted {
+            return self.admit_unbudgeted(token_id, reserve).map(|()| false);
+        }
+        let now = crate::operation_context::now().timestamp();
+        let mut outcome = None;
+        let stored = self.store.update_record(token_id, &mut |record| {
+            let before = record.as_deref().cloned();
+            let verdict = admit_request_spending(record.as_deref_mut(), now, reserve, quote);
+            outcome = Some(verdict);
+            before.as_ref() != record.as_deref()
+        });
+        let verdict = match (stored, outcome) {
+            (Err(error), _) => Err(TokenError::Storage(error.to_string())),
+            (Ok(()), None) => Err(TokenError::Storage(
+                "the store did not run the budget check".to_string(),
+            )),
+            (
+                Ok(()),
+                Some(SpendAdmission::Request {
+                    admission,
+                    budgeted,
+                }),
+            ) => self
+                .admission_verdict(token_id, Ok(admission))
+                .map(|()| budgeted),
+            (
+                Ok(()),
+                Some(SpendAdmission::BudgetExceeded {
+                    remaining_microusd,
+                    reset_at,
+                }),
+            ) => Err(TokenError::BudgetExceeded(DollarBudgetFacts {
+                remaining_microusd,
+                reset_at,
+            })),
+            (Ok(()), Some(SpendAdmission::PriceUnknown)) => {
+                Err(TokenError::BudgetPriceUnknown(model.to_string()))
+            }
+        };
+        verdict.inspect_err(|error| self.diagnostics.record_error(error, None))
+    }
+
+    /// Release a request's reservations and record what it spent.
+    ///
+    /// `budgeted` is what [`TokenManager::enforce_spending_budget`] returned.
+    pub fn settle_spending(
+        &self,
+        token_id: &str,
+        spend: Spend,
+        budgeted: bool,
+    ) -> Result<(), TokenError> {
+        if !budgeted {
+            return self.settle_token_usage(token_id, spend.reserved_tokens, spend.actual_tokens);
+        }
+        if crate::emergency_auth::is_synthetic_id(token_id) {
+            return Ok(());
+        }
+        let now = crate::operation_context::now().timestamp();
+        self.store
+            .update_record(token_id, &mut |record| {
+                let found = record.is_some();
+                settle_spending(record, now, spend);
+                found
+            })
+            .map_err(|error| TokenError::Storage(error.to_string()))
+    }
+
+    /// Set or clear a token's dollar budget.
+    pub fn set_budget(
+        &self,
+        token_id: &str,
+        budget: Option<TokenBudget>,
+    ) -> Result<(), TokenError> {
+        let mut found = false;
+        self.store
+            .update_record(token_id, &mut |record| {
+                let Some(record) = record else {
+                    return false;
+                };
+                found = true;
+                record.budget = budget.clone();
+                true
+            })
+            .map_err(|error| TokenError::Storage(error.to_string()))?;
+        if found {
+            Ok(())
+        } else {
+            Err(TokenError::NotFound(token_id.to_string()))
+        }
+    }
+
+    /// A token's dollar budget as of now, with a finished daily period rolled
+    /// over so the figures describe the current one.
+    pub fn budget_for(&self, token_id: &str) -> Result<Option<TokenBudget>, TokenError> {
+        let now = crate::operation_context::now().timestamp();
+        self.store
+            .get(token_id)
+            .map(|record| {
+                record.and_then(|record| record.budget).map(|mut budget| {
+                    budget.roll(now);
+                    budget
+                })
+            })
+            .map_err(|error| TokenError::Storage(error.to_string()))
+    }
+
+    /// Map a store's request admission to the manager's verdict.
+    pub(super) fn admission_verdict(
+        &self,
+        token_id: &str,
+        admission: Result<RequestAdmission, StorageError>,
+    ) -> Result<(), TokenError> {
+        match admission {
+            Ok(RequestAdmission::Admitted) => Ok(()),
+            // The counts are in the record the store just compared against,
+            // so the rejection can say how far over the bound the caller is
+            // rather than only that they are (issue #355).
+            Ok(RequestAdmission::RequestLimitExceeded) => Err(TokenError::LimitExceeded(
+                self.budget_facts(token_id, |record| {
+                    record.max_requests.map(|limit| BudgetFacts {
+                        used: record.used_requests,
+                        limit,
+                    })
+                }),
+            )),
+            Ok(RequestAdmission::TokenLimitExceeded) => Err(TokenError::TokenLimitExceeded(
+                self.budget_facts(token_id, |record| {
+                    record.max_tokens.map(|limit| BudgetFacts {
+                        used: record.used_tokens,
+                        limit,
+                    })
+                }),
+            )),
+            Ok(RequestAdmission::RateLimitExceeded) => Err(TokenError::RateLimitExceeded),
+            Err(e) => Err(TokenError::Storage(e.to_string())),
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "token_spend_tests.rs"]
+mod tests;
