@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { auditManualDevelopment, readWorkflowSources } from '../check-manual-development-workflows.mjs';
-import { MANUAL_STAGES, MANUAL_WORKFLOW, MANUAL_AGGREGATE, RUST_BLOCK, LANE_FILES } from '../manual-development-policy.mjs';
+import { BENCHMARK_BASE_COMPILER, MANUAL_STAGES, MANUAL_WORKFLOW, MANUAL_AGGREGATE, RUST_BLOCK, LANE_FILES } from '../manual-development-policy.mjs';
 import { runManualDevelopment } from '../check-manual-development-local.mjs';
 import { auditWorkflows, STAGES } from '../check-js-first-workflows.mjs';
 import { isCiObserverJob } from '../ci-observer-jobs.mjs';
@@ -455,7 +455,8 @@ test('lane-introduced lint checks always run on the caller commit and elsewhere 
   assert.equal(diagnostics['continue-on-error'], true);
   const conditional = Object.values(jobs).flatMap(job => job.steps)
     .filter(step => step.run && step.if && step !== diagnostics);
-  assert.deepEqual(conditional.map(step => step.run).sort(), Object.keys(LANE_FILES).sort());
+  const expectedConditional = [...Object.keys(LANE_FILES), ...Array(3).fill(BENCHMARK_BASE_COMPILER.run)];
+  assert.deepEqual(conditional.map(step => step.run).sort(), expectedConditional.sort());
   const step = (doc, command) => doc.jobs.lint.steps.find(entry => entry.run === command);
   for (const change of [
     doc => { step(doc, 'node scripts/check-manual-development-workflows.mjs').if = "${{ hashFiles('scripts/check-manual-development-workflows.mjs') != '' }}"; },

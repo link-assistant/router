@@ -68,7 +68,7 @@ for metric in /sys/fs/cgroup/cpu.max /sys/fs/cgroup/cpu.stat /proc/pressure/{cpu
 done`;
 
 const JS_INSTALL = 'npm ci --prefix js --ignore-scripts';
-const BENCHMARK_BASE_COMPILER = Object.freeze({
+export const BENCHMARK_BASE_COMPILER = Object.freeze({
   name: "Restore the benchmark base's compatible TypeScript toolchain",
   if: "${{ github.event_name == 'pull_request' && inputs.sha == github.event.pull_request.base.sha && inputs.sha == '9c5aee13fd88f4a1174ce83f9f943f7574a12517' }}",
   env: { TYPESCRIPT_LOCK_SHA: '481fd09a5f8419a210846b3e6863f7e6b2ec6f54' },
