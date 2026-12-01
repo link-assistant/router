@@ -7,6 +7,7 @@
 ### Security
 
 - Resolve the sensitive-data scanner's transitive `cross-spawn` advisory with the patched 7.1.2 release.
+- Run the pull request dependency audit when an audited experiment's manifest or lockfile changes.
 
 ### Changed
 
