@@ -33,10 +33,13 @@ For PR benchmark comparisons against `9c5aee13f`, the Node, Bun, and TypeScript
 jobs install the TypeScript 5.9.3 compiler from the lockfile at `481fd09a5` into
 the runner's `js/node_modules`. The benchmark base has a development dependency
 update to TypeScript 7.0.2, while its deadline auditor and paired implementation
-tests still require the 5.9.3 API and CLI. The setup verifies the compiler version
-and the unchanged tracked source. The four stages run on the exact benchmark base
-and the comparison requires all four to pass. Regular CI uses the checked-out
-commit's own lockfile with the restored compiler pin.
+tests still require the 5.9.3 API and CLI. The jobs fetch the compiler lockfile
+from the canonical repository and install and verify it in the runner's temporary
+directory before checking out the requested SHA. After checkout, they move that
+compiler into the installed dependencies and verify that the tracked source is
+unchanged. The comparison requires all four stages to pass on the exact base.
+Regular CI uses the checked-out commit's own lockfile with the restored compiler
+pin.
 
 Four lint commands came with this lane: the workflow policy regression file, the
 workflow audit, and the Node and Bun runs of the pipe trace regression file. On

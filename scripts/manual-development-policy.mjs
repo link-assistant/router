@@ -68,23 +68,33 @@ for metric in /sys/fs/cgroup/cpu.max /sys/fs/cgroup/cpu.stat /proc/pressure/{cpu
 done`;
 
 const JS_INSTALL = 'npm ci --prefix js --ignore-scripts';
-export const BENCHMARK_BASE_COMPILER = Object.freeze({
-  name: "Restore the benchmark base's compatible TypeScript toolchain",
-  if: "${{ github.event_name == 'pull_request' && inputs.sha == github.event.pull_request.base.sha && inputs.sha == '9c5aee13fd88f4a1174ce83f9f943f7574a12517' }}",
+const BENCHMARK_BASE_CONDITION = "${{ github.event_name == 'pull_request' && inputs.sha == github.event.pull_request.base.sha && inputs.sha == '9c5aee13fd88f4a1174ce83f9f943f7574a12517' }}";
+export const PREPARE_BENCHMARK_BASE_COMPILER = Object.freeze({
+  name: "Prepare the benchmark base's compatible TypeScript toolchain",
+  if: BENCHMARK_BASE_CONDITION,
   env: { TYPESCRIPT_LOCK_SHA: '481fd09a5f8419a210846b3e6863f7e6b2ec6f54' },
+  'working-directory': '${{ runner.temp }}',
+  run: `toolchain_dir="$RUNNER_TEMP/benchmark-typescript"
+mkdir -- "$toolchain_dir"
+git -C "$toolchain_dir" init --quiet
+git -C "$toolchain_dir" fetch --no-tags --depth=1 https://github.com/link-assistant/router.git "$TYPESCRIPT_LOCK_SHA"
+git -C "$toolchain_dir" show "$TYPESCRIPT_LOCK_SHA:js/package.json" > "$toolchain_dir/package.json"
+git -C "$toolchain_dir" show "$TYPESCRIPT_LOCK_SHA:js/package-lock.json" > "$toolchain_dir/package-lock.json"
+npm ci --prefix "$toolchain_dir" --ignore-scripts
+test "$(node "$toolchain_dir/node_modules/typescript/bin/tsc" --version)" = 'Version 5.9.3'
+printf 'Benchmark base uses lockfile-installed TypeScript 5.9.3 from %s\\n' "$TYPESCRIPT_LOCK_SHA"`,
+});
+
+export const APPLY_BENCHMARK_BASE_COMPILER = Object.freeze({
+  name: 'Apply the verified compiler to the benchmark base',
+  if: BENCHMARK_BASE_CONDITION,
   // Only install the historical compiler into the runner's ignored dependencies.
   // All source, test commands, deadlines and the benchmark base SHA stay intact.
-  run: `toolchain_dir="$(mktemp -d "$RUNNER_TEMP/benchmark-typescript.XXXXXX")"
+  run: `toolchain_dir="$RUNNER_TEMP/benchmark-typescript"
 trap 'rm -rf -- "$toolchain_dir"' EXIT
-git fetch --no-tags --depth=1 origin "$TYPESCRIPT_LOCK_SHA"
-git show "$TYPESCRIPT_LOCK_SHA:js/package.json" > "$toolchain_dir/package.json"
-git show "$TYPESCRIPT_LOCK_SHA:js/package-lock.json" > "$toolchain_dir/package-lock.json"
-npm ci --prefix "$toolchain_dir" --ignore-scripts
 mv js/node_modules/typescript "$toolchain_dir/replaced-typescript"
 mv "$toolchain_dir/node_modules/typescript" js/node_modules/typescript
-test "$(node js/node_modules/typescript/bin/tsc --version)" = 'Version 5.9.3'
-git diff --exit-code HEAD --
-printf 'Benchmark base uses lockfile-installed TypeScript 5.9.3 from %s\\n' "$TYPESCRIPT_LOCK_SHA"`,
+git diff --exit-code HEAD --`,
 });
 
 export const INSTALLS = Object.freeze({
@@ -101,41 +111,53 @@ export const MANUAL_OUTPUTS = Object.freeze({
   },
 });
 
+const CHECKOUT = Object.freeze({
+  uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1',
+  with: { 'persist-credentials': false, ref: '${{ inputs.sha }}' },
+});
+const VERIFY_CHECKOUT = Object.freeze({
+  name: 'Verify immutable source commit', env: { EXPECTED_SHA: '${{ inputs.sha }}' }, run: SHA_VERIFIER,
+});
+
 export function manualJobs() {
-  const jobs = Object.fromEntries(MANUAL_STAGES.map(([id, commands]) => [id, {
-    'runs-on': 'ubuntu-24.04',
-    'timeout-minutes': id === 'typescript' ? 25 : 15,
-    steps: [
-      { uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1', with: {
-        'persist-credentials': false, ref: '${{ inputs.sha }}',
-      } },
-      // The native compiler guards require Node's named isProxy binding.
-      { uses: 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1', with: {
-        'node-version': id === 'typescript' ? '20.20.2' : '26.13.1',
-        'package-manager-cache': false,
-      } },
-      ...(['lint', 'bun-tests', 'typescript'].includes(id) ? [{
-        uses: 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6',
-        with: { 'bun-version': '1.4.5', 'no-cache': true },
-      }] : []),
-      { name: 'Verify immutable source commit', env: { EXPECTED_SHA: '${{ inputs.sha }}' }, run: SHA_VERIFIER },
-      { run: `npm install --global npm@${id === 'typescript' ? '11.21.3' : '12.2.3'} --ignore-scripts` },
-      ...INSTALLS[id].flatMap(run => id !== 'lint' && run === JS_INSTALL ? [{ run }, BENCHMARK_BASE_COMPILER] : [{ run }]),
-      ...commands.map(run => (LANE_FILES[run] ? { if: laneFileCondition(LANE_FILES[run]), run } : { run })),
-      ...(id === 'node-tests' ? [{
-        name: 'Collect runner scheduling diagnostics', if: "${{ always() && runner.debug == '1' }}",
-        'continue-on-error': true, run: RUNNER_DIAGNOSTICS,
-      }] : []),
-      ...(id === 'typescript' ? [{
-        name: 'Preserve complete Node deadline audit and raw streams',
-        if: '${{ always() }}',
-        uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9',
-        with: { name: 'node-case-deadlines-${{ github.job }}-${{ inputs.sha }}',
-          path: 'js/node_modules/.node-case-deadlines/', 'include-hidden-files': true,
-          'if-no-files-found': 'error', 'retention-days': 7 },
-      }] : []),
-    ],
-  }]));
+  const jobs = Object.fromEntries(MANUAL_STAGES.map(([id, commands]) => {
+    const installNpm = { run: `npm install --global npm@${id === 'typescript' ? '11.21.3' : '12.2.3'} --ignore-scripts` };
+    return [id, {
+      'runs-on': 'ubuntu-24.04',
+      'timeout-minutes': id === 'typescript' ? 25 : 15,
+      steps: [
+        ...(id === 'lint' ? [CHECKOUT] : []),
+        // The native compiler guards require Node's named isProxy binding.
+        { uses: 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1', with: {
+          'node-version': id === 'typescript' ? '20.20.2' : '26.13.1',
+          'package-manager-cache': false,
+        } },
+        ...(['lint', 'bun-tests', 'typescript'].includes(id) ? [{
+          uses: 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6',
+          with: { 'bun-version': '1.4.5', 'no-cache': true },
+        }] : []),
+        ...(id === 'lint'
+          ? [VERIFY_CHECKOUT, installNpm]
+          : [installNpm, PREPARE_BENCHMARK_BASE_COMPILER, CHECKOUT, VERIFY_CHECKOUT]),
+        ...INSTALLS[id].flatMap(run => id !== 'lint' && run === JS_INSTALL
+          ? [{ run }, APPLY_BENCHMARK_BASE_COMPILER]
+          : [{ run }]),
+        ...commands.map(run => (LANE_FILES[run] ? { if: laneFileCondition(LANE_FILES[run]), run } : { run })),
+        ...(id === 'node-tests' ? [{
+          name: 'Collect runner scheduling diagnostics', if: "${{ always() && runner.debug == '1' }}",
+          'continue-on-error': true, run: RUNNER_DIAGNOSTICS,
+        }] : []),
+        ...(id === 'typescript' ? [{
+          name: 'Preserve complete Node deadline audit and raw streams',
+          if: '${{ always() }}',
+          uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9',
+          with: { name: 'node-case-deadlines-${{ github.job }}-${{ inputs.sha }}',
+            path: 'js/node_modules/.node-case-deadlines/', 'include-hidden-files': true,
+            'if-no-files-found': 'error', 'retention-days': 7 },
+        }] : []),
+      ],
+    }];
+  }));
   jobs.complete = {
     name: 'JavaScript fully green',
     'runs-on': 'ubuntu-24.04', 'timeout-minutes': 5,
