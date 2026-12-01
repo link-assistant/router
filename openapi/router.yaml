@@ -5172,7 +5172,7 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/UsageSnapshot_TokenBudgetUsage"
             },
-            "description": "Dollar budgets of usable tokens, keyed by router token id (issue\n#835). Read from the token store by the usage endpoint; empty in a\nbare metrics snapshot.",
+            "description": "Dollar budgets of usable tokens, keyed by router token id (issue\n#835). Read from the token store by the usage endpoint; empty in a\nbare metrics snapshot. Optional in the published schema so the\naddition stays backward compatible with the v1 `UsageSnapshot`\ncontract; the router always serializes it.",
             "type": "object"
           },
           "token_calls": {
@@ -5205,8 +5205,7 @@
           "tokens_revoked",
           "status_counts",
           "account_calls",
-          "token_calls",
-          "token_budgets"
+          "token_calls"
         ],
         "title": "UsageSnapshot",
         "type": "object"

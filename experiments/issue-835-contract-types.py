@@ -84,10 +84,11 @@ snap['$defs']['TokenBudgetUsage'] = {
 }
 snap['properties']['token_budgets'] = {
     "additionalProperties": {"$ref": "#/$defs/TokenBudgetUsage"},
-    "description": "Dollar budgets of usable tokens, keyed by router token id (issue\n#835). Read from the token store by the usage endpoint; empty in a\nbare metrics snapshot.",
+    # `#[schemars(default)]` keeps the field optional (backward compatible).
+    "default": {},
+    "description": "Dollar budgets of usable tokens, keyed by router token id (issue\n#835). Read from the token store by the usage endpoint; empty in a\nbare metrics snapshot. Optional in the published schema so the\naddition stays backward compatible with the v1 `UsageSnapshot`\ncontract; the router always serializes it.",
     "type": "object",
 }
-snap['required'].append('token_budgets')
 sort_defs(snap)
 
 json.dump(c, open(dst, 'w'), indent=2, ensure_ascii=False)

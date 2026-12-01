@@ -161,7 +161,10 @@ pub struct UsageSnapshot {
     pub token_calls: HashMap<String, TokenUsage>,
     /// Dollar budgets of usable tokens, keyed by router token id (issue
     /// #835). Read from the token store by the usage endpoint; empty in a
-    /// bare metrics snapshot.
+    /// bare metrics snapshot. Optional in the published schema so the
+    /// addition stays backward compatible with the v1 `UsageSnapshot`
+    /// contract; the router always serializes it.
+    #[schemars(default)]
     pub token_budgets: HashMap<String, crate::budget_usage::TokenBudgetUsage>,
 }
 
