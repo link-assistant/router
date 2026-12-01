@@ -63,6 +63,20 @@ test('manual lane refuses missing, skipped, ignored, reordered or substituted ch
   for (const [index, change] of changes.entries()) assert.ok(mutation(MANUAL_WORKFLOW, change).length, `mutation ${index}`);
 });
 
+test('benchmark compiler setup is restricted to the affected immutable PR base', { timeout: 30_000 }, () => {
+  for (const change of [
+    step => { delete step.if; },
+    step => { step.if = '${{ inputs.sha != github.sha }}'; },
+    step => { step.env.TYPESCRIPT_LOCK_SHA = 'main'; },
+    step => { step.run = step.run.replace('git diff --exit-code HEAD --', 'true'); },
+    step => { step.run = step.run.replace('npm ci --prefix', 'npm install --prefix'); },
+  ]) {
+    assert.ok(mutation(MANUAL_WORKFLOW, doc => {
+      change(doc.jobs['node-tests'].steps.find(step => step.env?.TYPESCRIPT_LOCK_SHA));
+    }).length);
+  }
+});
+
 test('immutable SHA, read-only permissions and aggregate-derived Rust admission cannot be bypassed', { timeout: 30_000 }, () => {
   for (const change of [
     doc => { doc.on.workflow_call.inputs.sha.required = false; },

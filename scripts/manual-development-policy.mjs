@@ -67,11 +67,31 @@ for metric in /sys/fs/cgroup/cpu.max /sys/fs/cgroup/cpu.stat /proc/pressure/{cpu
   fi
 done`;
 
+const JS_INSTALL = 'npm ci --prefix js --ignore-scripts';
+const BENCHMARK_BASE_COMPILER = Object.freeze({
+  name: "Restore the benchmark base's compatible TypeScript toolchain",
+  if: "${{ github.event_name == 'pull_request' && inputs.sha == github.event.pull_request.base.sha && inputs.sha == '9c5aee13fd88f4a1174ce83f9f943f7574a12517' }}",
+  env: { TYPESCRIPT_LOCK_SHA: '481fd09a5f8419a210846b3e6863f7e6b2ec6f54' },
+  // Only install the historical compiler into the runner's ignored dependencies.
+  // All source, test commands, deadlines and the benchmark base SHA stay intact.
+  run: `toolchain_dir="$(mktemp -d "$RUNNER_TEMP/benchmark-typescript.XXXXXX")"
+trap 'rm -rf -- "$toolchain_dir"' EXIT
+git fetch --no-tags --depth=1 origin "$TYPESCRIPT_LOCK_SHA"
+git show "$TYPESCRIPT_LOCK_SHA:js/package.json" > "$toolchain_dir/package.json"
+git show "$TYPESCRIPT_LOCK_SHA:js/package-lock.json" > "$toolchain_dir/package-lock.json"
+npm ci --prefix "$toolchain_dir" --ignore-scripts
+mv js/node_modules/typescript "$toolchain_dir/replaced-typescript"
+mv "$toolchain_dir/node_modules/typescript" js/node_modules/typescript
+test "$(node js/node_modules/typescript/bin/tsc --version)" = 'Version 5.9.3'
+git diff --exit-code HEAD --
+printf 'Benchmark base uses lockfile-installed TypeScript 5.9.3 from %s\\n' "$TYPESCRIPT_LOCK_SHA"`,
+});
+
 export const INSTALLS = Object.freeze({
-  lint: ['npm ci --prefix scripts/ci --ignore-scripts', 'npm ci --prefix js --ignore-scripts'],
-  'node-tests': ['npm ci --prefix js --ignore-scripts'],
-  'bun-tests': ['npm ci --prefix js --ignore-scripts'],
-  typescript: ['npm ci --prefix js --ignore-scripts', 'npm ci --prefix ui --ignore-scripts'],
+  lint: ['npm ci --prefix scripts/ci --ignore-scripts', JS_INSTALL],
+  'node-tests': [JS_INSTALL],
+  'bun-tests': [JS_INSTALL],
+  typescript: [JS_INSTALL, 'npm ci --prefix ui --ignore-scripts'],
 });
 
 export const MANUAL_OUTPUTS = Object.freeze({
@@ -100,7 +120,8 @@ export function manualJobs() {
       }] : []),
       { name: 'Verify immutable source commit', env: { EXPECTED_SHA: '${{ inputs.sha }}' }, run: SHA_VERIFIER },
       { run: `npm install --global npm@${id === 'typescript' ? '11.21.3' : '12.2.3'} --ignore-scripts` },
-      ...[...INSTALLS[id], ...commands].map(run => (LANE_FILES[run] ? { if: laneFileCondition(LANE_FILES[run]), run } : { run })),
+      ...INSTALLS[id].flatMap(run => id !== 'lint' && run === JS_INSTALL ? [{ run }, BENCHMARK_BASE_COMPILER] : [{ run }]),
+      ...commands.map(run => (LANE_FILES[run] ? { if: laneFileCondition(LANE_FILES[run]), run } : { run })),
       ...(id === 'node-tests' ? [{
         name: 'Collect runner scheduling diagnostics', if: "${{ always() && runner.debug == '1' }}",
         'continue-on-error': true, run: RUNNER_DIAGNOSTICS,
