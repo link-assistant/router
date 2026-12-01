@@ -1,5 +1,0 @@
-blank_issues_enabled: true
-contact_links:
-  - name: Report a security vulnerability privately
-    url: https://github.com/link-assistant/router/security/advisories/new
-    about: Use a private advisory for credential exposure or other security vulnerabilities.
