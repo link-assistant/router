@@ -30,7 +30,7 @@ Debian runtime	trixie-slim at 8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af67
 Alpine tunnel	3.24 at f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf	3.24 at f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf	3.24	https://hub.docker.com/_/alpine/tags
 Nix CLI	2.36.0	2.36.0	2.36.0	https://releases.nixos.org/nix/nix-2.36.0/install
 Nix CLI (Intel macOS)	2.35.6	2.35.6	2.35.6 is the latest official Intel installer; 2.36.0 drops the platform	https://releases.nixos.org/nix/nix-2.35.6/install
-Nixpkgs	2786a2a72088ecf32aea5b3ec52099e6a7cff78f	e713fda5ec9fad59317d86214b1ee646a11896ea	nixos-unstable at e713fda5ec9fad59317d86214b1ee646a11896ea	https://github.com/NixOS/nixpkgs/tree/e713fda5ec9fad59317d86214b1ee646a11896ea
-Nixpkgs (Intel macOS)	b79fb186802610f5363769394ba4a4b921ea15c9	54a944dd593ecbb99207abbad072442e0c7fed09	nixpkgs-26.05-darwin at 54a944dd593ecbb99207abbad072442e0c7fed09	https://github.com/NixOS/nixpkgs/tree/54a944dd593ecbb99207abbad072442e0c7fed09
-Rust overlay	8771c4aba509d6efb8bf376fd8cb657cce52b013	b444040d9bdb292abbd223922d24d57f7ee8b7cd	master at b444040d9bdb292abbd223922d24d57f7ee8b7cd	https://github.com/oxalica/rust-overlay/tree/b444040d9bdb292abbd223922d24d57f7ee8b7cd
+Nixpkgs	278…78f	e713fda5ec9fad59317d86214b1ee646a11896ea	nixos-unstable at e713fda5ec9fad59317d86214b1ee646a11896ea	https://github.com/NixOS/nixpkgs/tree/e713fda5ec9fad59317d86214b1ee646a11896ea
+Nixpkgs (Intel macOS)	b79…5c9	54a944dd593ecbb99207abbad072442e0c7fed09	nixpkgs-26.05-darwin at 54a944dd593ecbb99207abbad072442e0c7fed09	https://github.com/NixOS/nixpkgs/tree/54a944dd593ecbb99207abbad072442e0c7fed09
+Rust overlay	877…013	b444040d9bdb292abbd223922d24d57f7ee8b7cd	master at b444040d9bdb292abbd223922d24d57f7ee8b7cd	https://github.com/oxalica/rust-overlay/tree/b444040d9bdb292abbd223922d24d57f7ee8b7cd
 Nix CLI (lock generation image)	not pinned	2.36.0 at 746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470	2.36.0	https://hub.docker.com/v2/repositories/nixos/nix/tags/2.36.0
