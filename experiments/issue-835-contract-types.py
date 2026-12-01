@@ -40,8 +40,8 @@ rec = t['TokenRecord']
 rec['$defs']['BudgetReset'] = reset
 rec['$defs']['TokenBudget'] = budget
 rec['properties']['budget'] = {
+    # `skip_serializing_if` makes schemars omit the `default: null`.
     "anyOf": [{"$ref": "#/$defs/TokenBudget"}, {"type": "null"}],
-    "default": None,
     "description": "Dollar limit spent across every model this token reaches, and what\nthe current period has spent against it (issue #835). Absent means\nno monetary limit.",
 }
 sort_defs(rec)

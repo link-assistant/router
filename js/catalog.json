@@ -67801,7 +67801,6 @@
               "type": "null"
             }
           ],
-          "default": null,
           "description": "Dollar limit spent across every model this token reaches, and what\nthe current period has spent against it (issue #835). Absent means\nno monetary limit."
         },
         "client_kind": {
