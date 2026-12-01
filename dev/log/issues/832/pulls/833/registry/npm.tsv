@@ -150,7 +150,7 @@ experiments/issue-781/package-lock.json	node_modules/cliui	cliui	9.0.1	9.0.1	htt
 experiments/issue-781/package-lock.json	node_modules/cliui/node_modules/string-width	string-width	7.2.0	9.0.0	https://registry.npmjs.org/-/package/string-width/dist-tags	-
 experiments/issue-781/package-lock.json	node_modules/command-stream	command-stream	3.0.0	3.0.0	https://registry.npmjs.org/-/package/command-stream/dist-tags	-
 experiments/issue-781/package-lock.json	node_modules/commander	commander	14.0.3	15.1.0	https://registry.npmjs.org/-/package/commander/dist-tags	-
-experiments/issue-781/package-lock.json	node_modules/cross-spawn	cross-spawn	7.1.2	8.0.0	https://registry.npmjs.org/-/package/cross-spawn/dist-tags	-
+experiments/issue-781/package-lock.json	node_modules/cross-spawn	cross-spawn	7.0.6	8.0.0	https://registry.npmjs.org/-/package/cross-spawn/dist-tags	-
 experiments/issue-781/package-lock.json	node_modules/debug	debug	4.4.3	4.4.3	https://registry.npmjs.org/-/package/debug/dist-tags	-
 experiments/issue-781/package-lock.json	node_modules/emoji-regex	emoji-regex	10.6.0	11.0.0	https://registry.npmjs.org/-/package/emoji-regex/dist-tags	-
 experiments/issue-781/package-lock.json	node_modules/escalade	escalade	3.2.0	3.2.0	https://registry.npmjs.org/-/package/escalade/dist-tags	-

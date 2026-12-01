@@ -1,7 +1,7 @@
 ### Fixed
 
 - Run the current TypeScript compiler for public declaration and persistent-client checks while retaining the compiler API required by the deadline auditor and source translator.
-- Print the tagged recovery command when a GitHub release has no uploaded assets.
+- Explain when to retry a tagged release and when its dependency audit requires a new release.
 - Distinguish Git identifiers from Sourcegraph tokens in generated session files during the history scan.
 
 ### Security
