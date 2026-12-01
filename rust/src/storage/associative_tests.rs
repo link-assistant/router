@@ -25,6 +25,7 @@ fn sample_record() -> TokenRecord {
         client_kind: Some("codex".into()),
         principal_id: Some("primary".into()),
         model_policy: crate::model_contract::ModelAccessPolicy::default(),
+        budget: None,
     }
 }
 
@@ -145,4 +146,39 @@ fn failed_rebuild_preserves_the_previous_store_without_a_temporary() {
         leftovers.is_empty(),
         "temporary rebuilds remain: {leftovers:?}"
     );
+}
+
+/// A dollar budget survives both representations, and a store written before
+/// budgets existed decodes as "no budget" (issue #835).
+#[test]
+fn a_token_budget_roundtrips_through_text_and_links() {
+    let mut record = sample_record();
+    let mut budget = crate::token_budget::TokenBudget::new(
+        5_000_000,
+        crate::token_budget::BudgetReset::Daily,
+        1_700_006_400,
+    );
+    budget.spent_microusd = 1_250_000;
+    budget.reserved_microusd = 75;
+    record.budget = Some(budget);
+
+    let encoded = encode_text(std::iter::once(&record));
+    assert_eq!(decode_text(&encoded).unwrap(), vec![record.clone()]);
+
+    let mut links = BTreeSet::from([
+        SemanticLink::new(STORAGE_FORMAT, FORMAT_VERSION),
+        SemanticLink::new(TYPE, TOKEN_RECORD),
+        SemanticLink::new(TOKEN_RECORD, SUBTYPE),
+        SemanticLink::new(SUBTYPE, VALUE),
+    ]);
+    links.extend(record_to_links(&record));
+    assert_eq!(links_to_records(&links).unwrap(), vec![record.clone()]);
+
+    record.budget = None;
+    let pre_budget = encode_text(std::iter::once(&record))
+        .lines()
+        .filter(|line| !line.contains("budget"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert_eq!(decode_text(&pre_budget).unwrap(), vec![record]);
 }

@@ -54,6 +54,24 @@ pub async fn issue_token(
         );
     }
 
+    let budget = match req.budget_usd.map(crate::token_budget::limit_from_usd) {
+        None if req.budget_reset.is_some() => {
+            return error_response(
+                StatusCode::BAD_REQUEST,
+                "invalid_request_error",
+                "budget_reset needs budget_usd",
+            );
+        }
+        None => None,
+        Some(Err(message)) => {
+            return error_response(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
+        }
+        Some(Ok(limit)) => Some(crate::token_budget::TokenBudget::new(
+            limit,
+            req.budget_reset.unwrap_or_default(),
+            crate::operation_context::now().timestamp(),
+        )),
+    };
     let request = IssueRequest {
         ttl_hours: ttl,
         label: &label,
@@ -69,6 +87,7 @@ pub async fn issue_token(
             .then(|| ttl.saturating_mul(3_600)),
         client_kind: None,
         principal_id: None,
+        budget: budget.clone(),
     };
     // One shared rule set across HTTP, CLI and chat (issue #194), so the same
     // request cannot be accepted on one surface and refused on another.
@@ -101,6 +120,10 @@ pub async fn issue_token(
                     "max_tokens": req.max_tokens,
                     "rate_limit_per_minute": req.rate_limit_per_minute,
                     "scope": scope,
+                    "budget_usd": budget.as_ref().map(|budget| {
+                        crate::token_budget::microusd_to_usd(budget.limit_microusd)
+                    }),
+                    "budget_reset": budget.as_ref().map(|budget| budget.reset.as_str()),
                 })),
             )
                 .into_response()
@@ -163,6 +186,7 @@ pub async fn issue_client_token(
             .then(|| ttl.saturating_mul(3_600)),
         client_kind: Some(client.canonical_name()),
         principal_id: Some(principal),
+        budget: None,
     };
     if let Err(message) = request.validate() {
         return error_response(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
@@ -411,6 +435,12 @@ pub async fn rotate_client_token(
         }
     }
 
+    let budget_limit_microusd = match req.budget_usd.map(crate::token_budget::limit_from_usd) {
+        Some(Err(message)) => {
+            return error_response(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
+        }
+        limit => limit.and_then(Result::ok),
+    };
     let overrides = crate::token::RotateOverrides {
         label: req.label.as_deref(),
         ttl_hours: req.ttl_hours,
@@ -418,6 +448,8 @@ pub async fn rotate_client_token(
         max_tokens: req.max_tokens,
         rate_limit_per_minute: req.rate_limit_per_minute,
         account: req.account.as_deref(),
+        budget_limit_microusd,
+        budget_reset: req.budget_reset,
     };
     match state.token_manager.rotate_token_with(&req.id, &overrides) {
         Ok(token) => {
@@ -461,6 +493,11 @@ pub struct RotateClientTokenRequest {
     pub rate_limit_per_minute: Option<u64>,
     /// Replacement account pin.
     pub account: Option<String>,
+    /// Replacement dollar limit across every model (issue #835). The
+    /// current period's spend carries over to the replacement.
+    pub budget_usd: Option<f64>,
+    /// Replacement dollar-budget reset.
+    pub budget_reset: Option<crate::token_budget::BudgetReset>,
 }
 
 /// Request body for the token issuance endpoint.
@@ -494,6 +531,14 @@ pub struct IssueTokenRequest {
     /// established unpinned behaviour.
     #[serde(default)]
     pub allowed_models: Option<Vec<String>>,
+    /// Dollar limit spent across every model the token reaches (issue
+    /// #835). Omit for no monetary limit.
+    #[serde(default)]
+    pub budget_usd: Option<f64>,
+    /// When the spent amount resets: `"daily"` at 00:00 UTC, or `"none"`
+    /// (the default) for a lifetime total. Needs `budget_usd`.
+    #[serde(default)]
+    pub budget_reset: Option<crate::token_budget::BudgetReset>,
 }
 
 /// Request body for the managed client-token issuance endpoint.

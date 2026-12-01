@@ -19,6 +19,7 @@ pub mod cors;
 pub mod egress;
 mod payload;
 mod pointer;
+mod pricing;
 mod redaction;
 mod storage;
 
@@ -28,6 +29,7 @@ struct Shape {
     cli: Map<String, Value>,
     cors: cors::Cors,
     payload: payload::Payload,
+    pricing: pricing::Pricing,
 }
 
 fn schema() -> &'static Value {
@@ -44,6 +46,7 @@ fn schema() -> &'static Value {
 struct Live {
     rules: Arc<payload::Rules>,
     cors: Option<CorsLayer>,
+    prices: Arc<pricing::Prices>,
 }
 
 impl Live {
@@ -61,6 +64,7 @@ impl Live {
         Ok(Self {
             rules: Arc::new(shape.payload.compile()?),
             cors: shape.cors.layer()?,
+            prices: Arc::new(shape.pricing.compile()?),
         })
     }
 }
@@ -205,6 +209,15 @@ impl RuntimeConfig {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .cors
             .clone()
+    }
+
+    /// The operator's price override for `model` (issue #835).
+    pub(crate) fn model_price(&self, model: &str) -> Option<crate::token_budget::ModelPrice> {
+        self.live
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .prices
+            .get(model)
     }
 
     fn document(&self, path: &[String]) -> Result<Value, Failure> {

@@ -86,18 +86,10 @@ pub(super) async fn forward_openai(
             "consumer-subscription entitlement was not checked at ingress",
         );
     }
-    let reserved = crate::token_reservation::estimate(&body).total();
-    if let Err(e) = state
-        .token_manager
-        .enforce_request_budget_reserving(&claims.sub, reserved)
-    {
-        return crate::token_http::budget_error_response(&e);
-    }
-    let mut reservation = crate::usage::ReservationGuard::new(
-        state.token_manager.clone(),
-        claims.sub.clone(),
-        reserved,
-    );
+    let mut reservation = match crate::spend_admission::admit(state, &claims.sub, &body, None) {
+        Ok(reservation) => reservation,
+        Err(e) => return crate::token_http::budget_error_response(&e),
+    };
     crate::audit::record_authorised_request(state, &claims, surface, path, Some(routing_body));
 
     let pinned_account = match state.token_manager.account_for(&claims.sub) {
@@ -423,9 +415,7 @@ pub(super) async fn forward_openai(
             &format!("upstream returned an unrepresentable citation: {error}"),
         );
     }
-    reservation
-        .take()
-        .settle(crate::usage::token_count(&anthropic).unwrap_or(0));
+    reservation.take().settle_response(&anthropic);
 
     let concrete_served_model = concrete_served_model.as_deref().unwrap_or_default();
     let translated = match shape {

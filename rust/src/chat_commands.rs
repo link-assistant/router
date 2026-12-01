@@ -321,6 +321,7 @@ fn issue(context: &CommandContext<'_>, rest: &crate::translation_core::Str) -> R
         sliding_window_seconds: None,
         client_kind: None,
         principal_id: None,
+        budget: None,
     };
     // Same bounds as the CLI and HTTP surfaces, rather than chat-only rules.
     if let Err(message) = request.validate() {
@@ -375,6 +376,8 @@ fn rotate_client_token(context: &CommandContext<'_>, rest: &crate::translation_c
             max_tokens: options.max_tokens,
             rate_limit_per_minute: options.rate_limit_per_minute,
             account: options.account.as_deref(),
+            budget_limit_microusd: None,
+            budget_reset: None,
         },
     ) {
         Ok(token) => Reply::secret(crate::translation_core::format!(

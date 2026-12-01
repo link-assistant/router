@@ -8,7 +8,13 @@ use doublets::{Doublets, DoubletsExt, Links, unit};
 use lino_objects_codec::LinoValue;
 
 use super::file_mapped::LoadedFileMapped;
+use super::lino_fields::{
+    expect_bool_field, expect_i64_field, expect_u64_field, optional_bool_field,
+    optional_i64_string_field, optional_string_field, optional_u64_field, split_repository_list,
+};
+pub(super) use super::lino_fields::{expect_string_field, object_field};
 use super::model_policy;
+use super::token_budget;
 use super::{StorageError, TokenRecord};
 
 const TYPE: &str = "Type";
@@ -147,6 +153,12 @@ pub(super) fn record_to_lino_value(record: &TokenRecord) -> LinoValue {
                     "model_policy",
                     LinoValue::String(model_policy::encode(record)),
                 ),
+                (
+                    "budget",
+                    record.budget.as_ref().map_or(LinoValue::Null, |budget| {
+                        LinoValue::String(token_budget::encode(budget))
+                    }),
+                ),
             ]),
         ),
     ])
@@ -209,138 +221,10 @@ pub(super) fn record_from_lino_value(value: &LinoValue) -> Result<TokenRecord, S
         model_policy: model_policy::decode(
             optional_string_field(fields, "model_policy", "record value")?.as_deref(),
         )?,
+        budget: token_budget::decode(
+            optional_string_field(fields, "budget", "record value")?.as_deref(),
+        )?,
     })
-}
-
-pub(super) fn object_field<'a>(
-    value: &'a LinoValue,
-    key: &str,
-    context: &str,
-) -> Result<&'a LinoValue, String> {
-    optional_object_field(value, key, context)?.ok_or_else(|| format!("{context} is missing {key}"))
-}
-
-fn optional_object_field<'a>(
-    value: &'a LinoValue,
-    key: &str,
-    context: &str,
-) -> Result<Option<&'a LinoValue>, String> {
-    let LinoValue::Object(fields) = value else {
-        return Err(format!("{context} must be an object"));
-    };
-    Ok(fields
-        .iter()
-        .find_map(|(field, value)| (field == key).then_some(value)))
-}
-
-pub(super) fn expect_string_field<'a>(
-    value: &'a LinoValue,
-    key: &str,
-    context: &str,
-) -> Result<&'a str, String> {
-    match object_field(value, key, context)? {
-        LinoValue::String(value) => Ok(value),
-        _ => Err(format!("{context}.{key} must be a string")),
-    }
-}
-
-fn expect_i64_field(value: &LinoValue, key: &str, context: &str) -> Result<i64, String> {
-    match object_field(value, key, context)? {
-        LinoValue::Int(value) => Ok(*value),
-        _ => Err(format!("{context}.{key} must be an integer")),
-    }
-}
-
-fn expect_bool_field(value: &LinoValue, key: &str, context: &str) -> Result<bool, String> {
-    match object_field(value, key, context)? {
-        LinoValue::Bool(value) => Ok(*value),
-        _ => Err(format!("{context}.{key} must be a boolean")),
-    }
-}
-
-fn optional_bool_field(
-    value: &LinoValue,
-    key: &str,
-    context: &str,
-) -> Result<Option<bool>, String> {
-    match optional_object_field(value, key, context)? {
-        None => Ok(None),
-        Some(LinoValue::Bool(value)) => Ok(Some(*value)),
-        _ => Err(format!("{context}.{key} must be a boolean")),
-    }
-}
-
-fn expect_u64_field(value: &LinoValue, key: &str, context: &str) -> Result<u64, String> {
-    expect_string_field(value, key, context)?
-        .parse()
-        .map_err(|error| format!("{context}.{key} is invalid: {error}"))
-}
-
-/// Split a repository allow-list; empty remains unrestricted for old stores
-/// (issue #262).
-fn split_repository_list(joined: &str) -> Vec<String> {
-    joined
-        .split(',')
-        .map(str::trim)
-        .filter(|entry| !entry.is_empty())
-        .map(str::to_string)
-        .collect()
-}
-
-fn optional_string_field(
-    value: &LinoValue,
-    key: &str,
-    context: &str,
-) -> Result<Option<String>, String> {
-    match optional_object_field(value, key, context)? {
-        None | Some(LinoValue::Null) => Ok(None),
-        Some(LinoValue::String(value)) => Ok(Some(value.clone())),
-        _ => Err(format!("{context}.{key} must be a string or null")),
-    }
-}
-
-fn optional_u64_field(value: &LinoValue, key: &str, context: &str) -> Result<Option<u64>, String> {
-    let LinoValue::Object(fields) = value else {
-        return Err(format!("{context} must be an object"));
-    };
-    let Some(value) = fields
-        .iter()
-        .find_map(|(field, value)| (field == key).then_some(value))
-    else {
-        return Ok(None);
-    };
-    match value {
-        LinoValue::Null => Ok(None),
-        LinoValue::String(value) => value
-            .parse()
-            .map(Some)
-            .map_err(|error| format!("{context}.{key} is invalid: {error}")),
-        _ => Err(format!("{context}.{key} must be a string or null")),
-    }
-}
-
-fn optional_i64_string_field(
-    value: &LinoValue,
-    key: &str,
-    context: &str,
-) -> Result<Option<i64>, String> {
-    let LinoValue::Object(fields) = value else {
-        return Err(format!("{context} must be an object"));
-    };
-    let Some(value) = fields
-        .iter()
-        .find_map(|(field, value)| (field == key).then_some(value))
-    else {
-        return Ok(None);
-    };
-    match value {
-        LinoValue::Null => Ok(None),
-        LinoValue::String(value) => value
-            .parse()
-            .map(Some)
-            .map_err(|error| format!("{context}.{key} is invalid: {error}")),
-        _ => Err(format!("{context}.{key} must be a string or null")),
-    }
 }
 
 /// A process-lifetime doublets mapping. Keeping it avoids rebuilding the links
@@ -801,6 +685,9 @@ fn record_to_links(record: &TokenRecord) -> BTreeSet<SemanticLink> {
         "model_policy",
         &model_policy::encode(record),
     );
+    if let Some(budget) = &record.budget {
+        add_field(&mut links, &value, "budget", &token_budget::encode(budget));
+    }
     links
 }
 
@@ -901,6 +788,7 @@ fn record_from_links(root: &str, links: &BTreeSet<SemanticLink>) -> Result<Token
         client_kind: fields.get("client_kind").cloned(),
         principal_id: fields.get("principal_id").cloned(),
         model_policy: model_policy::decode(fields.get("model_policy").map(String::as_str))?,
+        budget: token_budget::decode(fields.get("budget").map(String::as_str))?,
     })
 }
 

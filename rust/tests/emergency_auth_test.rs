@@ -83,6 +83,7 @@ impl Harness {
                 sliding_window_seconds: None,
                 client_kind: Some("claude"),
                 principal_id: Some("alice"),
+                budget: None,
             })
             .expect("issue client token")
     }
@@ -101,6 +102,7 @@ impl Harness {
                 sliding_window_seconds: None,
                 client_kind: Some("gemini"),
                 principal_id: Some("alice"),
+                budget: None,
             })
             .expect("issue bound client token")
     }

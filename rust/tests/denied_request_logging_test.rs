@@ -38,6 +38,7 @@ fn issue_client_token(state: &AppState, client: &'static str, label: &'static st
             sliding_window_seconds: None,
             client_kind: Some(client),
             principal_id: Some("primary"),
+            budget: None,
         })
         .expect("issue bound client token")
 }

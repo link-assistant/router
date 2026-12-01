@@ -112,6 +112,7 @@ pub(super) fn issue_client_token(
         sliding_window_seconds: None,
         client_kind: Some(client.canonical_name()),
         principal_id: Some(crate::credential_recovery_store::PRIMARY_ACCOUNT),
+        budget: None,
     })?)
 }
 

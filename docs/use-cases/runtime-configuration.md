@@ -6,7 +6,7 @@ Router serves its optional configuration document from
 Command-line arguments and environment variables take precedence over TOML.
 Clap's built-in defaults fill in settings absent from all three sources.
 
-The document has `cli`, `cors`, and `payload` sections. CLI fields use the
+The document has `cli`, `cors`, `payload`, and `pricing` sections. CLI fields use the
 long flag spelling, such as `port` and `upstream-provider`. The running
 Router publishes its schema at `GET /api/management/config/schema`. It derives
 the CLI fields from the installed Clap command, and validates values with the
@@ -90,6 +90,37 @@ masked by the current arguments or environment appear in `overridden`.
 An invalid edit keeps the last working settings, and a manual reload returns
 an error. The redacted change audit is in `runtime-config-audit.jsonl` under
 the data directory.
+
+## Model prices
+
+The `pricing` section prices models for
+[dollar budgets](dollar-budgets.md). Each entry gives a model's uncached
+input, cached input and output prices in US dollars per million tokens:
+
+```toml
+[[pricing.model]]
+name = "gpt-4o-mini"
+input-per-mtok = 0.15
+cached-input-per-mtok = 0.075
+output-per-mtok = 0.6
+
+[[pricing.model]]
+name = "claude-opus-*"
+input-per-mtok = 5
+output-per-mtok = 25
+```
+
+`cached-input-per-mtok` is optional and defaults to the input price. A `name`
+ending in `*` matches every model with that prefix. An exact name beats any
+prefix, and the longest matching prefix wins. A name may appear only once,
+rates must be finite and non-negative, and a lone `*` is refused.
+
+An override wins over the price the discovered model catalog publishes. Use
+one to price a model the catalog does not cover, or to correct a stale rate.
+Edit it at run time like any other section, for example
+`PATCH /api/management/config` with
+`{"pricing":{"model":[{"name":"gpt-4o-mini","input-per-mtok":0.15,"output-per-mtok":0.6}]}}`.
+The new prices apply to the next admitted request.
 
 ## Payload rules
 

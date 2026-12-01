@@ -505,26 +505,45 @@ fn reserve_turn(
     claims: &crate::token::TokenClaims,
     event: &Value,
 ) -> Result<crate::usage::UsageTracker, Value> {
-    let reserved = crate::token_reservation::estimate(event).total();
-    state
-        .token_manager
-        .enforce_request_budget_reserving(&claims.sub, reserved)
+    crate::spend_admission::admit(state, &claims.sub, event, None)
+        .map(crate::usage::ReservationGuard::into_tracker)
         .map_err(|error| {
-            websocket_error(
-                StatusCode::TOO_MANY_REQUESTS,
-                "rate_limit_error",
-                "request_budget_exceeded",
+            let stream = stream_id(event);
+            let (status, kind, code) = match &error {
+                crate::token::TokenError::BudgetExceeded(_) => (
+                    StatusCode::TOO_MANY_REQUESTS,
+                    "rate_limit_error",
+                    crate::token_http::BUDGET_EXCEEDED_CODE,
+                ),
+                crate::token::TokenError::BudgetPriceUnknown(_) => (
+                    StatusCode::FORBIDDEN,
+                    "permission_error",
+                    crate::token_http::BUDGET_PRICE_UNKNOWN_CODE,
+                ),
+                _ => (
+                    StatusCode::TOO_MANY_REQUESTS,
+                    "rate_limit_error",
+                    "request_budget_exceeded",
+                ),
+            };
+            let mut frame = websocket_error(
+                status,
+                kind,
+                code,
                 &error.client_message(),
                 None,
-                stream_id(event).as_deref(),
-            )
-        })?;
-    Ok(crate::usage::ReservationGuard::new(
-        state.token_manager.clone(),
-        claims.sub.clone(),
-        reserved,
-    )
-    .into_tracker())
+                stream.as_deref(),
+            );
+            if let crate::token::TokenError::BudgetExceeded(facts) = &error
+                && let (Some(target), serde_json::Value::Object(fields)) = (
+                    frame["error"].as_object_mut(),
+                    crate::token_http::dollar_budget_fields(facts),
+                )
+            {
+                target.extend(fields);
+            }
+            frame
+        })
 }
 
 /// Connect the upstream WebSocket. An API-key provider's host is resolved

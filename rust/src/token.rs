@@ -15,7 +15,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::model_contract::{ModelAccessError, ModelAccessPolicy};
-use crate::storage::{MemoryTokenStore, RequestAdmission, StorageError, TokenRecord, TokenStore};
+use crate::storage::{MemoryTokenStore, StorageError, TokenRecord, TokenStore};
 
 /// Prefix for all router-issued custom tokens.
 pub const TOKEN_PREFIX: &str = "la_sk_";
@@ -146,6 +146,9 @@ pub struct IssueRequest<'a> {
     pub client_kind: Option<&'a str>,
     /// Subscriber/account principal, paired with `client_kind`.
     pub principal_id: Option<&'a str>,
+    /// Dollar limit across every model the token reaches (issue #835);
+    /// `None` means no monetary limit.
+    pub budget: Option<crate::token_budget::TokenBudget>,
 }
 
 /// Constraint changes to apply while rotating a token.
@@ -167,6 +170,11 @@ pub struct RotateOverrides<'a> {
     pub rate_limit_per_minute: Option<u64>,
     /// Replacement account pin.
     pub account: Option<&'a str>,
+    /// Replacement dollar limit, in micro-USD (issue #835). The period's
+    /// spend carries over; a token without a budget gains one.
+    pub budget_limit_microusd: Option<u64>,
+    /// Replacement dollar-budget reset.
+    pub budget_reset: Option<crate::token_budget::BudgetReset>,
 }
 
 /// Largest TTL an issued token may carry, in hours (about ten years).
@@ -205,6 +213,13 @@ impl IssueRequest<'_> {
         }
         if self.rate_limit_per_minute == Some(0) {
             return Err("rate_limit_per_minute must be greater than zero.".to_string());
+        }
+        if self
+            .budget
+            .as_ref()
+            .is_some_and(|budget| budget.limit_microusd == 0)
+        {
+            return Err("budget_usd must be greater than zero.".to_string());
         }
         if !matches!(self.scope, "" | ADMIN_SCOPE | CONFIG_WRITE_SCOPE) {
             return Err(format!(
@@ -339,6 +354,7 @@ impl TokenManager {
             sliding_window_seconds: None,
             client_kind: None,
             principal_id: None,
+            budget: None,
         })
     }
 
@@ -365,6 +381,7 @@ impl TokenManager {
             sliding_window_seconds: None,
             client_kind: None,
             principal_id: None,
+            budget: None,
         })
     }
 
@@ -488,6 +505,7 @@ impl TokenManager {
             client_kind: claims.client_kind,
             principal_id: claims.principal_id,
             model_policy: model_policy.clone(),
+            budget: request.budget.clone(),
         };
         let id = record.id.clone();
         // A token that was handed out but never stored is worse than a
@@ -530,44 +548,28 @@ impl TokenManager {
     /// request is admitted only when its own worst case still fits under
     /// `max_tokens`. The caller must pair every `Ok(())` with
     /// [`TokenManager::settle_token_usage`] so the reservation is released.
+    ///
+    /// A token with a dollar budget is refused here: this path cannot price
+    /// the request, and an unbounded cost must not reach an upstream. Priced
+    /// paths use [`TokenManager::enforce_spending_budget`] (issue #835).
     pub fn enforce_request_budget_reserving(
         &self,
         token_id: &str,
         reserve: u64,
     ) -> Result<(), TokenError> {
-        // An emergency-bypassed request has no record and must change none.
-        if crate::emergency_auth::is_synthetic_id(token_id) {
-            return Ok(());
-        }
-        let verdict = match self.store.try_admit_request_reserving(
+        self.enforce_spending_budget(token_id, reserve, || None, "this request")
+            .map(|_| ())
+    }
+
+    /// The request controls of a token without a dollar budget.
+    fn admit_unbudgeted(&self, token_id: &str, reserve: u64) -> Result<(), TokenError> {
+        let admission = self.store.try_admit_request_reserving(
             token_id,
             crate::operation_context::now().timestamp(),
             reserve,
-        ) {
-            Ok(RequestAdmission::Admitted) => Ok(()),
-            // The counts are in the record the store just compared against,
-            // so the rejection can say how far over the bound the caller is
-            // rather than only that they are (issue #355).
-            Ok(RequestAdmission::RequestLimitExceeded) => Err(TokenError::LimitExceeded(
-                self.budget_facts(token_id, |record| {
-                    record.max_requests.map(|limit| BudgetFacts {
-                        used: record.used_requests,
-                        limit,
-                    })
-                }),
-            )),
-            Ok(RequestAdmission::TokenLimitExceeded) => Err(TokenError::TokenLimitExceeded(
-                self.budget_facts(token_id, |record| {
-                    record.max_tokens.map(|limit| BudgetFacts {
-                        used: record.used_tokens,
-                        limit,
-                    })
-                }),
-            )),
-            Ok(RequestAdmission::RateLimitExceeded) => Err(TokenError::RateLimitExceeded),
-            Err(e) => Err(TokenError::Storage(e.to_string())),
-        };
-        verdict.inspect_err(|error| self.diagnostics.record_error(error, None))
+        );
+        self.admission_verdict(token_id, admission)
+            .inspect_err(|error| self.diagnostics.record_error(error, None))
     }
 
     /// Persist actual input plus output tokens reported by an upstream response.
@@ -838,6 +840,7 @@ impl TokenManager {
             sliding_window_seconds: None,
             client_kind: record.client_kind.as_deref(),
             principal_id: record.principal_id.as_deref(),
+            budget: spend::rotated_budget(record.budget.as_ref(), overrides)?,
         };
         request.validate().map_err(TokenError::Invalid)?;
         let replacement = self
@@ -945,7 +948,10 @@ mod validate;
 
 #[path = "token_error.rs"]
 mod error;
-pub use error::{BudgetFacts, ExpiryFacts, TokenError};
+
+#[path = "token_spend.rs"]
+mod spend;
+pub use error::{BudgetFacts, DollarBudgetFacts, ExpiryFacts, TokenError};
 
 #[cfg(test)]
 #[path = "token_tests.rs"]

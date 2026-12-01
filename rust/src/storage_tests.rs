@@ -27,6 +27,7 @@ pub(super) fn sample_record(id: &str) -> TokenRecord {
         client_kind: None,
         principal_id: None,
         model_policy: crate::model_contract::ModelAccessPolicy::default(),
+        budget: None,
     }
 }
 
@@ -348,6 +349,7 @@ fn lino_codec_handles_special_chars() {
         ephemeral: false,
         run_lease_expires_at: None,
         model_policy: crate::model_contract::ModelAccessPolicy::default(),
+        budget: None,
     };
     let s = associative::encode_text(std::iter::once(&rec));
     let parsed = associative::decode_text(&s).unwrap();

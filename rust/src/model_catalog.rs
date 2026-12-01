@@ -18,6 +18,9 @@ use parse::{next_catalog_cursor, parse_catalog_records, provider_protocols};
 mod errors;
 #[path = "model_catalog_persistence.rs"]
 mod persistence;
+#[path = "model_catalog_pricing.rs"]
+mod pricing;
+pub(crate) use pricing::record_price;
 #[path = "model_catalog_selector.rs"]
 mod selector;
 #[path = "model_catalog_startup.rs"]

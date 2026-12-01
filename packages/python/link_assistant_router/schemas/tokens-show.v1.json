@@ -12,6 +12,17 @@
             "null"
           ]
         },
+        "budget": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenRecord_TokenBudget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Dollar limit spent across every model this token reaches, and what\nthe current period has spent against it (issue #835). Absent means\nno monetary limit."
+        },
         "client_kind": {
           "default": null,
           "description": "Canonical managed client adapter; absent on legacy/manual tokens.",
@@ -159,6 +170,21 @@
       "title": "TokenRecord",
       "type": "object"
     },
+    "TokenRecord_BudgetReset": {
+      "description": "When a token's spent amount returns to zero.",
+      "oneOf": [
+        {
+          "const": "none",
+          "description": "The limit is a lifetime total for the token.",
+          "type": "string"
+        },
+        {
+          "const": "daily",
+          "description": "The spent amount resets at every 00:00 UTC.",
+          "type": "string"
+        }
+      ]
+    },
     "TokenRecord_ModelAccessPolicy": {
       "additionalProperties": false,
       "description": "Model authority attached to one router-issued credential.\n\nAn empty allow-list preserves the historical unpinned behavior. A\nnon-empty list contains every exact selector the holder may request;\nmultiple entries therefore represent an explicit switching grant.",
@@ -181,6 +207,47 @@
           ]
         }
       },
+      "type": "object"
+    },
+    "TokenRecord_TokenBudget": {
+      "additionalProperties": false,
+      "description": "A token's dollar limit and what the current period has spent against it.",
+      "properties": {
+        "limit_microusd": {
+          "description": "The limit, in micro-USD.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "period_started_at": {
+          "default": 0,
+          "description": "Unix time the current period began (00:00 UTC for a daily budget).",
+          "format": "int64",
+          "type": "integer"
+        },
+        "reserved_microusd": {
+          "default": 0,
+          "description": "Cost reserved by admitted requests that have not settled yet.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reset": {
+          "$ref": "#/$defs/TokenRecord_BudgetReset",
+          "default": "none",
+          "description": "When the spent amount resets."
+        },
+        "spent_microusd": {
+          "default": 0,
+          "description": "Cost settled during the current period, in micro-USD.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "limit_microusd"
+      ],
       "type": "object"
     }
   },

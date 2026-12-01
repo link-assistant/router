@@ -351,16 +351,13 @@ async fn route_gemini_token(
             crate::api_error::ApiDialect::Gemini,
         )?
     };
-    let reserved = crate::token_reservation::estimate(body).total();
-    state
-        .token_manager
-        .enforce_request_budget_reserving(&claims.sub, reserved)
-        .map_err(|error| crate::token_http::budget_error_response(&error))?;
-    let reservation = crate::usage::ReservationGuard::new(
-        state.token_manager.clone(),
-        claims.sub.clone(),
-        reserved,
-    );
+    let reservation = crate::spend_admission::admit(
+        state,
+        &claims.sub,
+        body,
+        Some(requested_model).filter(|model| !model.is_empty()),
+    )
+    .map_err(|error| crate::token_http::budget_error_response(&error))?;
     crate::audit::record_authorised_request_with_resolved_model(
         state,
         &claims,

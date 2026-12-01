@@ -18,6 +18,7 @@ come first; the per-CLI documents follow.
 | [admin-ui.md](admin-ui.md) | The opt-in browser console on its own port: enabling it, the two-phase first-visitor claim, and the `localStorage` trade-off |
 | [chat-admin-bots.md](chat-admin-bots.md) | The optional Telegram and VK admin bots: private chats only, sharing one system-wide admin claim with the web UI |
 | [per-task-tokens.md](per-task-tokens.md) | One `la_sk_…` token per task, for audit, monitoring, security and isolation |
+| [dollar-budgets.md](dollar-budgets.md) | A per-token spending limit in US dollars across every model, daily or lifetime, refused with 429 when it runs out |
 | [audit-and-monitoring.md](audit-and-monitoring.md) | Public aggregate metrics, admin-only per-token usage, and the JSONL audit log |
 | [with-router.md](with-router.md) | Temporary one-line client launcher, remote selection, managed Docker server, per-run credentials, and exact global undo |
 | [claude-max-in-codex.md](claude-max-in-codex.md) | Historical Claude MAX → Codex bridge, disabled by default behind exact risk acceptance |

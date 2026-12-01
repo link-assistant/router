@@ -60,6 +60,7 @@ fn test_app(dir: &std::path::Path) -> (axum::Router, String) {
             sliding_window_seconds: None,
             client_kind: Some("gemini"),
             principal_id: Some("carrier-principal"),
+            budget: None,
         })
         .expect("issue bound Gemini client token");
     let state = AppState {

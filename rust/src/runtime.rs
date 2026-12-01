@@ -831,6 +831,7 @@ fn run_tokens(config: &Config, op: &TokenOp) -> ExitCode {
                 sliding_window_seconds: None,
                 client_kind: None,
                 principal_id: None,
+                budget: None,
             };
             // Shared with the HTTP and chat surfaces (issue #194).
             if let Err(message) = request.validate() {
@@ -875,6 +876,8 @@ fn run_tokens(config: &Config, op: &TokenOp) -> ExitCode {
                 max_tokens: *max_tokens,
                 rate_limit_per_minute: *rate_limit_per_minute,
                 account: account.as_deref(),
+                budget_limit_microusd: None,
+                budget_reset: None,
             },
         ) {
             Ok(t) => {

@@ -36,6 +36,7 @@ fn record(id: &str) -> TokenRecord {
         client_kind: Some("claude".into()),
         principal_id: Some("alice".into()),
         model_policy: link_assistant_router::model_contract::ModelAccessPolicy::default(),
+        budget: None,
     }
 }
 

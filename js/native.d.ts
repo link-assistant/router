@@ -51,6 +51,25 @@ export interface NativeTokenOptions {
   rate_limit_per_minute?: number;
   github_repos?: string[];
   model_policy?: { allowed_models?: string[]; allow_substitution?: boolean; substitution_source?: string };
+  /** Dollar limit spent across every model (issue #835). */
+  budget_usd?: number;
+  /** `daily` zeroes the period spend at 00:00 UTC; `none` (the default) makes the limit a lifetime total. */
+  budget_reset?: 'daily' | 'none';
+}
+/** A request's dollar settlement, passed only when `admitSpending` reported `budgeted`. */
+export interface NativeSpendSettlement {
+  budgeted: boolean;
+  reserved_microusd: number;
+  actual_microusd: number;
+}
+export interface NativeTokenBudgetUsage {
+  label: string;
+  budget_usd: number;
+  budget_reset: 'daily' | 'none';
+  spent_usd: number;
+  reserved_usd: number;
+  remaining_usd: number;
+  reset_at: string | null;
 }
 export interface NativeTokenManager {
   issue(options?: NativeTokenOptions): Promise<{ token: string; id: string; record: TokenRecord }>;
@@ -61,7 +80,10 @@ export interface NativeTokenManager {
   expire(id: string): Promise<TokenRecord>;
   rotate(id: string, options?: NativeTokenOptions): Promise<{ token: string; id: string; record: TokenRecord }>;
   admit(id: string, reserve?: number): Promise<string>;
-  settle(id: string, reserved: number, used: number): Promise<void>;
+  /** Admit a request and reserve its worst-case cost; `quote` returns micro-USD, or null for an unpriced model. */
+  admitSpending(id: string, reserve?: number, quote?: () => number | null): Promise<{ verdict: string; budgeted?: boolean; remaining_microusd?: number; reset_at?: number | null }>;
+  settle(id: string, reserved: number, used: number, money?: NativeSpendSettlement): Promise<void>;
+  budgetUsages(): Promise<Record<string, NativeTokenBudgetUsage>>;
 }
 export class RouterCore {
   constructor(options: NativeRouterOptions & { config: Record<string, unknown> });

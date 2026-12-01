@@ -124,6 +124,13 @@ pub fn merge_safer_record(current: &mut TokenRecord, other: &TokenRecord) {
     } else if other.rate_window_started_at == current.rate_window_started_at {
         current.rate_window_requests = current.rate_window_requests.max(other.rate_window_requests);
     }
+    // A budget one projection lost is restored rather than dropped: a missing
+    // limit would let the token spend without bound (issue #835).
+    match (current.budget.as_mut(), other.budget.as_ref()) {
+        (Some(budget), Some(other)) => budget.merge(other),
+        (None, Some(other)) => current.budget = Some(other.clone()),
+        _ => {}
+    }
 }
 
 #[cfg(test)]
