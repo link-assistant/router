@@ -22,13 +22,15 @@
 | Run full CI and ecosystem advisory checks | Re-evaluate the exact proposed commit using existing hosted entry points. Keep all four active same-SHA stages and every suspended strict check in source. | [CI evidence](ci.md) tracks failures and incomplete checks by SHA. |
 | Research and report upstream issues | Search existing reports before creating duplicates. A report needs a minimal reproducer, version, impact, workaround and proposed fix. Keep local workarounds while applicable. | [Prior upstream reports](../../../810/pulls/811/migrations.md) and current findings in this report. |
 | Restore default-branch publication checks | Diagnose missing assets independently from the JavaScript gate. Report an explicit tagged recovery command when a release has no assets. Normal publication protects the releases and registries; PR builds retain private credentials at the release boundary. | [Release evidence](ci.md#release-publication). |
-| Record all research, requirements, commit and PR verification | Preserve the issue and check receipts and registry tables here. Publish on the prepared branch and use `Fixes #832`. The normal release workflow consumes the new changelog fragment to choose a version. | Draft [PR #833](https://github.com/link-assistant/router/pull/833). Readiness requires the exact proposed SHA to pass and the remaining acceptance criteria to be resolved. |
+| Record all research, requirements, commit and PR verification | Preserve the issue and check receipts and registry tables here. Publish on the prepared branch and use `Fixes #832`. The normal release workflow consumes the new changelog fragment to choose a version. | [PR #833](https://github.com/link-assistant/router/pull/833) is open and unmerged. Issue completion requires the proposed SHA to pass and the remaining acceptance criteria to be resolved. |
 
 ## Ready-for-review CI recovery
 
 [The restart report](https://github.com/link-assistant/router/pull/833#issuecomment-7298270293) identifies five failures after the first ready-for-review event. The current [CI evidence](ci.md#ready-for-review-cycle-at-facb58e51) maps those failures to the benchmark base and the historical transcript scan. The latest API reads found no sub-issues, issue blockers, inline comments, or submitted reviews. The three PR conversation comments cover the earlier work, its session transcript, and the five failed checks.
 
 The regression with token-shaped Git IDs was reported to [Gitleaks](https://github.com/gitleaks/gitleaks/issues/1898#issuecomment-7298572369). The request for curated development evidence instead of automatically committed full transcripts is tracked in [Hive Mind #4215](https://github.com/link-assistant/hive-mind/issues/4215). Both include reproduction steps and the current workaround.
+
+The December 1 integration of `main` incorporates the compiler fix from [PR #831](https://github.com/link-assistant/router/pull/831). Benchmarks now compare against the exact default-branch SHA from the pull request event. [Benchmark history and default-branch CI](ci.md#ready-for-review-cycle-at-facb58e51).
 
 ## Registry snapshot
 

@@ -34,6 +34,18 @@ Refresh the `js` alias in the same change, because the default npm updater
 skips aliases. The lane compiles the checked-in native TypeScript with the
 original deadlines and strict options.
 
+For PR benchmark comparisons against `9c5aee13f`, the Node, Bun, and TypeScript
+jobs install the TypeScript 5.9.3 compiler from the lockfile at `481fd09a5` into
+the runner's `js/node_modules`. The benchmark base has a development dependency
+update to TypeScript 7.0.2, while its deadline auditor and paired implementation
+tests still require the 5.9.3 API and CLI. The jobs fetch the compiler lockfile
+from the canonical repository and install and verify it in the runner's temporary
+directory before checking out the requested SHA. After checkout, they move that
+compiler into the installed dependencies and verify that the tracked source is
+unchanged. The comparison requires all four stages to pass on the exact base.
+Regular CI uses the checked-out commit's own lockfile with the restored compiler
+pin.
+
 Four lint commands came with this lane: the workflow policy regression file, the
 workflow audit, and the Node and Bun runs of the pipe trace regression file. On
 the caller's own commit (`inputs.sha == github.sha`, the SHA every caller's
@@ -42,15 +54,8 @@ Benchmarks checks its immutable base before benchmarking it. There, each of thes
 commands runs only when that commit has its file (`hashFiles(…) != ''`). A base
 from before the lane cannot carry them, and the workflows in effect come from the
 caller's commit, which has already passed both audits. `LANE_FILES` in
-`scripts/manual-development-policy.mjs` lists these commands, and the policy test
-rejects any other conditional step.
-
-For the PR base affected by issue #832, Benchmarks selects the last
-pre-regression ancestor only after Git verifies ancestry and confirms that the
-two trees differ solely in the listed npm manifests and locks, Maven probe
-POM, and workflow policy file. The base gate and the benchmark worktree use
-that same ancestor SHA. A different PR base or an explicit manual dispatch
-uses the commit originally selected by the caller.
+`scripts/manual-development-policy.mjs` lists these commands and their required
+conditions.
 
 For the sequential local runner, use Node 20.20.2 so the compiler's native
 binding checks can run in the same process environment as the other stages:

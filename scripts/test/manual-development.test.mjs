@@ -6,7 +6,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { auditManualDevelopment, readWorkflowSources } from '../check-manual-development-workflows.mjs';
-import { MANUAL_STAGES, MANUAL_WORKFLOW, MANUAL_AGGREGATE, RUST_BLOCK, LANE_FILES } from '../manual-development-policy.mjs';
+import {
+  APPLY_BENCHMARK_BASE_COMPILER, PREPARE_BENCHMARK_BASE_COMPILER,
+  MANUAL_STAGES, MANUAL_WORKFLOW, MANUAL_AGGREGATE, RUST_BLOCK, LANE_FILES,
+} from '../manual-development-policy.mjs';
 import { runManualDevelopment } from '../check-manual-development-local.mjs';
 import { auditWorkflows, STAGES } from '../check-js-first-workflows.mjs';
 import { isCiObserverJob } from '../ci-observer-jobs.mjs';
@@ -64,6 +67,29 @@ test('manual lane refuses missing, skipped, ignored, reordered or substituted ch
   for (const [index, change] of changes.entries()) assert.ok(mutation(MANUAL_WORKFLOW, change).length, `mutation ${index}`);
 });
 
+test('benchmark compiler setup is restricted to the affected immutable PR base', { timeout: 30_000 }, () => {
+  const steps = doc => doc.jobs['node-tests'].steps;
+  const prepare = doc => steps(doc).find(step => step.env?.TYPESCRIPT_LOCK_SHA);
+  const apply = doc => steps(doc).find(step => step.name === APPLY_BENCHMARK_BASE_COMPILER.name);
+  for (const change of [
+    doc => { delete prepare(doc).if; },
+    doc => { prepare(doc).if = '${{ inputs.sha != github.sha }}'; },
+    doc => { prepare(doc).env.TYPESCRIPT_LOCK_SHA = 'main'; },
+    doc => { prepare(doc).run = prepare(doc).run.replace('npm ci --prefix', 'npm install --prefix'); },
+    doc => { prepare(doc).run = prepare(doc).run.replace('https://github.com/link-assistant/router.git', 'origin'); },
+    doc => { delete prepare(doc)['working-directory']; },
+    doc => {
+      const job = steps(doc);
+      const step = prepare(doc);
+      job.splice(job.indexOf(step), 1);
+      const checkout = job.findIndex(entry => entry.uses?.startsWith('actions/checkout@'));
+      job.splice(checkout + 1, 0, step);
+    },
+    doc => { delete apply(doc).if; },
+    doc => { apply(doc).run = apply(doc).run.replace('git diff --exit-code HEAD --', 'true'); },
+  ]) assert.ok(mutation(MANUAL_WORKFLOW, change).length);
+});
+
 test('immutable SHA, read-only permissions and aggregate-derived Rust admission cannot be bypassed', { timeout: 30_000 }, () => {
   for (const change of [
     doc => { doc.on.workflow_call.inputs.sha.required = false; },
@@ -78,7 +104,7 @@ test('immutable SHA, read-only permissions and aggregate-derived Rust admission 
     doc => { delete doc['cache-mode']; },
     doc => { doc['cache-mode'] = 'write'; },
     doc => { doc.jobs.lint['cache-mode'] = 'write'; },
-    doc => { doc.jobs['node-tests'].steps[0].with.ref = 'main'; },
+    doc => { doc.jobs['node-tests'].steps.find(step => step.uses?.startsWith('actions/checkout@')).with.ref = 'main'; },
     doc => { doc.jobs['node-tests'].steps.find(step => step.env?.EXPECTED_SHA).run = 'true'; },
   ]) assert.ok(mutation(MANUAL_WORKFLOW, change).length);
 });
@@ -161,70 +187,6 @@ test('base coverage is an explicit manual diagnostic and requires the gated base
     doc => { doc.jobs.compare.needs = ['javascript', 'resolve-base']; },
     doc => { doc.jobs['base-javascript'].with.sha = 'main'; },
   ]) assert.ok(mutation('benchmarks.yml', change).length);
-});
-
-test('benchmark base recovery is limited to the exact broken PR base with unchanged benchmark inputs', t => {
-  const jobs = parse(sources['benchmarks.yml']).jobs;
-  const resolver = jobs['resolve-base'].steps.find(step => step.id === 'source');
-  const broken = '9c5aee13fd88f4a1174ce83f9f943f7574a12517';
-  const ancestor = '481fd09a5f8419a210846b3e6863f7e6b2ec6f54';
-  const other = 'a'.repeat(40);
-  const excludedFiles = [
-    '.github/workflows/workflows.yml',
-    'experiments/issue-697/http-clients/pom.xml',
-    'js/package-lock.json',
-    'js/package.json',
-    'ts/package-lock.json',
-    'ts/package.json',
-  ];
-  const expectedDiffArgs = [
-    'diff', '--quiet', '--no-ext-diff', '--no-renames', ancestor, broken, '--', '.',
-    ...excludedFiles.map(file => `:(exclude,top,literal)${file}`),
-  ].join('\n');
-  const commands = `
-    git() {
-      case "$1" in
-        rev-parse) printf '%s\\n' "$RESOLVED_SHA" ;;
-        merge-base)
-          [[ "$*" == "merge-base --is-ancestor $ANCESTOR_SHA $RESOLVED_SHA" ]] &&
-            [[ "$ANCESTOR_STATUS" == '0' ]] ;;
-        diff)
-          [[ "$(printf '%s\\n' "$@")" == "$EXPECTED_DIFF_ARGS" ]] &&
-            [[ "$DIFF_STATUS" == '0' ]] ;;
-        *) return 1 ;;
-      esac
-    }
-    ${resolver.run}`;
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-benchmark-base-'));
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  const output = path.join(directory, 'output');
-  const run = (event, sha, ancestry = '0', diff = '0') => {
-    fs.writeFileSync(output, '');
-    const result = spawnSync('bash', ['-eo', 'pipefail', '-c', commands], {
-      encoding: 'utf8',
-      env: {
-        ...process.env, BASE_REF: sha, GITHUB_EVENT_NAME: event, RESOLVED_SHA: sha,
-        ANCESTOR_SHA: ancestor, ANCESTOR_STATUS: ancestry, DIFF_STATUS: diff,
-        EXPECTED_DIFF_ARGS: expectedDiffArgs,
-        GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '/dev/null',
-      },
-    });
-    return { ...result, shaOutput: fs.readFileSync(output, 'utf8') };
-  };
-  const recovered = run('pull_request', broken);
-  assert.equal(recovered.status, 0, recovered.stderr);
-  assert.equal(recovered.shaOutput, `sha=${ancestor}\n`);
-  assert.equal(run('workflow_dispatch', broken).shaOutput, `sha=${broken}\n`);
-  assert.equal(run('pull_request', other).shaOutput, `sha=${other}\n`);
-  for (const [ancestry, diff] of [['1', '0'], ['0', '1'], ['0', '128']]) {
-    const refused = run('pull_request', broken, ancestry, diff);
-    assert.equal(refused.status, 1, refused.stderr);
-    assert.match(refused.stdout, /unchanged benchmark inputs/);
-    assert.equal(refused.shaOutput, '');
-  }
-  assert.equal(jobs['base-javascript'].with.sha, '${{ needs.resolve-base.outputs.sha }}');
-  assert.equal(jobs.compare.steps.find(step => step.name === 'Check out the gated base').env.BASE_REF,
-    '${{ needs.resolve-base.outputs.sha }}');
 });
 
 test('coverage uses the current pull request label and a failed lookup blocks the gate', () => {
@@ -536,7 +498,12 @@ test('lane-introduced lint checks always run on the caller commit and elsewhere 
   assert.equal(diagnostics['continue-on-error'], true);
   const conditional = Object.values(jobs).flatMap(job => job.steps)
     .filter(step => step.run && step.if && step !== diagnostics);
-  assert.deepEqual(conditional.map(step => step.run).sort(), Object.keys(LANE_FILES).sort());
+  const expectedConditional = [
+    ...Object.keys(LANE_FILES),
+    ...Array(3).fill(PREPARE_BENCHMARK_BASE_COMPILER.run),
+    ...Array(3).fill(APPLY_BENCHMARK_BASE_COMPILER.run),
+  ];
+  assert.deepEqual(conditional.map(step => step.run).sort(), expectedConditional.sort());
   const step = (doc, command) => doc.jobs.lint.steps.find(entry => entry.run === command);
   for (const change of [
     doc => { step(doc, 'node scripts/check-manual-development-workflows.mjs').if = "${{ hashFiles('scripts/check-manual-development-workflows.mjs') != '' }}"; },

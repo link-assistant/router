@@ -124,3 +124,80 @@ async fn codex_encrypted_reasoning_is_stripped_only_on_a_switch() {
     expected["input"].as_array_mut().unwrap().remove(1);
     assert_eq!(retry_body, &expected);
 }
+
+#[tokio::test]
+async fn codex_capacity_retries_http_and_sse_on_the_same_account_without_failover() {
+    let pool = Pool::start(Options {
+        failover: false,
+        ..codex_options()
+    })
+    .await;
+    let error = json!({"code":"server_is_overloaded"});
+    let created = json!({"type":"response.created","response":{"id":"rejected","output":[]}});
+    let failed = json!({"type":"response.failed","response":{"error":error}});
+    pool.vendor.script(
+        "primary",
+        [
+            Reply::Recorded {
+                status: 503,
+                body: json!({"error":error}).to_string(),
+                reset: false,
+            },
+            Reply::Recorded {
+                status: 200,
+                body: format!("data: {created}\n\ndata: {failed}\n\n"),
+                reset: false,
+            },
+        ],
+    );
+    let request = codex_turn("capacity retry");
+    let (status, body) = tokio::time::timeout(Duration::from_secs(8), pool.send_codex(&request))
+        .await
+        .unwrap();
+
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body, codex_stream_from("primary"));
+    assert_eq!(
+        pool.vendor.accounts_seen(),
+        ["primary", "primary", "primary"]
+    );
+    assert!(
+        pool.vendor
+            .seen()
+            .iter()
+            .all(|(_, _, body)| body == &request)
+    );
+    let record = pool
+        .state
+        .token_manager
+        .store()
+        .get(&pool.token_id)
+        .unwrap()
+        .unwrap();
+    assert_eq!(record.used_requests, 1);
+    assert_eq!(record.reserved_tokens, 0);
+}
+
+#[tokio::test]
+async fn codex_capacity_is_relayed_without_replay_after_sse_output() {
+    let pool = Pool::start(codex_options()).await;
+    let output = json!({"type":"response.output_text.delta","delta":"visible"});
+    let failed = json!({"type":"error","error":{"code":"server_is_overloaded"}});
+    let stream = format!("data: {output}\n\ndata: {failed}\n\n");
+    pool.vendor.script(
+        "primary",
+        [Reply::Recorded {
+            status: 200,
+            body: stream.clone(),
+            reset: false,
+        }],
+    );
+
+    let (status, body) = pool
+        .send_codex(&codex_turn("already producing output"))
+        .await;
+
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body, stream);
+    assert_eq!(pool.vendor.accounts_seen(), ["primary"]);
+}
