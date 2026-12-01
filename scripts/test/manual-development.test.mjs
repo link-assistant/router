@@ -163,6 +163,70 @@ test('base coverage is an explicit manual diagnostic and requires the gated base
   ]) assert.ok(mutation('benchmarks.yml', change).length);
 });
 
+test('benchmark base recovery is limited to the exact broken PR base with unchanged benchmark inputs', t => {
+  const jobs = parse(sources['benchmarks.yml']).jobs;
+  const resolver = jobs['resolve-base'].steps.find(step => step.id === 'source');
+  const broken = '9c5aee13fd88f4a1174ce83f9f943f7574a12517';
+  const ancestor = '481fd09a5f8419a210846b3e6863f7e6b2ec6f54';
+  const other = 'a'.repeat(40);
+  const excludedFiles = [
+    '.github/workflows/workflows.yml',
+    'experiments/issue-697/http-clients/pom.xml',
+    'js/package-lock.json',
+    'js/package.json',
+    'ts/package-lock.json',
+    'ts/package.json',
+  ];
+  const expectedDiffArgs = [
+    'diff', '--quiet', '--no-ext-diff', '--no-renames', ancestor, broken, '--', '.',
+    ...excludedFiles.map(file => `:(exclude,top,literal)${file}`),
+  ].join('\n');
+  const commands = `
+    git() {
+      case "$1" in
+        rev-parse) printf '%s\\n' "$RESOLVED_SHA" ;;
+        merge-base)
+          [[ "$*" == "merge-base --is-ancestor $ANCESTOR_SHA $RESOLVED_SHA" ]] &&
+            [[ "$ANCESTOR_STATUS" == '0' ]] ;;
+        diff)
+          [[ "$(printf '%s\\n' "$@")" == "$EXPECTED_DIFF_ARGS" ]] &&
+            [[ "$DIFF_STATUS" == '0' ]] ;;
+        *) return 1 ;;
+      esac
+    }
+    ${resolver.run}`;
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-benchmark-base-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const output = path.join(directory, 'output');
+  const run = (event, sha, ancestry = '0', diff = '0') => {
+    fs.writeFileSync(output, '');
+    const result = spawnSync('bash', ['-eo', 'pipefail', '-c', commands], {
+      encoding: 'utf8',
+      env: {
+        ...process.env, BASE_REF: sha, GITHUB_EVENT_NAME: event, RESOLVED_SHA: sha,
+        ANCESTOR_SHA: ancestor, ANCESTOR_STATUS: ancestry, DIFF_STATUS: diff,
+        EXPECTED_DIFF_ARGS: expectedDiffArgs,
+        GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '/dev/null',
+      },
+    });
+    return { ...result, shaOutput: fs.readFileSync(output, 'utf8') };
+  };
+  const recovered = run('pull_request', broken);
+  assert.equal(recovered.status, 0, recovered.stderr);
+  assert.equal(recovered.shaOutput, `sha=${ancestor}\n`);
+  assert.equal(run('workflow_dispatch', broken).shaOutput, `sha=${broken}\n`);
+  assert.equal(run('pull_request', other).shaOutput, `sha=${other}\n`);
+  for (const [ancestry, diff] of [['1', '0'], ['0', '1'], ['0', '128']]) {
+    const refused = run('pull_request', broken, ancestry, diff);
+    assert.equal(refused.status, 1, refused.stderr);
+    assert.match(refused.stdout, /unchanged benchmark inputs/);
+    assert.equal(refused.shaOutput, '');
+  }
+  assert.equal(jobs['base-javascript'].with.sha, '${{ needs.resolve-base.outputs.sha }}');
+  assert.equal(jobs.compare.steps.find(step => step.name === 'Check out the gated base').env.BASE_REF,
+    '${{ needs.resolve-base.outputs.sha }}');
+});
+
 test('coverage uses the current pull request label and a failed lookup blocks the gate', () => {
   const workflow = parse(sources['release.yml']);
   const coverage = workflow.jobs.coverage;

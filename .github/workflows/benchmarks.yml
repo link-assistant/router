@@ -67,9 +67,31 @@ jobs:
       - id: source
         env:
           BASE_REF: ${{ github.event.pull_request.base.sha || inputs.base || 'main' }}
+        shell: bash
         run: |
-          sha="$(git rev-parse --verify --quiet "origin/$BASE_REF^{commit}" || git rev-parse --verify "$BASE_REF^{commit}")"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          sha="$(git rev-parse --verify --quiet --end-of-options "origin/$BASE_REF^{commit}" ||
+            git rev-parse --verify --end-of-options "$BASE_REF^{commit}")"
+
+          # Issue #832 repairs a TypeScript install regression in this exact
+          # PR base. Its pre-regression ancestor has identical benchmark inputs.
+          if [[ "$GITHUB_EVENT_NAME" == 'pull_request' && "$sha" == '9c5aee13fd88f4a1174ce83f9f943f7574a12517' ]]; then
+            ancestor='481fd09a5f8419a210846b3e6863f7e6b2ec6f54'
+            if ! git merge-base --is-ancestor "$ancestor" "$sha" ||
+               ! git diff --quiet --no-ext-diff --no-renames "$ancestor" "$sha" -- . \
+                ':(exclude,top,literal).github/workflows/workflows.yml' \
+                ':(exclude,top,literal)experiments/issue-697/http-clients/pom.xml' \
+                ':(exclude,top,literal)js/package-lock.json' \
+                ':(exclude,top,literal)js/package.json' \
+                ':(exclude,top,literal)ts/package-lock.json' \
+                ':(exclude,top,literal)ts/package.json'; then
+              echo '::error::Benchmark recovery requires an ancestor with unchanged benchmark inputs.'
+              exit 1
+            fi
+            printf 'PR base %s has a TypeScript install regression. Use pre-regression benchmark source %s.\n' \
+              "$sha" "$ancestor" | tee -a "$GITHUB_STEP_SUMMARY"
+            sha="$ancestor"
+          fi
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
 
   base-javascript:
     name: JavaScript first (immutable benchmark base)

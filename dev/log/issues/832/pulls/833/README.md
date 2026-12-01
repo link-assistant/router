@@ -24,6 +24,12 @@
 | Restore default-branch publication checks | Diagnose missing assets independently from the JavaScript gate. Report an explicit tagged recovery command when a release has no assets. Normal publication protects the releases and registries; PR builds retain private credentials at the release boundary. | [Release evidence](ci.md#release-publication). |
 | Record all research, requirements, commit and PR verification | Preserve the issue and check receipts and registry tables here. Publish on the prepared branch and use `Fixes #832`. The normal release workflow consumes the new changelog fragment to choose a version. | Draft [PR #833](https://github.com/link-assistant/router/pull/833). Readiness requires the exact proposed SHA to pass and the remaining acceptance criteria to be resolved. |
 
+## Ready-for-review CI recovery
+
+[The restart report](https://github.com/link-assistant/router/pull/833#issuecomment-7298270293) identifies five failures after the first ready-for-review event. The current [CI evidence](ci.md#ready-for-review-cycle-at-facb58e51) maps those failures to the benchmark base and the historical transcript scan. The latest API reads found no sub-issues, issue blockers, inline comments, or submitted reviews. The three PR conversation comments cover the earlier work, its session transcript, and the five failed checks.
+
+The regression with token-shaped Git IDs was reported to [Gitleaks](https://github.com/gitleaks/gitleaks/issues/1898#issuecomment-7298572369). The request for curated development evidence instead of automatically committed full transcripts is tracked in [Hive Mind #4215](https://github.com/link-assistant/hive-mind/issues/4215). Both include reproduction steps and the current workaround.
+
 ## Registry snapshot
 
 The baseline table reads the complete tracked Git tree. On 2026-11-30 it recorded 3,079 dependency rows and 1,275 distinct registry lookups across crates.io, npm, PyPI, Maven Central, the Go module proxy and Packagist. The `Registry release` column shows the publisher's stable release or `latest` tag. The starting manifest requirement or lock pin is in `Baseline`. Parent requirements, platform markers and compatibility must be checked before interpreting a difference as a resolvable update. The archived Proxypal and sharder pins are included for comparison and retain their original bytes for reproducibility.

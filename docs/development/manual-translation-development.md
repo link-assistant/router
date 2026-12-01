@@ -45,6 +45,13 @@ caller's commit, which has already passed both audits. `LANE_FILES` in
 `scripts/manual-development-policy.mjs` lists these commands, and the policy test
 rejects any other conditional step.
 
+For the PR base affected by issue #832, Benchmarks selects the last
+pre-regression ancestor only after Git verifies ancestry and confirms that the
+two trees differ solely in the listed npm manifests and locks, Maven probe
+POM, and workflow policy file. The base gate and the benchmark worktree use
+that same ancestor SHA. A different PR base or an explicit manual dispatch
+uses the commit originally selected by the caller.
+
 For the sequential local runner, use Node 20.20.2 so the compiler's native
 binding checks can run in the same process environment as the other stages:
 
