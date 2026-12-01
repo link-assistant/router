@@ -417,7 +417,11 @@ async fn issue_and_rotation_set_a_validated_dollar_budget() {
     assert_eq!(body["budget_usd"], 2.5);
     assert_eq!(body["budget_reset"], "daily");
     let token = body["token"].as_str().expect("token");
-    let id = state.token_manager.validate_token(token).expect("valid").sub;
+    let id = state
+        .token_manager
+        .validate_token(token)
+        .expect("valid")
+        .sub;
     let budget = state.token_manager.budget_for(&id).unwrap().unwrap();
     assert_eq!(
         (budget.limit_microusd, budget.reset),
@@ -431,7 +435,11 @@ async fn issue_and_rotation_set_a_validated_dollar_budget() {
         .into_response();
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     let mut rotation = rotate_request(
-        state.token_manager.validate_token(token).expect("still valid").sub,
+        state
+            .token_manager
+            .validate_token(token)
+            .expect("still valid")
+            .sub,
     );
     rotation.budget_usd = Some(4.0);
     let response = rotate_client_token(State(state.clone()), HeaderMap::new(), Json(rotation))
@@ -439,7 +447,11 @@ async fn issue_and_rotation_set_a_validated_dollar_budget() {
         .into_response();
     assert_eq!(response.status(), StatusCode::OK);
     let replacement = json(response).await["token"].as_str().unwrap().to_string();
-    let next = state.token_manager.validate_token(&replacement).expect("valid").sub;
+    let next = state
+        .token_manager
+        .validate_token(&replacement)
+        .expect("valid")
+        .sub;
     let budget = state.token_manager.budget_for(&next).unwrap().unwrap();
     assert_eq!(
         (budget.limit_microusd, budget.reset),

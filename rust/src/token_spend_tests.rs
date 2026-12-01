@@ -154,7 +154,11 @@ fn rotation_carries_the_period_spend_and_applies_overrides() {
     let budget = manager.budget_for(&next).unwrap().unwrap();
     // A new reset kind starts a fresh period; the limit is replaced.
     assert_eq!(
-        (budget.limit_microusd, budget.reset, budget.reserved_microusd),
+        (
+            budget.limit_microusd,
+            budget.reset,
+            budget.reserved_microusd
+        ),
         (5_000, BudgetReset::Daily, 0)
     );
 
@@ -204,5 +208,8 @@ fn rotation_refuses_a_reset_without_a_limit_on_an_unbudgeted_token() {
         .expect("a limit gives the token a budget");
     let next = manager.validate_token(&replacement).expect("validate").sub;
     let budget = manager.budget_for(&next).unwrap().unwrap();
-    assert_eq!((budget.limit_microusd, budget.reset), (7, BudgetReset::None));
+    assert_eq!(
+        (budget.limit_microusd, budget.reset),
+        (7, BudgetReset::None)
+    );
 }

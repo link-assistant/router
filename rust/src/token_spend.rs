@@ -191,11 +191,7 @@ pub(super) fn rotated_budget(
 ) -> Result<Option<TokenBudget>, TokenError> {
     let now = crate::operation_context::now().timestamp();
     match (current, overrides.budget_limit_microusd) {
-        (Some(budget), limit) => Ok(Some(budget.carried(
-            limit,
-            overrides.budget_reset,
-            now,
-        ))),
+        (Some(budget), limit) => Ok(Some(budget.carried(limit, overrides.budget_reset, now))),
         (None, Some(limit)) => Ok(Some(TokenBudget::new(
             limit,
             overrides.budget_reset.unwrap_or_default(),
