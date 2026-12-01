@@ -49,6 +49,7 @@ pub struct Spend {
 /// model has no price. The money check runs first so a refused request does
 /// not consume a request or rate-limit slot; the dollar reservation is made
 /// only once every other control has admitted the request.
+#[must_use]
 pub fn admit_request_spending(
     record: Option<&mut TokenRecord>,
     now: i64,
@@ -74,13 +75,14 @@ pub fn admit_request_spending(
         }
     }
     let admission = admit_request_reserving(Some(record), now, reserve);
-    let mut budgeted = false;
-    if admission == RequestAdmission::Admitted
+    let budgeted = if admission == RequestAdmission::Admitted
         && let (Some(budget), Some(quote)) = (record.budget.as_mut(), quote)
     {
         budget.reserve(quote);
-        budgeted = true;
-    }
+        true
+    } else {
+        false
+    };
     SpendAdmission::Request {
         admission,
         budgeted,
@@ -88,7 +90,7 @@ pub fn admit_request_spending(
 }
 
 /// Release a request's token and dollar reservations and record its spend.
-pub fn settle_spending(record: Option<&mut TokenRecord>, now: i64, spend: Spend) {
+pub const fn settle_spending(record: Option<&mut TokenRecord>, now: i64, spend: Spend) {
     let Some(record) = record else {
         return;
     };

@@ -100,10 +100,7 @@ impl TokenStore for DualTokenStore {
         if !present {
             return self.secondary.update_record(id, operation);
         }
-        match mirrored {
-            Some(record) => self.secondary.put(record),
-            None => Ok(()),
-        }
+        mirrored.map_or(Ok(()), |record| self.secondary.put(record))
     }
 
     fn renew_run_lease(

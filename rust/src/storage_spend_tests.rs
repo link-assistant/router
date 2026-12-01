@@ -119,21 +119,21 @@ fn a_daily_budget_admits_again_after_midnight() {
 fn concurrent_admissions_cannot_overshoot_the_limit() {
     let store = std::sync::Arc::new(MemoryTokenStore::new());
     store.put(budgeted(1_000, BudgetReset::None)).unwrap();
-    let threads = (0..16)
-        .map(|_| {
-            let store = store.clone();
-            std::thread::spawn(move || {
-                let mut outcome = None;
-                store
-                    .update_record("budgeted", &mut |record: Option<&mut TokenRecord>| {
-                        outcome = Some(admit_request_spending(record, MIDNIGHT, 0, Some(300)));
-                        true
-                    })
-                    .unwrap();
-                outcome.unwrap()
-            })
-        })
-        .collect::<Vec<_>>();
+    // Spawn every thread before joining any, so the admissions race.
+    let mut threads = Vec::new();
+    for _ in 0..16 {
+        let store = store.clone();
+        threads.push(std::thread::spawn(move || {
+            let mut outcome = None;
+            store
+                .update_record("budgeted", &mut |record: Option<&mut TokenRecord>| {
+                    outcome = Some(admit_request_spending(record, MIDNIGHT, 0, Some(300)));
+                    true
+                })
+                .unwrap();
+            outcome.unwrap()
+        }));
+    }
     let admitted_count = threads
         .into_iter()
         .map(|thread| thread.join().unwrap())

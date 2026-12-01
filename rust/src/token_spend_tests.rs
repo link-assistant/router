@@ -10,7 +10,7 @@ fn budgeted(limit_microusd: u64, reset: BudgetReset) -> (TokenManager, String) {
     let id = manager.validate_token(&token).expect("validate").sub;
     let now = crate::operation_context::now().timestamp();
     manager
-        .set_budget(&id, Some(TokenBudget::new(limit_microusd, reset, now)))
+        .set_budget(&id, Some(&TokenBudget::new(limit_microusd, reset, now)))
         .expect("set budget");
     (manager, id)
 }

@@ -33,10 +33,12 @@ pub fn admit(
     admit_priced(state, token_id, body, model, || None)
 }
 
-/// [`admit`] with a `fallback` price for when neither an operator override
-/// nor the shared model catalogs price `model`: the provider's own live
-/// listing, or the upstream model a client alias resolved to. The fallback
-/// runs only for a token with a dollar budget.
+/// [`admit`] with a `fallback` price for an otherwise unpriced model.
+///
+/// The fallback runs when neither an operator override nor the shared model
+/// catalogs price `model`: it is the provider's own live listing, or the
+/// upstream model a client alias resolved to. It runs only for a token with a
+/// dollar budget.
 pub fn admit_priced(
     state: &AppState,
     token_id: &str,

@@ -47,7 +47,7 @@ struct Price {
 
 /// Compiled price overrides.
 #[derive(Debug, Default)]
-pub(crate) struct Prices {
+pub struct Prices {
     exact: HashMap<String, ModelPrice>,
     /// Prefix overrides, longest first.
     prefixes: Vec<(String, ModelPrice)>,
@@ -83,14 +83,14 @@ impl Pricing {
         }
         prices
             .prefixes
-            .sort_by(|(left, _), (right, _)| right.len().cmp(&left.len()));
+            .sort_by_key(|(prefix, _)| std::cmp::Reverse(prefix.len()));
         Ok(prices)
     }
 }
 
 impl Prices {
     /// The override for `model`, if one applies.
-    pub(crate) fn get(&self, model: &str) -> Option<ModelPrice> {
+    pub fn get(&self, model: &str) -> Option<ModelPrice> {
         self.exact.get(model).copied().or_else(|| {
             self.prefixes
                 .iter()

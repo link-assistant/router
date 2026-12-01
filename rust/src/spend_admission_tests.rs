@@ -17,7 +17,7 @@ const PRICED: ModelPrice = ModelPrice {
     output: 25_000_000,
 };
 
-fn record(id: &str, raw: Value) -> CatalogRecord {
+fn record(id: &str, raw: &Value) -> CatalogRecord {
     let mut raw = raw.as_object().cloned().expect("object");
     raw.insert("id".into(), json!(id));
     CatalogRecord {
@@ -41,10 +41,10 @@ fn state(root: &std::path::Path) -> AppState {
         vec![
             record(
                 "priced-model",
-                json!({"pricing": {"input_per_mtok": 5, "cache_read_per_mtok": 0.5,
+                &json!({"pricing": {"input_per_mtok": 5, "cache_read_per_mtok": 0.5,
                     "output_per_mtok": 25}}),
             ),
-            record("unpriced-model", json!({})),
+            record("unpriced-model", &json!({})),
         ],
     );
     state
@@ -65,7 +65,9 @@ fn token(state: &AppState, budget_microusd: Option<u64>) -> String {
         .token_manager
         .set_budget(
             &id,
-            budget_microusd.map(|limit| TokenBudget::new(limit, BudgetReset::Daily, now)),
+            budget_microusd
+                .map(|limit| TokenBudget::new(limit, BudgetReset::Daily, now))
+                .as_ref(),
         )
         .expect("set budget");
     id

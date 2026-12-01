@@ -112,7 +112,7 @@ impl TokenManager {
     pub fn set_budget(
         &self,
         token_id: &str,
-        budget: Option<TokenBudget>,
+        budget: Option<&TokenBudget>,
     ) -> Result<(), TokenError> {
         let mut found = false;
         self.store
@@ -121,7 +121,7 @@ impl TokenManager {
                     return false;
                 };
                 found = true;
-                record.budget = budget.clone();
+                record.budget = budget.cloned();
                 true
             })
             .map_err(|error| TokenError::Storage(error.to_string()))?;

@@ -34,11 +34,13 @@ impl ModelCatalogCache {
         statuses.sort_by(|(left, _), (right, _)| {
             (left.0.to_string(), &left.1).cmp(&(right.0.to_string(), &right.1))
         });
-        statuses
+        let price = statuses
             .into_iter()
             .flat_map(|(_, status)| &status.records)
             .filter(|record| names(record, model))
-            .find_map(|record| record_price(&record.raw))
+            .find_map(|record| record_price(&record.raw));
+        drop(entries);
+        price
     }
 }
 
@@ -50,7 +52,7 @@ fn names(record: &super::CatalogRecord, model: &str) -> bool {
 }
 
 /// A complete price published by one catalog record.
-pub(crate) fn record_price(raw: &Map<String, Value>) -> Option<ModelPrice> {
+pub fn record_price(raw: &Map<String, Value>) -> Option<ModelPrice> {
     let source = raw.get("pricing").and_then(Value::as_object).unwrap_or(raw);
     if let Some(currency) = source.get("currency").and_then(Value::as_str)
         && !currency.trim().eq_ignore_ascii_case("usd")
@@ -86,7 +88,7 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn price(raw: Value) -> Option<ModelPrice> {
+    fn price(raw: &Value) -> Option<ModelPrice> {
         record_price(raw.as_object().expect("object"))
     }
 
@@ -94,7 +96,7 @@ mod tests {
     fn per_million_prices_parse_from_strings_and_numbers() {
         assert_eq!(
             price(
-                json!({"pricing": {"input_per_mtok": "5", "output_per_mtok": 25,
+                &json!({"pricing": {"input_per_mtok": "5", "output_per_mtok": 25,
                 "cache_read_per_mtok": "0.5", "currency": "USD"}})
             ),
             Some(ModelPrice {
@@ -105,7 +107,7 @@ mod tests {
         );
         // Top-level fields and a missing cached rate.
         assert_eq!(
-            price(json!({"input_per_mtok": 1, "output_per_mtok": 2})),
+            price(&json!({"input_per_mtok": 1, "output_per_mtok": 2})),
             Some(ModelPrice {
                 input: 1_000_000,
                 cached_input: 1_000_000,
@@ -118,7 +120,7 @@ mod tests {
     fn per_token_gateway_prices_scale_to_per_million() {
         assert_eq!(
             price(
-                json!({"pricing": {"prompt": "0.00000015", "completion": "0.0000006",
+                &json!({"pricing": {"prompt": "0.00000015", "completion": "0.0000006",
                 "input_cache_read": "0.000000075"}})
             ),
             Some(ModelPrice {
@@ -131,17 +133,17 @@ mod tests {
 
     #[test]
     fn incomplete_foreign_or_variable_prices_are_unknown() {
-        assert_eq!(price(json!({"pricing": {"input_per_mtok": "5"}})), None);
+        assert_eq!(price(&json!({"pricing": {"input_per_mtok": "5"}})), None);
         assert_eq!(
             price(
-                json!({"pricing": {"input_per_mtok": 5, "output_per_mtok": 25, "currency": "EUR"}})
+                &json!({"pricing": {"input_per_mtok": 5, "output_per_mtok": 25, "currency": "EUR"}})
             ),
             None
         );
         assert_eq!(
-            price(json!({"pricing": {"prompt": "-1", "completion": "-1"}})),
+            price(&json!({"pricing": {"prompt": "-1", "completion": "-1"}})),
             None
         );
-        assert_eq!(price(json!({"id": "plain"})), None);
+        assert_eq!(price(&json!({"id": "plain"})), None);
     }
 }

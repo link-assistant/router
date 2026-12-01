@@ -336,7 +336,7 @@ impl UsageTracker {
     }
 
     /// Output estimated from streamed content when the final usage is missing.
-    fn estimated_output(&self) -> u64 {
+    const fn estimated_output(&self) -> u64 {
         if self.saw_sse && !self.saw_final_usage {
             self.streamed_chars.div_ceil(ESTIMATED_CHARS_PER_TOKEN)
         } else {
