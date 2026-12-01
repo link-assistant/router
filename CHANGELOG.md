@@ -239,6 +239,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.26.10] - 2026-12-01
+
+### Fixed
+
+- Retry Codex model capacity errors automatically with bounded exponential backoff on the selected account.
+
 ## [1.26.9] - 2026-11-30
 
 ### Added
