@@ -43,7 +43,9 @@ mod associative;
 mod associative_text;
 mod file_mapped;
 mod legacy;
+mod lino_fields;
 mod model_policy;
+mod token_budget;
 
 /// One persisted token record.
 ///
@@ -141,6 +143,11 @@ pub struct TokenRecord {
     /// backwards-compatible unpinned policy used by manually issued tokens.
     #[serde(default)]
     pub model_policy: crate::model_contract::ModelAccessPolicy,
+    /// Dollar limit spent across every model this token reaches, and what
+    /// the current period has spent against it (issue #835). Absent means
+    /// no monetary limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub budget: Option<crate::token_budget::TokenBudget>,
 }
 
 /// Errors a [`TokenStore`] can return.
@@ -301,6 +308,22 @@ pub trait TokenStore: Send + Sync {
         Ok(())
     }
 
+    /// Run `operation` over one record (`None` when absent) and persist it
+    /// when the operation reports a change.
+    ///
+    /// The default is a `get` then a `put`; stores that hold a lock override
+    /// it so the read-modify-write is one locked mutation, which is what the
+    /// dollar budget relies on to refuse concurrent overspend (issue #835).
+    fn update_record(&self, id: &str, operation: RecordUpdate<'_>) -> Result<(), StorageError> {
+        let mut record = self.get(id)?;
+        if operation(record.as_mut())
+            && let Some(record) = record
+        {
+            self.put(record)?;
+        }
+        Ok(())
+    }
+
     /// Clear reservations left behind by requests that never settled.
     ///
     /// A process that dies mid-request leaves its reservation pinned against the
@@ -309,8 +332,15 @@ pub trait TokenStore: Send + Sync {
     fn release_stale_reservations(&self) -> Result<usize, StorageError> {
         let mut cleared = 0;
         for mut record in self.list()? {
-            if record.reserved_tokens > 0 {
+            let reserved_money = record
+                .budget
+                .as_ref()
+                .is_some_and(|b| b.reserved_microusd > 0);
+            if record.reserved_tokens > 0 || reserved_money {
                 record.reserved_tokens = 0;
+                if let Some(budget) = record.budget.as_mut() {
+                    budget.reserved_microusd = 0;
+                }
                 self.put(record)?;
                 cleared += 1;
             }
@@ -394,6 +424,12 @@ impl TokenStore for MemoryTokenStore {
     fn settle_token_usage(&self, id: &str, reserved: u64, actual: u64) -> Result<(), StorageError> {
         let mut guard = self.inner.write().map_err(|_| StorageError::LockPoisoned)?;
         settle_token_usage(guard.get_mut(id), reserved, actual);
+        Ok(())
+    }
+
+    fn update_record(&self, id: &str, operation: RecordUpdate<'_>) -> Result<(), StorageError> {
+        let mut guard = self.inner.write().map_err(|_| StorageError::LockPoisoned)?;
+        operation(guard.get_mut(id));
         Ok(())
     }
 
@@ -576,6 +612,12 @@ impl TokenStore for TextTokenStore {
         self.mutate(|records| settle_token_usage(records.get_mut(id), reserved, actual))
     }
 
+    fn update_record(&self, id: &str, operation: RecordUpdate<'_>) -> Result<(), StorageError> {
+        self.mutate(|records| {
+            operation(records.get_mut(id));
+        })
+    }
+
     fn renew_run_lease(
         &self,
         id: &str,
@@ -610,88 +652,13 @@ fn advance_run_lease(record: Option<&mut TokenRecord>, now: i64, ttl_seconds: i6
 mod binary;
 pub use binary::BinaryTokenStore;
 
-/// Dual-write store: every mutation goes to *both* primary and secondary;
-/// reads consult the primary first, falling back to the secondary on miss.
-///
-/// Used for [`StoragePolicy::Both`] so the text and binary files stay in
-/// sync. The configured order is `text` (primary) → `binary` (secondary).
-pub struct DualTokenStore {
-    pub primary: Arc<dyn TokenStore>,
-    pub secondary: Arc<dyn TokenStore>,
-}
+#[path = "storage_dual.rs"]
+mod dual;
+pub use dual::DualTokenStore;
 
-impl TokenStore for DualTokenStore {
-    fn list(&self) -> Result<Vec<TokenRecord>, StorageError> {
-        let mut by_id: HashMap<String, TokenRecord> = HashMap::new();
-        for rec in self.primary.list()? {
-            by_id.insert(rec.id.clone(), rec);
-        }
-        for rec in self.secondary.list()? {
-            by_id.entry(rec.id.clone()).or_insert(rec);
-        }
-        Ok(by_id.into_values().collect())
-    }
-
-    fn get(&self, id: &str) -> Result<Option<TokenRecord>, StorageError> {
-        if let Some(rec) = self.primary.get(id)? {
-            return Ok(Some(rec));
-        }
-        self.secondary.get(id)
-    }
-
-    fn put(&self, record: TokenRecord) -> Result<(), StorageError> {
-        self.primary.put(record.clone())?;
-        self.secondary.put(record)?;
-        Ok(())
-    }
-
-    fn delete(&self, id: &str) -> Result<bool, StorageError> {
-        let a = self.primary.delete(id)?;
-        let b = self.secondary.delete(id)?;
-        Ok(a || b)
-    }
-
-    fn try_consume_request(&self, id: &str) -> Result<bool, StorageError> {
-        if !self.primary.try_consume_request(id)? {
-            return Ok(false);
-        }
-        self.secondary.try_consume_request(id)
-    }
-
-    fn try_admit_request_reserving(
-        &self,
-        id: &str,
-        now: i64,
-        reserve: u64,
-    ) -> Result<RequestAdmission, StorageError> {
-        let admission = self.primary.try_admit_request_reserving(id, now, reserve)?;
-        if admission != RequestAdmission::Admitted {
-            return Ok(admission);
-        }
-        self.secondary.try_admit_request_reserving(id, now, reserve)
-    }
-
-    fn record_token_usage(&self, id: &str, tokens: u64) -> Result<(), StorageError> {
-        self.primary.record_token_usage(id, tokens)?;
-        self.secondary.record_token_usage(id, tokens)
-    }
-
-    fn settle_token_usage(&self, id: &str, reserved: u64, actual: u64) -> Result<(), StorageError> {
-        self.primary.settle_token_usage(id, reserved, actual)?;
-        self.secondary.settle_token_usage(id, reserved, actual)
-    }
-
-    fn renew_run_lease(
-        &self,
-        id: &str,
-        now: i64,
-        ttl_seconds: i64,
-    ) -> Result<Option<i64>, StorageError> {
-        let primary = self.primary.renew_run_lease(id, now, ttl_seconds)?;
-        let secondary = self.secondary.renew_run_lease(id, now, ttl_seconds)?;
-        Ok(primary.or(secondary))
-    }
-}
+#[path = "storage_spend.rs"]
+mod spend;
+pub use spend::{RecordUpdate, Spend, SpendAdmission, admit_request_spending, settle_spending};
 
 /// Crash-recoverable dual-format store used by the default persistence mode.
 /// A journal containing the complete target state is synced before either
@@ -903,6 +870,12 @@ impl TokenStore for DurableDualTokenStore {
 
     fn settle_token_usage(&self, id: &str, reserved: u64, actual: u64) -> Result<(), StorageError> {
         self.with_records(|records| settle_token_usage(records.get_mut(id), reserved, actual))
+    }
+
+    fn update_record(&self, id: &str, operation: RecordUpdate<'_>) -> Result<(), StorageError> {
+        self.with_records(|records| {
+            operation(records.get_mut(id));
+        })
     }
 
     fn renew_run_lease(

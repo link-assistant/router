@@ -28,6 +28,7 @@ fn sample_record() -> TokenRecord {
         client_kind: Some("codex".into()),
         principal_id: Some("primary".into()),
         model_policy: link_assistant_router::model_contract::ModelAccessPolicy::default(),
+        budget: None,
     }
 }
 

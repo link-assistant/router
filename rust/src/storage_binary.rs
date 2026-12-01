@@ -12,8 +12,8 @@ use super::budget::{
     add_token_usage, admit_request_reserving, consume_request, settle_token_usage,
 };
 use super::{
-    RequestAdmission, StorageError, TokenRecord, TokenStore, advance_run_lease, associative,
-    compact_ephemeral_records, legacy,
+    RecordUpdate, RequestAdmission, StorageError, TokenRecord, TokenStore, advance_run_lease,
+    associative, compact_ephemeral_records, legacy,
 };
 
 /// Decode a current binary projection without mapping the source file writable.
@@ -317,6 +317,12 @@ impl TokenStore for BinaryTokenStore {
 
     fn settle_token_usage(&self, id: &str, reserved: u64, actual: u64) -> Result<(), StorageError> {
         self.mutate(|records| settle_token_usage(records.get_mut(id), reserved, actual))
+    }
+
+    fn update_record(&self, id: &str, operation: RecordUpdate<'_>) -> Result<(), StorageError> {
+        self.mutate(|records| {
+            operation(records.get_mut(id));
+        })
     }
 
     fn renew_run_lease(

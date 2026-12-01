@@ -488,6 +488,7 @@ impl TokenManager {
             client_kind: claims.client_kind,
             principal_id: claims.principal_id,
             model_policy: model_policy.clone(),
+            budget: None,
         };
         let id = record.id.clone();
         // A token that was handed out but never stored is worse than a

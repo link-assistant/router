@@ -106,6 +106,7 @@ fn parse_record_line(line: &str) -> Result<TokenRecord, String> {
         client_kind: None,
         principal_id: None,
         model_policy: crate::model_contract::ModelAccessPolicy::default(),
+        budget: None,
     };
     while let Some(field) = tokens.next_paren_group() {
         parse_field(&mut record, field)?;
