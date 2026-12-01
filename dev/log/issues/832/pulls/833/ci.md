@@ -48,7 +48,9 @@ The base branch was up to date at `9c5aee13fd88f4a1174ce83f9f943f7574a12517`. Al
 
 Two other benchmark approaches were reviewed. Changing the checked-out base's lockfile would make its gate result describe different contents from the base SHA. Delaying the comparison until `main` changes would leave the benchmark red for the PR that fixes the regression. Using the equivalent ancestor keeps the normal benchmark comparison and Rust admission checks in force.
 
-The local benchmark resolver regression exercises the affected and unaffected bases, an explicit manual base and three proof failures. The local Gitleaks fixture exercises normal Git IDs, prefixed and labeled legacy tokens, and a file outside the generated archive rules. The secret job runs that fixture with the installed release before the full history scan. The local manual lane policy audit and all 28 tests in `scripts/test/manual-development.test.mjs` passed. The full local history scan of the previous head with the updated Gitleaks configuration found zero leaks.
+The local benchmark resolver regression exercises the affected and unaffected bases, an explicit manual base and three proof failures. The local Gitleaks fixture exercises normal Git IDs, prefixed and labeled legacy tokens, and a file outside the evidence rules. The secret job runs that fixture with the installed release before the full history scan. The local manual lane policy audit and all 28 tests in `scripts/test/manual-development.test.mjs` passed.
+
+A simulated first-parent merge scan also reproduced 20 false positives in this file, which records public commit SHAs alongside the scanner diagnosis. The same contextual check for legacy tokens is scoped to this file and the generated session files.
 
 ## Rust 1.100.1 image receipt
 
