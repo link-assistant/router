@@ -127,7 +127,10 @@ fn a_request_whose_worst_case_does_not_fit_is_refused_before_any_call() {
     let state = state(root.path());
     // 200 output tokens alone cost 5,000 micro-USD at $25 per million.
     let id = token(&state, Some(1_000));
-    let refused = admit(&state, &id, &body("priced-model"), None).expect_err("over budget");
+    // `ReservationGuard` has no `Debug`, so `expect_err` is unavailable.
+    let Err(refused) = admit(&state, &id, &body("priced-model"), None) else {
+        panic!("expected the over-budget request to be refused");
+    };
     let TokenError::BudgetExceeded(facts) = refused else {
         panic!("expected BudgetExceeded, got {refused:?}");
     };
