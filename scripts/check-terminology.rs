@@ -97,6 +97,8 @@ const ALLOWED_PHRASES: &[&str] = &[
     "graphviz",
     "graphite",
     "langgraph",
+    // Code search service referenced by the secret scanner's rule IDs.
+    "sourcegraph",
     // rustc_resolve's own names: `build_reduced_graph.rs` and `Resolver::graph_root`.
     "reduced_graph",
     "graph_root",
@@ -283,6 +285,7 @@ mod tests {
         assert!(violations("the router holds no object graph").is_empty());
         assert!(violations("fell behind the dependency graph").is_empty());
         assert!(violations("View the workflow graph in GitHub Actions").is_empty());
+        assert!(violations("Sourcegraph uses sourcegraph-access-token").is_empty());
         assert!(violations("compiler/rustc_resolve/src/build_reduced_graph.rs").is_empty());
         assert!(violations("self.r.graph_root").is_empty());
     }
@@ -299,6 +302,7 @@ mod tests {
     #[test]
     fn a_line_with_both_reports_only_the_forbidden_one() {
         assert_eq!(violations("the GraphQL graph of links").len(), 1);
+        assert_eq!(violations("Sourcegraph scans the graph of links").len(), 1);
     }
 
     #[test]

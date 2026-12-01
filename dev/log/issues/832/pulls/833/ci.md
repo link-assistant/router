@@ -52,6 +52,8 @@ The local benchmark resolver regression exercises the affected and unaffected ba
 
 A simulated first-parent merge scan also reproduced 20 false positives in this file, which records public commit SHAs alongside the scanner diagnosis. The same contextual check for legacy tokens is scoped to this file and the generated session files.
 
+The [next hosted lint job](https://github.com/link-assistant/router/actions/runs/46561404674/job/142365128805) passed the admin bundle check, then reported 20 terminology violations at job log lines 1534–1564. Each hit was in the upstream name Sourcegraph or one of its scanner identifiers. The terminology linter now recognizes that name through its existing third-party exceptions. Its regression also checks that a forbidden use on the same line still fails.
+
 ## Rust 1.100.1 image receipt
 
 Docker Hub published `1.100.1-slim-trixie` at `2026-11-30T22:46:54.759786Z`. The registry index is `sha256:67cf051fdb723de30d10e8814b77dcbf8b4cb4ed9db58c2b7f9ffe2c3a4c1322`. The amd64 manifest is `sha256:6a8589f7477584a6dc4e8a573a3469fd8ce973e6c8124089da5bf37820d1c780` and arm64 is `sha256:4e4881bdd28ccff20817061dbc2a2d40c1086887ef3a28f9255020012b9a241c`. The registry bytes matched each manifest and configuration digest and both configurations declare `RUST_VERSION=1.100.1`. The verified amd64 SBOM matches all 158 Debian package/version pairs in the previous builder audit. The Dockerfile and Linux verification script pin the new index. [Docker Hub tag metadata](https://hub.docker.com/v2/repositories/library/rust/tags/1.100.1-slim-trixie), [official image definitions](https://github.com/docker-library/official-images/blob/09e47553f676a8c535f708aaa621347778334cf3/library/rust).
