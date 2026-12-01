@@ -6,5 +6,10 @@
   },
   "dependencies": {
     "@link-foundation/sensitive-data-sanitizer": "2.2.1"
+  },
+  "overrides": {
+    "command-stream@3.0.0": {
+      "cross-spawn": "7.1.2"
+    }
   }
 }

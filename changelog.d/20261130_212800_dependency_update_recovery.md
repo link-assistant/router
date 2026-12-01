@@ -4,6 +4,10 @@
 - Print the tagged recovery command when a GitHub release has no uploaded assets.
 - Distinguish Git identifiers from Sourcegraph tokens in generated session files during the history scan.
 
+### Security
+
+- Resolve the sensitive-data scanner's transitive `cross-spawn` advisory with the patched 7.1.2 release.
+
 ### Changed
 
 - Update the workflow lint action to zizmor-action 0.9.2 and zizmor 1.33.1.
