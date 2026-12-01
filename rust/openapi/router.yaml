@@ -2011,6 +2011,27 @@
               "null"
             ]
           },
+          "budget_reset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IssueTokenRequest_BudgetReset"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "When the spent amount resets: `\"daily\"` at 00:00 UTC, or `\"none\"`\n(the default) for a lifetime total. Needs `budget_usd`."
+          },
+          "budget_usd": {
+            "default": null,
+            "description": "Dollar limit spent across every model the token reaches (issue\n#835). Omit for no monetary limit.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "github_repos": {
             "default": null,
             "description": "Repositories this token may reach through the GitHub proxy, as\n`owner/repo`. Omit for unrestricted access, which is the default and\nwhat every existing token keeps (issue #262).",
@@ -2081,6 +2102,21 @@
         },
         "title": "IssueTokenRequest",
         "type": "object"
+      },
+      "IssueTokenRequest_BudgetReset": {
+        "description": "When a token's spent amount returns to zero.",
+        "oneOf": [
+          {
+            "const": "none",
+            "description": "The limit is a lifetime total for the token.",
+            "type": "string"
+          },
+          {
+            "const": "daily",
+            "description": "The spent amount resets at every 00:00 UTC.",
+            "type": "string"
+          }
+        ]
       },
       "LocalDeployment": {
         "additionalProperties": false,
@@ -3742,6 +3778,25 @@
               "null"
             ]
           },
+          "budget_reset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RotateClientTokenRequest_BudgetReset"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Replacement dollar-budget reset."
+          },
+          "budget_usd": {
+            "description": "Replacement dollar limit across every model (issue #835). The\ncurrent period's spend carries over to the replacement.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "id": {
             "description": "Id of the token to reissue.",
             "type": "string"
@@ -3794,6 +3849,21 @@
         ],
         "title": "RotateClientTokenRequest",
         "type": "object"
+      },
+      "RotateClientTokenRequest_BudgetReset": {
+        "description": "When a token's spent amount returns to zero.",
+        "oneOf": [
+          {
+            "const": "none",
+            "description": "The limit is a lifetime total for the token.",
+            "type": "string"
+          },
+          {
+            "const": "daily",
+            "description": "The spent amount resets at every 00:00 UTC.",
+            "type": "string"
+          }
+        ]
       },
       "RotateTokenRequest": {
         "additionalProperties": false,
@@ -4157,6 +4227,8 @@
         "additionalProperties": false,
         "properties": {
           "account": {},
+          "budget_reset": {},
+          "budget_usd": {},
           "label": {},
           "max_requests": {},
           "max_tokens": {},
@@ -4183,6 +4255,18 @@
               "string",
               "null"
             ]
+          },
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TokenRecord_TokenBudget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Dollar limit spent across every model this token reaches, and what\nthe current period has spent against it (issue #835). Absent means\nno monetary limit."
           },
           "client_kind": {
             "default": null,
@@ -4331,6 +4415,21 @@
         "title": "TokenRecord",
         "type": "object"
       },
+      "TokenRecord_BudgetReset": {
+        "description": "When a token's spent amount returns to zero.",
+        "oneOf": [
+          {
+            "const": "none",
+            "description": "The limit is a lifetime total for the token.",
+            "type": "string"
+          },
+          {
+            "const": "daily",
+            "description": "The spent amount resets at every 00:00 UTC.",
+            "type": "string"
+          }
+        ]
+      },
       "TokenRecord_ModelAccessPolicy": {
         "additionalProperties": false,
         "description": "Model authority attached to one router-issued credential.\n\nAn empty allow-list preserves the historical unpinned behavior. A\nnon-empty list contains every exact selector the holder may request;\nmultiple entries therefore represent an explicit switching grant.",
@@ -4353,6 +4452,47 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "TokenRecord_TokenBudget": {
+        "additionalProperties": false,
+        "description": "A token's dollar limit and what the current period has spent against it.",
+        "properties": {
+          "limit_microusd": {
+            "description": "The limit, in micro-USD.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "period_started_at": {
+            "default": 0,
+            "description": "Unix time the current period began (00:00 UTC for a daily budget).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "reserved_microusd": {
+            "default": 0,
+            "description": "Cost reserved by admitted requests that have not settled yet.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "reset": {
+            "$ref": "#/components/schemas/TokenRecord_BudgetReset",
+            "default": "none",
+            "description": "When the spent amount resets."
+          },
+          "spent_microusd": {
+            "default": 0,
+            "description": "Cost settled during the current period, in micro-USD.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "limit_microusd"
+        ],
         "type": "object"
       },
       "TtlRequest": {
@@ -5029,6 +5169,13 @@
             },
             "type": "object"
           },
+          "token_budgets": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/UsageSnapshot_TokenBudgetUsage"
+            },
+            "description": "Dollar budgets of usable tokens, keyed by router token id (issue\n#835). Read from the token store by the usage endpoint; empty in a\nbare metrics snapshot.",
+            "type": "object"
+          },
           "token_calls": {
             "additionalProperties": {
               "$ref": "#/components/schemas/UsageSnapshot_TokenUsage"
@@ -5059,9 +5206,75 @@
           "tokens_revoked",
           "status_counts",
           "account_calls",
-          "token_calls"
+          "token_calls",
+          "token_budgets"
         ],
         "title": "UsageSnapshot",
+        "type": "object"
+      },
+      "UsageSnapshot_BudgetReset": {
+        "description": "When a token's spent amount returns to zero.",
+        "oneOf": [
+          {
+            "const": "none",
+            "description": "The limit is a lifetime total for the token.",
+            "type": "string"
+          },
+          {
+            "const": "daily",
+            "description": "The spent amount resets at every 00:00 UTC.",
+            "type": "string"
+          }
+        ]
+      },
+      "UsageSnapshot_TokenBudgetUsage": {
+        "additionalProperties": false,
+        "description": "One token's dollar budget as of the moment the snapshot was taken.",
+        "properties": {
+          "budget_reset": {
+            "$ref": "#/components/schemas/UsageSnapshot_BudgetReset",
+            "description": "When the spent amount resets."
+          },
+          "budget_usd": {
+            "description": "The limit, in USD.",
+            "format": "double",
+            "type": "number"
+          },
+          "label": {
+            "description": "Label the token was issued with (empty when none was given).",
+            "type": "string"
+          },
+          "remaining_usd": {
+            "description": "What new requests may still reserve this period, in USD.",
+            "format": "double",
+            "type": "number"
+          },
+          "reserved_usd": {
+            "description": "Cost reserved by requests still in flight, in USD.",
+            "format": "double",
+            "type": "number"
+          },
+          "reset_at": {
+            "description": "When the current period ends (RFC 3339); null for a lifetime budget.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spent_usd": {
+            "description": "Cost settled during the current period, in USD.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "budget_usd",
+          "budget_reset",
+          "spent_usd",
+          "reserved_usd",
+          "remaining_usd"
+        ],
         "type": "object"
       },
       "UsageSnapshot_TokenUsage": {

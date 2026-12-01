@@ -36,6 +36,7 @@ mod bridge_response;
 #[cfg(test)]
 mod bridge_response_tests;
 pub mod bridge_selection;
+pub mod budget_usage;
 pub mod capabilities;
 pub mod chat_admin;
 pub mod chat_commands;
@@ -180,7 +181,6 @@ pub mod tls_cli;
 pub mod token;
 pub mod token_admin;
 pub mod token_budget;
-pub mod budget_usage;
 mod token_http;
 pub mod token_import;
 pub mod token_report;

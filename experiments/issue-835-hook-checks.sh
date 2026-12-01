@@ -11,11 +11,12 @@ for f in $files; do
   if [ -s "$f" ] && [ "$(tail -c1 "$f" | od -An -tx1 | tr -d " \n")" != "0a" ]; then echo "missing final newline: $f"; status=1; fi
   if [ -s "$f" ] && [ "$(tail -c2 "$f" | od -An -tx1 | tr -d " \n")" = "0a0a" ]; then echo "extra final newline: $f"; status=1; fi
   if grep -nE '^(<<<<<<< |>>>>>>> |=======$)' "$f" >/dev/null; then echo "merge conflict marker: $f"; status=1; fi
-  if [ "$(stat -c %s "$f")" -gt 512000 ]; then echo "large file: $f"; status=1; fi
+  # check-added-large-files only looks at files being added, not edits.
+  if ! git cat-file -e "HEAD:$f" 2>/dev/null && [ "$(stat -c %s "$f")" -gt 512000 ]; then echo "large file: $f"; status=1; fi
 done
 for f in $files; do
   case "$f" in
-    *.yml|*.yaml) python3 -c 'import sys,yaml; list(yaml.safe_load_all(open(sys.argv[1])))' "$f" || { echo "bad yaml: $f"; status=1; } ;;
+    *.yml|*.yaml) ruby -e 'require "yaml"; YAML.load_stream(File.read(ARGV[0]))' "$f" || { echo "bad yaml: $f"; status=1; } ;;
     *.toml) python3 -c 'import sys,tomllib; tomllib.load(open(sys.argv[1],"rb"))' "$f" || { echo "bad toml: $f"; status=1; } ;;
   esac
 done

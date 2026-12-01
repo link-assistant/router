@@ -78,7 +78,7 @@ def generate(catalog):
             components[name + '_' + key] = value
         components[name] = schema
     ref = lambda name: {'$ref': '#/components/schemas/' + name}
-    issue = obj({key: {} for key in ['token', 'ttl_hours', 'label', 'account', 'max_requests', 'max_tokens', 'rate_limit_per_minute', 'scope']}, ['token'])
+    issue = obj({key: {} for key in ['token', 'ttl_hours', 'label', 'account', 'max_requests', 'max_tokens', 'rate_limit_per_minute', 'scope', 'budget_usd', 'budget_reset']}, ['token'])
     issue['properties']['token'] = STRING
     components.update({
         'Output': OUTPUT,
