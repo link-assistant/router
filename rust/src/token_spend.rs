@@ -46,7 +46,7 @@ impl TokenManager {
         let quote = quote();
         let now = crate::operation_context::now().timestamp();
         let mut outcome = None;
-        let stored = self.store.update_record(token_id, &mut |record| {
+        let stored = self.store.update_record(token_id, &mut |mut record| {
             let before = record.as_deref().cloned();
             let verdict = admit_request_spending(record.as_deref_mut(), now, reserve, quote);
             outcome = Some(verdict);
