@@ -7,7 +7,7 @@
 //!
 //! ```toml
 //! [[pricing.model]]
-//! name = "gpt-4o-mini"
+//! name = "example-small-model"
 //! input-per-mtok = 0.15
 //! cached-input-per-mtok = 0.075
 //! output-per-mtok = 0.6
