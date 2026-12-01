@@ -5,6 +5,11 @@
     "node": ">=26.13.1"
   },
   "dependencies": {
-    "@link-foundation/sensitive-data-sanitizer": "2.1.0"
+    "@link-foundation/sensitive-data-sanitizer": "2.2.1"
+  },
+  "overrides": {
+    "command-stream@3.0.0": {
+      "cross-spawn": "7.1.2"
+    }
   }
 }

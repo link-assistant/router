@@ -1,0 +1,5 @@
+Path	Location	Package	Baseline	Registry release	Source	Lookup exception
+experiments/issue-697/http-clients/go.sum	checksum	github.com/kr/pretty	v0.2.1	v0.3.1	https://proxy.golang.org/github.com/kr/pretty/@latest	-
+experiments/issue-697/http-clients/go.sum	checksum	github.com/kr/text	v0.1.0	v0.2.0	https://proxy.golang.org/github.com/kr/text/@latest	-
+experiments/issue-697/http-clients/go.sum	checksum	gopkg.in/check.v1	v1.0.0-20201130134442-10cb98267c6c	v1.0.0-20201130134442-10cb98267c6c	https://proxy.golang.org/gopkg.in/check.v1/@latest	-
+experiments/issue-697/http-clients/go.sum	checksum	gopkg.in/validator.v2	v2.0.1	v2.0.1	https://proxy.golang.org/gopkg.in/validator.v2/@latest	-

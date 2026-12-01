@@ -25,9 +25,14 @@ stages. `JavaScript fully green` covers these temporary development stages:
 | bun-tests | Every existing `js/test/native-*.test.*` file under Bun |
 | typescript | Original Node deadline-auditor regression file and deadline; public and native strict declaration tests; strict compilation of the existing native TypeScript tree; translation compiler declaration checks; UI production build |
 
-The two declaration checks use TypeScript 7.0.2. The translation compiler uses
-the locked TypeScript 5.9.3 JavaScript API with its existing strict options. The
-lane compiles the checked-in native TypeScript with the original deadlines.
+The two declaration checks and the paired persistent-client test use TypeScript
+7.0.2 through the `typescript-native` alias. The `typescript` dependency in
+`js` supplies the locked TypeScript 5.9.3 JavaScript API used by the translation
+compiler and deadline auditor. Its source-identity checks bind the compiler to
+that install path and release. Dependabot tracks the canonical CLI in `ts`.
+Refresh the `js` alias in the same change, because the default npm updater
+skips aliases. The lane compiles the checked-in native TypeScript with the
+original deadlines and strict options.
 
 For PR benchmark comparisons against `9c5aee13f`, the Node, Bun, and TypeScript
 jobs install the TypeScript 5.9.3 compiler from the lockfile at `481fd09a5` into

@@ -111,10 +111,21 @@ jobs:
       - name: Download the published release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
           RELEASE_VERSION: ${{ steps.latest.outputs.version }}
         run: |
+          tag="v${RELEASE_VERSION}"
+          asset_count="$(gh release view "$tag" --repo "$RELEASE_REPOSITORY" --json assets --jq '.assets | length')"
+          if [ "$asset_count" -eq 0 ]; then
+            echo "::error::Release $tag has no uploaded assets. Check its tagged dependency audit and registry preflight."
+            echo 'If the tagged audit passes, confirm npm and PyPI trusted publishing and Docker Hub and GHCR access. An authorized publisher can then run the tagged job.'
+            echo "gh workflow run release.yml --repo $RELEASE_REPOSITORY --ref $tag -f release_mode=publish"
+            echo 'If the immutable tag fails its audit, fix the dependency on main and publish a new audited version.'
+            echo 'After publication, rerun Verify GitHub Releases on main.'
+            exit 1
+          fi
           mkdir -p published
-          gh release download "v${RELEASE_VERSION}" --repo "${{ github.repository }}" --dir published --clobber
+          gh release download "$tag" --repo "$RELEASE_REPOSITORY" --dir published --clobber
 
       - name: Verify checksums exactly as a consumer does
         shell: bash

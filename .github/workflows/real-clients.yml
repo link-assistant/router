@@ -45,7 +45,7 @@ jobs:
       ROUTER_REAL_CLIENT_CLAUDE_VERSION: '2.1.332'
       ROUTER_REAL_CLIENT_CODEX_VERSION: '0.172.0'
       ROUTER_REAL_CLIENT_GEMINI_VERSION: '0.71.1'
-      ROUTER_REAL_CLIENT_QWEN_VERSION: '0.28.7'
+      ROUTER_REAL_CLIENT_QWEN_VERSION: '0.29.1'
       ROUTER_REAL_CLIENT_OPENCODE_VERSION: '1.19.6'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,7 +75,7 @@ jobs:
           test ! -d "$RUNNER_TEMP/router-gemini/node_modules/@github/keytar"
           echo "$RUNNER_TEMP/router-gemini/node_modules/.bin" >> "$GITHUB_PATH"
           npm install --global \
-            --allow-scripts=@anthropic-ai/claude-code,@qwen-code/audio-capture@0.28.7,opencode-ai \
+            --allow-scripts="@anthropic-ai/claude-code,@qwen-code/audio-capture@$ROUTER_REAL_CLIENT_QWEN_VERSION,opencode-ai" \
             "@anthropic-ai/claude-code@$ROUTER_REAL_CLIENT_CLAUDE_VERSION" \
             "@openai/codex@$ROUTER_REAL_CLIENT_CODEX_VERSION" \
             "@qwen-code/qwen-code@$ROUTER_REAL_CLIENT_QWEN_VERSION" \

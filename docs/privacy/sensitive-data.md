@@ -44,7 +44,7 @@ Protocol fields that Router controls, including request authentication and
 WebSocket negotiation, have their own forwarding policy. The detector policy
 can be supplied as a private JSON file via
 `ROUTER_SENSITIVE_DATA_SCANNER_POLICY`. For example, add known private names or
-configure per-type thresholds using the [pinned sanitizer API options](https://github.com/link-foundation/sensitive-data-sanitizer/blob/v2.1.0/docs/API.md).
+configure per-type thresholds using the [pinned sanitizer API options](https://github.com/link-foundation/sensitive-data-sanitizer/blob/v2.2.1/docs/API.md).
 
 ```json
 {

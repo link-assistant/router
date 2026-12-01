@@ -4,9 +4,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
-import {createCaseDeadlineAudit,readCaseSource} from '../node-case-deadlines.mjs';
+import {createCaseDeadlineAudit,installedDeadlineCompiler,readCaseSource} from '../node-case-deadlines.mjs';
 import {nodeTestArguments} from '../run-node-tests.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
+
+test('deadline analysis uses the pinned JavaScript API alongside the current declaration compiler',()=>{
+ const {ts,observation}=installedDeadlineCompiler(root);
+ const readManifest=pathName=>JSON.parse(fs.readFileSync(path.join(root,pathName),'utf8'));
+ const jsPackage=readManifest('js/package.json');
+ const declarations=readManifest('js/node_modules/typescript-native/package.json');
+ const tsPackage=readManifest('ts/package.json');
+ assert.equal(observation.version,jsPackage.devDependencies.typescript);
+ assert.equal(typeof ts.createProgram,'function');
+ assert.equal(jsPackage.devDependencies['typescript-native'],`npm:typescript@${declarations.version}`);
+ assert.equal(tsPackage.devDependencies.typescript,declarations.version);
+});
+
 function fixture(source){
  const directory=fs.mkdtempSync(path.join(root,'js/node_modules/node-deadline-fixture-'));
  const file=path.join(directory,'whole.test.mjs');fs.writeFileSync(file,source);

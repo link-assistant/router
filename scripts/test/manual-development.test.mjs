@@ -13,6 +13,7 @@ import {
 import { runManualDevelopment } from '../check-manual-development-local.mjs';
 import { auditWorkflows, STAGES } from '../check-js-first-workflows.mjs';
 import { isCiObserverJob } from '../ci-observer-jobs.mjs';
+import { validateRegistryCredentials } from '../release-preflight.mjs';
 import './check-native-profile-oracle-sources.test.mjs';
 const require = createRequire(new URL('../ci/package.json', import.meta.url));
 const { parse, stringify } = require('yaml');
@@ -272,6 +273,70 @@ test('release creation and tagged publishing require the dependency audit to pas
   }
 });
 
+test('registry preflight retries temporary OIDC errors and keeps explicit HTTP denials', { timeout: 10_000 }, async () => {
+  const attempts = [];
+  const env = {
+    ACTIONS_ID_TOKEN_REQUEST_URL: 'https://oidc.example/token',
+    ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'fixture-identity',
+  };
+  const result = await validateRegistryCredentials(env, (input, options) => {
+    const url = new URL(input);
+    if (url.hostname === 'oidc.example') {
+      const audience = url.searchParams.get('audience');
+      attempts.push(audience);
+      if (audience === 'pypi') return new Response(null, { status: 403 });
+      return attempts.filter(value => value === audience).length === 1
+        ? new Response(null, { status: 503 })
+        : Response.json({ value: 'fixture-npm-oidc' });
+    }
+    if (url.hostname === 'registry.npmjs.org') {
+      return options.method === 'HEAD' ? new Response() : Response.json({ token: 'fixture-npm-publish' });
+    }
+    if (url.hostname === 'upload.pypi.org' && url.pathname === '/_/oidc/audience') {
+      return Response.json({ audience: 'pypi' });
+    }
+    assert.fail(`Unexpected registry request to ${url.hostname}${url.pathname}`);
+  });
+  assert.equal(result.find(check => check.name === 'npm').verdict, 'verified');
+  assert.equal(result.find(check => check.name === 'PyPI').verdict, 'denied');
+  assert.equal(attempts.filter(audience => audience === 'npm:registry.npmjs.org').length, 2);
+  assert.equal(attempts.filter(audience => audience === 'pypi').length, 1);
+});
+
+test('release verification explains when missing assets require a retry or a new release', () => {
+  const { jobs } = parse(sources['verify-releases.yml']);
+  const { run } = jobs['verify-release-provenance'].steps.find(step => step.name === 'Download the published release assets');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-assets-'));
+  const mock = `gh() {
+    case "$1 $2" in
+      'release view') printf '%s\\n' "$MOCK_ASSET_COUNT" ;;
+      'release download') printf '%s\\n' "$*" ;;
+      *) return 42 ;;
+    esac
+  }`;
+  const verify = count => spawnSync('bash', ['-e', '-o', 'pipefail', '-c', `${mock}\n${run}`], {
+    cwd: directory,
+    encoding: 'utf8',
+    env: { ...process.env, RELEASE_REPOSITORY: 'link-assistant/router', RELEASE_VERSION: '1.2.3', MOCK_ASSET_COUNT: count },
+  });
+  try {
+    const missing = verify('0');
+    assert.equal(missing.status, 1, missing.stderr);
+    assert.match(missing.stdout, /Release v1\.2\.3 has no uploaded assets/);
+    assert.match(missing.stdout, /If the tagged audit passes, confirm npm and PyPI trusted publishing and Docker Hub and GHCR access/);
+    assert.match(missing.stdout, /gh workflow run release\.yml --repo link-assistant\/router --ref v1\.2\.3 -f release_mode=publish/);
+    assert.match(missing.stdout, /If the immutable tag fails its audit, fix the dependency on main and publish a new audited version/);
+    assert.match(missing.stdout, /rerun Verify GitHub Releases on main/);
+    assert.ok(!fs.existsSync(path.join(directory, 'published')));
+
+    const available = verify('2');
+    assert.equal(available.status, 0, available.stderr);
+    assert.equal(available.stdout.trim(), 'release download v1.2.3 --repo link-assistant/router --dir published --clobber');
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test('prerelease and stable reconciliation verify the version selected by the release job', () => {
   const { jobs } = parse(sources['release.yml']);
   const phases = [
@@ -376,9 +441,9 @@ test('soak and live diagnostics are uploaded only when they can exist', () => {
   assert.equal(diagnostics.with['if-no-files-found'], 'error');
 });
 
-test('Nix packages use parallel thin LTO on both macOS architectures', () => {
+test('Nix packages use parallel code generation and an Intel-specific LTO setting', () => {
   const flake = fs.readFileSync(new URL('../../flake.nix', import.meta.url), 'utf8');
-  assert.match(flake, /optionalAttrs pkgs\.stdenv\.hostPlatform\.isDarwin \{\s+CARGO_PROFILE_RELEASE_LTO = "thin";\s+CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";\s+\}/);
+  assert.match(flake, /optionalAttrs pkgs\.stdenv\.hostPlatform\.isDarwin \{\s+CARGO_PROFILE_RELEASE_LTO = if isIntelMac pkgs then "off" else "thin";\s+CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";\s+\}/);
   assert.match(flake, /optionalAttrs \(isIntelMac pkgs\) \{\s+AWS_LC_SYS_CMAKE_BUILDER = "1";\s+\}/);
   const packageJob = parse(sources['nix.yml']).jobs.package;
   assert.equal(packageJob['timeout-minutes'], 45);

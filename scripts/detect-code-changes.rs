@@ -31,6 +31,7 @@
 //!   - mjs-changed: 'true' if any .mjs files changed
 //!   - docs-changed: 'true' if any .md files changed
 //!   - workflow-changed: 'true' if any .github/workflows/ files changed
+//!   - audit-input-changed: 'true' if an audited manifest or lock changed under experiments/
 //!   - any-code-changed: 'true' if any build-relevant file changed
 
 use std::env;
@@ -190,6 +191,17 @@ fn is_manifest_or_lockfile_change(file_path: &str) -> bool {
     file_path.ends_with(".toml") || file_path.ends_with("Cargo.lock")
 }
 
+fn is_audited_experiment_dependency(file_path: &str) -> bool {
+    // Keep these manifests and locks in sync with scripts/audit-ci-lockfiles.sh.
+    matches!(
+        file_path,
+        "experiments/issue-725/test-sharder/Cargo.toml"
+            | "experiments/issue-725/test-sharder/Cargo.lock"
+            | "experiments/issue-781/package.json"
+            | "experiments/issue-781/package-lock.json"
+    )
+}
+
 #[derive(Debug, PartialEq, Eq)]
 struct ChangeKinds {
     rs: bool,
@@ -197,6 +209,7 @@ struct ChangeKinds {
     mjs: bool,
     docs: bool,
     workflow: bool,
+    audit_input: bool,
     any_code: bool,
 }
 
@@ -216,6 +229,9 @@ fn classify_changes(changed_files: &[String]) -> ChangeKinds {
         workflow: included
             .iter()
             .any(|file| file.starts_with(".github/workflows/")),
+        audit_input: changed_files
+            .iter()
+            .any(|file| is_audited_experiment_dependency(file)),
         // Use an allowlist only for files that are intentionally non-code. An
         // extension allowlist silently misses Dockerfiles, lockfiles, shell
         // scripts, JSON manifests, and future languages.
@@ -246,6 +262,10 @@ fn main() {
     set_output(
         "workflow-changed",
         if kinds.workflow { "true" } else { "false" },
+    );
+    set_output(
+        "audit-input-changed",
+        if kinds.audit_input { "true" } else { "false" },
     );
 
     // Detect code changes (excluding docs, changelog.d, experiments, examples folders, and markdown files)
@@ -311,7 +331,29 @@ mod tests {
         ]));
 
         assert!(!kinds.any_code);
+        assert!(!kinds.audit_input);
         assert!(kinds.docs);
         assert!(!kinds.rs);
+    }
+
+    #[test]
+    fn audits_dependency_changes_in_reviewed_experiments() {
+        for path in [
+            "experiments/issue-725/test-sharder/Cargo.toml",
+            "experiments/issue-725/test-sharder/Cargo.lock",
+            "experiments/issue-781/package.json",
+            "experiments/issue-781/package-lock.json",
+        ] {
+            let kinds = classify_changes(&paths(&[path]));
+            assert!(kinds.audit_input, "{path} must trigger the audit");
+            assert!(!kinds.any_code);
+        }
+
+        for path in [
+            "experiments/issue-781/notes.md",
+            "experiments/issue-999/package-lock.json",
+        ] {
+            assert!(!classify_changes(&paths(&[path])).audit_input);
+        }
     }
 }
