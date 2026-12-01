@@ -6298,3 +6298,962 @@ playwright  npx      -y @playwright/mcp@latest --isolated --headless --no-sandbo
 [2026-12-01T07:16:43.722Z] [INFO]    Container memory (cgroup v2): 888 MB used of 2.9 GB limit, peak 2.9 GB; processes killed by the OOM killer so far: 0
 [2026-12-01T07:16:43.722Z] [INFO] 📈 [RESOURCES] phase=restart_after ts=2026-12-01T07%3A16%3A43.714Z load1=0.29 load5=0.12 load15=0.1 cpuCount=6 memTotalBytes=12541464576 memAvailableBytes=10262757376 memUsedBytes=2278707200 processRssBytes=349167616 processHeapUsedBytes=131672832 processHeapTotalBytes=137433088 processExternalBytes=41177848 processHeapLimitBytes=1668546560 processHeapUsedPercent=7.891468848193245 diskPath=%2F diskTotalBytes=206900281344 diskAvailableBytes=86603382784 diskUsedBytes=120280121344 diskUsedPercent=58.13434402441331 mem=9.6%20GB%20available%20%2F%2011.7%20GB%20total heap=126%20MB%20used%20of%201.6%20GB%20limit%20(7.9%25) disk=80.7%20GB%20available%20%2F%20192.7%20GB%20total cgroupVersion=2 cgroupMemLimitBytes=3135365120 cgroupMemCurrentBytes=930615296 cgroupMemPeakBytes=3135754240 cgroupOomEvents=0 cgroupOomKills=0
 [2026-12-01T07:16:43.730Z] [INFO] 🔍 Development log finalize: issue #832, PR #833, branch issue-832-3f5db6787b29, session 01a22f5c-1f2d-7242-9d74-9e2b5e05e0b5, log slice from byte 4523329
+[2026-12-01T07:16:56.027Z] [INFO]   🔒 Sanitized 116 secrets:
+[2026-12-01T07:16:56.034Z] [INFO]       • Known tokens: 0
+[2026-12-01T07:16:56.038Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:16:56.040Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 116 detections
+[2026-12-01T07:16:56.044Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:17:12.462Z] [INFO]   🔒 Sanitized 126 secrets:
+[2026-12-01T07:17:12.469Z] [INFO]       • Known tokens: 0
+[2026-12-01T07:17:12.478Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:17:12.485Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 126 detections
+[2026-12-01T07:17:12.488Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:17:19.934Z] [INFO]   🔒 Sanitized 34 secrets:
+[2026-12-01T07:17:19.941Z] [INFO]       • Known tokens: 0
+[2026-12-01T07:17:19.945Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:17:19.948Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 34 detections
+[2026-12-01T07:17:19.951Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:17:52.244Z] [INFO]   🔒 Sanitized 115 secrets:
+[2026-12-01T07:17:52.250Z] [INFO]       • Known tokens: 1
+[2026-12-01T07:17:52.255Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:17:52.260Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 114 detections
+[2026-12-01T07:17:52.263Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:18:25.820Z] [INFO]   🔒 Sanitized 124 secrets:
+[2026-12-01T07:18:25.824Z] [INFO]       • Known tokens: 1
+[2026-12-01T07:18:25.827Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:18:25.830Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 123 detections
+[2026-12-01T07:18:25.836Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:18:53.475Z] [INFO]   🔒 Sanitized 123 secrets:
+[2026-12-01T07:18:53.490Z] [INFO]       • Known tokens: 0
+[2026-12-01T07:18:53.496Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:18:53.500Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 123 detections
+[2026-12-01T07:18:53.503Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:19:20.541Z] [INFO]   🔒 Sanitized 37 secrets:
+[2026-12-01T07:19:20.548Z] [INFO]       • Known tokens: 0
+[2026-12-01T07:19:20.553Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:19:20.559Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 37 detections
+[2026-12-01T07:19:20.564Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:19:38.712Z] [INFO]   🔒 Sanitized 184 secrets:
+[2026-12-01T07:19:38.726Z] [INFO]       • Known tokens: 1
+[2026-12-01T07:19:38.732Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:19:38.736Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 183 detections
+[2026-12-01T07:19:38.739Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:20:11.552Z] [INFO]   🔒 Sanitized 35 secrets:
+[2026-12-01T07:20:11.558Z] [INFO]       • Known tokens: 0
+[2026-12-01T07:20:11.562Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:20:11.567Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 35 detections
+[2026-12-01T07:20:11.572Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:20:59.504Z] [INFO]   🔒 Sanitized 140 secrets:
+[2026-12-01T07:20:59.509Z] [INFO]       • Known tokens: 1
+[2026-12-01T07:20:59.513Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:20:59.517Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 139 detections
+[2026-12-01T07:20:59.521Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:21:24.269Z] [INFO]   🔒 Sanitized 115 secrets:
+[2026-12-01T07:21:24.272Z] [INFO]       • Known tokens: 0
+[2026-12-01T07:21:24.277Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:21:24.281Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 115 detections
+[2026-12-01T07:21:24.286Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:21:51.612Z] [INFO]   🔒 Sanitized 57 secrets:
+[2026-12-01T07:21:51.621Z] [INFO]       • Known tokens: 0
+[2026-12-01T07:21:51.628Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:21:51.634Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 57 detections
+[2026-12-01T07:21:51.636Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:22:01.431Z] [INFO] 🧾 Development log artifacts written to dev/log/issues/832/pulls/833/sessions/01a22f5c-1f2d-7242-9d74-9e2b5e05e0b5 (log bytes 4523329-8022548)
+[2026-12-01T07:22:01.435Z] [INFO] 🧾 Development log artifacts written to ./dev/log/issues/832/pulls/833
+[2026-12-01T07:22:01.681Z] [INFO]   🔒 Sanitized 22 secrets:
+[2026-12-01T07:22:01.726Z] [INFO]       • Known tokens: 0
+[2026-12-01T07:22:01.731Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:22:01.756Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 22 detections
+[2026-12-01T07:22:01.764Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:22:01.897Z] [INFO]   🔒 Sanitized 22 secrets:
+[2026-12-01T07:22:01.903Z] [INFO]       • Known tokens: 0
+[2026-12-01T07:22:01.905Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:22:01.912Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 22 detections
+[2026-12-01T07:22:01.920Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:23:53.997Z] [STDOUT] [issue-832-3f5db6787b29 9fc820bc6] Add development log for issue #832 PR #833
+ 4 files changed, 10150 insertions(+), 16 deletions(-)
+ create mode 100644 dev/log/issues/832/pulls/833/sessions/01a22f5c-1f2d-7242-9d74-9e2b5e05e0b5/codex-01a22f5c-1f2d-7242-9d74-9e2b5e05e0b5.jsonl
+ create mode 100644 dev/log/issues/832/pulls/833/sessions/01a22f5c-1f2d-7242-9d74-9e2b5e05e0b5/metadata.json
+ create mode 100644 dev/log/issues/832/pulls/833/sessions/01a22f5c-1f2d-7242-9d74-9e2b5e05e0b5/solve.log
+[2026-12-01T07:23:54.004Z] [INFO] ✅ Development log committed
+[2026-12-01T07:24:00.254Z] [STDERR] remote: 
+remote: GitHub found 4 vulnerabilities on link-assistant/router's default branch (1 critical, 3 low). To find out more, visit:        
+remote:      https://github.com/link-assistant/router/security/dependabot        
+remote: 
+[2026-12-01T07:24:00.271Z] [STDERR] To https://github.com/link-assistant/router.git
+[2026-12-01T07:24:00.279Z] [STDERR]    d99dcacdf..9fc820bc6  issue-832-3f5db6787b29 -> issue-832-3f5db6787b29
+[2026-12-01T07:24:00.313Z] [INFO] ✅ Development log pushed
+[2026-12-01T07:24:06.937Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:24:07.813Z] [STDOUT] {"isDraft":false,"state":"OPEN"}
+[2026-12-01T07:24:07.823Z] [INFO]    🔍 PR #833 draft state: isDraft=false, state=OPEN
+[2026-12-01T07:24:07.829Z] [INFO]   ✅ PR status:              Already in ready for review
+[2026-12-01T07:24:07.836Z] [INFO] 🔍 Checking if AI created any comments during session (--auto-attach-solution-summary)...
+[2026-12-01T07:24:08.438Z] [INFO] 🔎 Checking comments by 'konard' after session start 2026-12-01T02:07:45.997Z (PR #833, issue #832)
+[2026-12-01T07:24:09.050Z] [INFO]    📨 PR conversation comments after session start by 'konard' (excluding tool-generated): 0
+[2026-12-01T07:24:09.595Z] [INFO]    📝 PR review (inline) comments after session start by 'konard': 0
+[2026-12-01T07:24:10.227Z] [INFO]    📝 PR reviews after session start by 'konard': 0
+[2026-12-01T07:24:11.006Z] [INFO]    📨 Issue comments after session start by 'konard' (excluding tool-generated): 0
+[2026-12-01T07:24:11.009Z] [INFO] 📝 No AI comments detected, attaching working session summary...
+[2026-12-01T07:24:12.830Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:24:14.316Z] [INFO] ✅ Working session summary attached to pr #833 (id=7304013261)
+[2026-12-01T07:24:14.370Z] [INFO] 
+[2026-12-01T07:24:14.373Z] [INFO] 📎 Uploading session log...  
+[2026-12-01T07:24:14.381Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"uploading-log","since":"2026-12-01T07:24:14.380Z","at":"2026-12-01T07:24:14.380Z"}
+[2026-12-01T07:24:14.382Z] [STDERR] [use-m] use('fs') joined an in-flight load (alias fs-v-latest)
+[2026-12-01T07:24:14.440Z] [INFO] 📈 Resource usage (log upload start, 8MB log):
+[2026-12-01T07:24:14.440Z] [INFO]    CPU load: 1.87 1.24 0.64 (6 CPUs)
+[2026-12-01T07:24:14.440Z] [INFO]    Memory: 9.5 GB available / 11.7 GB total (2.1 GB used)
+[2026-12-01T07:24:14.440Z] [INFO]    Process RSS: 363 MB, V8 heap: 87 MB used of 1.6 GB limit (5.5%)
+[2026-12-01T07:24:14.440Z] [INFO]    Disk (/): 80.6 GB available / 192.7 GB total (58.1% used)
+[2026-12-01T07:24:14.440Z] [INFO]    Container memory (cgroup v2): 777 MB used of 2.9 GB limit, peak 2.9 GB; processes killed by the OOM killer so far: 0
+[2026-12-01T07:24:14.440Z] [INFO] 📈 [RESOURCES] phase=log_upload_start ts=2026-12-01T07%3A24%3A14.434Z load1=1.87 load5=1.24 load15=0.64 cpuCount=6 memTotalBytes=12541464576 memAvailableBytes=10242310144 memUsedBytes=2299154432 processRssBytes=380440576 processHeapUsedBytes=91319320 processHeapTotalBytes=97611776 processExternalBytes=5893423 processHeapLimitBytes=1668546560 processHeapUsedPercent=5.4729860220382465 diskPath=%2F diskTotalBytes=206900281344 diskAvailableBytes=86585544704 diskUsedBytes=120297959424 diskUsedPercent=58.142965607663044 mem=9.5%20GB%20available%20%2F%2011.7%20GB%20total heap=87%20MB%20used%20of%201.6%20GB%20limit%20(5.5%25) disk=80.6%20GB%20available%20%2F%20192.7%20GB%20total cgroupVersion=2 cgroupMemLimitBytes=3135365120 cgroupMemCurrentBytes=815140864 cgroupMemPeakBytes=3135754240 cgroupOomEvents=0 cgroupOomKills=0
+[2026-12-01T07:24:14.446Z] [INFO]   🤖 Using result JSON modelUsage (1 models): gpt-6.2-sol
+[2026-12-01T07:24:14.457Z] [INFO]   🤖 Model info fetched for comment
+[2026-12-01T07:24:14.459Z] [INFO]   ⏭️  Log is 8MB — skipping inline comment construction, the log goes straight to gh-upload-log
+[2026-12-01T07:24:14.461Z] [INFO]   📁 Log file too large for inline comment (8MB), using gh-upload-log
+[2026-12-01T07:24:14.462Z] [INFO]   📎 Uploading log using gh-upload-log...
+[2026-12-01T07:24:15.144Z] [INFO]   🔍 Repository visibility: public, log upload will be public
+[2026-12-01T07:24:53.525Z] [INFO]   🔒 Sanitized 440 secrets:
+[2026-12-01T07:24:53.531Z] [INFO]   💓 2026-12-01T07:24:53.529Z sanitizing the log: running for 38s (5.0 MB of 7.7 MB sanitized (65%)) — deadline 2026-12-01T08:24:15.179Z
+[2026-12-01T07:24:53.533Z] [INFO]       • Known tokens: 0
+[2026-12-01T07:24:53.537Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:24:53.539Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 440 detections
+[2026-12-01T07:24:53.542Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:25:05.934Z] [INFO]   🔒 Sanitized 117 secrets:
+[2026-12-01T07:25:05.940Z] [INFO]       • Known tokens: 0
+[2026-12-01T07:25:05.943Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:25:05.947Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 117 detections
+[2026-12-01T07:25:05.955Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:25:15.237Z] [INFO]   🔒 Sanitized 76 secrets:
+[2026-12-01T07:25:15.241Z] [INFO]       • Known tokens: 0
+[2026-12-01T07:25:15.245Z] [INFO]       • Secretlint: 0 detections
+[2026-12-01T07:25:15.250Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 76 detections
+[2026-12-01T07:25:15.253Z] [INFO]       • Hex tokens: 0
+[2026-12-01T07:25:17.270Z] [INFO]   🧼 Streamed sanitize: 8032790 bytes in 8 block(s)
+[2026-12-01T07:25:17.273Z] [INFO]   📤 Running: gh-upload-log /tmp/hive-mind-log-upload-QwdfQK/sanitized.log --public --description "Solution draft log for https://github.com/link-assistant/router/pull/833" --verbose
+[2026-12-01T07:25:17.276Z] [STDERR] [use-m] use('child_process') joined an in-flight load (alias child_process-v-latest)
+[2026-12-01T07:25:47.285Z] [INFO]   💓 2026-12-01T07:25:47.283Z uploading the log (attempt 1/3): running for 30s — deadline 2026-12-01T08:10:17.275Z
+[2026-12-01T07:26:13.118Z] [INFO]   🔍 Fetching gist metadata for raw URL resolution (gistId=5b757f807e40b987366d35aeaa16d50b)
+[2026-12-01T07:26:13.763Z] [INFO]   📥 Gist metadata fetch completed (code=0)
+[2026-12-01T07:26:13.765Z] [INFO]   🧩 Gist metadata resolved owner=konard, commitSha=a52aa456e11c5de924cca53eefcb2e0682e9be13, fileName=tmp-hive-mind-log-upload-QwdfQK-sanitized.log.txt
+[2026-12-01T07:26:13.768Z] [INFO]   ✅ Upload successful: https://gist.github.com/konard/5b757f807e40b987366d35aeaa16d50b
+[2026-12-01T07:26:13.771Z] [INFO]   📊 Type: gist, Chunks: 1
+[2026-12-01T07:26:13.774Z] [INFO]   🔗 Raw URL: https://gist.githubusercontent.com/konard/5b757f807e40b987366d35aeaa16d50b/raw/a52aa456e11c5de924cca53eefcb2e0682e9be13/tmp-hive-mind-log-upload-QwdfQK-sanitized.log.txt
+[2026-12-01T07:26:13.801Z] [STDERR] [use-m] use('fs') joined an in-flight load (alias fs-v-latest)
+[2026-12-01T07:26:14.843Z] [INFO]   ✅ Solution draft log uploaded to Pull Request as public Gist (comment id=7304054498)
+[2026-12-01T07:26:14.852Z] [INFO]   🔗 Log URL: https://gist.githubusercontent.com/konard/5b757f807e40b987366d35aeaa16d50b/raw/a52aa456e11c5de924cca53eefcb2e0682e9be13/tmp-hive-mind-log-upload-QwdfQK-sanitized.log.txt
+[2026-12-01T07:26:14.856Z] [INFO]   📊 Log size: 7843KB
+[2026-12-01T07:26:14.867Z] [INFO] 📈 Resource usage (log upload end):
+[2026-12-01T07:26:14.867Z] [INFO]    CPU load: 1.29 1.25 0.73 (6 CPUs)
+[2026-12-01T07:26:14.867Z] [INFO]    Memory: 9.4 GB available / 11.7 GB total (2.3 GB used)
+[2026-12-01T07:26:14.867Z] [INFO]    Process RSS: 478 MB, V8 heap: 206 MB used of 1.6 GB limit (12.9%)
+[2026-12-01T07:26:14.867Z] [INFO]    Disk (/): 80.6 GB available / 192.7 GB total (58.1% used)
+[2026-12-01T07:26:14.867Z] [INFO]    Container memory (cgroup v2): 924 MB used of 2.9 GB limit, peak 2.9 GB; processes killed by the OOM killer so far: 0
+[2026-12-01T07:26:14.867Z] [INFO] 📈 [RESOURCES] phase=log_upload_end ts=2026-12-01T07%3A26%3A14.859Z load1=1.29 load5=1.25 load15=0.73 cpuCount=6 memTotalBytes=12541464576 memAvailableBytes=10123116544 memUsedBytes=2418348032 processRssBytes=501039104 processHeapUsedBytes=215696232 processHeapTotalBytes=282370048 processExternalBytes=18252184 processHeapLimitBytes=1668546560 processHeapUsedPercent=12.927192873778722 diskPath=%2F diskTotalBytes=206900281344 diskAvailableBytes=86585466880 diskUsedBytes=120298037248 diskUsedPercent=58.14300322191832 mem=9.4%20GB%20available%20%2F%2011.7%20GB%20total heap=206%20MB%20used%20of%201.6%20GB%20limit%20(12.9%25) disk=80.6%20GB%20available%20%2F%20192.7%20GB%20total cgroupVersion=2 cgroupMemLimitBytes=3135365120 cgroupMemCurrentBytes=968572928 cgroupMemPeakBytes=3135754240 cgroupOomEvents=0 cgroupOomKills=0
+[2026-12-01T07:26:14.873Z] [INFO]    ✅ Session log uploaded to PR 
+[2026-12-01T07:26:14.874Z] [INFO]   🔗 Verifying PR issue link after iteration... 
+[2026-12-01T07:26:16.486Z] [INFO] 
+[2026-12-01T07:26:16.721Z] [INFO] ✅ CODEX execution completed: Checking if PR is now mergeable...
+[2026-12-01T07:26:18.803Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:26:18.806Z] [INFO] 
+[2026-12-01T07:28:18.818Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":41,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:28:18.814Z"}
+[2026-12-01T07:28:22.203Z] [INFO] 🔍 Check #41:                2026-12-01T07:28:18.814Z
+[2026-12-01T07:28:22.214Z] [INFO]   🔄 New commit detected:    facb58e → 9fc820b (resetting CI check counter)
+[2026-12-01T07:28:24.401Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:28:24.406Z] [VERBOSE] [VERBOSE] /merge:   Total: 73, Passed: 47, Failed: 0, Cancelled: 0, Stale: 0, Pending: 20, Queued: 6
+[2026-12-01T07:28:24.416Z] [INFO] [VERBOSE] /merge: 26 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:28:24.417Z] [VERBOSE] [2026-12-01T07:28:24.417Z] [VERBOSE] /merge: 26 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:28:24.421Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 26.13.1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:28:24.423Z] [VERBOSE] [2026-12-01T07:28:24.421Z] [VERBOSE] /merge:   - bindings (macos-15, 26.13.1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:28:24.425Z] [INFO] [VERBOSE] /merge:   - semver: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877001
+[2026-12-01T07:28:24.427Z] [VERBOSE] [2026-12-01T07:28:24.426Z] [VERBOSE] /merge:   - semver: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877001
+[2026-12-01T07:28:24.429Z] [INFO] [VERBOSE] /merge:   - JavaScript first (same commit) / JavaScript fully green: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473869594
+[2026-12-01T07:28:24.430Z] [VERBOSE] [2026-12-01T07:28:24.430Z] [VERBOSE] /merge:   - JavaScript first (same commit) / JavaScript fully green: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473869594
+[2026-12-01T07:28:24.432Z] [INFO] [VERBOSE] /merge:   - Resolve immutable benchmark base (no Rust): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142473802160
+[2026-12-01T07:28:24.433Z] [VERBOSE] [2026-12-01T07:28:24.433Z] [VERBOSE] /merge:   - Resolve immutable benchmark base (no Rust): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142473802160
+[2026-12-01T07:28:24.438Z] [INFO] [VERBOSE] /merge:   - secrets: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037760/job/142473684806
+[2026-12-01T07:28:24.440Z] [VERBOSE] [2026-12-01T07:28:24.438Z] [VERBOSE] /merge:   - secrets: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037760/job/142473684806
+[2026-12-01T07:28:24.442Z] [INFO] [VERBOSE] /merge:   - Check Nix package (aarch64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677605
+[2026-12-01T07:28:24.443Z] [VERBOSE] [2026-12-01T07:28:24.443Z] [VERBOSE] /merge:   - Check Nix package (aarch64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677605
+[2026-12-01T07:28:24.444Z] [INFO] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:28:24.445Z] [VERBOSE] [2026-12-01T07:28:24.445Z] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:28:24.447Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677552
+[2026-12-01T07:28:24.448Z] [VERBOSE] [2026-12-01T07:28:24.448Z] [VERBOSE] /merge:   - Check Nix package (x86_64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677552
+[2026-12-01T07:28:24.449Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:28:24.450Z] [VERBOSE] [2026-12-01T07:28:24.450Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:28:24.452Z] [INFO] [VERBOSE] /merge:   - tooling: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037685/job/142473628051
+[2026-12-01T07:28:24.454Z] [VERBOSE] [2026-12-01T07:28:24.453Z] [VERBOSE] /merge:   - tooling: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037685/job/142473628051
+[2026-12-01T07:28:24.456Z] [INFO] [VERBOSE] /merge:   - actionlint: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037685/job/142473628008
+[2026-12-01T07:28:24.456Z] [VERBOSE] [2026-12-01T07:28:24.456Z] [VERBOSE] /merge:   - actionlint: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037685/job/142473628008
+[2026-12-01T07:28:24.458Z] [INFO] [VERBOSE] /merge:   - zizmor: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037685/job/142473627939
+[2026-12-01T07:28:24.460Z] [VERBOSE] [2026-12-01T07:28:24.459Z] [VERBOSE] /merge:   - zizmor: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037685/job/142473627939
+[2026-12-01T07:28:24.461Z] [INFO] [VERBOSE] /merge:   - Verify live documentation links: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037702/job/142473605294
+[2026-12-01T07:28:24.462Z] [VERBOSE] [2026-12-01T07:28:24.461Z] [VERBOSE] /merge:   - Verify live documentation links: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037702/job/142473605294
+[2026-12-01T07:28:24.463Z] [INFO] [VERBOSE] /merge:   - JavaScript first (same commit) / node-tests: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037905/job/142471971676
+[2026-12-01T07:28:24.465Z] [VERBOSE] [2026-12-01T07:28:24.464Z] [VERBOSE] /merge:   - JavaScript first (same commit) / node-tests: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037905/job/142471971676
+[2026-12-01T07:28:24.466Z] [INFO] [VERBOSE] /merge:   - JavaScript first (same commit) / bun-tests: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037905/job/142471971541
+[2026-12-01T07:28:24.470Z] [VERBOSE] [2026-12-01T07:28:24.467Z] [VERBOSE] /merge:   - JavaScript first (same commit) / bun-tests: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037905/job/142471971541
+[2026-12-01T07:28:24.472Z] [INFO] [VERBOSE] /merge:   - JavaScript first (same commit) / lint: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037905/job/142471971164
+[2026-12-01T07:28:24.474Z] [VERBOSE] [2026-12-01T07:28:24.473Z] [VERBOSE] /merge:   - JavaScript first (same commit) / lint: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037905/job/142471971164
+[2026-12-01T07:28:24.476Z] [INFO] [VERBOSE] /merge:   - JavaScript first (same commit) / lint: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142471970797
+[2026-12-01T07:28:24.478Z] [VERBOSE] [2026-12-01T07:28:24.477Z] [VERBOSE] /merge:   - JavaScript first (same commit) / lint: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142471970797
+[2026-12-01T07:28:24.481Z] [INFO] [VERBOSE] /merge:   - JavaScript first (same commit) / lint: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142471970784
+[2026-12-01T07:28:24.484Z] [VERBOSE] [2026-12-01T07:28:24.483Z] [VERBOSE] /merge:   - JavaScript first (same commit) / lint: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142471970784
+[2026-12-01T07:28:24.485Z] [INFO] [VERBOSE] /merge:   - JavaScript first (same commit) / bun-tests: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037952/job/142471970442
+[2026-12-01T07:28:24.487Z] [VERBOSE] [2026-12-01T07:28:24.486Z] [VERBOSE] /merge:   - JavaScript first (same commit) / bun-tests: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037952/job/142471970442
+[2026-12-01T07:28:24.489Z] [INFO] [VERBOSE] /merge:   - JavaScript first (same commit) / lint: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142471969904
+[2026-12-01T07:28:24.493Z] [VERBOSE] [2026-12-01T07:28:24.491Z] [VERBOSE] /merge:   - JavaScript first (same commit) / lint: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142471969904
+[2026-12-01T07:28:24.495Z] [INFO] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 20.20.2): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877224
+[2026-12-01T07:28:24.498Z] [VERBOSE] [2026-12-01T07:28:24.497Z] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 20.20.2): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877224
+[2026-12-01T07:28:24.500Z] [INFO] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 24.22.3): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877163
+[2026-12-01T07:28:24.502Z] [VERBOSE] [2026-12-01T07:28:24.501Z] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 24.22.3): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877163
+[2026-12-01T07:28:24.505Z] [INFO] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 26.13.1): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877144
+[2026-12-01T07:28:24.507Z] [VERBOSE] [2026-12-01T07:28:24.506Z] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 26.13.1): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877144
+[2026-12-01T07:28:24.509Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 20.20.2): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:28:24.511Z] [VERBOSE] [2026-12-01T07:28:24.510Z] [VERBOSE] /merge:   - bindings (macos-15, 20.20.2): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:28:24.513Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 24.22.3): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:28:24.515Z] [VERBOSE] [2026-12-01T07:28:24.515Z] [VERBOSE] /merge:   - bindings (macos-15, 24.22.3): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:28:24.517Z] [INFO] [VERBOSE] /merge:   - generated-http: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473876911
+[2026-12-01T07:28:24.519Z] [VERBOSE] [2026-12-01T07:28:24.518Z] [VERBOSE] /merge:   - generated-http: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473876911
+[2026-12-01T07:28:25.404Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:28:25.407Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":41,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:28:25.406Z"}
+[2026-12-01T07:28:35.137Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:28:35.140Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:28:35.144Z] [INFO]                            bindings (macos-15, 26.13.1) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:28:35.147Z] [INFO]                            semver [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877001
+[2026-12-01T07:28:35.150Z] [INFO]                            JavaScript first (same commit) / JavaScript fully green [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473869594
+[2026-12-01T07:28:35.154Z] [INFO]                            Resolve immutable benchmark base (no Rust) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037645/job/142473802160
+[2026-12-01T07:28:35.172Z] [INFO]                            secrets [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037760/job/142473684806
+[2026-12-01T07:28:35.176Z] [INFO]                            Check Nix package (aarch64-linux) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677605
+[2026-12-01T07:28:35.181Z] [INFO]                            Check Nix package (aarch64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:28:35.186Z] [INFO]                            Check Nix package (x86_64-linux) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677552
+[2026-12-01T07:28:35.190Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:28:35.194Z] [INFO]                            tooling [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037685/job/142473628051
+[2026-12-01T07:28:35.196Z] [INFO]                            actionlint [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037685/job/142473628008
+[2026-12-01T07:28:35.199Z] [INFO]                            zizmor [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037685/job/142473627939
+[2026-12-01T07:28:35.201Z] [INFO]                            Verify live documentation links [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037702/job/142473605294
+[2026-12-01T07:28:35.203Z] [INFO]                            JavaScript first (same commit) / node-tests [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037905/job/142471971676
+[2026-12-01T07:28:35.206Z] [INFO]                            JavaScript first (same commit) / bun-tests [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037905/job/142471971541
+[2026-12-01T07:28:35.207Z] [INFO]                            JavaScript first (same commit) / lint [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037905/job/142471971164
+[2026-12-01T07:28:35.211Z] [INFO]                            JavaScript first (same commit) / lint [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037985/job/142471970797
+[2026-12-01T07:28:35.213Z] [INFO]                            JavaScript first (same commit) / lint [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142471970784
+[2026-12-01T07:28:35.215Z] [INFO]                            JavaScript first (same commit) / bun-tests [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037952/job/142471970442
+[2026-12-01T07:28:35.218Z] [INFO]                            JavaScript first (same commit) / lint [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142471969904
+[2026-12-01T07:28:35.223Z] [INFO]                            bindings (ubuntu-24.04, 20.20.2) [queued] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877224
+[2026-12-01T07:28:35.225Z] [INFO]                            bindings (ubuntu-24.04, 24.22.3) [queued] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877163
+[2026-12-01T07:28:35.229Z] [INFO]                            bindings (ubuntu-24.04, 26.13.1) [queued] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877144
+[2026-12-01T07:28:35.231Z] [INFO]                            bindings (macos-15, 20.20.2) [queued] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:28:35.234Z] [INFO]                            bindings (macos-15, 24.22.3) [queued] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:28:35.237Z] [INFO]                            generated-http [queued] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473876911
+[2026-12-01T07:28:35.239Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:28:35.241Z] [INFO] 
+[2026-12-01T07:30:35.252Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":42,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:30:35.250Z"}
+[2026-12-01T07:30:38.686Z] [INFO] 🔍 Check #42:                2026-12-01T07:30:35.250Z
+[2026-12-01T07:30:41.760Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:30:41.763Z] [VERBOSE] [VERBOSE] /merge:   Total: 103, Passed: 71, Failed: 0, Cancelled: 0, Stale: 0, Pending: 20, Queued: 12
+[2026-12-01T07:30:41.765Z] [INFO] [VERBOSE] /merge: 32 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:30:41.766Z] [VERBOSE] [2026-12-01T07:30:41.765Z] [VERBOSE] /merge: 32 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:30:41.768Z] [INFO] [VERBOSE] /merge:   - Tunnel Image Smoke Test: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771787
+[2026-12-01T07:30:41.772Z] [VERBOSE] [2026-12-01T07:30:41.771Z] [VERBOSE] /merge:   - Tunnel Image Smoke Test: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771787
+[2026-12-01T07:30:41.774Z] [INFO] [VERBOSE] /merge:   - JavaScript first (immutable benchmark base) / lint: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142474263316
+[2026-12-01T07:30:41.776Z] [VERBOSE] [2026-12-01T07:30:41.775Z] [VERBOSE] /merge:   - JavaScript first (immutable benchmark base) / lint: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142474263316
+[2026-12-01T07:30:41.778Z] [INFO] [VERBOSE] /merge:   - JavaScript first (immutable benchmark base) / node-tests: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142474263277
+[2026-12-01T07:30:41.782Z] [VERBOSE] [2026-12-01T07:30:41.780Z] [VERBOSE] /merge:   - JavaScript first (immutable benchmark base) / node-tests: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142474263277
+[2026-12-01T07:30:41.785Z] [INFO] [VERBOSE] /merge:   - JavaScript first (immutable benchmark base) / typescript: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142474263276
+[2026-12-01T07:30:41.788Z] [VERBOSE] [2026-12-01T07:30:41.787Z] [VERBOSE] /merge:   - JavaScript first (immutable benchmark base) / typescript: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142474263276
+[2026-12-01T07:30:41.792Z] [INFO] [VERBOSE] /merge:   - JavaScript first (immutable benchmark base) / bun-tests: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142474263272
+[2026-12-01T07:30:41.795Z] [VERBOSE] [2026-12-01T07:30:41.794Z] [VERBOSE] /merge:   - JavaScript first (immutable benchmark base) / bun-tests: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142474263272
+[2026-12-01T07:30:41.797Z] [INFO] [VERBOSE] /merge:   - Claude Code 2.1.284 (capture 1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937263
+[2026-12-01T07:30:41.799Z] [VERBOSE] [2026-12-01T07:30:41.798Z] [VERBOSE] /merge:   - Claude Code 2.1.284 (capture 1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937263
+[2026-12-01T07:30:41.801Z] [INFO] [VERBOSE] /merge:   - Claude Code, Codex, Gemini, Qwen, and OpenCode: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937230
+[2026-12-01T07:30:41.804Z] [VERBOSE] [2026-12-01T07:30:41.802Z] [VERBOSE] /merge:   - Claude Code, Codex, Gemini, Qwen, and OpenCode: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937230
+[2026-12-01T07:30:41.807Z] [INFO] [VERBOSE] /merge:   - Claude Code 2.1.291 (capture 2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937190
+[2026-12-01T07:30:41.812Z] [VERBOSE] [2026-12-01T07:30:41.809Z] [VERBOSE] /merge:   - Claude Code 2.1.291 (capture 2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937190
+[2026-12-01T07:30:41.814Z] [INFO] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877224
+[2026-12-01T07:30:41.818Z] [VERBOSE] [2026-12-01T07:30:41.816Z] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877224
+[2026-12-01T07:30:41.820Z] [INFO] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 24.22.3): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877163
+[2026-12-01T07:30:41.823Z] [VERBOSE] [2026-12-01T07:30:41.822Z] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 24.22.3): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877163
+[2026-12-01T07:30:41.825Z] [INFO] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 26.13.1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877144
+[2026-12-01T07:30:41.826Z] [VERBOSE] [2026-12-01T07:30:41.825Z] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 26.13.1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877144
+[2026-12-01T07:30:41.828Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:30:41.829Z] [VERBOSE] [2026-12-01T07:30:41.828Z] [VERBOSE] /merge:   - bindings (macos-15, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:30:41.831Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 24.22.3): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:30:41.835Z] [VERBOSE] [2026-12-01T07:30:41.833Z] [VERBOSE] /merge:   - bindings (macos-15, 24.22.3): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:30:41.837Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 26.13.1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:30:41.840Z] [VERBOSE] [2026-12-01T07:30:41.838Z] [VERBOSE] /merge:   - bindings (macos-15, 26.13.1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:30:41.842Z] [INFO] [VERBOSE] /merge:   - semver: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877001
+[2026-12-01T07:30:41.843Z] [VERBOSE] [2026-12-01T07:30:41.843Z] [VERBOSE] /merge:   - semver: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877001
+[2026-12-01T07:30:41.845Z] [INFO] [VERBOSE] /merge:   - generated-http: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473876911
+[2026-12-01T07:30:41.847Z] [VERBOSE] [2026-12-01T07:30:41.846Z] [VERBOSE] /merge:   - generated-http: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473876911
+[2026-12-01T07:30:41.849Z] [INFO] [VERBOSE] /merge:   - Check Nix package (aarch64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677605
+[2026-12-01T07:30:41.853Z] [VERBOSE] [2026-12-01T07:30:41.852Z] [VERBOSE] /merge:   - Check Nix package (aarch64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677605
+[2026-12-01T07:30:41.856Z] [INFO] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:30:41.857Z] [VERBOSE] [2026-12-01T07:30:41.856Z] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:30:41.859Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677552
+[2026-12-01T07:30:41.860Z] [VERBOSE] [2026-12-01T07:30:41.860Z] [VERBOSE] /merge:   - Check Nix package (x86_64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677552
+[2026-12-01T07:30:41.862Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:30:41.863Z] [VERBOSE] [2026-12-01T07:30:41.863Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:30:41.864Z] [INFO] [VERBOSE] /merge:   - Build amd64 runtime (no push): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037905/job/142474824433
+[2026-12-01T07:30:41.866Z] [VERBOSE] [2026-12-01T07:30:41.866Z] [VERBOSE] /merge:   - Build amd64 runtime (no push): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037905/job/142474824433
+[2026-12-01T07:30:41.868Z] [INFO] [VERBOSE] /merge:   - Detect Changes: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771941
+[2026-12-01T07:30:41.869Z] [VERBOSE] [2026-12-01T07:30:41.869Z] [VERBOSE] /merge:   - Detect Changes: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771941
+[2026-12-01T07:30:41.872Z] [INFO] [VERBOSE] /merge:   - Version Modification Check: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771927
+[2026-12-01T07:30:41.876Z] [VERBOSE] [2026-12-01T07:30:41.875Z] [VERBOSE] /merge:   - Version Modification Check: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771927
+[2026-12-01T07:30:41.879Z] [INFO] [VERBOSE] /merge:   - JavaScript first (same commit) / JavaScript fully green: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142474532194
+[2026-12-01T07:30:41.881Z] [VERBOSE] [2026-12-01T07:30:41.880Z] [VERBOSE] /merge:   - JavaScript first (same commit) / JavaScript fully green: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142474532194
+[2026-12-01T07:30:41.885Z] [INFO] [VERBOSE] /merge:   - CodeQL (actions): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378441
+[2026-12-01T07:30:41.888Z] [VERBOSE] [2026-12-01T07:30:41.887Z] [VERBOSE] /merge:   - CodeQL (actions): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378441
+[2026-12-01T07:30:41.891Z] [INFO] [VERBOSE] /merge:   - CodeQL (rust): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:30:41.893Z] [VERBOSE] [2026-12-01T07:30:41.893Z] [VERBOSE] /merge:   - CodeQL (rust): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:30:41.895Z] [INFO] [VERBOSE] /merge:   - Rust license and source policy (Cargo.toml): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378315
+[2026-12-01T07:30:41.897Z] [VERBOSE] [2026-12-01T07:30:41.896Z] [VERBOSE] /merge:   - Rust license and source policy (Cargo.toml): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378315
+[2026-12-01T07:30:41.898Z] [INFO] [VERBOSE] /merge:   - CodeQL (python): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378303
+[2026-12-01T07:30:41.899Z] [VERBOSE] [2026-12-01T07:30:41.899Z] [VERBOSE] /merge:   - CodeQL (python): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378303
+[2026-12-01T07:30:41.900Z] [INFO] [VERBOSE] /merge:   - CodeQL (javascript-typescript): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:30:41.902Z] [VERBOSE] [2026-12-01T07:30:41.901Z] [VERBOSE] /merge:   - CodeQL (javascript-typescript): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:30:41.903Z] [INFO] [VERBOSE] /merge:   - Rust license and source policy (rust/fuzz/Cargo.toml): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378249
+[2026-12-01T07:30:41.904Z] [VERBOSE] [2026-12-01T07:30:41.904Z] [VERBOSE] /merge:   - Rust license and source policy (rust/fuzz/Cargo.toml): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378249
+[2026-12-01T07:30:41.905Z] [INFO] [VERBOSE] /merge:   - Codex 0.158.0 (workspace discovery): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937317
+[2026-12-01T07:30:41.906Z] [VERBOSE] [2026-12-01T07:30:41.906Z] [VERBOSE] /merge:   - Codex 0.158.0 (workspace discovery): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937317
+[2026-12-01T07:30:41.908Z] [INFO] [VERBOSE] /merge:   - Claude Code 2.1.291 (capture 1): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937294
+[2026-12-01T07:30:41.908Z] [VERBOSE] [2026-12-01T07:30:41.908Z] [VERBOSE] /merge:   - Claude Code 2.1.291 (capture 1): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937294
+[2026-12-01T07:30:42.721Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:30:42.725Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":42,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:30:42.723Z"}
+[2026-12-01T07:30:51.117Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:30:51.122Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:30:51.126Z] [INFO]                            Tunnel Image Smoke Test [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771787
+[2026-12-01T07:30:51.129Z] [INFO]                            JavaScript first (immutable benchmark base) / lint [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037645/job/142474263316
+[2026-12-01T07:30:51.134Z] [INFO]                            JavaScript first (immutable benchmark base) / node-tests [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037645/job/142474263277
+[2026-12-01T07:30:51.137Z] [INFO]                            JavaScript first (immutable benchmark base) / typescript [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037645/job/142474263276
+[2026-12-01T07:30:51.140Z] [INFO]                            JavaScript first (immutable benchmark base) / bun-tests [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037645/job/142474263272
+[2026-12-01T07:30:51.143Z] [INFO]                            Claude Code 2.1.284 (capture 1) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937263
+[2026-12-01T07:30:51.148Z] [INFO]                            Claude Code, Codex, Gemini, Qwen, and OpenCode [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937230
+[2026-12-01T07:30:51.155Z] [INFO]                            Claude Code 2.1.291 (capture 2) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937190
+[2026-12-01T07:30:51.163Z] [INFO]                            bindings (ubuntu-24.04, 20.20.2) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877224
+[2026-12-01T07:30:51.176Z] [INFO]                            bindings (ubuntu-24.04, 24.22.3) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877163
+[2026-12-01T07:30:51.178Z] [INFO]                            bindings (ubuntu-24.04, 26.13.1) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877144
+[2026-12-01T07:30:51.180Z] [INFO]                            bindings (macos-15, 20.20.2) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:30:51.183Z] [INFO]                            bindings (macos-15, 24.22.3) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:30:51.185Z] [INFO]                            bindings (macos-15, 26.13.1) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:30:51.191Z] [INFO]                            semver [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877001
+[2026-12-01T07:30:51.193Z] [INFO]                            generated-http [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473876911
+[2026-12-01T07:30:51.197Z] [INFO]                            Check Nix package (aarch64-linux) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677605
+[2026-12-01T07:30:51.200Z] [INFO]                            Check Nix package (aarch64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:30:51.204Z] [INFO]                            Check Nix package (x86_64-linux) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677552
+[2026-12-01T07:30:51.206Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:30:51.210Z] [INFO]                            Build amd64 runtime (no push) [queued] — https://github.com/link-assistant/router/actions/runs/46598037905/job/142474824433
+[2026-12-01T07:30:51.214Z] [INFO]                            Detect Changes [queued] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771941
+[2026-12-01T07:30:51.220Z] [INFO]                            Version Modification Check [queued] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771927
+[2026-12-01T07:30:51.226Z] [INFO]                            JavaScript first (same commit) / JavaScript fully green [queued] — https://github.com/link-assistant/router/actions/runs/46598037985/job/142474532194
+[2026-12-01T07:30:51.234Z] [INFO]                            CodeQL (actions) [queued] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378441
+[2026-12-01T07:30:51.240Z] [INFO]                            CodeQL (rust) [queued] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:30:51.246Z] [INFO]                            Rust license and source policy (Cargo.toml) [queued] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378315
+[2026-12-01T07:30:51.252Z] [INFO]                            CodeQL (python) [queued] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378303
+[2026-12-01T07:30:51.256Z] [INFO]                            CodeQL (javascript-typescript) [queued] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:30:51.259Z] [INFO]                            Rust license and source policy (rust/fuzz/Cargo.toml) [queued] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378249
+[2026-12-01T07:30:51.262Z] [INFO]                            Codex 0.158.0 (workspace discovery) [queued] — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937317
+[2026-12-01T07:30:51.270Z] [INFO]                            Claude Code 2.1.291 (capture 1) [queued] — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937294
+[2026-12-01T07:30:51.275Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:30:51.281Z] [INFO] 
+[2026-12-01T07:32:51.302Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":43,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:32:51.296Z"}
+[2026-12-01T07:32:54.591Z] [INFO] 🔍 Check #43:                2026-12-01T07:32:51.296Z
+[2026-12-01T07:32:57.298Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:32:57.326Z] [VERBOSE] [VERBOSE] /merge:   Total: 104, Passed: 79, Failed: 0, Cancelled: 0, Stale: 0, Pending: 17, Queued: 8
+[2026-12-01T07:32:57.330Z] [INFO] [VERBOSE] /merge: 25 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:32:57.331Z] [VERBOSE] [2026-12-01T07:32:57.331Z] [VERBOSE] /merge: 25 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:32:57.333Z] [INFO] [VERBOSE] /merge:   - Rust license and source policy (Cargo.toml): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378315
+[2026-12-01T07:32:57.336Z] [VERBOSE] [2026-12-01T07:32:57.335Z] [VERBOSE] /merge:   - Rust license and source policy (Cargo.toml): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378315
+[2026-12-01T07:32:57.337Z] [INFO] [VERBOSE] /merge:   - CodeQL (javascript-typescript): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:32:57.338Z] [VERBOSE] [2026-12-01T07:32:57.337Z] [VERBOSE] /merge:   - CodeQL (javascript-typescript): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:32:57.339Z] [INFO] [VERBOSE] /merge:   - Rust license and source policy (rust/fuzz/Cargo.toml): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378249
+[2026-12-01T07:32:57.341Z] [VERBOSE] [2026-12-01T07:32:57.340Z] [VERBOSE] /merge:   - Rust license and source policy (rust/fuzz/Cargo.toml): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378249
+[2026-12-01T07:32:57.343Z] [INFO] [VERBOSE] /merge:   - Codex 0.158.0 (workspace discovery): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937317
+[2026-12-01T07:32:57.345Z] [VERBOSE] [2026-12-01T07:32:57.344Z] [VERBOSE] /merge:   - Codex 0.158.0 (workspace discovery): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937317
+[2026-12-01T07:32:57.347Z] [INFO] [VERBOSE] /merge:   - Claude Code 2.1.291 (capture 1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937294
+[2026-12-01T07:32:57.350Z] [VERBOSE] [2026-12-01T07:32:57.349Z] [VERBOSE] /merge:   - Claude Code 2.1.291 (capture 1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937294
+[2026-12-01T07:32:57.352Z] [INFO] [VERBOSE] /merge:   - Claude Code 2.1.284 (capture 1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937263
+[2026-12-01T07:32:57.353Z] [VERBOSE] [2026-12-01T07:32:57.353Z] [VERBOSE] /merge:   - Claude Code 2.1.284 (capture 1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937263
+[2026-12-01T07:32:57.356Z] [INFO] [VERBOSE] /merge:   - Claude Code, Codex, Gemini, Qwen, and OpenCode: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937230
+[2026-12-01T07:32:57.358Z] [VERBOSE] [2026-12-01T07:32:57.357Z] [VERBOSE] /merge:   - Claude Code, Codex, Gemini, Qwen, and OpenCode: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937230
+[2026-12-01T07:32:57.359Z] [INFO] [VERBOSE] /merge:   - Claude Code 2.1.291 (capture 2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937190
+[2026-12-01T07:32:57.360Z] [VERBOSE] [2026-12-01T07:32:57.360Z] [VERBOSE] /merge:   - Claude Code 2.1.291 (capture 2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937190
+[2026-12-01T07:32:57.362Z] [INFO] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877224
+[2026-12-01T07:32:57.363Z] [VERBOSE] [2026-12-01T07:32:57.362Z] [VERBOSE] /merge:   - bindings (ubuntu-24.04, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877224
+[2026-12-01T07:32:57.364Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:32:57.367Z] [VERBOSE] [2026-12-01T07:32:57.366Z] [VERBOSE] /merge:   - bindings (macos-15, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:32:57.369Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 24.22.3): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:32:57.370Z] [VERBOSE] [2026-12-01T07:32:57.369Z] [VERBOSE] /merge:   - bindings (macos-15, 24.22.3): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:32:57.372Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 26.13.1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:32:57.373Z] [VERBOSE] [2026-12-01T07:32:57.372Z] [VERBOSE] /merge:   - bindings (macos-15, 26.13.1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:32:57.374Z] [INFO] [VERBOSE] /merge:   - semver: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877001
+[2026-12-01T07:32:57.376Z] [VERBOSE] [2026-12-01T07:32:57.375Z] [VERBOSE] /merge:   - semver: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877001
+[2026-12-01T07:32:57.378Z] [INFO] [VERBOSE] /merge:   - Check Nix package (aarch64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677605
+[2026-12-01T07:32:57.380Z] [VERBOSE] [2026-12-01T07:32:57.379Z] [VERBOSE] /merge:   - Check Nix package (aarch64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677605
+[2026-12-01T07:32:57.383Z] [INFO] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:32:57.384Z] [VERBOSE] [2026-12-01T07:32:57.383Z] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:32:57.387Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677552
+[2026-12-01T07:32:57.389Z] [VERBOSE] [2026-12-01T07:32:57.388Z] [VERBOSE] /merge:   - Check Nix package (x86_64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677552
+[2026-12-01T07:32:57.390Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:32:57.392Z] [VERBOSE] [2026-12-01T07:32:57.392Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:32:57.394Z] [INFO] [VERBOSE] /merge:   - JavaScript first (immutable benchmark base) / JavaScript fully green: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142475701507
+[2026-12-01T07:32:57.396Z] [VERBOSE] [2026-12-01T07:32:57.395Z] [VERBOSE] /merge:   - JavaScript first (immutable benchmark base) / JavaScript fully green: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142475701507
+[2026-12-01T07:32:57.397Z] [INFO] [VERBOSE] /merge:   - Build amd64 runtime (no push): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037905/job/142474824433
+[2026-12-01T07:32:57.399Z] [VERBOSE] [2026-12-01T07:32:57.398Z] [VERBOSE] /merge:   - Build amd64 runtime (no push): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037905/job/142474824433
+[2026-12-01T07:32:57.400Z] [INFO] [VERBOSE] /merge:   - Detect Changes: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771941
+[2026-12-01T07:32:57.401Z] [VERBOSE] [2026-12-01T07:32:57.400Z] [VERBOSE] /merge:   - Detect Changes: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771941
+[2026-12-01T07:32:57.402Z] [INFO] [VERBOSE] /merge:   - Version Modification Check: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771927
+[2026-12-01T07:32:57.404Z] [VERBOSE] [2026-12-01T07:32:57.403Z] [VERBOSE] /merge:   - Version Modification Check: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771927
+[2026-12-01T07:32:57.405Z] [INFO] [VERBOSE] /merge:   - JavaScript first (same commit) / JavaScript fully green: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142474532194
+[2026-12-01T07:32:57.405Z] [VERBOSE] [2026-12-01T07:32:57.405Z] [VERBOSE] /merge:   - JavaScript first (same commit) / JavaScript fully green: queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142474532194
+[2026-12-01T07:32:57.407Z] [INFO] [VERBOSE] /merge:   - CodeQL (actions): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378441
+[2026-12-01T07:32:57.408Z] [VERBOSE] [2026-12-01T07:32:57.407Z] [VERBOSE] /merge:   - CodeQL (actions): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378441
+[2026-12-01T07:32:57.410Z] [INFO] [VERBOSE] /merge:   - CodeQL (rust): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:32:57.411Z] [VERBOSE] [2026-12-01T07:32:57.410Z] [VERBOSE] /merge:   - CodeQL (rust): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:32:57.412Z] [INFO] [VERBOSE] /merge:   - CodeQL (python): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378303
+[2026-12-01T07:32:57.414Z] [VERBOSE] [2026-12-01T07:32:57.413Z] [VERBOSE] /merge:   - CodeQL (python): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378303
+[2026-12-01T07:32:58.123Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:32:58.125Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":43,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:32:58.124Z"}
+[2026-12-01T07:33:08.089Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:33:08.098Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:33:08.105Z] [INFO]                            Rust license and source policy (Cargo.toml) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378315
+[2026-12-01T07:33:08.111Z] [INFO]                            CodeQL (javascript-typescript) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:33:08.116Z] [INFO]                            Rust license and source policy (rust/fuzz/Cargo.toml) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378249
+[2026-12-01T07:33:08.119Z] [INFO]                            Codex 0.158.0 (workspace discovery) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937317
+[2026-12-01T07:33:08.122Z] [INFO]                            Claude Code 2.1.291 (capture 1) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937294
+[2026-12-01T07:33:08.124Z] [INFO]                            Claude Code 2.1.284 (capture 1) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937263
+[2026-12-01T07:33:08.128Z] [INFO]                            Claude Code, Codex, Gemini, Qwen, and OpenCode [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937230
+[2026-12-01T07:33:08.134Z] [INFO]                            Claude Code 2.1.291 (capture 2) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937190
+[2026-12-01T07:33:08.140Z] [INFO]                            bindings (ubuntu-24.04, 20.20.2) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877224
+[2026-12-01T07:33:08.145Z] [INFO]                            bindings (macos-15, 20.20.2) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:33:08.151Z] [INFO]                            bindings (macos-15, 24.22.3) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:33:08.158Z] [INFO]                            bindings (macos-15, 26.13.1) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:33:08.180Z] [INFO]                            semver [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877001
+[2026-12-01T07:33:08.186Z] [INFO]                            Check Nix package (aarch64-linux) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677605
+[2026-12-01T07:33:08.190Z] [INFO]                            Check Nix package (aarch64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:33:08.193Z] [INFO]                            Check Nix package (x86_64-linux) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677552
+[2026-12-01T07:33:08.196Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:33:08.200Z] [INFO]                            JavaScript first (immutable benchmark base) / JavaScript fully green [queued] — https://github.com/link-assistant/router/actions/runs/46598037645/job/142475701507
+[2026-12-01T07:33:08.204Z] [INFO]                            Build amd64 runtime (no push) [queued] — https://github.com/link-assistant/router/actions/runs/46598037905/job/142474824433
+[2026-12-01T07:33:08.206Z] [INFO]                            Detect Changes [queued] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771941
+[2026-12-01T07:33:08.209Z] [INFO]                            Version Modification Check [queued] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771927
+[2026-12-01T07:33:08.212Z] [INFO]                            JavaScript first (same commit) / JavaScript fully green [queued] — https://github.com/link-assistant/router/actions/runs/46598037985/job/142474532194
+[2026-12-01T07:33:08.215Z] [INFO]                            CodeQL (actions) [queued] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378441
+[2026-12-01T07:33:08.219Z] [INFO]                            CodeQL (rust) [queued] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:33:08.224Z] [INFO]                            CodeQL (python) [queued] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378303
+[2026-12-01T07:33:08.230Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:33:08.231Z] [INFO] 
+[2026-12-01T07:35:08.250Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":44,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:35:08.245Z"}
+[2026-12-01T07:35:11.849Z] [INFO] 🔍 Check #44:                2026-12-01T07:35:08.245Z
+[2026-12-01T07:35:14.650Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:35:14.677Z] [VERBOSE] [VERBOSE] /merge:   Total: 108, Passed: 91, Failed: 0, Cancelled: 0, Stale: 0, Pending: 17, Queued: 0
+[2026-12-01T07:35:14.682Z] [INFO] [VERBOSE] /merge: 17 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:35:14.685Z] [VERBOSE] [2026-12-01T07:35:14.683Z] [VERBOSE] /merge: 17 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:35:14.688Z] [INFO] [VERBOSE] /merge:   - Compare against base: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:35:14.691Z] [VERBOSE] [2026-12-01T07:35:14.690Z] [VERBOSE] /merge:   - Compare against base: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:35:14.693Z] [INFO] [VERBOSE] /merge:   - Fuzz request_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:35:14.694Z] [VERBOSE] [2026-12-01T07:35:14.694Z] [VERBOSE] /merge:   - Fuzz request_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:35:14.696Z] [INFO] [VERBOSE] /merge:   - Fuzz sse_stream_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:35:14.698Z] [VERBOSE] [2026-12-01T07:35:14.697Z] [VERBOSE] /merge:   - Fuzz sse_stream_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:35:14.700Z] [INFO] [VERBOSE] /merge:   - Detect Changes: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771941
+[2026-12-01T07:35:14.701Z] [VERBOSE] [2026-12-01T07:35:14.701Z] [VERBOSE] /merge:   - Detect Changes: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771941
+[2026-12-01T07:35:14.703Z] [INFO] [VERBOSE] /merge:   - CodeQL (rust): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:35:14.705Z] [VERBOSE] [2026-12-01T07:35:14.704Z] [VERBOSE] /merge:   - CodeQL (rust): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:35:14.706Z] [INFO] [VERBOSE] /merge:   - CodeQL (python): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378303
+[2026-12-01T07:35:14.707Z] [VERBOSE] [2026-12-01T07:35:14.707Z] [VERBOSE] /merge:   - CodeQL (python): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378303
+[2026-12-01T07:35:14.708Z] [INFO] [VERBOSE] /merge:   - CodeQL (javascript-typescript): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:35:14.710Z] [VERBOSE] [2026-12-01T07:35:14.709Z] [VERBOSE] /merge:   - CodeQL (javascript-typescript): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:35:14.712Z] [INFO] [VERBOSE] /merge:   - Codex 0.158.0 (workspace discovery): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937317
+[2026-12-01T07:35:14.713Z] [VERBOSE] [2026-12-01T07:35:14.712Z] [VERBOSE] /merge:   - Codex 0.158.0 (workspace discovery): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937317
+[2026-12-01T07:35:14.714Z] [INFO] [VERBOSE] /merge:   - Claude Code 2.1.291 (capture 1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937294
+[2026-12-01T07:35:14.717Z] [VERBOSE] [2026-12-01T07:35:14.716Z] [VERBOSE] /merge:   - Claude Code 2.1.291 (capture 1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937294
+[2026-12-01T07:35:14.719Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:35:14.721Z] [VERBOSE] [2026-12-01T07:35:14.720Z] [VERBOSE] /merge:   - bindings (macos-15, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:35:14.724Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 24.22.3): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:35:14.727Z] [VERBOSE] [2026-12-01T07:35:14.726Z] [VERBOSE] /merge:   - bindings (macos-15, 24.22.3): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:35:14.729Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 26.13.1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:35:14.732Z] [VERBOSE] [2026-12-01T07:35:14.730Z] [VERBOSE] /merge:   - bindings (macos-15, 26.13.1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:35:14.735Z] [INFO] [VERBOSE] /merge:   - semver: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877001
+[2026-12-01T07:35:14.738Z] [VERBOSE] [2026-12-01T07:35:14.737Z] [VERBOSE] /merge:   - semver: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877001
+[2026-12-01T07:35:14.739Z] [INFO] [VERBOSE] /merge:   - Check Nix package (aarch64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677605
+[2026-12-01T07:35:14.740Z] [VERBOSE] [2026-12-01T07:35:14.740Z] [VERBOSE] /merge:   - Check Nix package (aarch64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677605
+[2026-12-01T07:35:14.742Z] [INFO] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:35:14.743Z] [VERBOSE] [2026-12-01T07:35:14.742Z] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:35:14.746Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677552
+[2026-12-01T07:35:14.747Z] [VERBOSE] [2026-12-01T07:35:14.747Z] [VERBOSE] /merge:   - Check Nix package (x86_64-linux): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677552
+[2026-12-01T07:35:14.749Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:35:14.752Z] [VERBOSE] [2026-12-01T07:35:14.751Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:35:15.566Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:35:15.569Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":44,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:35:15.567Z"}
+[2026-12-01T07:35:24.224Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:35:24.237Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:35:24.246Z] [INFO]                            Compare against base [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:35:24.248Z] [INFO]                            Fuzz request_translators [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:35:24.252Z] [INFO]                            Fuzz sse_stream_translators [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:35:24.257Z] [INFO]                            Detect Changes [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142474771941
+[2026-12-01T07:35:24.267Z] [INFO]                            CodeQL (rust) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:35:24.273Z] [INFO]                            CodeQL (python) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378303
+[2026-12-01T07:35:24.279Z] [INFO]                            CodeQL (javascript-typescript) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:35:24.285Z] [INFO]                            Codex 0.158.0 (workspace discovery) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937317
+[2026-12-01T07:35:24.289Z] [INFO]                            Claude Code 2.1.291 (capture 1) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037808/job/142473937294
+[2026-12-01T07:35:24.293Z] [INFO]                            bindings (macos-15, 20.20.2) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:35:24.295Z] [INFO]                            bindings (macos-15, 24.22.3) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:35:24.296Z] [INFO]                            bindings (macos-15, 26.13.1) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:35:24.299Z] [INFO]                            semver [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877001
+[2026-12-01T07:35:24.303Z] [INFO]                            Check Nix package (aarch64-linux) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677605
+[2026-12-01T07:35:24.306Z] [INFO]                            Check Nix package (aarch64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:35:24.309Z] [INFO]                            Check Nix package (x86_64-linux) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677552
+[2026-12-01T07:35:24.314Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:35:24.318Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:35:24.321Z] [INFO] 
+[2026-12-01T07:37:24.331Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":45,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:37:24.329Z"}
+[2026-12-01T07:37:27.934Z] [INFO] 🔍 Check #45:                2026-12-01T07:37:24.329Z
+[2026-12-01T07:37:30.775Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:37:30.803Z] [VERBOSE] [VERBOSE] /merge:   Total: 115, Passed: 100, Failed: 0, Cancelled: 0, Stale: 0, Pending: 14, Queued: 1
+[2026-12-01T07:37:30.807Z] [INFO] [VERBOSE] /merge: 15 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:37:30.810Z] [VERBOSE] [2026-12-01T07:37:30.809Z] [VERBOSE] /merge: 15 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:37:30.811Z] [INFO] [VERBOSE] /merge:   - Test (ubuntu-24.04): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:37:30.813Z] [VERBOSE] [2026-12-01T07:37:30.812Z] [VERBOSE] /merge:   - Test (ubuntu-24.04): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:37:30.815Z] [INFO] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:37:30.816Z] [VERBOSE] [2026-12-01T07:37:30.815Z] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:37:30.817Z] [INFO] [VERBOSE] /merge:   - Test Coverage: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:37:30.819Z] [VERBOSE] [2026-12-01T07:37:30.818Z] [VERBOSE] /merge:   - Test Coverage: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:37:30.821Z] [INFO] [VERBOSE] /merge:   - Lint and Format Check: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477260903
+[2026-12-01T07:37:30.825Z] [VERBOSE] [2026-12-01T07:37:30.823Z] [VERBOSE] /merge:   - Lint and Format Check: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477260903
+[2026-12-01T07:37:30.826Z] [INFO] [VERBOSE] /merge:   - Compare against base: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:37:30.828Z] [VERBOSE] [2026-12-01T07:37:30.827Z] [VERBOSE] /merge:   - Compare against base: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:37:30.829Z] [INFO] [VERBOSE] /merge:   - Fuzz request_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:37:30.830Z] [VERBOSE] [2026-12-01T07:37:30.829Z] [VERBOSE] /merge:   - Fuzz request_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:37:30.831Z] [INFO] [VERBOSE] /merge:   - Fuzz sse_stream_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:37:30.832Z] [VERBOSE] [2026-12-01T07:37:30.831Z] [VERBOSE] /merge:   - Fuzz sse_stream_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:37:30.833Z] [INFO] [VERBOSE] /merge:   - CodeQL (rust): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:37:30.835Z] [VERBOSE] [2026-12-01T07:37:30.834Z] [VERBOSE] /merge:   - CodeQL (rust): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:37:30.836Z] [INFO] [VERBOSE] /merge:   - CodeQL (javascript-typescript): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:37:30.837Z] [VERBOSE] [2026-12-01T07:37:30.837Z] [VERBOSE] /merge:   - CodeQL (javascript-typescript): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:37:30.839Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:37:30.839Z] [VERBOSE] [2026-12-01T07:37:30.839Z] [VERBOSE] /merge:   - bindings (macos-15, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:37:30.841Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 24.22.3): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:37:30.846Z] [VERBOSE] [2026-12-01T07:37:30.841Z] [VERBOSE] /merge:   - bindings (macos-15, 24.22.3): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:37:30.848Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 26.13.1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:37:30.849Z] [VERBOSE] [2026-12-01T07:37:30.849Z] [VERBOSE] /merge:   - bindings (macos-15, 26.13.1): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:37:30.850Z] [INFO] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:37:30.853Z] [VERBOSE] [2026-12-01T07:37:30.851Z] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:37:30.855Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:37:30.857Z] [VERBOSE] [2026-12-01T07:37:30.855Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:37:30.858Z] [INFO] [VERBOSE] /merge:   - Test (macos-26): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:37:30.859Z] [VERBOSE] [2026-12-01T07:37:30.859Z] [VERBOSE] /merge:   - Test (macos-26): queued (waiting for a runner) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:37:31.542Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:37:31.547Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":45,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:37:31.546Z"}
+[2026-12-01T07:37:40.398Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:37:40.402Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:37:40.405Z] [INFO]                            Test (ubuntu-24.04) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:37:40.409Z] [INFO]                            Test (windows-latest) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:37:40.415Z] [INFO]                            Test Coverage [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:37:40.421Z] [INFO]                            Lint and Format Check [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477260903
+[2026-12-01T07:37:40.430Z] [INFO]                            Compare against base [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:37:40.434Z] [INFO]                            Fuzz request_translators [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:37:40.448Z] [INFO]                            Fuzz sse_stream_translators [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:37:40.451Z] [INFO]                            CodeQL (rust) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:37:40.455Z] [INFO]                            CodeQL (javascript-typescript) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:37:40.459Z] [INFO]                            bindings (macos-15, 20.20.2) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:37:40.462Z] [INFO]                            bindings (macos-15, 24.22.3) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877108
+[2026-12-01T07:37:40.466Z] [INFO]                            bindings (macos-15, 26.13.1) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877100
+[2026-12-01T07:37:40.469Z] [INFO]                            Check Nix package (aarch64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:37:40.476Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:37:40.478Z] [INFO]                            Test (macos-26) [queued] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:37:40.483Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:37:40.485Z] [INFO] 
+[2026-12-01T07:39:40.501Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":46,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:39:40.499Z"}
+[2026-12-01T07:39:43.704Z] [INFO] 🔍 Check #46:                2026-12-01T07:39:40.499Z
+[2026-12-01T07:39:46.788Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:39:46.818Z] [VERBOSE] [VERBOSE] /merge:   Total: 115, Passed: 102, Failed: 0, Cancelled: 0, Stale: 0, Pending: 13, Queued: 0
+[2026-12-01T07:39:46.825Z] [INFO] [VERBOSE] /merge: 13 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:39:46.828Z] [VERBOSE] [2026-12-01T07:39:46.826Z] [VERBOSE] /merge: 13 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:39:46.830Z] [INFO] [VERBOSE] /merge:   - Test (ubuntu-24.04): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:39:46.833Z] [VERBOSE] [2026-12-01T07:39:46.832Z] [VERBOSE] /merge:   - Test (ubuntu-24.04): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:39:46.835Z] [INFO] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:39:46.837Z] [VERBOSE] [2026-12-01T07:39:46.836Z] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:39:46.838Z] [INFO] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:39:46.839Z] [VERBOSE] [2026-12-01T07:39:46.839Z] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:39:46.841Z] [INFO] [VERBOSE] /merge:   - Test Coverage: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:39:46.842Z] [VERBOSE] [2026-12-01T07:39:46.841Z] [VERBOSE] /merge:   - Test Coverage: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:39:46.844Z] [INFO] [VERBOSE] /merge:   - Lint and Format Check: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477260903
+[2026-12-01T07:39:46.846Z] [VERBOSE] [2026-12-01T07:39:46.846Z] [VERBOSE] /merge:   - Lint and Format Check: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477260903
+[2026-12-01T07:39:46.848Z] [INFO] [VERBOSE] /merge:   - Compare against base: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:39:46.849Z] [VERBOSE] [2026-12-01T07:39:46.849Z] [VERBOSE] /merge:   - Compare against base: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:39:46.851Z] [INFO] [VERBOSE] /merge:   - Fuzz request_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:39:46.854Z] [VERBOSE] [2026-12-01T07:39:46.853Z] [VERBOSE] /merge:   - Fuzz request_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:39:46.856Z] [INFO] [VERBOSE] /merge:   - Fuzz sse_stream_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:39:46.857Z] [VERBOSE] [2026-12-01T07:39:46.857Z] [VERBOSE] /merge:   - Fuzz sse_stream_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:39:46.860Z] [INFO] [VERBOSE] /merge:   - CodeQL (rust): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:39:46.862Z] [VERBOSE] [2026-12-01T07:39:46.861Z] [VERBOSE] /merge:   - CodeQL (rust): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:39:46.864Z] [INFO] [VERBOSE] /merge:   - CodeQL (javascript-typescript): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:39:46.866Z] [VERBOSE] [2026-12-01T07:39:46.865Z] [VERBOSE] /merge:   - CodeQL (javascript-typescript): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:39:46.871Z] [INFO] [VERBOSE] /merge:   - bindings (macos-15, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:39:46.875Z] [VERBOSE] [2026-12-01T07:39:46.874Z] [VERBOSE] /merge:   - bindings (macos-15, 20.20.2): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:39:46.876Z] [INFO] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:39:46.879Z] [VERBOSE] [2026-12-01T07:39:46.878Z] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:39:46.881Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:39:46.884Z] [VERBOSE] [2026-12-01T07:39:46.883Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:39:47.758Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:39:47.762Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":46,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:39:47.760Z"}
+[2026-12-01T07:39:56.794Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:39:56.799Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:39:56.805Z] [INFO]                            Test (ubuntu-24.04) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:39:56.807Z] [INFO]                            Test (macos-26) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:39:56.811Z] [INFO]                            Test (windows-latest) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:39:56.817Z] [INFO]                            Test Coverage [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:39:56.820Z] [INFO]                            Lint and Format Check [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477260903
+[2026-12-01T07:39:56.826Z] [INFO]                            Compare against base [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:39:56.830Z] [INFO]                            Fuzz request_translators [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:39:56.832Z] [INFO]                            Fuzz sse_stream_translators [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:39:56.836Z] [INFO]                            CodeQL (rust) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:39:56.839Z] [INFO]                            CodeQL (javascript-typescript) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:39:56.841Z] [INFO]                            bindings (macos-15, 20.20.2) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037732/job/142473877114
+[2026-12-01T07:39:56.842Z] [INFO]                            Check Nix package (aarch64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:39:56.845Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:39:56.851Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:39:56.854Z] [INFO] 
+[2026-12-01T07:41:56.868Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":47,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:41:56.863Z"}
+[2026-12-01T07:41:59.913Z] [INFO] 🔍 Check #47:                2026-12-01T07:41:56.863Z
+[2026-12-01T07:42:03.181Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:42:03.215Z] [VERBOSE] [VERBOSE] /merge:   Total: 115, Passed: 104, Failed: 0, Cancelled: 0, Stale: 0, Pending: 11, Queued: 0
+[2026-12-01T07:42:03.221Z] [INFO] [VERBOSE] /merge: 11 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:42:03.226Z] [VERBOSE] [2026-12-01T07:42:03.225Z] [VERBOSE] /merge: 11 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:42:03.230Z] [INFO] [VERBOSE] /merge:   - Test (ubuntu-24.04): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:42:03.233Z] [VERBOSE] [2026-12-01T07:42:03.231Z] [VERBOSE] /merge:   - Test (ubuntu-24.04): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:42:03.237Z] [INFO] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:42:03.238Z] [VERBOSE] [2026-12-01T07:42:03.238Z] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:42:03.240Z] [INFO] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:42:03.242Z] [VERBOSE] [2026-12-01T07:42:03.241Z] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:42:03.246Z] [INFO] [VERBOSE] /merge:   - Test Coverage: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:42:03.250Z] [VERBOSE] [2026-12-01T07:42:03.249Z] [VERBOSE] /merge:   - Test Coverage: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:42:03.251Z] [INFO] [VERBOSE] /merge:   - Compare against base: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:42:03.253Z] [VERBOSE] [2026-12-01T07:42:03.253Z] [VERBOSE] /merge:   - Compare against base: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:42:03.256Z] [INFO] [VERBOSE] /merge:   - Fuzz request_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:42:03.258Z] [VERBOSE] [2026-12-01T07:42:03.257Z] [VERBOSE] /merge:   - Fuzz request_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:42:03.262Z] [INFO] [VERBOSE] /merge:   - Fuzz sse_stream_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:42:03.264Z] [VERBOSE] [2026-12-01T07:42:03.264Z] [VERBOSE] /merge:   - Fuzz sse_stream_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:42:03.267Z] [INFO] [VERBOSE] /merge:   - CodeQL (rust): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:42:03.271Z] [VERBOSE] [2026-12-01T07:42:03.270Z] [VERBOSE] /merge:   - CodeQL (rust): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:42:03.275Z] [INFO] [VERBOSE] /merge:   - CodeQL (javascript-typescript): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:42:03.279Z] [VERBOSE] [2026-12-01T07:42:03.278Z] [VERBOSE] /merge:   - CodeQL (javascript-typescript): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:42:03.282Z] [INFO] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:42:03.288Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:42:03.286Z] [VERBOSE] [2026-12-01T07:42:03.285Z] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:42:03.294Z] [VERBOSE] [2026-12-01T07:42:03.293Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:42:04.132Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:42:04.135Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":47,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:42:04.134Z"}
+[2026-12-01T07:42:12.803Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:42:12.806Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:42:12.808Z] [INFO]                            Test (ubuntu-24.04) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:42:12.814Z] [INFO]                            Test (macos-26) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:42:12.816Z] [INFO]                            Test (windows-latest) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:42:12.820Z] [INFO]                            Test Coverage [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:42:12.828Z] [INFO]                            Compare against base [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:42:12.831Z] [INFO]                            Fuzz request_translators [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:42:12.833Z] [INFO]                            Fuzz sse_stream_translators [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:42:12.836Z] [INFO]                            CodeQL (rust) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:42:12.840Z] [INFO]                            CodeQL (javascript-typescript) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378273
+[2026-12-01T07:42:12.844Z] [INFO]                            Check Nix package (aarch64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:42:12.846Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:42:12.848Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:42:12.850Z] [INFO] 
+[2026-12-01T07:44:12.869Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":48,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:44:12.865Z"}
+[2026-12-01T07:44:16.257Z] [INFO] 🔍 Check #48:                2026-12-01T07:44:12.865Z
+[2026-12-01T07:44:19.124Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:44:19.153Z] [VERBOSE] [VERBOSE] /merge:   Total: 115, Passed: 105, Failed: 0, Cancelled: 0, Stale: 0, Pending: 10, Queued: 0
+[2026-12-01T07:44:19.158Z] [INFO] [VERBOSE] /merge: 10 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:44:19.160Z] [VERBOSE] [2026-12-01T07:44:19.159Z] [VERBOSE] /merge: 10 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:44:19.162Z] [INFO] [VERBOSE] /merge:   - Test (ubuntu-24.04): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:44:19.168Z] [VERBOSE] [2026-12-01T07:44:19.167Z] [VERBOSE] /merge:   - Test (ubuntu-24.04): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:44:19.170Z] [INFO] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:44:19.173Z] [VERBOSE] [2026-12-01T07:44:19.171Z] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:44:19.174Z] [INFO] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:44:19.178Z] [VERBOSE] [2026-12-01T07:44:19.177Z] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:44:19.182Z] [INFO] [VERBOSE] /merge:   - Test Coverage: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:44:19.186Z] [VERBOSE] [2026-12-01T07:44:19.185Z] [VERBOSE] /merge:   - Test Coverage: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:44:19.188Z] [INFO] [VERBOSE] /merge:   - Compare against base: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:44:19.192Z] [VERBOSE] [2026-12-01T07:44:19.191Z] [VERBOSE] /merge:   - Compare against base: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:44:19.195Z] [INFO] [VERBOSE] /merge:   - Fuzz request_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:44:19.196Z] [VERBOSE] [2026-12-01T07:44:19.195Z] [VERBOSE] /merge:   - Fuzz request_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:44:19.198Z] [INFO] [VERBOSE] /merge:   - Fuzz sse_stream_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:44:19.202Z] [INFO] [VERBOSE] /merge:   - CodeQL (rust): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:44:19.201Z] [VERBOSE] [2026-12-01T07:44:19.200Z] [VERBOSE] /merge:   - Fuzz sse_stream_translators: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:44:19.204Z] [VERBOSE] [2026-12-01T07:44:19.203Z] [VERBOSE] /merge:   - CodeQL (rust): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:44:19.205Z] [INFO] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:44:19.209Z] [VERBOSE] [2026-12-01T07:44:19.208Z] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:44:19.211Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:44:19.212Z] [VERBOSE] [2026-12-01T07:44:19.211Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:44:19.860Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:44:19.863Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":48,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:44:19.862Z"}
+[2026-12-01T07:44:28.505Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:44:28.508Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:44:28.512Z] [INFO]                            Test (ubuntu-24.04) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:44:28.515Z] [INFO]                            Test (macos-26) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:44:28.517Z] [INFO]                            Test (windows-latest) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:44:28.520Z] [INFO]                            Test Coverage [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:44:28.522Z] [INFO]                            Compare against base [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:44:28.524Z] [INFO]                            Fuzz request_translators [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172660
+[2026-12-01T07:44:28.528Z] [INFO]                            Fuzz sse_stream_translators [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037985/job/142476172656
+[2026-12-01T07:44:28.531Z] [INFO]                            CodeQL (rust) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037674/job/142474378349
+[2026-12-01T07:44:28.534Z] [INFO]                            Check Nix package (aarch64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:44:28.537Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:44:28.542Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:44:28.545Z] [INFO] 
+[2026-12-01T07:46:28.570Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":49,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:46:28.567Z"}
+[2026-12-01T07:46:31.730Z] [INFO] 🔍 Check #49:                2026-12-01T07:46:28.567Z
+[2026-12-01T07:46:34.712Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:46:34.743Z] [VERBOSE] [VERBOSE] /merge:   Total: 116, Passed: 109, Failed: 0, Cancelled: 0, Stale: 0, Pending: 7, Queued: 0
+[2026-12-01T07:46:34.747Z] [INFO] [VERBOSE] /merge: 7 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:46:34.751Z] [VERBOSE] [2026-12-01T07:46:34.750Z] [VERBOSE] /merge: 7 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:46:34.753Z] [INFO] [VERBOSE] /merge:   - Test (ubuntu-24.04): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:46:34.757Z] [VERBOSE] [2026-12-01T07:46:34.756Z] [VERBOSE] /merge:   - Test (ubuntu-24.04): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:46:34.758Z] [INFO] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:46:34.765Z] [VERBOSE] [2026-12-01T07:46:34.763Z] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:46:34.771Z] [INFO] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:46:34.775Z] [VERBOSE] [2026-12-01T07:46:34.773Z] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:46:34.781Z] [INFO] [VERBOSE] /merge:   - Test Coverage: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:46:34.787Z] [INFO] [VERBOSE] /merge:   - Compare against base: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:46:34.786Z] [VERBOSE] [2026-12-01T07:46:34.784Z] [VERBOSE] /merge:   - Test Coverage: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:46:34.794Z] [VERBOSE] [2026-12-01T07:46:34.793Z] [VERBOSE] /merge:   - Compare against base: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:46:34.802Z] [INFO] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:46:34.804Z] [VERBOSE] [2026-12-01T07:46:34.803Z] [VERBOSE] /merge:   - Check Nix package (aarch64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:46:34.807Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:46:34.811Z] [VERBOSE] [2026-12-01T07:46:34.810Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:46:35.598Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:46:35.600Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":49,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:46:35.599Z"}
+[2026-12-01T07:46:43.612Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:46:43.622Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:46:43.628Z] [INFO]                            Test (ubuntu-24.04) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261578
+[2026-12-01T07:46:43.631Z] [INFO]                            Test (macos-26) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:46:43.634Z] [INFO]                            Test (windows-latest) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:46:43.636Z] [INFO]                            Test Coverage [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:46:43.640Z] [INFO]                            Compare against base [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037645/job/142476180878
+[2026-12-01T07:46:43.643Z] [INFO]                            Check Nix package (aarch64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677564
+[2026-12-01T07:46:43.645Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:46:43.647Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:46:43.649Z] [INFO] 
+[2026-12-01T07:48:43.655Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":50,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:48:43.652Z"}
+[2026-12-01T07:48:46.903Z] [INFO] 🔍 Check #50:                2026-12-01T07:48:43.651Z
+[2026-12-01T07:48:49.893Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:48:49.917Z] [VERBOSE] [VERBOSE] /merge:   Total: 116, Passed: 112, Failed: 0, Cancelled: 0, Stale: 0, Pending: 4, Queued: 0
+[2026-12-01T07:48:49.922Z] [INFO] [VERBOSE] /merge: 4 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:48:49.924Z] [VERBOSE] [2026-12-01T07:48:49.923Z] [VERBOSE] /merge: 4 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:48:49.926Z] [INFO] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:48:49.931Z] [VERBOSE] [2026-12-01T07:48:49.929Z] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:48:49.932Z] [INFO] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:48:49.935Z] [VERBOSE] [2026-12-01T07:48:49.933Z] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:48:49.936Z] [INFO] [VERBOSE] /merge:   - Test Coverage: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:48:49.938Z] [VERBOSE] [2026-12-01T07:48:49.937Z] [VERBOSE] /merge:   - Test Coverage: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:48:49.939Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:48:49.940Z] [VERBOSE] [2026-12-01T07:48:49.940Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:48:50.740Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:48:50.742Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":50,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:48:50.741Z"}
+[2026-12-01T07:48:59.077Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:48:59.080Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:48:59.084Z] [INFO]                            Test (macos-26) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:48:59.093Z] [INFO]                            Test (windows-latest) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:48:59.099Z] [INFO]                            Test Coverage [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261500
+[2026-12-01T07:48:59.106Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:48:59.109Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:48:59.113Z] [INFO] 
+[2026-12-01T07:50:59.129Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":51,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:50:59.125Z"}
+[2026-12-01T07:51:02.724Z] [INFO] 🔍 Check #51:                2026-12-01T07:50:59.125Z
+[2026-12-01T07:51:05.825Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:51:05.861Z] [VERBOSE] [VERBOSE] /merge:   Total: 116, Passed: 113, Failed: 0, Cancelled: 0, Stale: 0, Pending: 3, Queued: 0
+[2026-12-01T07:51:05.867Z] [INFO] [VERBOSE] /merge: 3 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:51:05.870Z] [VERBOSE] [2026-12-01T07:51:05.868Z] [VERBOSE] /merge: 3 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:51:05.873Z] [INFO] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:51:05.876Z] [VERBOSE] [2026-12-01T07:51:05.875Z] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:51:05.877Z] [INFO] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:51:05.878Z] [VERBOSE] [2026-12-01T07:51:05.878Z] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:51:05.880Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:51:05.882Z] [VERBOSE] [2026-12-01T07:51:05.881Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:51:06.732Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:51:06.735Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":51,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:51:06.734Z"}
+[2026-12-01T07:51:15.208Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:51:15.211Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:51:15.215Z] [INFO]                            Test (macos-26) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:51:15.219Z] [INFO]                            Test (windows-latest) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:51:15.221Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:51:15.224Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:51:15.226Z] [INFO] 
+[2026-12-01T07:53:15.243Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":52,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:53:15.240Z"}
+[2026-12-01T07:53:18.679Z] [INFO] 🔍 Check #52:                2026-12-01T07:53:15.240Z
+[2026-12-01T07:53:21.481Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:53:21.510Z] [VERBOSE] [VERBOSE] /merge:   Total: 116, Passed: 113, Failed: 0, Cancelled: 0, Stale: 0, Pending: 3, Queued: 0
+[2026-12-01T07:53:21.514Z] [INFO] [VERBOSE] /merge: 3 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:53:21.517Z] [VERBOSE] [2026-12-01T07:53:21.516Z] [VERBOSE] /merge: 3 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:53:21.518Z] [INFO] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:53:21.520Z] [VERBOSE] [2026-12-01T07:53:21.519Z] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:53:21.522Z] [INFO] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:53:21.522Z] [VERBOSE] [2026-12-01T07:53:21.522Z] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:53:21.524Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:53:21.526Z] [VERBOSE] [2026-12-01T07:53:21.525Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:53:22.246Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:53:22.248Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":52,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:53:22.247Z"}
+[2026-12-01T07:53:30.110Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:53:30.113Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:53:30.119Z] [INFO]                            Test (macos-26) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:53:30.129Z] [INFO]                            Test (windows-latest) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:53:30.138Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:53:30.141Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:53:30.143Z] [INFO] 
+[2026-12-01T07:55:30.153Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":53,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:55:30.151Z"}
+[2026-12-01T07:55:33.393Z] [INFO] 🔍 Check #53:                2026-12-01T07:55:30.151Z
+[2026-12-01T07:55:36.356Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:55:36.383Z] [VERBOSE] [VERBOSE] /merge:   Total: 116, Passed: 113, Failed: 0, Cancelled: 0, Stale: 0, Pending: 3, Queued: 0
+[2026-12-01T07:55:36.388Z] [INFO] [VERBOSE] /merge: 3 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:55:36.389Z] [VERBOSE] [2026-12-01T07:55:36.388Z] [VERBOSE] /merge: 3 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:55:36.391Z] [INFO] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:55:36.394Z] [VERBOSE] [2026-12-01T07:55:36.393Z] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:55:36.395Z] [INFO] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:55:36.398Z] [VERBOSE] [2026-12-01T07:55:36.396Z] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:55:36.400Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:55:36.401Z] [VERBOSE] [2026-12-01T07:55:36.400Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:55:37.219Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:55:37.222Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":53,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:55:37.221Z"}
+[2026-12-01T07:55:44.997Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:55:44.999Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:55:45.002Z] [INFO]                            Test (macos-26) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:55:45.007Z] [INFO]                            Test (windows-latest) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:55:45.010Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:55:45.013Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:55:45.015Z] [INFO] 
+[2026-12-01T07:57:45.025Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":54,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:57:45.023Z"}
+[2026-12-01T07:57:48.224Z] [INFO] 🔍 Check #54:                2026-12-01T07:57:45.023Z
+[2026-12-01T07:57:51.196Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T07:57:51.220Z] [VERBOSE] [VERBOSE] /merge:   Total: 116, Passed: 113, Failed: 0, Cancelled: 0, Stale: 0, Pending: 3, Queued: 0
+[2026-12-01T07:57:51.224Z] [INFO] [VERBOSE] /merge: 3 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:57:51.225Z] [VERBOSE] [2026-12-01T07:57:51.224Z] [VERBOSE] /merge: 3 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T07:57:51.226Z] [INFO] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:57:51.229Z] [VERBOSE] [2026-12-01T07:57:51.228Z] [VERBOSE] /merge:   - Test (macos-26): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:57:51.230Z] [INFO] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:57:51.231Z] [VERBOSE] [2026-12-01T07:57:51.231Z] [VERBOSE] /merge:   - Test (windows-latest): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:57:51.232Z] [INFO] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:57:51.233Z] [VERBOSE] [2026-12-01T07:57:51.232Z] [VERBOSE] /merge:   - Check Nix package (x86_64-darwin): in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:57:51.899Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T07:57:51.902Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":54,"blocker":"ci_pending","blockerLabel":"CI","detail":"CI/CD checks are still running or queued","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:57:51.901Z"}
+[2026-12-01T07:57:59.679Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T07:57:59.682Z] [INFO]   ⏳ Waiting for CI:         CI/CD checks are still running or queued
+[2026-12-01T07:57:59.684Z] [INFO]                            Test (macos-26) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261517
+[2026-12-01T07:57:59.689Z] [INFO]                            Test (windows-latest) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142477261508
+[2026-12-01T07:57:59.692Z] [INFO]                            Check Nix package (x86_64-darwin) [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037773/job/142473677522
+[2026-12-01T07:57:59.695Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T07:57:59.709Z] [INFO] 
+[2026-12-01T07:59:59.720Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":55,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T07:59:59.717Z"}
+[2026-12-01T08:00:05.080Z] [INFO] 🔍 Check #55:                2026-12-01T07:59:59.717Z
+[2026-12-01T08:00:09.633Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T08:00:09.677Z] [VERBOSE] [VERBOSE] /merge:   Total: 117, Passed: 116, Failed: 0, Cancelled: 0, Stale: 0, Pending: 1, Queued: 0
+[2026-12-01T08:00:09.683Z] [INFO] [VERBOSE] /merge: 1 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T08:00:09.687Z] [VERBOSE] [2026-12-01T08:00:09.686Z] [VERBOSE] /merge: 1 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T08:00:09.689Z] [INFO] [VERBOSE] /merge:   - Build Package: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142488476082
+[2026-12-01T08:00:09.692Z] [VERBOSE] [2026-12-01T08:00:09.691Z] [VERBOSE] /merge:   - Build Package: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142488476082
+[2026-12-01T08:00:10.751Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T08:00:10.759Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":55,"blocker":"ci_pending","blockerLabel":"CI","detail":"Build Package [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142488476082","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T08:00:10.754Z"}
+[2026-12-01T08:00:21.234Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T08:00:21.262Z] [INFO]   ⏳ Waiting for CI:         Build Package [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142488476082
+[2026-12-01T08:00:21.271Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T08:00:21.276Z] [INFO] 
+[2026-12-01T08:02:21.302Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":56,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T08:02:21.298Z"}
+[2026-12-01T08:02:25.078Z] [INFO] 🔍 Check #56:                2026-12-01T08:02:21.298Z
+[2026-12-01T08:02:28.055Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T08:02:28.083Z] [VERBOSE] [VERBOSE] /merge:   Total: 117, Passed: 116, Failed: 0, Cancelled: 0, Stale: 0, Pending: 1, Queued: 0
+[2026-12-01T08:02:28.090Z] [INFO] [VERBOSE] /merge: 1 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T08:02:28.092Z] [VERBOSE] [2026-12-01T08:02:28.091Z] [VERBOSE] /merge: 1 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T08:02:28.094Z] [INFO] [VERBOSE] /merge:   - Build Package: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142488476082
+[2026-12-01T08:02:28.098Z] [VERBOSE] [2026-12-01T08:02:28.097Z] [VERBOSE] /merge:   - Build Package: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142488476082
+[2026-12-01T08:02:29.070Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T08:02:29.073Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":56,"blocker":"ci_pending","blockerLabel":"CI","detail":"Build Package [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142488476082","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T08:02:29.071Z"}
+[2026-12-01T08:02:37.590Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T08:02:37.594Z] [INFO]   ⏳ Waiting for CI:         Build Package [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142488476082
+[2026-12-01T08:02:37.597Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T08:02:37.600Z] [INFO] 
+[2026-12-01T08:04:37.611Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":57,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T08:04:37.608Z"}
+[2026-12-01T08:04:40.908Z] [INFO] 🔍 Check #57:                2026-12-01T08:04:37.608Z
+[2026-12-01T08:04:44.010Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: pending
+[2026-12-01T08:04:44.039Z] [VERBOSE] [VERBOSE] /merge:   Total: 117, Passed: 116, Failed: 0, Cancelled: 0, Stale: 0, Pending: 1, Queued: 0
+[2026-12-01T08:04:44.044Z] [INFO] [VERBOSE] /merge: 1 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T08:04:44.045Z] [VERBOSE] [2026-12-01T08:04:44.044Z] [VERBOSE] /merge: 1 check-run(s) still running/queued on PR #833 HEAD https://github.com/link-assistant/router/pull/833/commits/9fc820bc6472fcaa3908bc378c667be8844cba7e:
+[2026-12-01T08:04:44.048Z] [INFO] [VERBOSE] /merge:   - Build Package: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142488476082
+[2026-12-01T08:04:44.051Z] [VERBOSE] [2026-12-01T08:04:44.050Z] [VERBOSE] /merge:   - Build Package: in_progress (currently executing) — https://github.com/link-assistant/router/actions/runs/46598037806/job/142488476082
+[2026-12-01T08:04:44.959Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: UNSTABLE, isDraft: false
+[2026-12-01T08:04:44.961Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":57,"blocker":"ci_pending","blockerLabel":"CI","detail":"Build Package [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142488476082","since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T08:04:44.960Z"}
+[2026-12-01T08:04:53.411Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T08:04:53.414Z] [INFO]   ⏳ Waiting for CI:         Build Package [in_progress] — https://github.com/link-assistant/router/actions/runs/46598037806/job/142488476082
+[2026-12-01T08:04:53.419Z] [INFO]   ⏱️ Next check in:          120 seconds...
+[2026-12-01T08:04:53.422Z] [INFO] 
+[2026-12-01T08:06:53.438Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":58,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T08:06:53.436Z"}
+[2026-12-01T08:06:56.538Z] [INFO] 🔍 Check #58:                2026-12-01T08:06:53.436Z
+[2026-12-01T08:06:59.470Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: success
+[2026-12-01T08:06:59.499Z] [VERBOSE] [VERBOSE] /merge:   Total: 134, Passed: 134, Failed: 0, Cancelled: 0, Stale: 0, Pending: 0, Queued: 0
+[2026-12-01T08:07:00.340Z] [VERBOSE] [VERBOSE] /merge: Found 12 workflow run(s) for https://github.com/link-assistant/router/commit/9fc…a7e
+[2026-12-01T08:07:00.341Z] [VERBOSE] [VERBOSE] /merge:   - Fuzz [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037985
+[2026-12-01T08:07:00.343Z] [VERBOSE] [VERBOSE] /merge:   - Real Client Capture [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037808
+[2026-12-01T08:07:00.344Z] [VERBOSE] [VERBOSE] /merge:   - Downstream Operations and Contracts [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037732
+[2026-12-01T08:07:00.346Z] [VERBOSE] [VERBOSE] /merge:   - Secret scan [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037760
+[2026-12-01T08:07:00.350Z] [VERBOSE] [VERBOSE] /merge:   - Workflow policy [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037685
+[2026-12-01T08:07:00.352Z] [VERBOSE] [VERBOSE] /merge:   - Documentation public links [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037702
+[2026-12-01T08:07:00.353Z] [VERBOSE] [VERBOSE] /merge:   - Documentation [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037952
+[2026-12-01T08:07:00.353Z] [VERBOSE] [VERBOSE] /merge:   - Docker Runtime Build [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037905
+[2026-12-01T08:07:00.354Z] [VERBOSE] [VERBOSE] /merge:   - Security [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037674
+[2026-12-01T08:07:00.355Z] [VERBOSE] [VERBOSE] /merge:   - Benchmarks [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037645
+[2026-12-01T08:07:00.359Z] [VERBOSE] [VERBOSE] /merge:   - Nix Packaging [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037773
+[2026-12-01T08:07:00.361Z] [VERBOSE] [VERBOSE] /merge:   - CI/CD Pipeline [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037806
+[2026-12-01T08:07:01.159Z] [VERBOSE] [VERBOSE] /merge: PR #833 mergeable: true, state: CLEAN, isDraft: false
+[2026-12-01T08:07:01.167Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":58,"blocker":"none","blockerLabel":"nothing (no merge blockers)","detail":null,"since":"2026-12-01T00:35:50.621Z","deadline":"2026-12-02T00:35:50.621Z","at":"2026-12-01T08:07:01.162Z"}
+[2026-12-01T08:07:10.799Z] [WARNING] ⚠️  Pull request #833 diff is 13.3 MB - measuring it is slow and memory-hungry; check whether logs or build output were committed to the branch
+[2026-12-01T08:07:10.818Z] [INFO]   🔍 Multi-mechanism CI consensus check: Waiting 10s then verifying...
+[2026-12-01T08:07:24.003Z] [VERBOSE] [VERBOSE] /merge: PR #833 detailed CI status: success
+[2026-12-01T08:07:24.005Z] [VERBOSE] [VERBOSE] /merge:   Total: 134, Passed: 134, Failed: 0, Cancelled: 0, Stale: 0, Pending: 0, Queued: 0
+[2026-12-01T08:07:24.905Z] [VERBOSE] [VERBOSE] /merge: Found 12 workflow run(s) for https://github.com/link-assistant/router/commit/9fc…a7e
+[2026-12-01T08:07:24.906Z] [VERBOSE] [VERBOSE] /merge:   - Fuzz [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037985
+[2026-12-01T08:07:24.908Z] [VERBOSE] [VERBOSE] /merge:   - Real Client Capture [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037808
+[2026-12-01T08:07:24.910Z] [VERBOSE] [VERBOSE] /merge:   - Downstream Operations and Contracts [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037732
+[2026-12-01T08:07:24.911Z] [VERBOSE] [VERBOSE] /merge:   - Secret scan [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037760
+[2026-12-01T08:07:24.913Z] [VERBOSE] [VERBOSE] /merge:   - Workflow policy [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037685
+[2026-12-01T08:07:24.915Z] [VERBOSE] [VERBOSE] /merge:   - Documentation public links [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037702
+[2026-12-01T08:07:24.917Z] [VERBOSE] [VERBOSE] /merge:   - Documentation [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037952
+[2026-12-01T08:07:24.921Z] [VERBOSE] [VERBOSE] /merge:   - Docker Runtime Build [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037905
+[2026-12-01T08:07:24.923Z] [VERBOSE] [VERBOSE] /merge:   - Security [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037674
+[2026-12-01T08:07:24.925Z] [VERBOSE] [VERBOSE] /merge:   - Benchmarks [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037645
+[2026-12-01T08:07:24.930Z] [VERBOSE] [VERBOSE] /merge:   - Nix Packaging [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037773
+[2026-12-01T08:07:24.934Z] [VERBOSE] [VERBOSE] /merge:   - CI/CD Pipeline [completed/success]: https://github.com/link-assistant/router/actions/runs/46598037806
+[2026-12-01T08:07:24.937Z] [VERBOSE] [VERBOSE] consensus: CheckRuns=true(success), WorkflowRuns=true(12), AllCommits=skip, RepoActions=skip → AGREE
+[2026-12-01T08:07:24.941Z] [INFO]   ✅ All CI mechanisms agree: CheckRuns=success, WorkflowRuns=complete(12), RepoActions=skipped
+[2026-12-01T08:07:24.949Z] [INFO] ✅ PR IS MERGEABLE!          
+[2026-12-01T08:07:26.281Z] [INFO] 🔗 Ensuring PR #833 links issue #832 before merging...
+[2026-12-01T08:07:31.086Z] [INFO] Issue links verified for 1 issue(s) on PR #833
+[2026-12-01T08:07:31.396Z] [INFO] Requirements report check skipped: it is experimental and off by default (--requirements-report or HIVE_MIND_REQUIREMENTS_REPORT=true enables it)
+[2026-12-01T08:07:31.401Z] [INFO] 🔀 Auto-merging PR...        
+[2026-12-01T08:07:34.702Z] [STDOUT] Issue links verified for 1 issue(s) on PR #833
+[2026-12-01T08:07:34.703Z] [STDOUT] Requirements report check skipped: it is experimental and off by default (--requirements-report or HIVE_MIND_REQUIREMENTS_REPORT=true enables it)
+[2026-12-01T08:07:42.574Z] [STDOUT] 🔒 Closed by GitHub: link-assistant/router#832
+[2026-12-01T08:07:42.575Z] [VERBOSE] [VERBOSE] /merge: Successfully merged PR #833
+[2026-12-01T08:07:42.577Z] [INFO] 🎉 PR MERGED SUCCESSFULLY!   
+[2026-12-01T08:07:42.582Z] [INFO]    Pull request:           #833 has been auto-merged
+[2026-12-01T08:07:42.588Z] [INFO]    Linked issues:          🔒 Closed by GitHub: link-assistant/router#832
+[2026-12-01T08:07:43.970Z] [STDOUT] {"url":"https://api.github.com/repos/link-assistant/router/issues/comments/7304910456","html_url":"https://github.com/link-assistant/router/pull/833#issuecomment-7304910456","issue_url":"https://api.github.com/repos/link-assistant/router/issues/833","id":7304910456,"node_id":"IC_kwDORq-Bqc8AAAABs2gWeA","user":{"login":"konard","id":1431904,"node_id":"MDQ6VXNlcjE0MzE5MDQ=","avatar_url":"https://avatars.githubusercontent.com/u/1431904?u=eef2c91c80a671714d3fd8c08ef91b297840056b&v=4","gravatar_id":"","url":"https://api.github.com/users/konard","html_url":"https://github.com/konard","followers_url":"https://api.github.com/users/konard/followers","following_url":"https://api.github.com/users/konard/following{/other_user}","gists_url":"https://api.github.com/users/konard/gists{/gist_id}","starred_url":"https://api.github.com/users/konard/starred{/owner}{/repo}","subscriptions_url":"https://api.github.com/users/konard/subscriptions","organizations_url":"https://api.github.com/users/konard/orgs","repos_url":"https://api.github.com/users/konard/repos","events_url":"https://api.github.com/users/konard/events{/privacy}","received_events_url":"https://api.github.com/users/konard/received_events","type":"User","user_view_type":"public","site_admin":false},"created_at":"2026-12-01T08:07:43Z","updated_at":"2026-12-01T08:07:43Z","author_association":"MEMBER","body":"## 🎉 Auto-merged\n\nThis pull request has been automatically merged by hive-mind.\n- All CI checks have passed\n\n### Linked issues\n\n- 🔒 Closed by GitHub: link-assistant/router#832","reactions":{"url":"https://api.github.com/repos/link-assistant/router/issues/comments/7304910456/reactions","total_count":0,"+1":0,"-1":0,"laugh":0,"hooray":0,"confused":0,"heart":0,"rocket":0,"eyes":0},"performed_via_github_app":null,"minimized":null,"pin":null}[HIVE-MIND SOLVE] {"phase":"finished","decision":"success","reason":"auto-merged","check":58,"since":"2026-12-01T00:35:50.621Z","at":"2026-12-01T08:07:43.963Z"}
+[2026-12-01T08:07:43.971Z] [INFO] 
+[2026-12-01T08:07:43.973Z] [INFO] 📊 Updated session data from auto-restart-until-mergeable mode:
+[2026-12-01T08:07:43.978Z] [INFO]    Session ID: 01a22f5c-1f2d-7242-9d74-9e2b5e05e0b5
+[2026-12-01T08:07:43.988Z] [INFO] 
+[2026-12-01T08:07:43.988Z] [INFO] 📁 Keeping directory for resumed session: /tmp/gh-issue-solver-1796073675064
+[2026-12-01T08:07:46.301Z] [INFO] 
+[2026-12-01T08:07:46.301Z] [INFO] 📁 Complete log file: /home/box/solve-2026-11-30T21-20-52-399Z.log
+[2026-12-01T08:07:46.305Z] [INFO] 
+[2026-12-01T08:07:46.305Z] [INFO] 🔍 Active Node.js handles at exit (2 handles, 1 requests):
+[2026-12-01T08:07:46.307Z] [INFO]    Handle: Socket (fd=2)
+[2026-12-01T08:07:46.310Z] [INFO]    Handle: Socket (fd=1)
+[2026-12-01T08:07:46.313Z] [INFO]    Request: FSReqPromise
+[2026-12-01T08:07:46.327Z] [INFO] 📈 Resource usage (solve exit 0):
+[2026-12-01T08:07:46.327Z] [INFO]    CPU load: 0.45 0.27 0.29 (6 CPUs)
+[2026-12-01T08:07:46.327Z] [INFO]    Memory: 9.6 GB available / 11.7 GB total (2.1 GB used)
+[2026-12-01T08:07:46.327Z] [INFO]    Process RSS: 307 MB, V8 heap: 87 MB used of 1.6 GB limit (5.5%)
+[2026-12-01T08:07:46.327Z] [INFO]    Disk (/): 80.6 GB available / 192.7 GB total (58.1% used)
+[2026-12-01T08:07:46.327Z] [INFO]    Container memory (cgroup v2): 754 MB used of 2.9 GB limit, peak 2.9 GB; processes killed by the OOM killer so far: 0
+[2026-12-01T08:07:46.327Z] [INFO] 📈 [RESOURCES] phase=solve_exit ts=2026-12-01T08%3A07%3A46.317Z load1=0.45 load5=0.27 load15=0.29 cpuCount=6 memTotalBytes=12541464576 memAvailableBytes=10303549440 memUsedBytes=2237915136 processRssBytes=321691648 processHeapUsedBytes=91729320 processHeapTotalBytes=97611776 processExternalBytes=5956071 processHeapLimitBytes=1668546560 processHeapUsedPercent=5.497558306074479 diskPath=%2F diskTotalBytes=206900281344 diskAvailableBytes=86583832576 diskUsedBytes=120299671552 diskUsedPercent=58.14379312127921 mem=9.6%20GB%20available%20%2F%2011.7%20GB%20total heap=87%20MB%20used%20of%201.6%20GB%20limit%20(5.5%25) disk=80.6%20GB%20available%20%2F%20192.7%20GB%20total cgroupVersion=2 cgroupMemLimitBytes=3135365120 cgroupMemCurrentBytes=790769664 cgroupMemPeakBytes=3135754240 cgroupOomEvents=0 cgroupOomKills=0
+[2026-12-01T08:07:46.336Z] [INFO] 
+[2026-12-01T08:07:46.338Z] [INFO] ✅ Process completed
+[2026-12-01T08:07:46.342Z] [INFO] 📁 Full log file: /home/box/solve-2026-11-30T21-20-52-399Z.log
+[2026-12-01T08:07:46.347Z] [INFO] 🔍 Development log finalize: issue #832, PR #833, branch issue-832-3f5db6787b29, session 01a22f5c-1f2d-7242-9d74-9e2b5e05e0b5, log slice from byte 4523329
