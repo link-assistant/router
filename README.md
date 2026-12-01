@@ -367,6 +367,7 @@ need:
 | Document | Scenario |
 | --- | --- |
 | [per-task-tokens.md](docs/use-cases/per-task-tokens.md) | One `la_sk_…` token per task — audit, monitoring, security, isolation |
+| [dollar-budgets.md](docs/use-cases/dollar-budgets.md) | A per-token dollar limit across every model, daily or lifetime, with a 429 `budget_exceeded` refusal |
 | [audit-and-monitoring.md](docs/use-cases/audit-and-monitoring.md) | Aggregate `/api/management/metrics`, admin-only per-token `/api/management/usage`, and the JSONL audit log |
 | [with-router.md](docs/use-cases/with-router.md) | Temporary-by-default one-line launcher, remote selection, managed Docker lifecycle, and exact global undo |
 | [claude-max-in-codex.md](docs/use-cases/claude-max-in-codex.md) | Historical Claude MAX → Codex bridge, disabled by default behind one exact risk acceptance |
@@ -2257,6 +2258,13 @@ curl -s -X POST http://localhost:8080/api/management/tokens \
   forwarding upstream.
 - `tokens list` shows `requests` and `tokens` as `used/max` plus the configured
   `rpm`; each credential has independent counters and a separate rate window.
+- A token issued through `POST /api/management/tokens` with `budget_usd`
+  (and optionally `budget_reset: "daily"`) also has a **dollar budget** across
+  every model. Each request reserves its worst-case price before dispatch and
+  settles at the price of its reported usage. A request that does not fit gets
+  `429` with `"code": "budget_exceeded"`, `remaining_usd`, `reset_at` and a
+  `Retry-After` header, and `GET /api/management/usage` reports the spend. See
+  [dollar-budgets.md](docs/use-cases/dollar-budgets.md).
 
 ### Security notes
 
