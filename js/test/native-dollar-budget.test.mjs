@@ -1,0 +1,221 @@
+// Issue #835: a monetary budget per client token, enforced across models.
+// Source contract: src/token_budget.rs, src/storage_spend.rs,
+// src/token_spend.rs, src/token_http.rs, src/budget_usage.rs,
+// src/model_catalog_pricing.rs and src/runtime_config/pricing.rs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm, realpath } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { createServer } from 'node:http';
+import { createNativeRouter } from '../src/server.mjs';
+import { createRouterCore } from '../src/core.mjs';
+import { TokenManager } from '../src/tokens.mjs';
+import { MemoryTokenStore } from '../src/storage.mjs';
+import { compilePrices, cost, fits, limitFromUsd, modelPrice, newBudget, pricedUsage, quote, recordPrice, resetAt, roll, settleBudget } from '../src/token-budget.mjs';
+
+const secret = 'dollar-budget-independent-signing-key-835';
+const DAY = 86_400;
+
+test('prices round up per million, cached reads are cheaper and unclassified tokens pay the dearest rate', () => {
+  const rate = modelPrice(3, 0.3, 15);
+  assert.deepEqual(rate, { input: 3_000_000, cached_input: 300_000, output: 15_000_000 });
+  // 1 token at $3/Mtok is 3 micro-USD; 1 token at $0.30/Mtok rounds up to 1.
+  assert.equal(quote(rate, 1, 0), 3);
+  assert.equal(cost(rate, { cached_input: 1 }), 1);
+  // The quote charges every prompt token at the dearer of the input rates.
+  assert.equal(quote(rate, 1000, 100), 3000 + 1500);
+  assert.deepEqual(pricedUsage({ input: 100, cached: 40, output: 10, total: 125 }), { input: 60, cached_input: 40, output: 10, unclassified: 15 });
+  assert.equal(cost(rate, pricedUsage({ input: 100, cached: 40, output: 10, total: 125 })), 180 + 12 + 150 + 225);
+  // A missing cached rate costs as input, which can only overstate.
+  assert.deepEqual(modelPrice(1, null, 2), { input: 1_000_000, cached_input: 1_000_000, output: 2_000_000 });
+  assert.throws(() => limitFromUsd(0), /budget_usd must be a finite amount of at least 0.000001 USD, got 0/);
+  assert.throws(() => limitFromUsd(Number.NaN), /budget_usd must be a finite amount/);
+});
+
+test('a daily budget resets its spend at 00:00 UTC but keeps open reservations; a lifetime budget never resets', () => {
+  const noon = 20_000 * DAY + DAY / 2;
+  const daily = newBudget(1_000, 'daily', noon);
+  assert.equal(daily.period_started_at, 20_000 * DAY);
+  assert.equal(resetAt(daily), 20_001 * DAY);
+  daily.spent_microusd = 900; daily.reserved_microusd = 50;
+  assert.equal(fits(daily, 50), true);
+  assert.equal(fits(daily, 51), false);
+  roll(daily, 20_001 * DAY + 5);
+  assert.deepEqual([daily.spent_microusd, daily.reserved_microusd, daily.period_started_at], [0, 50, 20_001 * DAY]);
+  settleBudget(daily, 20_001 * DAY + 6, 50, 20);
+  assert.deepEqual([daily.spent_microusd, daily.reserved_microusd], [20, 0]);
+  const lifetime = newBudget(1_000, 'none', noon);
+  lifetime.spent_microusd = 1_000;
+  assert.equal(resetAt(lifetime), null);
+  roll(lifetime, noon + 365 * DAY);
+  assert.equal(lifetime.spent_microusd, 1_000);
+  // An exhausted budget refuses even a request quoted at nothing.
+  assert.equal(fits(lifetime, 0), false);
+});
+
+test('pricing overrides prefer an exact name over the longest prefix and reject malformed entries', () => {
+  const price = compilePrices({ model: [
+    { name: 'claude-*', 'input-per-mtok': 1, 'output-per-mtok': 1 },
+    { name: 'claude-opus-*', 'input-per-mtok': 5, 'output-per-mtok': 25 },
+    { name: 'claude-opus-4-7', 'input-per-mtok': 7, 'cached-input-per-mtok': 0.7, 'output-per-mtok': 35 },
+  ] });
+  assert.equal(price('claude-opus-4-7').input, 7_000_000);
+  assert.equal(price('claude-opus-4-6').input, 5_000_000);
+  assert.equal(price('claude-sonnet').input, 1_000_000);
+  assert.equal(price('gpt-5'), null);
+  assert.throws(() => compilePrices({ model: [{ name: '*', 'input-per-mtok': 1, 'output-per-mtok': 1 }] }), /model or a model prefix/);
+  assert.throws(() => compilePrices({ model: [{ name: 'm', 'input-per-mtok': -1, 'output-per-mtok': 1 }] }), /non-negative/);
+  assert.throws(() => compilePrices({ model: [{ name: 'm', 'input-per-mtok': 1, 'output-per-mtok': 1 }, { name: 'm', 'input-per-mtok': 2, 'output-per-mtok': 2 }] }), /more than once/);
+  assert.throws(() => compilePrices({ model: [{ name: 'm', input: 1 }] }), /pricing model entries take/);
+});
+
+test('catalog records publish prices per million or per token, in USD only', () => {
+  assert.deepEqual(recordPrice({ pricing: { input_per_mtok: '5', output_per_mtok: 25, cache_read_per_mtok: '0.5', currency: 'USD' } }), { input: 5_000_000, cached_input: 500_000, output: 25_000_000 });
+  assert.deepEqual(recordPrice({ input_per_mtok: 1, output_per_mtok: 2 }), { input: 1_000_000, cached_input: 1_000_000, output: 2_000_000 });
+  assert.deepEqual(recordPrice({ pricing: { prompt: '0.00000015', completion: '0.0000006', input_cache_read: '0.000000075' } }), { input: 150_000, cached_input: 75_000, output: 600_000 });
+  assert.equal(recordPrice({ pricing: { input_per_mtok: '5' } }), null);
+  assert.equal(recordPrice({ pricing: { input_per_mtok: 5, output_per_mtok: 25, currency: 'EUR' } }), null);
+  assert.equal(recordPrice({ pricing: { prompt: '-1', completion: '-1' } }), null);
+  assert.equal(recordPrice({ id: 'plain' }), null);
+});
+
+test('concurrent admissions reserve their worst case, so together they cannot overshoot the budget', async () => {
+  let now = 20_000 * DAY + 100;
+  const tokens = new TokenManager({ secret, store: new MemoryTokenStore(), clock: () => now });
+  const { id, record } = await tokens.issue({ budget_usd: 0.01, budget_reset: 'daily' });
+  assert.deepEqual(record.budget, { limit_microusd: 10_000, reset: 'daily', spent_microusd: 0, reserved_microusd: 0, period_started_at: 20_000 * DAY });
+  // Each request is quoted at $0.003: three fit beside each other, the fourth does not.
+  const admissions = await Promise.all(Array.from({ length: 5 }, () => tokens.admitSpending(id, 10, () => 3_000)));
+  assert.deepEqual(admissions.map(admission => admission.verdict), ['admitted', 'admitted', 'admitted', 'budget_exceeded', 'budget_exceeded']);
+  assert.deepEqual(admissions[3], { verdict: 'budget_exceeded', remaining_microusd: 1_000, reset_at: 20_001 * DAY });
+  // A refused request takes no request slot.
+  assert.equal((await tokens.get(id)).used_requests, 3);
+  for (let index = 0; index < 3; index++) await tokens.settle(id, 10, 5, { budgeted: true, reserved_microusd: 3_000, actual_microusd: 1_000 });
+  assert.deepEqual((await tokens.get(id)).budget, { limit_microusd: 10_000, reset: 'daily', spent_microusd: 3_000, reserved_microusd: 0, period_started_at: 20_000 * DAY });
+  // The client-facing error carries the stable fields and Retry-After.
+  await assert.rejects(tokens.enforceRequestBudget(id, 0, () => 8_000, 'm'), error => {
+    assert.equal(error.status, 429);
+    assert.deepEqual(error.fields, { code: 'budget_exceeded', remaining_usd: 0.007, reset_at: '2024-10-05T00:00:00+00:00' });
+    assert.equal(error.headers['retry-after'], String(DAY - 100));
+    assert.match(error.message, /\$0\.007000 remaining, resets at 2024-10-05T00:00:00\+00:00/);
+    return true;
+  });
+  // The next UTC day zeroes the spend, not the token.
+  now = 20_001 * DAY + 1;
+  assert.equal((await tokens.admitSpending(id, 0, () => 8_000)).verdict, 'admitted');
+  // A model without a price cannot be bounded and is refused.
+  await assert.rejects(tokens.enforceRequestBudget(id, 0, () => null, 'unpriced-model'), error => error.status === 403 && error.fields.code === 'budget_price_unknown' && /unpriced-model/.test(error.message));
+  // Unbudgeted tokens never run the price lookup.
+  const plain = await tokens.issue({});
+  assert.deepEqual(await tokens.admitSpending(plain.id, 0, () => assert.fail('unbudgeted tokens are not priced')), { verdict: 'admitted', budgeted: false });
+});
+
+test('issue validates the budget fields and rotation carries the period spend to the replacement', async () => {
+  const now = 20_000 * DAY + 100;
+  const tokens = new TokenManager({ secret, store: new MemoryTokenStore(), clock: () => now });
+  await assert.rejects(tokens.issue({ budget_reset: 'daily' }), /budget_reset needs budget_usd/);
+  await assert.rejects(tokens.issue({ budget_usd: 1, budget_reset: 'weekly' }), /budget_reset must be "daily" or "none"/);
+  await assert.rejects(tokens.issue({ budget_usd: -1 }), /budget_usd must be a finite amount/);
+  // A request body cannot smuggle a pre-spent or larger stored budget in.
+  assert.equal((await tokens.issue({ budget: { limit_microusd: 1, spent_microusd: 0 } })).record.budget, undefined);
+  const held = await tokens.issue({ budget_usd: 1 });
+  await tokens.admitSpending(held.id, 0, () => 400_000);
+  await tokens.settle(held.id, 0, 0, { budgeted: true, reserved_microusd: 400_000, actual_microusd: 250_000 });
+  const rotated = await tokens.rotate(held.id);
+  assert.deepEqual(rotated.record.budget, { limit_microusd: 1_000_000, reset: 'none', spent_microusd: 250_000, reserved_microusd: 0, period_started_at: now });
+  const raised = await tokens.rotate(rotated.id, { budget_usd: 2, budget_reset: 'daily' });
+  assert.deepEqual(raised.record.budget, { limit_microusd: 2_000_000, reset: 'daily', spent_microusd: 250_000, reserved_microusd: 0, period_started_at: 20_000 * DAY });
+  const plain = await tokens.issue({});
+  await assert.rejects(tokens.rotate(plain.id, { budget_reset: 'daily' }), /budget_reset needs budget_usd on a token without a dollar budget/);
+  assert.equal((await tokens.rotate(plain.id, { budget_usd: 3 })).record.budget.limit_microusd, 3_000_000);
+  assert.deepEqual(Object.keys(await tokens.budgetUsages()).sort(), [raised.id, (await tokens.list()).find(record => record.budget?.limit_microusd === 3_000_000).id].sort());
+});
+
+test('the HTTP router refuses an exhausted token with 429 before any upstream call and reports the spend', { timeout: 30_000 }, async t => {
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'router-dollar-budget-')));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+  let calls = 0;
+  const upstream = createServer(async (request, response) => {
+    calls++;
+    let text = '';
+    for await (const chunk of request) text += chunk;
+    if (JSON.parse(text).stream) {
+      // The final usage event is what a stream settles from.
+      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      response.write(`data: ${JSON.stringify({ id: 'chatcmpl-2', object: 'chat.completion.chunk', model: 'priced', choices: [{ index: 0, delta: { content: 'hi' }, finish_reason: null }] })}\n\n`);
+      response.write(`data: ${JSON.stringify({ id: 'chatcmpl-2', object: 'chat.completion.chunk', model: 'priced', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 2_000, completion_tokens: 100, total_tokens: 2_100 } })}\n\n`);
+      response.end('data: [DONE]\n\n');
+      return;
+    }
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ id: 'chatcmpl-1', object: 'chat.completion', model: 'priced', choices: [{ index: 0, message: { role: 'assistant', content: 'hi' }, finish_reason: 'stop' }], usage: { prompt_tokens: 1_000, completion_tokens: 500, total_tokens: 1_500 } }));
+  });
+  await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => { upstream.close(resolve); upstream.closeAllConnections(); }));
+  const config = {
+    token_secret: secret, token_admin_key: 'budget-operator', storage_policy: 'memory', data_dir: dir,
+    providers: [{ name: 'fixture', kind: 'openai-compatible', base_url: `http://127.0.0.1:${upstream.address().port}/v1`, api_key: 'upstream-key', models: ['priced', 'unpriced'] }],
+    accounts: [{ name: 'primary', provider: 'fixture' }],
+    // $10 / $20 per million: the first call costs 1000*10 + 500*20 = 20000 micro-USD.
+    pricing: { model: [{ name: 'priced', 'input-per-mtok': 10, 'output-per-mtok': 20 }] },
+  };
+  const core = await createRouterCore({ config, env: {} }), router = createNativeRouter({ core, peer: '127.0.0.1' });
+  const call = (path, method, body, token) => router.fetch(new Request(`http://router${path}`, { method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }));
+
+  let response = await call('/api/management/tokens', 'POST', { label: 'budgeted', budget_usd: 0.025, budget_reset: 'daily' }, 'budget-operator');
+  assert.equal(response.status, 200, await response.clone().text());
+  const issued = await response.json();
+  assert.equal(issued.budget_usd, 0.025);
+  assert.equal(issued.budget_reset, 'daily');
+
+  const chat = model => call('/v1/chat/completions', 'POST', { model, max_tokens: 1_000, messages: [{ role: 'user', content: 'x'.repeat(40) }] }, issued.token);
+  response = await chat('priced');
+  assert.equal(response.status, 200, await response.clone().text());
+  await response.text();
+  assert.equal(calls, 1);
+
+  response = await call('/api/management/usage', 'GET', undefined, 'budget-operator');
+  assert.equal(response.status, 200);
+  const [usage] = Object.values((await response.json()).token_budgets);
+  assert.equal(usage.label, 'budgeted');
+  assert.equal(usage.budget_usd, 0.025);
+  assert.equal(usage.spent_usd, 0.02);
+  assert.equal(usage.reserved_usd, 0);
+  assert.equal(usage.remaining_usd, 0.005);
+  assert.match(usage.reset_at, /^\d{4}-\d{2}-\d{2}T00:00:00\+00:00$/);
+
+  // The next request's worst case (its prompt plus max_tokens) no longer fits.
+  response = await chat('priced');
+  assert.equal(response.status, 429);
+  const retryAfter = Number(response.headers.get('retry-after'));
+  assert.ok(retryAfter >= 1 && retryAfter <= DAY, `Retry-After ${retryAfter}`);
+  const refusal = await response.json();
+  assert.equal(refusal.type, 'error');
+  assert.equal(refusal.error.type, 'rate_limit_error');
+  assert.equal(refusal.error.code, 'budget_exceeded');
+  assert.equal(refusal.error.remaining_usd, 0.005);
+  assert.equal(refusal.error.reset_at, usage.reset_at);
+  assert.equal(calls, 1, 'a refused request never reaches the upstream');
+
+  // A model the budget cannot price is refused before the upstream too.
+  response = await chat('unpriced');
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error.code, 'budget_price_unknown');
+  assert.equal(calls, 1);
+
+  // A stream settles from its final usage event: 2000*10 + 100*20 micro-USD.
+  const streamed = await core.tokens.issue({ label: 'streamed', budget_usd: 1 });
+  response = await call('/v1/chat/completions', 'POST', { model: 'priced', stream: true, max_tokens: 1_000, messages: [{ role: 'user', content: 'hi' }] }, streamed.token);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /\[DONE\]/);
+  assert.equal(calls, 2);
+  assert.deepEqual([(await core.tokens.get(streamed.id)).budget.spent_microusd, (await core.tokens.get(streamed.id)).budget.reserved_microusd], [22_000, 0]);
+
+  // An unbudgeted token is never priced, so an unpriced model still works.
+  const client = await core.tokens.issue({ label: 'unbudgeted' });
+  response = await call('/v1/chat/completions', 'POST', { model: 'unpriced', max_tokens: 10, messages: [{ role: 'user', content: 'hi' }] }, client.token);
+  assert.equal(response.status, 200);
+  await response.text();
+  assert.equal(calls, 3);
+});

@@ -9,6 +9,8 @@ import { translateStream, monitorNativeStream } from './streams.mjs';
 import { ResponsesStore, responseOwner, normalizeResponseInput } from './responses.mjs';
 import { createNativeService,boundedBytes,isIngressNetworkHeader } from './native-service.mjs';
 import {estimateRequestBudget} from './token-reservation.mjs';
+import { compilePrices, cost, microusdToUsd, pricedUsage, quote } from './token-budget.mjs';
+import { spendingError } from './tokens.mjs';
 import {requestErrorAction,retryableStatus} from './accounts.mjs';
 import {managementOperation} from './http-management.mjs';
 import {relayWebSocket} from './websocket-relay.mjs';
@@ -25,6 +27,17 @@ import {isGeolocationHeader,sharesGeolocation,sanitizeGeolocation} from './geolo
 import {createSensitiveDataProtection,opaqueSensitiveDataRoute,protectsSensitiveData} from './sensitive-data.mjs';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
+// Compiled `pricing` overrides, recompiled only when the runtime document changes.
+const compiledPrices = new WeakMap();
+const modelPrices = pricing => {
+  if (!pricing || typeof pricing !== 'object') return () => null;
+  if (!compiledPrices.has(pricing)) {
+    try { compiledPrices.set(pricing, compilePrices(pricing)); }
+    catch (error) { throw new ProtocolError(`Invalid pricing configuration: ${error.message}`, 500); }
+  }
+  return compiledPrices.get(pricing);
+};
+const priceNames = model => { const name = typeof model === 'string' ? model.trim() : ''; const bare = name.startsWith('models/') ? name.slice(7) : ''; return [name, bare].filter(Boolean); };
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...headers } });
 const redactedKeys = /(?:api[_-]?key|password|secret|authorization|credential|cookie|(?:access|refresh|id)[_-]?token|^token$)/i;
 export function redact(value) {
@@ -119,6 +132,9 @@ export function createNativeRouter(options = {}) {
   let server;
   const configuration = () => core.config ?? options.config ?? {};
   const errorResponse = (error, protocol) => {
+    // Dollar-budget refusals (src/token_http.rs) use one envelope for every
+    // protocol, so clients can read `code`, `remaining_usd` and `reset_at`.
+    if (error.fields) return json({ type: 'error', error: { type: 'rate_limit_error', ...error.fields, message: error.message } }, error.status, error.headers ?? {});
     const status = error.status ?? 500;
     const message = status >= 500 && !(error instanceof ProtocolError) ? 'Router request failed' : error.message;
     return json(protocol === 'gemini' ? {error:{code:status,message,status:({400:'INVALID_ARGUMENT',401:'PERMISSION_DENIED',403:'PERMISSION_DENIED',404:'NOT_FOUND',429:'RESOURCE_EXHAUSTED',503:'UNAVAILABLE'})[status] ?? 'INTERNAL'}} : protocol === 'anthropic' ? { type: 'error', error: { type: status === 401 ? 'authentication_error' : status === 429 ? 'rate_limit_error' : 'api_error', message } } : { error: { message, type: status === 401 ? 'authentication_error' : status === 400 ? 'invalid_request_error' : 'api_error', code: error.code ?? null } }, status);
@@ -181,11 +197,13 @@ export function createNativeRouter(options = {}) {
       const client = path.endsWith('/client');
       const input = {...body,...(body.allowed_models ? {model_policy:{allowed_models:body.allowed_models,allow_substitution:body.allow_model_substitution ?? false,substitution_source:body.model_substitution_source ?? null}}:{}),...(client ? {scope:'',admin:false,account:'primary',principal_id:'primary'}:{})};
       if (client && !body.client_kind) throw new ProtocolError('client_kind is required');
+      // Dollar budgets are set on ordinary issue and rotation only, as in Rust (issue #835).
+      if (client) { delete input.budget_usd; delete input.budget_reset; }
       if (body.run_lease && !body.ephemeral) throw new ProtocolError('run_lease requires an ephemeral wrapper credential');
       if(body.sliding_expiry)input.sliding_window_seconds=(body.ttl_hours ?? 24)*3600;
       if(body.run_lease)input.run_lease_seconds=body.run_lease_seconds ?? 120;
       const result = await core.tokens.issue(input);
-      return json({token:typeof result === 'string' ? result : result.token,ttl_hours:body.ttl_hours ?? 24,label:result.record?.label ?? body.label ?? '',...(client ? {client_kind:result.record?.client_kind ?? body.client_kind,principal_id:'primary',model_policy:result.record?.model_policy ?? input.model_policy ?? {}} : {account:body.account ?? null,max_requests:body.max_requests ?? null,max_tokens:body.max_tokens ?? null,rate_limit_per_minute:body.rate_limit_per_minute ?? null,scope:body.scope ?? ''})});
+      return json({token:typeof result === 'string' ? result : result.token,ttl_hours:body.ttl_hours ?? 24,label:result.record?.label ?? body.label ?? '',...(client ? {client_kind:result.record?.client_kind ?? body.client_kind,principal_id:'primary',model_policy:result.record?.model_policy ?? input.model_policy ?? {}} : {account:body.account ?? null,max_requests:body.max_requests ?? null,max_tokens:body.max_tokens ?? null,rate_limit_per_minute:body.rate_limit_per_minute ?? null,scope:body.scope ?? '',budget_usd:result.record?.budget ? microusdToUsd(result.record.budget.limit_microusd) : null,budget_reset:result.record?.budget?.reset ?? null})});
     }
     if (path === '/api/management/tokens/revoke' && method === 'POST') {const id=body.id ?? body.token_id;await core.tokens.revoke(id);return json({revoked:id});}
     if (['/api/management/tokens/rotate','/api/management/tokens/rotate-client'].includes(path) && method === 'POST') {
@@ -236,7 +254,7 @@ export function createNativeRouter(options = {}) {
       if (result === undefined) throw new ProtocolError('Cooldown reset is not supported by this core', 501);
       return json(result);
     }
-    if (path === '/api/management/usage' && method === 'GET') return json({ ...counters });
+    if (path === '/api/management/usage' && method === 'GET') return json({ ...counters, token_budgets: await core.tokens?.budgetUsages?.() ?? {} });
     throw new ProtocolError('Route not found', 404);
   }
   async function inference(request, source, body) {
@@ -260,16 +278,31 @@ export function createNativeRouter(options = {}) {
     const context = { ...routingContext(request, claims), model: body.model, protocol: source, sessionKey: request.headers.get('x-router-session') ?? undefined, exclude: [] };
     const candidates = core.candidates ? await core.candidates(context) : [await core.route(context)];
     if (!candidates?.length) throw new ProtocolError('No eligible upstream account for this model', 503);
-    const reserve = estimateRequestBudget(body).total;
+    const estimate = estimateRequestBudget(body), reserve = estimate.total;
     const tokenId = claims.sub ?? claims.id;
-    if (tokenId && core.tokens?.admit) {
+    // Dollar budgets (issue #835, src/spend_admission.rs): an operator
+    // `pricing` override wins over the catalog price the core reports, for
+    // the model as sent and then without a Gemini-style `models/` prefix. The
+    // lookup runs only for a token that has a budget.
+    let rate;
+    const priceOf = () => rate === undefined ? (rate = priceNames(body.model).map(modelPrices(configuration().pricing)).find(Boolean) ?? priceNames(body.model).map(name => core.modelPrice?.(name)).find(Boolean) ?? null) : rate;
+    let budgeted = false, quoted = 0;
+    if (tokenId && core.tokens?.admitSpending) {
+      const admission = await core.tokens.admitSpending(tokenId, reserve, () => { const price = priceOf(); quoted = price ? quote(price, estimate.input, estimate.output) : 0; return price ? quoted : null; });
+      if (admission.verdict !== 'admitted') throw spendingError(admission, body.model, Math.floor(clock()/1000));
+      budgeted = admission.budgeted;
+    } else if (tokenId && core.tokens?.admit) {
       const denial = await core.tokens.admit(tokenId, reserve);
       if (typeof denial === 'string' && denial !== 'admitted' || denial === false) { const error = new ProtocolError(typeof denial === 'string' ? denial : 'Token budget exceeded', 429); error.code = typeof denial === 'string' ? denial : 'token_limit_exceeded'; throw error; }
     }
     let settled = false;
     const settle = async usage => {
       if (settled) return;
-      if (tokenId && core.tokens?.settle) await core.tokens.settle(tokenId, reserve, usage?.total ?? 0);
+      // The dollar reservation is released and swapped for what the reported
+      // usage cost; a request that reported none (it failed upstream) costs
+      // nothing. Streams settle here from their final usage event.
+      const money = budgeted ? [{ budgeted, reserved_microusd: quoted, actual_microusd: usage ? cost(priceOf(), pricedUsage(usage)) : 0 }] : [];
+      if (tokenId && core.tokens?.settle) await core.tokens.settle(tokenId, reserve, usage?.total ?? 0, ...money);
       settled = true;
       if (usage) { counters.input_tokens += usage.input; counters.output_tokens += usage.output; }
     };

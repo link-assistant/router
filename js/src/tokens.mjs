@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { tokenBudgetPermits } from '../portable/policy.mjs';
 import { MemoryTokenStore } from './storage.mjs';
 import { isSyntheticTokenId,diagnosticReason,firstAuthenticationOutcome } from './emergency-auth.mjs';
+import { admitSpending, budgetExceededFields, budgetExceededMessage, budgetUsage, carried, limitFromUsd, newBudget, parseBudgetReset, roll, settleBudget } from './token-budget.mjs';
 
 export class RouterError extends Error {
   constructor(code, message, status = 400) { super(message); this.name = 'RouterError'; this.code = code; this.status = status; }
@@ -38,7 +39,8 @@ export class TokenManager {
     const body = `${encode({typ:'JWT',alg:'HS256'})}.${encode(claims)}`;
     return `la_sk_${body}.${createHmac('sha256', this.secret).update(body).digest('base64url')}`;
   }
-  async issue(options = {}) {
+  // `carriedBudget` is rotation's internal hand-over; request bodies cannot set it.
+  async issue(options = {}, carriedBudget) {
     ensureRealSecret(this.secret);
     options = {...options};
     if (options.client_kind != null) { const name = String(options.client_kind).trim().toLowerCase(); options.client_kind = clientAliases.get(name) ?? name; }
@@ -52,11 +54,13 @@ export class TokenManager {
     if (typeof (options.label ?? '') !== 'string') throw new RouterError('invalid_argument','label must be a string');
     validateModelPolicy(options.model_policy);
     const now = this.clock(), id = randomUUID();
+    const budget = carriedBudget ?? requestedBudget(options.budget_usd, options.budget_reset, now);
     const claims = { sub:id, iat:now, exp:now+ttl*3600, label:options.label ?? '' };
     for (const field of ['scope','github_repos','client_kind','principal_id']) if (options[field] && (field !== 'github_repos' || options[field].length)) claims[field] = options[field];
     const record = { ...structuredClone(defaults), id, label:claims.label, issued_at:now, expires_at:claims.exp, revoked:false };
     for (const field of Object.keys(defaults)) if (Object.hasOwn(options, field)) record[field] = structuredClone(options[field]);
     if (options.run_lease_seconds != null) record.run_lease_expires_at = now + options.run_lease_seconds;
+    if (budget) record.budget = budget;
     const token = this.sign(claims);
     await this.store.transaction(records => {
       for (const [key, held] of records) if (held.ephemeral && (held.revoked || held.expires_at <= now)) records.delete(key);
@@ -124,39 +128,59 @@ export class TokenManager {
     for (const field of ['label','account','max_requests','max_tokens','rate_limit_per_minute']) options[field] = overrides[field] ?? held[field];
     options.ttl_hours = overrides.ttl_hours ?? options.ttl_hours;
     for (const field of ['scope','github_repos','client_kind','principal_id','model_policy']) options[field] = held[field];
+    const budget = rotatedBudget(held.budget, overrides, this.clock());
     // Rust rotation mints a fresh durable, fixed-clock token with reset usage,
     // then revokes the old token after successful issuance.
-    const replacement = await this.issue(options);
+    const replacement = await this.issue(options, budget);
     await this.revoke(id); return replacement;
   }
-  async admit(id, reserve = 0) {
-    if (isSyntheticTokenId(id)) return 'admitted';
+  async admit(id, reserve = 0) { return (await this.admitSpending(id, reserve)).verdict; }
+  // Source contract: src/token_spend.rs. `quote` yields the request's
+  // worst-case cost in micro-USD (null for an unpriced model) and runs only
+  // for a token with a dollar budget.
+  async admitSpending(id, reserve = 0, quote = () => null) {
+    if (isSyntheticTokenId(id)) return { verdict:'admitted', budgeted:false };
     number(reserve, 'reserve');
     return this.store.transaction(records => {
-      const r = records.get(id); if (!r) return 'admitted';
+      const r = records.get(id); if (!r) return { verdict:'admitted', budgeted:false };
       const now = this.clock();
       if (r.revoked || (r.expires_at < now-this.leeway)) throw new RouterError('revoked','Token unavailable',401);
-      if (r.max_requests != null && r.used_requests >= r.max_requests) return 'request_limit_exceeded';
-      if (r.max_tokens != null && (r.used_tokens ?? 0)+(r.reserved_tokens ?? 0) >= r.max_tokens || !tokenBudgetPermits(r.used_tokens ?? 0,r.reserved_tokens ?? 0,reserve,r.max_tokens ?? -1)) return 'token_limit_exceeded';
-      if (r.rate_limit_per_minute != null) {
-        if (now-r.rate_window_started_at >= 60) { r.rate_window_started_at = now; r.rate_window_requests = 0; }
-        if (r.rate_window_requests >= r.rate_limit_per_minute) return 'rate_limit_exceeded';
-        r.rate_window_requests++;
-      }
-      r.used_requests++; r.reserved_tokens = (r.reserved_tokens ?? 0)+reserve;
-      if (r.sliding_window_seconds) r.expires_at = Math.max(r.expires_at,now+r.sliding_window_seconds);
-      return 'admitted';
+      return admitSpending(r, now, r.budget ? quote() : null, () => this.admitRecord(r, now, reserve));
     });
   }
-  async settle(id, reserved, actual) {
+  admitRecord(r, now, reserve) {
+    if (r.max_requests != null && r.used_requests >= r.max_requests) return 'request_limit_exceeded';
+    if (r.max_tokens != null && (r.used_tokens ?? 0)+(r.reserved_tokens ?? 0) >= r.max_tokens || !tokenBudgetPermits(r.used_tokens ?? 0,r.reserved_tokens ?? 0,reserve,r.max_tokens ?? -1)) return 'token_limit_exceeded';
+    if (r.rate_limit_per_minute != null) {
+      if (now-r.rate_window_started_at >= 60) { r.rate_window_started_at = now; r.rate_window_requests = 0; }
+      if (r.rate_window_requests >= r.rate_limit_per_minute) return 'rate_limit_exceeded';
+      r.rate_window_requests++;
+    }
+    r.used_requests++; r.reserved_tokens = (r.reserved_tokens ?? 0)+reserve;
+    if (r.sliding_window_seconds) r.expires_at = Math.max(r.expires_at,now+r.sliding_window_seconds);
+    return 'admitted';
+  }
+  async settle(id, reserved, actual, money = {}) {
     if (isSyntheticTokenId(id)) return;
     number(reserved,'reserved'); number(actual,'actual');
-    return this.store.transaction(records => { const r = records.get(id); if (r) { r.reserved_tokens = Math.max(0,(r.reserved_tokens ?? 0)-reserved); r.used_tokens = Math.min(Number.MAX_SAFE_INTEGER,(r.used_tokens ?? 0)+actual); } });
+    const reservedMicrousd = number(money.reserved_microusd ?? 0,'reserved_microusd'), actualMicrousd = number(money.actual_microusd ?? 0,'actual_microusd');
+    return this.store.transaction(records => {
+      const r = records.get(id); if (!r) return;
+      r.reserved_tokens = Math.max(0,(r.reserved_tokens ?? 0)-reserved); r.used_tokens = Math.min(Number.MAX_SAFE_INTEGER,(r.used_tokens ?? 0)+actual);
+      if (r.budget && money.budgeted) settleBudget(r.budget, this.clock(), reservedMicrousd, actualMicrousd);
+    });
+  }
+  /** Dollar budgets of usable tokens keyed by id, for `GET /api/management/usage`. */
+  async budgetUsages() {
+    const now = this.clock(), result = {};
+    for (const record of await this.store.list()) if (record.budget && !record.revoked && record.expires_at > now) result[record.id] = budgetUsage(record.label, roll(structuredClone(record.budget), now));
+    return result;
   }
   async releaseStaleReservations() { return this.store.transaction(records => { let n = 0; for (const r of records.values()) if (r.reserved_tokens) { r.reserved_tokens = 0; n++; } return n; }); }
-  async enforceRequestBudget(id,reserve = 0) {
-    const verdict = await this.admit(id,reserve);
-    if (verdict !== 'admitted') {const error=new RouterError(verdict,'Router token budget is exhausted',429);this.diagnostics?.record(diagnosticReason(error));throw error;}
+  async enforceRequestBudget(id,reserve = 0,quote,model) {
+    const admission = await this.admitSpending(id,reserve,quote);
+    if (admission.verdict !== 'admitted') {const error=spendingError(admission,model,this.clock());this.diagnostics?.record(diagnosticReason(error));throw error;}
+    return admission.budgeted;
   }
   async recordUsage(id,tokens) { return this.settle(id,0,tokens); }
   async renewRunLease(id) {
@@ -168,5 +192,35 @@ export class TokenManager {
       return record.run_lease_expires_at;
     });
   }
+}
+/** The error for a refused admission; a dollar refusal carries its 429 fields and Retry-After. */
+export function spendingError(admission, model = 'unknown', now = Math.floor(Date.now()/1000)) {
+  if (admission.verdict === 'budget_price_unknown') {
+    const error = new RouterError('budget_price_unknown', `Token has a dollar budget but model '${model}' has no known price, so the request's cost cannot be bounded. Ask the operator to add a price for it.`, 403);
+    error.fields = { type:'permission_error', code:'budget_price_unknown' };
+    return error;
+  }
+  if (admission.verdict !== 'budget_exceeded') return new RouterError(admission.verdict,'Router token budget is exhausted',429);
+  const error = new RouterError('budget_exceeded', budgetExceededMessage(admission), 429);
+  error.fields = budgetExceededFields(admission);
+  if (admission.reset_at != null) error.headers = { 'retry-after': String(Math.max(1, admission.reset_at-now)) };
+  return error;
+}
+function requestedBudget(usd, reset, now) {
+  const kind = reset == null ? null : parseBudgetReset(reset);
+  if (reset != null && kind == null) throw new RouterError('invalid_argument','budget_reset must be "daily" or "none"');
+  if (usd == null) { if (kind != null) throw new RouterError('invalid_argument','budget_reset needs budget_usd'); return null; }
+  return newBudget(budgetLimit(usd), kind ?? 'none', now);
+}
+function budgetLimit(usd) { try { return limitFromUsd(usd); } catch (error) { throw new RouterError('invalid_argument', error.message); } }
+/** Source contract: rotated_budget in src/token_spend.rs; the period spend carries over. */
+export function rotatedBudget(current, overrides = {}, now) {
+  const limit = overrides.budget_usd == null ? null : budgetLimit(overrides.budget_usd);
+  const reset = overrides.budget_reset == null ? null : parseBudgetReset(overrides.budget_reset);
+  if (overrides.budget_reset != null && reset == null) throw new RouterError('invalid_argument','budget_reset must be "daily" or "none"');
+  if (current) return carried(current, limit, reset, now);
+  if (limit != null) return newBudget(limit, reset ?? 'none', now);
+  if (reset != null) throw new RouterError('invalid_argument','budget_reset needs budget_usd on a token without a dollar budget');
+  return null;
 }
 export const codexTokenAlias = token => token.startsWith('la_sk_') ? `at-${token.slice(6)}` : null;

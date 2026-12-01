@@ -248,8 +248,8 @@ impl TokenError {
             Self::RateLimitExceeded => Cow::Borrowed("Token has reached its per-minute rate limit"),
             Self::BudgetExceeded(facts) => Cow::Owned(format!(
                 "Token has reached its dollar budget: {}. This request's worst-case cost does \
-                 not fit; wait for the reset, lower max_tokens, or use a token with a larger \
-                 --budget-usd.",
+                 not fit; wait for the reset, lower max_tokens, or ask the operator for a \
+                 larger budget_usd.",
                 facts.describe()
             )),
             Self::BudgetPriceUnknown(model) => Cow::Owned(format!(
