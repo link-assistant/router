@@ -60,14 +60,32 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.sha }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '26.13.1'
           package-manager-cache: false
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
+      # Prepare and verify the compiler before checking out the requested source.
+      - &prepare-benchmark-base-compiler
+        name: Prepare the benchmark base's compatible TypeScript toolchain
+        if: ${{ github.event_name == 'pull_request' && inputs.sha == github.event.pull_request.base.sha && inputs.sha == '9c5aee13fd88f4a1174ce83f9f943f7574a12517' }}
+        env:
+          TYPESCRIPT_LOCK_SHA: '481fd09a5f8419a210846b3e6863f7e6b2ec6f54'
+        working-directory: ${{ runner.temp }}
+        run: |-
+          toolchain_dir="$RUNNER_TEMP/benchmark-typescript"
+          mkdir -- "$toolchain_dir"
+          git -C "$toolchain_dir" init --quiet
+          git -C "$toolchain_dir" fetch --no-tags --depth=1 https://github.com/link-assistant/router.git "$TYPESCRIPT_LOCK_SHA"
+          git -C "$toolchain_dir" show "$TYPESCRIPT_LOCK_SHA:js/package.json" > "$toolchain_dir/package.json"
+          git -C "$toolchain_dir" show "$TYPESCRIPT_LOCK_SHA:js/package-lock.json" > "$toolchain_dir/package-lock.json"
+          npm ci --prefix "$toolchain_dir" --ignore-scripts
+          test "$(node "$toolchain_dir/node_modules/typescript/bin/tsc" --version)" = 'Version 5.9.3'
+          printf 'Benchmark base uses lockfile-installed TypeScript 5.9.3 from %s\n' "$TYPESCRIPT_LOCK_SHA"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.sha }}
       - name: Verify immutable source commit
         env:
           EXPECTED_SHA: ${{ inputs.sha }}
@@ -77,8 +95,16 @@ jobs:
             const expected = process.env.EXPECTED_SHA;
             if (!/^[a-f0-9]{40}$/.test(expected) || execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'}).trim() !== expected) process.exit(1);
           "
-      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
       - run: npm ci --prefix js --ignore-scripts
+      - &apply-benchmark-base-compiler
+        name: Apply the verified compiler to the benchmark base
+        if: ${{ github.event_name == 'pull_request' && inputs.sha == github.event.pull_request.base.sha && inputs.sha == '9c5aee13fd88f4a1174ce83f9f943f7574a12517' }}
+        run: |-
+          toolchain_dir="$RUNNER_TEMP/benchmark-typescript"
+          trap 'rm -rf -- "$toolchain_dir"' EXIT
+          mv js/node_modules/typescript "$toolchain_dir/replaced-typescript"
+          mv "$toolchain_dir/node_modules/typescript" js/node_modules/typescript
+          git diff --exit-code HEAD --
       - run: npm run native:test --prefix js
       - name: Collect runner scheduling diagnostics
         if: ${{ always() && runner.debug == '1' }}
@@ -96,10 +122,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.sha }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '26.13.1'
@@ -108,6 +130,12 @@ jobs:
         with:
           bun-version: 1.4.5
           no-cache: true
+      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
+      - *prepare-benchmark-base-compiler
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.sha }}
       - name: Verify immutable source commit
         env:
           EXPECTED_SHA: ${{ inputs.sha }}
@@ -117,17 +145,13 @@ jobs:
             const expected = process.env.EXPECTED_SHA;
             if (!/^[a-f0-9]{40}$/.test(expected) || execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'}).trim() !== expected) process.exit(1);
           "
-      - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
       - run: npm ci --prefix js --ignore-scripts
+      - *apply-benchmark-base-compiler
       - run: npm run native:test:bun --prefix js
   typescript:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.sha }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '20.20.2'
@@ -136,6 +160,12 @@ jobs:
         with:
           bun-version: 1.4.5
           no-cache: true
+      - run: npm install --global npm@11.21.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
+      - *prepare-benchmark-base-compiler
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.sha }}
       - name: Verify immutable source commit
         env:
           EXPECTED_SHA: ${{ inputs.sha }}
@@ -145,8 +175,8 @@ jobs:
             const expected = process.env.EXPECTED_SHA;
             if (!/^[a-f0-9]{40}$/.test(expected) || execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8'}).trim() !== expected) process.exit(1);
           "
-      - run: npm install --global npm@11.21.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
       - run: npm ci --prefix js --ignore-scripts
+      - *apply-benchmark-base-compiler
       - run: npm ci --prefix ui --ignore-scripts
       - run: node scripts/run-node-tests.mjs --outer-timeout-ms=180000 scripts/test/node-case-deadlines.test.mjs
       - run: npm run typecheck --prefix js

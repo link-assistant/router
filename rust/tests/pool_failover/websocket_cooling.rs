@@ -58,6 +58,10 @@ pub async fn vendor_websocket(
 }
 
 async fn run_turn(pool: &Pool, model: &str) -> Value {
+    run_turn_events(pool, model).await.pop().unwrap()
+}
+
+async fn run_turn_events(pool: &Pool, model: &str) -> Vec<Value> {
     let url = format!(
         "{}{CODEX_RESPONSES}",
         pool.url.replacen("http://", "ws://", 1)
@@ -79,15 +83,18 @@ async fn run_turn(pool: &Pool, model: &str) -> Value {
     );
     let (mut socket, _) = tokio_tungstenite::connect_async(request).await.unwrap();
     socket.send(tungstenite::Message::Text(json!({"type":"response.create", "stream_id":"child", "model":model, "store":false, "input":"hello"}).to_string().into())).await.unwrap();
-    let terminal = tokio::time::timeout(Duration::from_secs(5), async {
+    let events = tokio::time::timeout(Duration::from_secs(5), async {
+        let mut events = Vec::new();
         while let Some(message) = socket.next().await {
             if let tungstenite::Message::Text(text) = message.unwrap() {
                 let event: Value = serde_json::from_str(&text).unwrap();
-                if matches!(
+                let terminal = matches!(
                     event["type"].as_str(),
                     Some("response.completed" | "response.failed" | "error")
-                ) {
-                    return event;
+                );
+                events.push(event);
+                if terminal {
+                    return events;
                 }
             }
         }
@@ -96,7 +103,7 @@ async fn run_turn(pool: &Pool, model: &str) -> Value {
     .await
     .unwrap();
     let _ = socket.close(None).await;
-    terminal
+    events
 }
 
 fn seed_catalogs(pool: &Pool) {
@@ -168,4 +175,44 @@ async fn websocket_model_quota_keeps_the_sibling_available() {
         "response.completed"
     );
     assert_eq!(pool.vendor.accounts_seen(), ["primary", "primary"]);
+}
+
+#[tokio::test]
+async fn websocket_capacity_replays_only_before_output_and_preserves_the_turn() {
+    for committed in [false, true] {
+        let pool = Pool::start(Options {
+            codex: true,
+            failover: false,
+            ..Options::default()
+        })
+        .await;
+        seed_catalogs(&pool);
+        let first = if committed {
+            json!({"type":"response.output_text.delta","delta":"visible"})
+        } else {
+            json!({"type":"response.created","response":{"id":"rejected","output":[]}})
+        };
+        let failed = json!({"type":"error","error":{"code":"server_is_overloaded"}});
+        pool.vendor.script(
+            "primary",
+            [Reply::Recorded {
+                status: 200,
+                body: format!("data: {first}\n\ndata: {failed}\n\n"),
+                reset: false,
+            }],
+        );
+
+        let events = run_turn_events(&pool, "gpt-5").await;
+        let seen = pool.vendor.seen();
+        if committed {
+            assert_eq!(events[0]["delta"], "visible");
+            assert_eq!(events[1]["error"], failed["error"]);
+            assert_eq!(seen.len(), 1);
+        } else {
+            assert_eq!(events[0]["response"]["id"], "resp_primary");
+            assert_eq!(events.last().unwrap()["type"], "response.completed");
+            assert_eq!(seen.len(), 2);
+            assert_eq!(seen[0], seen[1]);
+        }
+    }
 }

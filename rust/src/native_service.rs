@@ -360,7 +360,18 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
         body
     };
     let usage_token_id = tracks_native_usage(service, path).then_some(claims.sub.as_str());
-    let mut response = relay_native_http(&state, &method, body, target, usage_token_id).await;
+    let retry_capacity = service == Service::Codex
+        && method == Method::POST
+        && path == "/api/services/codex/v1/responses/compact";
+    let mut response = relay_native_http(
+        &state,
+        &method,
+        body,
+        target,
+        usage_token_id,
+        retry_capacity,
+    )
+    .await;
     if let Some(namespace) = created_response_namespace(service, path) {
         let context = crate::resource_capture::CaptureContext::native(
             namespace,

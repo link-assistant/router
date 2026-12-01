@@ -8,9 +8,9 @@ use tokio_tungstenite::tungstenite;
 
 use super::{
     AppState, MAX_CONNECTION_AGE, MAX_NAMED_STREAMS, Surface, UpstreamTarget,
-    downstream_to_upstream, fail_and_close, reserve_turn, session::payload_rule_error,
-    target_state, thinking_controls, tracking::TurnTracking, upstream_to_downstream,
-    validate_stream_id, websocket_error,
+    capacity::SocketCapacity, downstream_to_upstream, fail_and_close, reserve_turn,
+    session::payload_rule_error, target_state, thinking_controls, tracking::TurnTracking,
+    upstream_to_downstream, validate_stream_id, websocket_error,
 };
 use crate::output_limit::ResponsesFrame;
 
@@ -27,12 +27,14 @@ pub(super) async fn relay<S>(
     mut downstream: WebSocket,
     mut upstream: tokio_tungstenite::WebSocketStream<S>,
     mut privacy: Option<crate::sensitive_data::WebSocketPrivacy>,
+    mut capacity: Option<SocketCapacity>,
 ) where
     S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin,
 {
     let connection_limit = tokio::time::sleep(MAX_CONNECTION_AGE);
     tokio::pin!(connection_limit);
     loop {
+        let wake = capacity.as_ref().and_then(SocketCapacity::wake);
         tokio::select! {
             biased;
             () = &mut connection_limit => {
@@ -48,6 +50,17 @@ pub(super) async fn relay<S>(
                 let _ = downstream.send(Message::Close(Some(CloseFrame { code: 1000, reason: "connection lifetime reached".into() }))).await;
                 let _ = upstream.close(None).await;
                 break;
+            }
+            () = wait_for_capacity(wake) => {
+                if let Some(capacity) = &mut capacity {
+                    if let Some(request) = capacity.replay() {
+                        if upstream.send(tungstenite::Message::Text(request)).await.is_err() {
+                            break;
+                        }
+                    } else if !forward_buffered(&mut downstream, tracking, &mut privacy, capacity.release()).await {
+                        break;
+                    }
+                }
             }
             client_message = downstream.next() => {
                 let Some(client_message) = client_message else {
@@ -80,6 +93,7 @@ pub(super) async fn relay<S>(
                     let _ = upstream.close(None).await;
                     break;
                 }
+                let mut create = None;
                 if let Message::Text(text) = &message {
                     let bytes = text.as_bytes();
                     let mut value = match serde_json::from_slice::<Value>(bytes) {
@@ -273,21 +287,38 @@ pub(super) async fn relay<S>(
                         if let Some(lane_name) = lane.as_ref() {
                             named_streams.insert(lane_name.clone());
                         }
+                        create = Some(lane.clone());
                         tracking.push(lane, tracker, target, &value, output_limit);
                     }
                 }
                 let closes = matches!(message, Message::Close(_));
                 let upstream_message = downstream_to_upstream(message);
+                if let Some(capacity) = &mut capacity {
+                    let frames = match (&upstream_message, create) {
+                        (tungstenite::Message::Text(text), Some(lane)) => capacity.start(lane, text.clone()),
+                        (tungstenite::Message::Text(_) | tungstenite::Message::Binary(_), _) => capacity.release(),
+                        _ => Vec::new(),
+                    };
+                    if !forward_buffered(&mut downstream, tracking, &mut privacy, frames).await {
+                        break;
+                    }
+                }
                 if upstream.send(upstream_message).await.is_err() || closes {
                     break;
                 }
             }
             upstream_message = upstream.next() => {
+                if !matches!(&upstream_message, Some(Ok(tungstenite::Message::Text(_) | tungstenite::Message::Ping(_) | tungstenite::Message::Pong(_))))
+                    && let Some(capacity) = &mut capacity
+                    && !forward_buffered(&mut downstream, tracking, &mut privacy, capacity.release()).await
+                {
+                    break;
+                }
                 let Some(upstream_message) = upstream_message else {
                     let _ = downstream.send(Message::Close(Some(CloseFrame { code: 1011, reason: "upstream disconnected".into() }))).await;
                     break;
                 };
-                let mut message = match upstream_message {
+                let message = match upstream_message {
                     Ok(message) => message,
                     Err(error) => {
                         let event = websocket_error(
@@ -303,46 +334,91 @@ pub(super) async fn relay<S>(
                         break;
                     }
                 };
-                let mut terminal = None;
-                if let tungstenite::Message::Text(text) = &message
-                    && let Ok(mut value) = serde_json::from_slice::<Value>(text.as_bytes())
+                if let Some(capacity) = &mut capacity
+                    && let tungstenite::Message::Text(text) = message
                 {
-                    match tracking.observe(&mut value, text.as_bytes()) {
-                        ResponsesFrame::Forward => {}
-                        ResponsesFrame::Omit => continue,
-                        ResponsesFrame::Rewrite => {
-                            message = tungstenite::Message::Text(value.to_string().into());
-                        }
-                        ResponsesFrame::Exhausted { delta, incomplete } => {
-                            if delta {
-                                message = tungstenite::Message::Text(value.to_string().into());
-                                terminal = Some(incomplete);
-                            } else {
-                                message = tungstenite::Message::Text(incomplete.to_string().into());
-                            }
-                        }
-                    }
-                }
-                let closes = matches!(message, tungstenite::Message::Close(_));
-                let message = match (message, &mut privacy) {
-                    (tungstenite::Message::Text(text), Some(policy)) => {
-                        Message::Text(policy.restore_event(text.as_str()).into())
-                    }
-                    (message, _) => upstream_to_downstream(message),
-                };
-                if downstream.send(message).await.is_err() || closes {
-                    break;
-                }
-                if let Some(terminal) = terminal {
-                    let mut text = terminal.to_string();
-                    if let Some(policy) = &mut privacy {
-                        text = policy.restore_event(&text);
-                    }
-                    if downstream.send(Message::Text(text.into())).await.is_err() {
+                    if !forward_buffered(&mut downstream, tracking, &mut privacy, capacity.observe(text)).await {
                         break;
                     }
+                } else if !forward_message(&mut downstream, tracking, &mut privacy, message).await {
+                    break;
                 }
             }
         }
     }
+}
+
+async fn wait_for_capacity(ready: Option<tokio::time::Instant>) {
+    if let Some(ready) = ready {
+        tokio::time::sleep_until(ready).await;
+    } else {
+        std::future::pending::<()>().await;
+    }
+}
+
+async fn forward_buffered(
+    downstream: &mut WebSocket,
+    tracking: &mut TurnTracking,
+    privacy: &mut Option<crate::sensitive_data::WebSocketPrivacy>,
+    frames: Vec<tungstenite::Utf8Bytes>,
+) -> bool {
+    for frame in frames {
+        if !forward_message(
+            downstream,
+            tracking,
+            privacy,
+            tungstenite::Message::Text(frame),
+        )
+        .await
+        {
+            return false;
+        }
+    }
+    true
+}
+
+async fn forward_message(
+    downstream: &mut WebSocket,
+    tracking: &mut TurnTracking,
+    privacy: &mut Option<crate::sensitive_data::WebSocketPrivacy>,
+    mut message: tungstenite::Message,
+) -> bool {
+    let mut terminal = None;
+    if let tungstenite::Message::Text(text) = &message
+        && let Ok(mut value) = serde_json::from_slice::<Value>(text.as_bytes())
+    {
+        match tracking.observe(&mut value, text.as_bytes()) {
+            ResponsesFrame::Forward => {}
+            ResponsesFrame::Omit => return true,
+            ResponsesFrame::Rewrite => {
+                message = tungstenite::Message::Text(value.to_string().into());
+            }
+            ResponsesFrame::Exhausted { delta, incomplete } => {
+                if delta {
+                    message = tungstenite::Message::Text(value.to_string().into());
+                    terminal = Some(incomplete);
+                } else {
+                    message = tungstenite::Message::Text(incomplete.to_string().into());
+                }
+            }
+        }
+    }
+    let closes = matches!(message, tungstenite::Message::Close(_));
+    let message = match (message, privacy.as_mut()) {
+        (tungstenite::Message::Text(text), Some(policy)) => {
+            Message::Text(policy.restore_event(text.as_str()).into())
+        }
+        (message, _) => upstream_to_downstream(message),
+    };
+    if downstream.send(message).await.is_err() || closes {
+        return false;
+    }
+    if let Some(terminal) = terminal {
+        let mut text = terminal.to_string();
+        if let Some(policy) = privacy {
+            text = policy.restore_event(&text);
+        }
+        return downstream.send(Message::Text(text.into())).await.is_ok();
+    }
+    true
 }

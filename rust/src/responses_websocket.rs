@@ -18,11 +18,12 @@ use crate::providers::ProviderKind;
 use crate::sensitive_data::WebSocketPrivacy;
 use crate::subscription::SubscriptionProvider;
 
-#[path = "responses_websocket/session.rs"]
-mod session;
-
+#[path = "responses_websocket/capacity.rs"]
+mod capacity;
 #[path = "responses_websocket/relay.rs"]
 mod relay_session;
+#[path = "responses_websocket/session.rs"]
+mod session;
 #[path = "responses_websocket/thinking.rs"]
 mod thinking_controls;
 

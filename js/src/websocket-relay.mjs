@@ -3,6 +3,7 @@ import {request as httpsRequest} from 'node:https';
 import {createHash,randomBytes} from 'node:crypto';
 import {ProtocolError,normalizeUsage} from './protocols.mjs';
 import {sanitizeGeolocation,sharesGeolocation} from './geolocation.mjs';
+import {CodexSocketCapacity,preludeWaitMs} from './codex-capacity.mjs';
 const guid='258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const accept = key => createHash('sha1').update(key+guid).digest('base64');
 /** Encode one complete bounded message after inspection, with a fresh client mask. */
@@ -62,7 +63,7 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
   const key=incoming.headers['sec-websocket-key'];
   if(typeof key !== 'string' || !/^[A-Za-z0-9+/]{22}==$/.test(key) || incoming.headers['sec-websocket-version'] !== '13'){reject(downstream,400,'Invalid WebSocket handshake');return;}
   let binding;try{binding=await target();}catch(error){reject(downstream,error.status ?? 500,error.message);return;}
-  const {url,headers,claims,privacy}=binding,upstreamKey=randomBytes(16).toString('base64');
+  const {url,headers,claims,privacy,codexResponses}=binding,upstreamKey=randomBytes(16).toString('base64');
   const shareGeolocation=sharesGeolocation(new Headers(incoming.headers));
   const options={...(binding.ca?{ca:binding.ca}:{}),method:'GET',headers:{...Object.fromEntries(headers),connection:'Upgrade',upgrade:'websocket','sec-websocket-key':upstreamKey,'sec-websocket-version':'13'},timeout:timeoutMs};
   let connecting=true;
@@ -80,9 +81,53 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
     downstream.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept(key)}\r\n${protocol ? `Sec-WebSocket-Protocol: ${protocol}\r\n`:''}\r\n`);
     const completed=new Set();let inFlight=0,closed=false;
     const tokenId=claims.sub ?? claims.id;
-    const stop=async (code,reason) => {if(closed)return;closed=true;downstream.end(closeFrame(code,reason));upstream.end(closeFrame(code,reason,true));while(inFlight>0){inFlight--;await core.tokens?.settle?.(tokenId,0,0);}};
+    const capacity = codexResponses ? new CodexSocketCapacity() : undefined;
+    let capacityTimer, pendingRelay = Promise.resolve();
+    const releasePending = async () => {
+      while(inFlight>0){inFlight--;await core.tokens?.settle?.(tokenId,0,0);}
+    };
+    const stop=async (code,reason) => {if(closed)return;closed=true;clearTimeout(capacityTimer);downstream.end(closeFrame(code,reason));upstream.end(closeFrame(code,reason,true));await releasePending();};
+    downstream.once('close',()=>{
+      clearTimeout(capacityTimer);
+      if (capacity) void serialize(releasePending).catch(()=>{});
+    });
     async function write(socket,frame) {
-      if (!socket.write(frame)) await new Promise(resolve=>socket.once('drain',resolve));
+      if (socket.writable && !socket.write(frame) && !socket.destroyed) await new Promise(resolve=>{
+        const resume=()=>{socket.off('drain',resume);socket.off('close',resume);resolve();};
+        socket.once('drain',resume);socket.once('close',resume);
+      });
+    }
+    const serialize = callback => {
+      const task = pendingRelay.then(callback);
+      pendingRelay = task.catch(()=>{});
+      return task;
+    };
+    const settle = async event => {
+      const response=event?.response;
+      if (codexResponses && ['error','response.failed','response.incomplete'].includes(event?.type)) {
+        if(inFlight>0){inFlight--;await core.tokens?.settle?.(tokenId,0,normalizeUsage(response?.usage ?? undefined).total);}
+        return;
+      }
+      if(!['response.completed','response.done'].includes(event?.type) || !response?.id || completed.has(response.id))return;
+      completed.add(response.id);if(completed.size>10000)throw new ProtocolError('WebSocket response identity limit exceeded',413);
+      const usage=normalizeUsage(response.usage);if(tokenId)await core.tokens?.settle?.(tokenId,0,usage.total);if(inFlight>0)inFlight--;
+    };
+    const relayCapacityFrames = async frames => {
+      for (const payload of frames) {
+        let event;try{event=JSON.parse(payload.toString('utf8'));}catch{/* Preserve non-JSON text. */}
+        await settle(event);
+        await write(downstream,encodeWebSocketFrame(1,privacy ? privacy.restoreEvent(payload) : payload,false));
+      }
+    };
+    function scheduleCapacity(delay, callback) {
+      clearTimeout(capacityTimer);
+      const scheduled = setTimeout(()=>void serialize(async()=>{
+        if (capacityTimer !== scheduled) return;
+        capacityTimer = undefined;
+        if (!closed && !downstream.destroyed) await callback();
+      }).catch(()=>stop(1011,'WebSocket upstream failed')),delay);
+      capacityTimer = scheduled;
+      scheduled.unref?.();
     }
     const fromClient=new WebSocketInspector({masked:true,maxMessageBytes,onMessage:async(opcode,payload)=>{
       if (privacy && opcode >= 8) {
@@ -104,28 +149,74 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
       }
       const outgoing = privacy ? await privacy.protectEvent(event) : privateWebSocketPayload(opcode,payload,shareGeolocation);
       if (outgoing.length > maxMessageBytes) throw new ProtocolError('Protected WebSocket message exceeds limit',413);
-      await write(upstream,encodeWebSocketFrame(opcode,outgoing));
+      if (capacity && opcode < 8) {
+        await serialize(async()=>{
+          clearTimeout(capacityTimer);
+          capacityTimer = undefined;
+          await relayCapacityFrames(event?.type === 'response.create'
+            ? capacity.start(event.stream_id ?? undefined,outgoing) : capacity.release());
+          await write(upstream,encodeWebSocketFrame(opcode,outgoing));
+        });
+      } else await write(upstream,encodeWebSocketFrame(opcode,outgoing));
     }});
     const fromUpstream=new WebSocketInspector({masked:false,maxMessageBytes,onMessage:async(opcode,payload)=>{
+      if (capacity) {
+        await serialize(async()=>{
+          if (opcode === 9 && privacy) {await write(upstream,encodeWebSocketFrame(10,payload));return;}
+          if (opcode === 10 && privacy) return;
+          if (opcode !== 1) {
+            if (opcode === 2 || opcode === 8) {
+              clearTimeout(capacityTimer);
+              capacityTimer = undefined;
+              await relayCapacityFrames(capacity.release());
+            }
+            await write(downstream,encodeWebSocketFrame(opcode,payload,false));
+            return;
+          }
+          let event;try{event=JSON.parse(payload.toString('utf8'));}catch{/* Preserve non-JSON text. */}
+          const decision = capacity.observe(event,payload);
+          if (decision.delay !== undefined) scheduleCapacity(decision.delay,async()=>{
+            if (!upstream.writable) {
+              await relayCapacityFrames(capacity.release());
+              return;
+            }
+            const request = capacity.replay();
+            if (request) await write(upstream,encodeWebSocketFrame(1,request));
+          });
+          else if (decision.prelude) {
+            if (!capacityTimer) scheduleCapacity(preludeWaitMs,()=>relayCapacityFrames(capacity.release()));
+          } else {
+            clearTimeout(capacityTimer);
+            capacityTimer = undefined;
+            await relayCapacityFrames(decision.frames);
+          }
+        });
+        return;
+      }
       if (privacy) {
         if (opcode === 9) await write(upstream,encodeWebSocketFrame(10,payload));
         else if (opcode !== 10) await write(downstream,encodeWebSocketFrame(opcode,opcode === 1 ? privacy.restoreEvent(payload) : payload,false));
       }
       if(opcode !== 1)return;let event;try{event=JSON.parse(payload.toString('utf8'));}catch{return;}
-      const response=event.response;if(!['response.completed','response.done'].includes(event.type) || !response?.id || completed.has(response.id))return;
-      completed.add(response.id);if(completed.size>10000)throw new ProtocolError('WebSocket response identity limit exceeded',413);
-      const usage=normalizeUsage(response.usage);if(tokenId)await core.tokens?.settle?.(tokenId,0,usage.total);if(inFlight>0)inFlight--;
+      await settle(event);
     }});
     const forward=(source,sink,inspector,initial,raw=true)=>{
       let pending=Promise.resolve();
       const consume=chunk=>{source.pause();pending=pending.then(async()=>{if(closed)return;await inspector.feed(chunk);if(raw && !sink.write(chunk))await new Promise(resolve=>sink.once('drain',resolve));source.resume();}).catch(()=>stop(1008,'Router rejected WebSocket message'));};
       source.on('data',consume);
-      source.once('end',()=>{pending=pending.then(()=>sink.end());});
+      source.once('end',()=>{pending=pending.then(async()=>{
+        if (capacity && source === upstream) await serialize(async()=>{
+          clearTimeout(capacityTimer);
+          capacityTimer = undefined;
+          await relayCapacityFrames(capacity.release());
+        });
+        sink.end();
+      }).catch(()=>stop(1011,'WebSocket peer disconnected'));});
       source.once('error',()=>stop(1011,'WebSocket peer disconnected'));
       source.once('close',()=>{if(!source.readableEnded)void pending.then(()=>sink.destroy());});
       if(initial.length)consume(initial);
     };
-    forward(downstream,upstream,fromClient,head,false);forward(upstream,downstream,fromUpstream,upstreamHead,!privacy);
+    forward(downstream,upstream,fromClient,head,false);forward(upstream,downstream,fromUpstream,upstreamHead,!privacy && !capacity);
   });
   request.end();
 }

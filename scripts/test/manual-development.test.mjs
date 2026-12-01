@@ -6,7 +6,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { auditManualDevelopment, readWorkflowSources } from '../check-manual-development-workflows.mjs';
-import { MANUAL_STAGES, MANUAL_WORKFLOW, MANUAL_AGGREGATE, RUST_BLOCK, LANE_FILES } from '../manual-development-policy.mjs';
+import {
+  APPLY_BENCHMARK_BASE_COMPILER, PREPARE_BENCHMARK_BASE_COMPILER,
+  MANUAL_STAGES, MANUAL_WORKFLOW, MANUAL_AGGREGATE, RUST_BLOCK, LANE_FILES,
+} from '../manual-development-policy.mjs';
 import { runManualDevelopment } from '../check-manual-development-local.mjs';
 import { auditWorkflows, STAGES } from '../check-js-first-workflows.mjs';
 import { isCiObserverJob } from '../ci-observer-jobs.mjs';
@@ -63,6 +66,29 @@ test('manual lane refuses missing, skipped, ignored, reordered or substituted ch
   for (const [index, change] of changes.entries()) assert.ok(mutation(MANUAL_WORKFLOW, change).length, `mutation ${index}`);
 });
 
+test('benchmark compiler setup is restricted to the affected immutable PR base', { timeout: 30_000 }, () => {
+  const steps = doc => doc.jobs['node-tests'].steps;
+  const prepare = doc => steps(doc).find(step => step.env?.TYPESCRIPT_LOCK_SHA);
+  const apply = doc => steps(doc).find(step => step.name === APPLY_BENCHMARK_BASE_COMPILER.name);
+  for (const change of [
+    doc => { delete prepare(doc).if; },
+    doc => { prepare(doc).if = '${{ inputs.sha != github.sha }}'; },
+    doc => { prepare(doc).env.TYPESCRIPT_LOCK_SHA = 'main'; },
+    doc => { prepare(doc).run = prepare(doc).run.replace('npm ci --prefix', 'npm install --prefix'); },
+    doc => { prepare(doc).run = prepare(doc).run.replace('https://github.com/link-assistant/router.git', 'origin'); },
+    doc => { delete prepare(doc)['working-directory']; },
+    doc => {
+      const job = steps(doc);
+      const step = prepare(doc);
+      job.splice(job.indexOf(step), 1);
+      const checkout = job.findIndex(entry => entry.uses?.startsWith('actions/checkout@'));
+      job.splice(checkout + 1, 0, step);
+    },
+    doc => { delete apply(doc).if; },
+    doc => { apply(doc).run = apply(doc).run.replace('git diff --exit-code HEAD --', 'true'); },
+  ]) assert.ok(mutation(MANUAL_WORKFLOW, change).length);
+});
+
 test('immutable SHA, read-only permissions and aggregate-derived Rust admission cannot be bypassed', { timeout: 30_000 }, () => {
   for (const change of [
     doc => { doc.on.workflow_call.inputs.sha.required = false; },
@@ -77,7 +103,7 @@ test('immutable SHA, read-only permissions and aggregate-derived Rust admission 
     doc => { delete doc['cache-mode']; },
     doc => { doc['cache-mode'] = 'write'; },
     doc => { doc.jobs.lint['cache-mode'] = 'write'; },
-    doc => { doc.jobs['node-tests'].steps[0].with.ref = 'main'; },
+    doc => { doc.jobs['node-tests'].steps.find(step => step.uses?.startsWith('actions/checkout@')).with.ref = 'main'; },
     doc => { doc.jobs['node-tests'].steps.find(step => step.env?.EXPECTED_SHA).run = 'true'; },
   ]) assert.ok(mutation(MANUAL_WORKFLOW, change).length);
 });
@@ -441,7 +467,12 @@ test('lane-introduced lint checks always run on the caller commit and elsewhere 
   assert.equal(diagnostics['continue-on-error'], true);
   const conditional = Object.values(jobs).flatMap(job => job.steps)
     .filter(step => step.run && step.if && step !== diagnostics);
-  assert.deepEqual(conditional.map(step => step.run).sort(), Object.keys(LANE_FILES).sort());
+  const expectedConditional = [
+    ...Object.keys(LANE_FILES),
+    ...Array(3).fill(PREPARE_BENCHMARK_BASE_COMPILER.run),
+    ...Array(3).fill(APPLY_BENCHMARK_BASE_COMPILER.run),
+  ];
+  assert.deepEqual(conditional.map(step => step.run).sort(), expectedConditional.sort());
   const step = (doc, command) => doc.jobs.lint.steps.find(entry => entry.run === command);
   for (const change of [
     doc => { step(doc, 'node scripts/check-manual-development-workflows.mjs').if = "${{ hashFiles('scripts/check-manual-development-workflows.mjs') != '' }}"; },

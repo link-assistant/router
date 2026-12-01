@@ -10,9 +10,9 @@ use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use super::thinking_controls::parse_create_event;
 use super::{
     AppState, CONNECT_TIMEOUT, Namespace, Surface, UpstreamProvider, UpstreamTarget,
-    WebSocketPrivacy, connect_upstream, fail_and_close, namespace_path, prepare_target,
-    relay_session::relay, reserve_turn, target_state, thinking_controls, tracking::TurnTracking,
-    validate_stream_id, websocket_error,
+    WebSocketPrivacy, capacity::SocketCapacity, connect_upstream, fail_and_close, namespace_path,
+    prepare_target, relay_session::relay, reserve_turn, target_state, thinking_controls,
+    tracking::TurnTracking, validate_stream_id, websocket_error,
 };
 
 pub(super) async fn run(
@@ -221,12 +221,11 @@ pub(super) async fn run(
             &url,
         );
     }
+    let first_text = tungstenite::Utf8Bytes::from(
+        String::from_utf8(first_bytes).expect("serialized JSON is UTF-8"),
+    );
     if upstream
-        .send(tungstenite::Message::Text(
-            String::from_utf8(first_bytes)
-                .expect("serialized JSON is UTF-8")
-                .into(),
-        ))
+        .send(tungstenite::Message::Text(first_text.clone()))
         .await
         .is_err()
     {
@@ -251,6 +250,11 @@ pub(super) async fn run(
         named_streams.insert(lane);
     }
     let mut tracking = TurnTracking::new();
+    let capacity = (target.provider == UpstreamProvider::Codex).then(|| {
+        let mut capacity = SocketCapacity::default();
+        let _ = capacity.start(first_lane.clone(), first_text);
+        capacity
+    });
     tracking.push(
         first_lane,
         first_tracker,
@@ -270,6 +274,7 @@ pub(super) async fn run(
         downstream,
         upstream,
         privacy,
+        capacity,
     )
     .await;
 }

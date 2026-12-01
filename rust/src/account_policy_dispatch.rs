@@ -1,6 +1,7 @@
 //! One pre-first-byte policy loop shared by every subscription protocol.
 use crate::account_http::CookieMode;
 use crate::account_routing_policy::ErrorAction;
+use crate::codex_capacity::{RetryWindow, retry_http};
 use crate::upstream_client::UpstreamSendError;
 use axum::http::HeaderValue;
 use bytes::{Bytes, BytesMut};
@@ -58,6 +59,9 @@ pub async fn send(
     let mut context = scope.context.clone();
     let model = context.model.clone().unwrap_or_default();
     let mut last_response = None;
+    let codex_capacity = router.provider() == crate::subscription::SubscriptionProvider::Codex
+        && original.url().path().ends_with("/responses");
+    let mut capacity_budget = RetryWindow::default();
     for attempt in 1..=max_attempts {
         let policy = router
             .routing_policy(&selected.name)
@@ -157,7 +161,7 @@ pub async fn send(
         )
         .map_err(UpstreamSendError::Egress)?;
         log.set_account(correlation, &selected.name);
-        let sending = async {
+        let send = |request| async {
             let response = log.send_prepared(correlation, &client, request).await?;
             let status = response.status().as_u16();
             let inspect = policy
@@ -184,9 +188,32 @@ pub async fn send(
             let version = response.version();
             let url = response.url().clone();
             let extensions = response.extensions().clone();
-            let (prepared, prefix) = crate::pool_response::PoolResponse::prepare(response, probe)
-                .await
-                .map_err(UpstreamSendError::Egress)?;
+            let prepared = if codex_capacity && action.is_none() {
+                crate::pool_response::PoolResponse::prepare_codex(response, probe, true).await
+            } else {
+                crate::pool_response::PoolResponse::prepare(response, probe).await
+            };
+            let (prepared, prefix) = prepared.map_err(UpstreamSendError::Egress)?;
+            let prefix = if inspected.is_empty() {
+                prefix
+            } else {
+                inspected
+            };
+            Ok::<_, UpstreamSendError>((prepared, (prefix, version, url, extensions)))
+        };
+        let sending = async {
+            let (prepared, (prefix, version, url, extensions)) = if codex_capacity {
+                let send_copy = |()| async {
+                    let request = request.try_clone().ok_or_else(|| {
+                        UpstreamSendError::Egress("request body cannot be replayed".into())
+                    })?;
+                    let (prepared, metadata) = send(request).await?;
+                    Ok::<_, UpstreamSendError>((prepared, metadata, ()))
+                };
+                retry_http(&mut capacity_budget, (), send_copy).await?
+            } else {
+                send(request).await?
+            };
             let response_headers = prepared.headers().clone();
             let mut response = http::Response::builder()
                 .status(prepared.status())
@@ -197,14 +224,7 @@ pub async fn send(
             *response.headers_mut() = response_headers;
             response.extensions_mut().extend(extensions);
             // The prepared stream preserves every inspected byte and transport error.
-            Ok::<(reqwest::Response, Bytes), UpstreamSendError>((
-                response.into(),
-                if inspected.is_empty() {
-                    prefix
-                } else {
-                    inspected
-                },
-            ))
+            Ok::<(reqwest::Response, Bytes), UpstreamSendError>((response.into(), prefix))
         };
         let result = if attempt == 1 {
             sending.await
