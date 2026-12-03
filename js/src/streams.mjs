@@ -188,7 +188,17 @@ export function translateStream(body, source, target, model, { clock = Date.now,
 /** Preserve native event payloads while checking terminal events and usage. */
 export function monitorNativeStream(body, protocol, { model, onStart, onUsage, onComplete, onError, onCancel } = {}) {
   const events = decodeSSE(body)[Symbol.asyncIterator](); let terminal = false, usage = normalizeUsage(), anthropicUsage = {}, response, started = false;
-  let finalUsage;
+  const trailingFrames = [];
+  let finalUsage, trailingBytes = 0;
+  const flushUsage = (controller, usd) => {
+    if (!finalUsage) return;
+    addCost(finalUsage.payload.usage, usd);
+    controller.enqueue(encoder.encode(frame(finalUsage.payload, finalUsage.event)));
+    for (const trailing of trailingFrames) controller.enqueue(trailing);
+    finalUsage = undefined;
+    trailingFrames.length = 0;
+    trailingBytes = 0;
+  };
   return new ReadableStream({
     async pull(controller) {
       try {
@@ -229,7 +239,7 @@ export function monitorNativeStream(body, protocol, { model, onStart, onUsage, o
               response = p.response;
               if (!started) { started = true; await onStart?.({ ...response, status: 'in_progress', usage: null }); }
             }
-            if (p.type === 'message_stop' || ['response.completed', 'response.incomplete'].includes(p.type)) terminal = true;
+            if (p.type === 'message_stop' || ['response.completed', 'response.incomplete', 'response.done'].includes(p.type)) terminal = true;
             if (protocol === 'gemini' && (p.candidates?.some(candidate => candidate.finishReason) || p.promptFeedback?.blockReason)) {
               terminal = true;frameData = JSON.stringify(p);
             }
@@ -238,7 +248,7 @@ export function monitorNativeStream(body, protocol, { model, onStart, onUsage, o
               terminalUsage = p.response?.usage ?? p.usageMetadata ?? p.usage;
             }
             if (onUsage && !terminal && p.usage && (protocol === 'chat' || p.type === 'message_delta')) {
-              if (finalUsage) controller.enqueue(encoder.encode(frame(finalUsage.payload, finalUsage.event)));
+              flushUsage(controller);
               finalUsage = { payload: p, event: f.event };
               continue;
             }
@@ -246,21 +256,27 @@ export function monitorNativeStream(body, protocol, { model, onStart, onUsage, o
           if (terminal) {
             const usd = await onUsage?.({ usage, response });
             if (finalUsage) {
-              addCost(finalUsage.payload.usage, usd);
-              controller.enqueue(encoder.encode(frame(finalUsage.payload, finalUsage.event)));
+              flushUsage(controller, usd);
             } else if (terminalUsage && usd !== undefined) {
               addCost(terminalUsage, usd);
               frameData = JSON.stringify(terminalPayload);
             }
             await onComplete?.({ usage, response });
           }
-          controller.enqueue(encoder.encode(frame(frameData, f.event)));
+          const output = encoder.encode(frame(frameData, f.event));
+          if (finalUsage && trailingBytes + output.byteLength <= 1024 * 1024) {
+            trailingFrames.push(output);
+            trailingBytes += output.byteLength;
+            continue;
+          }
+          flushUsage(controller);
+          controller.enqueue(output);
           if (terminal) { controller.close(); await events.return?.(); }
           return;
         }
       } catch (error) {
         await onError?.(error, { usage, response });
-        if (finalUsage && !terminal) controller.enqueue(encoder.encode(frame(finalUsage.payload, finalUsage.event)));
+        flushUsage(controller);
         const payload = { error: { type: 'upstream_stream_error', message: 'Upstream stream failed or ended prematurely' } };
         controller.enqueue(encoder.encode(frame(protocol === 'anthropic' ? { type: 'error', ...payload } : payload, protocol === 'chat' ? undefined : 'error'))); controller.close(); await events.return?.();
       }

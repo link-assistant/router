@@ -150,6 +150,7 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
         const usage = { prompt_tokens: 1_000, completion_tokens: 500, total_tokens: 1_500, cost_usd: 999 };
         response.write('data: {"id":"chatcmpl-2","object":"chat.completion.chunk","model":"priced","choices":[],\r');
         response.write(`\ndata: "usage":${JSON.stringify(usage)}}\r\n\r\n`);
+        response.write('event: ping\ndata: {"type":"ping"}\n\n');
       }
       response.end('data: [DONE]\n\n');
       return;
@@ -237,6 +238,7 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
   assert.equal(response.headers.get('x-router-cost-usd'), null);
   const frames = (await response.text()).split('\n').filter(line => line.startsWith('data: ')).map(line => line.slice(6));
   assert.equal(frames.pop(), '[DONE]');
+  assert.equal(JSON.parse(frames.pop()).type, 'ping');
   assert.equal(JSON.parse(frames.at(-1)).usage.cost_usd, Number(costHeader));
   assert.equal(frames.filter(frame => Object.hasOwn(JSON.parse(frame).usage ?? {}, 'cost_usd')).length, 1);
   assert.equal(calls, 2);

@@ -68,7 +68,9 @@ pub(crate) async fn report_cost(request: Request, next: Next) -> Response {
     let Some(receipt) = active.lock().expect("receipt lock poisoned").take() else {
         return response;
     };
-    if !response.status().is_success() || !crate::request_log::body_is_inspectable(response.headers()) {
+    if !response.status().is_success()
+        || !crate::request_log::body_is_inspectable(response.headers())
+    {
         return response;
     }
 
@@ -221,7 +223,7 @@ fn cost_stream(body: Body, receipt: Receipt) -> Body {
 }
 
 impl CostStream {
-    fn write_event(&mut self, frame: &[u8], end: usize, output: &mut Vec<u8>) {
+    fn write_event(&mut self, frame: &[u8], end: usize, output: &mut Vec<u8>, final_usage: bool) {
         let Some(mut event) = Event::parse(&frame[..end]) else {
             output.extend_from_slice(frame);
             return;
@@ -230,7 +232,7 @@ impl CostStream {
             output.extend_from_slice(frame);
             return;
         };
-        let cost = if self.sent || !event.carries_final_usage(path) {
+        let cost = if self.sent || !final_usage || !event.carries_final_usage(path) {
             None
         } else {
             self.receipt.amount()
@@ -264,24 +266,37 @@ impl CostStream {
             let (block, tail) = rest.split_at(end + separator);
             rest = tail;
             if std::mem::take(&mut self.skipping) || end > MAX_SSE_BLOCK {
+                self.flush_pending(&mut output, false);
                 output.extend_from_slice(block);
                 continue;
             }
-            self.flush_pending(&mut output);
             // Anthropic sends usage one event before message_stop. Keep that
-            // event until the tracker has observed the end of the turn.
-            if self.receipt.0.priced
-                && self.receipt.0.settled.get().is_none()
-                && Event::parse(&block[..end])
-                    .is_some_and(|event| event.usage_kind() == Some("message_delta"))
+            // event and any intervening frames until the end of the turn.
+            let event = if self.receipt.0.priced && !self.sent {
+                Event::parse(&block[..end])
+            } else {
+                None
+            };
+            let kind = event.as_ref().and_then(Event::usage_kind);
+            if kind == Some("message_delta")
+                && event
+                    .as_ref()
+                    .is_some_and(|event| event.value["usage"].is_object())
             {
+                self.flush_pending(&mut output, false);
+                self.pending.extend_from_slice(block);
+            } else if kind == Some("message_stop") {
+                self.flush_pending(&mut output, true);
+                self.write_event(block, end, &mut output, true);
+            } else if !self.pending.is_empty() && self.pending.len() + block.len() <= MAX_SSE_BLOCK {
                 self.pending.extend_from_slice(block);
             } else {
-                self.write_event(block, end, &mut output);
+                self.flush_pending(&mut output, false);
+                self.write_event(block, end, &mut output, true);
             }
         }
         if rest.len() > MAX_SSE_BLOCK {
-            self.flush_pending(&mut output);
+            self.flush_pending(&mut output, false);
             let (head, tail) = rest.split_at(rest.len() - 3);
             output.extend_from_slice(head);
             rest = tail;
@@ -291,10 +306,12 @@ impl CostStream {
         output
     }
 
-    fn flush_pending(&mut self, output: &mut Vec<u8>) {
+    fn flush_pending(&mut self, output: &mut Vec<u8>, final_usage: bool) {
         let pending = std::mem::take(&mut self.pending);
-        if let Some((end, _)) = crate::sse::find_separator(&pending) {
-            self.write_event(&pending, end, output);
+        if let Some((end, separator)) = crate::sse::find_separator(&pending) {
+            let (usage, tail) = pending.split_at(end + separator);
+            self.write_event(usage, end, output, final_usage);
+            output.extend_from_slice(tail);
         }
     }
 
@@ -311,12 +328,12 @@ impl CostStream {
                     self.source = None;
                     self.error = end.and_then(Result::err);
                     let mut output = Vec::new();
-                    self.flush_pending(&mut output);
+                    self.flush_pending(&mut output, self.error.is_none());
                     let tail = std::mem::take(&mut self.carry);
                     if self.skipping {
                         output.extend_from_slice(&tail);
                     } else if !tail.is_empty() {
-                        self.write_event(&tail, tail.len(), &mut output);
+                        self.write_event(&tail, tail.len(), &mut output, self.error.is_none());
                     }
                     if !output.is_empty() {
                         return Some(Ok(Bytes::from(output)));
@@ -325,5 +342,46 @@ impl CostStream {
             }
         }
         self.error.take().map(Err)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn anthropic_cost_stays_on_the_last_usage_before_message_stop() {
+        let receipt = Receipt(Arc::new(ReceiptState {
+            priced: true,
+            settled: OnceLock::new(),
+        }));
+        let tracker = receipt.clone();
+        let frames: [&[u8]; 4] = [
+            b"data: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":1}}\n\n",
+            b"data: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":2}}\n\n",
+            b"data: {\"type\":\"ping\"}\n\n",
+            b"data: {\"type\":\"message_stop\"}\n\n",
+        ];
+        let stream = futures_util::stream::iter(frames)
+            .enumerate()
+            .map(move |(index, bytes)| {
+                if index == 3 {
+                    tracker.record(Some(42));
+                }
+                Ok::<_, std::io::Error>(Bytes::from_static(bytes))
+            });
+        let body = cost_stream(Body::from_stream(stream), receipt);
+        let result = axum::body::to_bytes(body, 4096).await.expect("SSE body");
+        let events: Vec<Value> = std::str::from_utf8(&result)
+            .expect("SSE text")
+            .lines()
+            .filter_map(|line| line.strip_prefix("data: "))
+            .map(|data| serde_json::from_str(data).expect("SSE data"))
+            .collect();
+        assert_eq!(events.len(), 4);
+        assert!(events[0]["usage"]["cost_usd"].is_null());
+        assert_eq!(events[1]["usage"]["cost_usd"], serde_json::json!(0.000042));
+        assert_eq!(events[2]["type"], "ping");
+        assert_eq!(events[3]["type"], "message_stop");
     }
 }

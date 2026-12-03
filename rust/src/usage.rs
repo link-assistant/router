@@ -159,7 +159,9 @@ fn reports_final_usage(value: &crate::translation_core::Json) -> bool {
         Some("message_delta") => value
             .get("usage")
             .is_some_and(crate::translation_core::Json::is_object),
-        Some("response.completed" | "response.incomplete" | "response.done" | "response.failed") => true,
+        Some("response.completed" | "response.incomplete" | "response.done" | "response.failed") => {
+            true
+        }
         Some(_) => false,
         None => {
             // OpenAI sends a usage object only on the final chunk.
