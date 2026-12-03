@@ -148,7 +148,7 @@ async fn openai_chat_completions_with_subscription(
             &headers,
             &body,
             crate::client_policy::ClientProtocol::OpenAIChat,
-            "/v1/chat/completions",
+            namespace.chat_completions_path(),
         )
         .await
         {

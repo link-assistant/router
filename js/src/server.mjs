@@ -63,6 +63,8 @@ const protocolOf = candidate => {
   throw new ProtocolError(`Unsupported upstream protocol ${typeof value === 'string' ? value : 'unknown'}`, 501);
 };
 const paths = { chat: 'chat/completions', anthropic: 'messages', responses: 'responses' };
+// Mirrors Rust `client_policy::is_openai_chat_completions_path` (issue #840).
+const isOpenAIChatCompletionsPath = path => { const suffix = path.startsWith('/api/services/openai/') ? path.slice('/api/services/openai'.length) : path; return suffix === '/v1/chat/completions' || suffix.startsWith('/v1/chat/completions/'); };
 const serviceOf = path => /^\/api\/services\/(openai|anthropic|codex|qwen|gemini|vertex|bedrock)(?:\/|$)/.exec(path)?.[1];
 function upstreamURL(base, protocol, endpointPath) {
   let u; try { u = new URL(base); } catch { throw new ProtocolError('Provider base URL is invalid', 500); }
@@ -276,6 +278,8 @@ export function createNativeRouter(options = {}) {
     }
     for (const key of ['max_tokens', 'max_completion_tokens', 'max_output_tokens']) if (body[key] !== undefined && (!Number.isSafeInteger(body[key]) || body[key] < 1)) throw new ProtocolError(`${key} must be a positive integer`);
     const claims = await authorize(request, false, body.model);
+    // A server application's only evidence is the mount it calls (issue #840).
+    if (claims.client_kind === 'openai-chat' && !(source === 'chat' && isOpenAIChatCompletionsPath(new URL(request.url).pathname))) throw new ProtocolError('an openai-chat token may only call Chat Completions on /api/services/openai/v1', 403);
     sanitizeGeolocation(body,sharesGeolocation(request.headers));
     const retain = source === 'responses' && body.store !== false;
     const namespace = new URL(request.url).pathname.match(/^\/api\/services\/(?:openai|codex|qwen)\/v1/)?.[0] ?? '/v1';

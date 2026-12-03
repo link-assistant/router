@@ -1963,7 +1963,7 @@
           },
           "budget_usd": {
             "default": null,
-            "description": "Dollar limit spent across every model the token reaches (issue\n#835). Omit for no monetary limit.",
+            "description": "Dollar limit spent across every model the token reaches (issue\n#835), so a server application bound to `openai-chat` holds one\nbudgeted token (issue #840). Omit for no monetary limit.",
             "format": "double",
             "type": [
               "number",

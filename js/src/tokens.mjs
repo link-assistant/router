@@ -12,7 +12,8 @@ export function ensureRealSecret(secret) {
   return secret;
 }
 const encode = object => Buffer.from(JSON.stringify(object)).toString('base64url');
-const clients = new Set(['claude','codex','cursor','opencode','gemini','grok','qwen','agent']);
+// `openai-chat` names a server application speaking plain OpenAI Chat Completions (issue #840).
+const clients = new Set(['claude','codex','cursor','opencode','gemini','grok','qwen','agent','openai-chat']);
 const clientAliases = new Map([['claude-code','claude'],['cursor-agent','cursor'],['gemini-cli','gemini'],['grok-cli','grok'],['qwen-code','qwen']]);
 function canonicalClient(value) {
   const name = String(value).trim().toLowerCase();

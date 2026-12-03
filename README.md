@@ -381,6 +381,7 @@ need:
 | [chatgpt-in-claude-code.md](docs/use-cases/chatgpt-in-claude-code.md) | Historical subscription bridge defaults superseded; API-key adapters remain separate |
 | [zai-coding-plan.md](docs/use-cases/zai-coding-plan.md) | Experimental, subscriber-bound z.ai GLM Coding Plan routing with explicit policy acknowledgements |
 | [lefine.md](docs/use-cases/lefine.md) | Lefine API-key provider with native Chat Completions/SSE, live exact IDs, and atomic credential acceptance |
+| [openai-chat-server-applications.md](docs/use-cases/openai-chat-server-applications.md) | Server application on an OpenAI-compatible provider with a budgeted `openai-chat` client token |
 | [Runtime configuration](docs/use-cases/runtime-configuration.md) | TOML, scoped management API, live payload rules and CORS |
 | [cli-claude-code.md](docs/use-cases/cli-claude-code.md) | Claude Code configuration |
 | [cli-codex.md](docs/use-cases/cli-codex.md) | Codex CLI configuration |
@@ -1440,6 +1441,13 @@ Completions clients. It validates new keys through the live non-inference
 catalog, preserves native JSON/SSE behavior, and falls back only to exact
 operator-configured IDs after a later catalog outage. See
 [lefine.md](docs/use-cases/lefine.md).
+
+A server application that speaks plain OpenAI Chat Completions has no CLI
+adapter. List `openai-chat` in the provider's `supported_clients` and issue
+the application a client token bound to `openai-chat`, optionally with
+`budget_usd`. That token is honored only for Chat Completions (and the model
+list) on `/api/services/openai/v1`. See
+[openai-chat-server-applications.md](docs/use-cases/openai-chat-server-applications.md).
 
 ```bash
 router providers add \

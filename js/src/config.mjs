@@ -167,7 +167,7 @@ export class ProviderStore {
     record.unsupported_clients = input.acknowledge_unsupported_clients ?? input.unsupported_clients ?? [];
     if (record.kind === 'z.ai-coding-plan' && (typeof record.subscriber_id !== 'string' || !record.subscriber_id.trim())) throw new RouterError('invalid_provider','z.ai Coding Plan requires one subscriber_id');
     if (record.kind === 'openai-compatible') {
-      const canonical = new Set(['codex','claude','gemini','qwen','grok','opencode','agent','cursor-agent']);
+      const canonical = new Set(['codex','claude','gemini','qwen','grok','opencode','agent','cursor-agent','openai-chat']);
       if (record.supported_clients.some(client => !canonical.has(client))) throw new RouterError('invalid_provider','supported_clients must use canonical client names');
       if (record.name === 'z.ai') throw new RouterError('invalid_provider',"Provider name z.ai is reserved for the Coding Plan namespace");
       if (record.subscriber_id || record.intermediary_risk_acknowledged || record.unsupported_clients.length) throw new RouterError('invalid_provider','Subscriber/risk settings require a Coding Plan provider');

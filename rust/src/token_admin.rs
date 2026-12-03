@@ -20,7 +20,7 @@ use crate::clients::ClientKind;
 use crate::model_contract::ModelAccessPolicy;
 use crate::proxy::{AppState, error_response, extract_admin_bearer, is_admin_authorised};
 use crate::token::{ADMIN_SCOPE, IssueRequest, RUN_LEASE_TTL_SECONDS, TokenError};
-use crate::token_budget::{microusd_to_usd, requested_budget};
+use crate::token_budget::{TokenBudget, microusd_to_usd, requested_budget};
 
 /// Token issuance endpoint.
 ///
@@ -77,7 +77,7 @@ pub async fn issue_token(
             .then(|| ttl.saturating_mul(3_600)),
         client_kind: None,
         principal_id: None,
-        budget: budget.clone(),
+        budget,
     };
     // One shared rule set across HTTP, CLI and chat (issue #194), so the same
     // request cannot be accepted on one surface and refused on another.
@@ -99,6 +99,7 @@ pub async fn issue_token(
     {
         Ok(token) => {
             state.metrics.record_token_issued();
+            let (budget_usd, budget_reset) = budget_fields(request.budget.as_ref());
             (
                 StatusCode::OK,
                 axum::Json(serde_json::json!({
@@ -110,8 +111,8 @@ pub async fn issue_token(
                     "max_tokens": req.max_tokens,
                     "rate_limit_per_minute": req.rate_limit_per_minute,
                     "scope": scope,
-                    "budget_usd": budget.as_ref().map(|budget| microusd_to_usd(budget.limit_microusd)),
-                    "budget_reset": budget.as_ref().map(|budget| budget.reset.as_str()),
+                    "budget_usd": budget_usd,
+                    "budget_reset": budget_reset,
                 })),
             )
                 .into_response()
@@ -132,6 +133,14 @@ pub(crate) fn bound_token_client(value: &str) -> Result<ClientKind, String> {
         Some(client) => Ok(client),
         None => Err("unknown Router client kind".into()),
     }
+}
+
+/// The dollar budget fields every issuance response reports.
+fn budget_fields(budget: Option<&TokenBudget>) -> (Option<f64>, Option<&'static str>) {
+    (
+        budget.map(|budget| microusd_to_usd(budget.limit_microusd)),
+        budget.map(|budget| budget.reset.as_str()),
+    )
 }
 
 /// Mint a short-lived token bound to one managed client and subscriber.
@@ -182,7 +191,7 @@ pub async fn issue_client_token(
             .then(|| ttl.saturating_mul(3_600)),
         client_kind: Some(client.canonical_name()),
         principal_id: Some(principal),
-        budget: budget.clone(),
+        budget,
     };
     if let Err(message) = request.validate() {
         return error_response(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
@@ -213,6 +222,7 @@ pub async fn issue_client_token(
     ) {
         Ok((token, id)) => {
             state.metrics.record_token_issued();
+            let (budget_usd, budget_reset) = budget_fields(request.budget.as_ref());
             (
                 StatusCode::OK,
                 axum::Json(serde_json::json!({
@@ -223,8 +233,8 @@ pub async fn issue_client_token(
                     "client_kind": client.canonical_name(),
                     "principal_id": principal,
                     "model_policy": model_policy,
-                    "budget_usd": budget.as_ref().map(|budget| microusd_to_usd(budget.limit_microusd)),
-                    "budget_reset": budget.as_ref().map(|budget| budget.reset.as_str()),
+                    "budget_usd": budget_usd,
+                    "budget_reset": budget_reset,
                 })),
             )
                 .into_response()
@@ -542,14 +552,6 @@ pub struct IssueClientTokenRequest {
     pub sliding_expiry: Option<bool>,
     pub label: Option<String>,
     pub max_requests: Option<u64>,
-    /// Dollar limit spent across every model the token reaches (issue
-    /// #835). Omit for no monetary limit.
-    #[serde(default)]
-    pub budget_usd: Option<f64>,
-    /// When the spent amount resets: `"daily"` at 00:00 UTC, or `"none"`
-    /// (the default) for a lifetime total. Needs `budget_usd`.
-    #[serde(default)]
-    pub budget_reset: Option<crate::token_budget::BudgetReset>,
     /// Mark a credential as owned by one wrapper run so dead records can be
     /// compacted during later issuance.
     #[serde(default)]
@@ -569,6 +571,15 @@ pub struct IssueClientTokenRequest {
     /// and receive the generic issuance-API provenance above.
     #[serde(default)]
     pub model_substitution_source: Option<String>,
+    /// Dollar limit spent across every model the token reaches (issue
+    /// #835), so a server application bound to `openai-chat` holds one
+    /// budgeted token (issue #840). Omit for no monetary limit.
+    #[serde(default)]
+    pub budget_usd: Option<f64>,
+    /// When the spent amount resets: `"daily"` at 00:00 UTC, or `"none"`
+    /// (the default) for a lifetime total. Needs `budget_usd`.
+    #[serde(default)]
+    pub budget_reset: Option<crate::token_budget::BudgetReset>,
 }
 
 /// Request body for the admin rotation endpoint. All fields are optional.
