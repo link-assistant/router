@@ -120,7 +120,7 @@ RepairReport = TypedDict('RepairReport', {'action': 'Any', 'backup_id': 'Any', '
 ResetRow = TypedDict('ResetRow', {'ambient_overrides': 'Any', 'backup_id': 'Any', 'categories': 'Any', 'checked': 'Any', 'client': 'Any', 'dry_run': 'Any', 'full': 'Any', 'mode': 'Any', 'preserved': 'Any', 'profile': 'Any', 'reason': 'Any', 'status': 'Any', 'targets': 'Any'}, total=False)
 RevokeTokenRequest = TypedDict('RevokeTokenRequest', {'id': 'str'}, total=False)
 Revoked = TypedDict('Revoked', {'revoked': 'str'}, total=False)
-RotateClientTokenRequest = TypedDict('RotateClientTokenRequest', {'account': 'str | None', 'budget_basis': 'IssueTokenRequest_BudgetBasis | None', 'budget_reset': 'RotateClientTokenRequest_BudgetReset | None', 'budget_usd': 'float | None', 'id': 'str', 'label': 'str | None', 'max_requests': 'int | None', 'max_tokens': 'int | None', 'rate_limit_per_minute': 'int | None', 'ttl_hours': 'int | None'}, total=False)
+RotateClientTokenRequest = TypedDict('RotateClientTokenRequest', {'account': 'str | None', 'budget_basis': 'RotateClientTokenRequest_BudgetBasis | None', 'budget_reset': 'RotateClientTokenRequest_BudgetReset | None', 'budget_usd': 'float | None', 'id': 'str', 'label': 'str | None', 'max_requests': 'int | None', 'max_tokens': 'int | None', 'rate_limit_per_minute': 'int | None', 'ttl_hours': 'int | None'}, total=False)
 RotateClientTokenRequest_BudgetBasis = Literal['list'] | Literal['actual']
 RotateClientTokenRequest_BudgetReset = Literal['none'] | Literal['daily']
 RotateTokenRequest = TypedDict('RotateTokenRequest', {'label': 'str | None', 'ttl_hours': 'int | None'}, total=False)
