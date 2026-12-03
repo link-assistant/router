@@ -267,8 +267,7 @@ def generate(catalog):
         'remaining_usd': nullable_amount, 'reset_at': {'type': ['string', 'null'], 'format': 'date-time'},
     }
     spec['components']['schemas'] = {**components, 'ClientBudgetUsage': obj(budget_fields, budget_fields)}
-    for transport in ['sse', 'websocket']:
-        spec['x-router-streams'][transport]['cost_usd'] = 'Settled USD cost in the final usage object when a model price and final usage are available.'
+    spec['x-router-streams']['sse']['cost_usd'] = 'Settled USD cost in the final usage object when a model price and final usage are available.'
     write('openapi/router.yaml',spec)
     embedded = ['//! Generated offline contracts; regenerate with scripts/generate-contracts.py.', '#[rustfmt::skip]', 'pub(super) const CLI_SCHEMAS: &[(&str, &str)] = &[']
     for operation in catalog['operations'] + [{'name':'cli-error'}]:

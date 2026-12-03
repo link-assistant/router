@@ -28990,7 +28990,6 @@
       "framing": "UTF-8 event/data records separated by a blank line"
     },
     "websocket": {
-      "cost_usd": "Settled USD cost in the final usage object when a model price and final usage are available.",
       "framing": "JSON text frames; native vendor event payloads",
       "upgradeStatus": 101
     }
