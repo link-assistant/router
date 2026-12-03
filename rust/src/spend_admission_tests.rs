@@ -224,6 +224,7 @@ fn a_catalog_priced_request_reserves_its_quote_and_settles_its_cost() {
     let estimate = crate::token_reservation::estimate(&request);
 
     let guard = admit(&state, &id, &request, None).expect("admitted");
+    assert!(guard.is_priced());
     assert_eq!(
         budget(&state, &id).reserved_microusd,
         PRICED.quote(estimate.input, estimate.output)
@@ -291,6 +292,7 @@ fn an_unbudgeted_token_needs_no_price() {
     let state = state(root.path());
     let id = token(&state, None);
     let guard = admit(&state, &id, &body("never-listed"), None).expect("admitted");
+    assert!(!guard.is_priced());
     guard.settle_response(&json!({"usage": {"input_tokens": 1, "output_tokens": 1}}));
     assert!(state.token_manager.budget_for(&id).expect("read").is_none());
 }

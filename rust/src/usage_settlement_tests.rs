@@ -193,6 +193,37 @@ fn final_usage_is_trusted_over_the_estimate() {
 }
 
 #[test]
+fn a_cost_receipt_requires_both_a_price_and_final_measured_usage() {
+    let price = ModelPrice {
+        input: 1_000_000,
+        cached_input: 1_000_000,
+        output: 1_000_000,
+    };
+    let free = ModelPrice {
+        input: 0,
+        cached_input: 0,
+        output: 0,
+    };
+    let complete = sse(&[json!({"choices": [], "usage": {"total_tokens": 5}})]);
+    let missing = sse(&[json!({"type": "response.completed", "response": {}})]);
+    let partial = sse(&[json!({"candidates": [{"content": {"parts": [{"text": "abcdefgh"}]}}],
+        "usageMetadata": {"promptTokenCount": 3}})]);
+    for (model_price, body, expected) in [
+        (Some(price), &complete, Some(5)),
+        (Some(free), &complete, Some(0)),
+        (None, &complete, None),
+        (Some(price), &missing, None),
+        (Some(price), &partial, None),
+    ] {
+        let (_manager, _id, mut tracker) = tracker();
+        tracker.price = model_price;
+        tracker.feed(body);
+        assert_eq!(tracker.finish(), expected);
+        assert_eq!(tracker.finish(), None);
+    }
+}
+
+#[test]
 fn a_stream_cut_before_any_output_is_charged_its_input_only() {
     let (_manager, _id, mut tracker) = tracker();
     tracker.feed(&sse(&[json!({"type": "message_start", "message": {"usage": {"input_tokens": 10, "output_tokens": 1}}})]));
