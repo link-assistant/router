@@ -22,6 +22,8 @@ use crate::token::TokenManager;
 use crate::token_budget::{ModelPrice, PricedUsage};
 use crate::usage_cost::{CostParts, MoneyReservation};
 
+const MAX_SSE_DATA_BYTES: usize = 32 * 1024 * 1024;
+
 /// Extract input plus output tokens from one vendor JSON payload.
 #[must_use]
 pub fn token_count(value: &crate::translation_core::Json) -> crate::translation_core::Maybe<u64> {
@@ -215,6 +217,7 @@ pub struct UsageTracker {
     token_id: String,
     json_body: Vec<u8>,
     buffer: Vec<u8>,
+    sse_data: Option<Vec<u8>>,
     total_tokens: u64,
     input_tokens: u64,
     output_tokens: u64,
@@ -257,6 +260,7 @@ impl UsageTracker {
             token_id: token_id.into(),
             json_body: Vec::new(),
             buffer: Vec::new(),
+            sse_data: Some(Vec::new()),
             total_tokens: 0,
             input_tokens: 0,
             output_tokens: 0,
@@ -298,12 +302,7 @@ impl UsageTracker {
             while matches!(line.last(), Some(b'\n' | b'\r')) {
                 line.pop();
             }
-            let Some(data) = line.strip_prefix(b"data:") else {
-                continue;
-            };
-            self.saw_sse = true;
-            self.json_body.clear();
-            final_turn |= self.add_json(data.strip_prefix(b" ").unwrap_or(data));
+            final_turn |= self.sse_line(&line);
         }
         if final_turn
             && self.saw_final_usage
@@ -313,6 +312,35 @@ impl UsageTracker {
         {
             let _ = self.finish();
         }
+    }
+
+    fn sse_line(&mut self, line: &[u8]) -> bool {
+        if line.is_empty() {
+            return self.end_sse_event();
+        }
+        let Some(data) = line.strip_prefix(b"data:") else {
+            return false;
+        };
+        self.saw_sse = true;
+        self.json_body.clear();
+        let data = data.strip_prefix(b" ").unwrap_or(data);
+        if let Some(event) = &mut self.sse_data {
+            if event.is_empty() {
+                event.extend_from_slice(data);
+            } else if event.len().saturating_add(data.len()) < MAX_SSE_DATA_BYTES {
+                event.push(b'\n');
+                event.extend_from_slice(data);
+            } else {
+                self.sse_data = None;
+            }
+        }
+        false
+    }
+
+    fn end_sse_event(&mut self) -> bool {
+        self.sse_data
+            .replace(Vec::new())
+            .is_some_and(|event| !event.is_empty() && self.add_json(&event))
     }
 
     fn add_json(&mut self, bytes: &[u8]) -> bool {
@@ -557,16 +585,14 @@ impl UsageTracker {
         if std::mem::replace(&mut self.settled, true) {
             return None;
         }
-        if !self.saw_sse {
+        if self.saw_sse || self.buffer.starts_with(b"data:") {
+            let remaining = std::mem::take(&mut self.buffer);
+            let remaining = remaining.strip_suffix(b"\r").unwrap_or(&remaining);
+            self.sse_line(remaining);
+            self.end_sse_event();
+        } else {
             let body = std::mem::take(&mut self.json_body);
             self.add_json(&body);
-        } else if !self.buffer.is_empty() {
-            let remaining = std::mem::take(&mut self.buffer);
-            let data = remaining
-                .strip_prefix(b"data:")
-                .and_then(|value| value.strip_prefix(b" "))
-                .unwrap_or(&remaining);
-            self.add_json(data);
         }
         let Settlement { tokens, estimated } = self.settlement();
         if estimated {

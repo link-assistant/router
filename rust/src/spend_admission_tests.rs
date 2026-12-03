@@ -126,8 +126,8 @@ async fn http_cost_matches_the_stream_and_the_calling_tokens_budget() {
             if request.uri().path() == "/stream" {
                 let mut tracker = reservation.into_tracker();
                 let chunks = [
-                    Bytes::from_static(b"data: {\"choices\":[],\"usa"),
-                    Bytes::from(format!("ge\":{usage}}}\n\n")),
+                    Bytes::from_static(b"data: {\"choices\":[],\r"),
+                    Bytes::from(format!("\ndata: \"usage\":{usage}}}\r\n\r\n")),
                     Bytes::from_static(b"data: [DONE]\n\n"),
                 ];
                 let stream = futures_util::stream::iter(chunks).map(move |chunk| {
