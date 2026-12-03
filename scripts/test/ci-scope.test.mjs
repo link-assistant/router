@@ -216,3 +216,15 @@ test('release flags use the integrated PR tree and keep build and audit inputs i
   assert.equal(releaseInputs(doc.eventName, doc.event, doc.sha, doc.git)['any-code-changed'], false);
   assert.throws(() => releaseInputs(input.eventName, input.event, head, input.git));
 });
+
+test('release audit and changelog distinguish application HTML from documentation', () => {
+  for (const [path, code] of [
+    ['ui/index.html', true],
+    ['rust/ui/index.html', true],
+    ['docs/reference.html', false],
+    ['scripts/README.md', false],
+  ]) {
+    const input = pullRequest({ combined: record(path) });
+    assert.equal(releaseInputs(input.eventName, input.event, input.sha, input.git)['any-code-changed'], code, path);
+  }
+});

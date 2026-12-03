@@ -105,7 +105,8 @@ function pullRequestRange(event, sha, git) {
 }
 
 export function releaseInputs(eventName, event, sha, git) {
-  const code = change => !change.placeholder && !documentation.test(change.path) &&
+  // HTML outside the documentation tree includes application entry points.
+  const code = change => !change.placeholder && !/\.md$/i.test(change.path) &&
     !/^(?:changelog\.d|docs|dev\/log|experiments|examples)\//.test(change.path);
   const auditedExperiment = /^experiments\/(?:issue-725\/test-sharder\/Cargo\.(?:toml|lock)|issue-781\/package(?:-lock)?\.json)$/;
   const auditInput = change => auditedExperiment.test(change.path);
