@@ -522,25 +522,32 @@ mod tests {
 
     #[tokio::test]
     async fn anthropic_cost_stays_on_the_last_usage_before_message_stop() {
-        let receipt = Receipt(Arc::new(ReceiptState {
-            priced: true,
-            settled: OnceLock::new(),
-        }));
-        let tracker = receipt.clone();
+        let manager = crate::token::TokenManager::new("anthropic-cost-secret");
+        let token = manager.issue_token(1, "Anthropic cost").unwrap();
+        let id = manager.validate_token(&token).unwrap().sub;
+        let active = Arc::new(Mutex::new(None));
+        let mut tracker = REQUEST_RECEIPT
+            .scope(active.clone(), async {
+                crate::usage::ReservationGuard::new(manager.clone(), &id, 0)
+                    .report_cost(Some(crate::token_budget::ModelPrice {
+                        input: 0,
+                        cached_input: 0,
+                        output: 21_000_000,
+                    }))
+                    .into_tracker()
+            })
+            .await;
+        let receipt = active.lock().unwrap().take().unwrap();
         let frames: [&[u8]; 4] = [
             b"data: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":1}}\n\n",
             b"data: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":2}}\n\n",
             b"data: {\"type\":\"ping\"}\n\n",
             b"data: {\"type\":\"message_stop\"}\n\n",
         ];
-        let stream = futures_util::stream::iter(frames)
-            .enumerate()
-            .map(move |(index, bytes)| {
-                if index == 3 {
-                    tracker.record(Some(42));
-                }
-                Ok::<_, std::io::Error>(Bytes::from_static(bytes))
-            });
+        let stream = futures_util::stream::iter(frames).map(move |bytes| {
+            tracker.feed(bytes);
+            Ok::<_, std::io::Error>(Bytes::from_static(bytes))
+        });
         let body = cost_stream(Body::from_stream(stream), receipt, MAX_SSE_BLOCK);
         let result = axum::body::to_bytes(body, 4096).await.expect("SSE body");
         let events: Vec<Value> = std::str::from_utf8(&result)
@@ -554,5 +561,7 @@ mod tests {
         assert_eq!(events[1]["usage"]["cost_usd"], serde_json::json!(0.000042));
         assert_eq!(events[2]["type"], "ping");
         assert_eq!(events[3]["type"], "message_stop");
+        let record = manager.store().get(&id).unwrap().unwrap();
+        assert_eq!(record.used_tokens, 2);
     }
 }
