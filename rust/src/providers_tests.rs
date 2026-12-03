@@ -1,4 +1,5 @@
 use super::*;
+use crate::token_budget::CostMultiplier;
 use tempfile::tempdir;
 
 fn upsert() -> ProviderUpsert {
@@ -178,11 +179,16 @@ litellm
   model "claude-sonnet"
   models "claude-sonnet,gpt-4o"
   api-key "sk-local"
+  cost-multiplier 0.8
 "#;
     let parsed = parse_provider_import(input).unwrap();
     assert_eq!(parsed.len(), 1);
     assert_eq!(parsed[0].name, "litellm");
     assert_eq!(parsed[0].base_url, "http://litellm:4000/v1");
+    assert_eq!(
+        parsed[0].cost_multiplier,
+        Some(CostMultiplier::try_from(0.8).unwrap())
+    );
     assert_eq!(
         parsed[0].models.as_ref().unwrap(),
         &vec!["claude-sonnet".to_string(), "gpt-4o".to_string()]
@@ -223,6 +229,9 @@ personal
         "  base-url https://orphan.example",
         "ordinary\n  future-field value",
         "ordinary\n  base-url",
+        "ordinary\n  cost-multiplier invalid",
+        "ordinary\n  cost_multiplier -1",
+        "ordinary\n  cost-multiplier NaN",
         "# comments only",
     ] {
         assert!(

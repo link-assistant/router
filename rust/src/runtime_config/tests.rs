@@ -95,6 +95,49 @@ fn public_types_keep_their_unwind_traits() {
 }
 
 #[test]
+fn provider_prices_reload_by_exact_name_and_reject_ambiguous_edits() {
+    use crate::token_budget::CostMultiplier;
+
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("runtime.toml");
+    let discounted = "[[pricing.provider]]\nname = ' reseller '\ncost-multiplier = 0.8\n";
+    std::fs::write(&path, discounted).unwrap();
+    let (_, config) = invocation(root.path(), &[]);
+    let discount = CostMultiplier::try_from(0.8).unwrap();
+    assert_eq!(config.provider_multiplier("reseller"), Some(discount));
+    assert_eq!(config.provider_multiplier("reseller-other"), None);
+
+    for (invalid, message) in [
+        (
+            "[[pricing.provider]]\nname = ''\ncost-multiplier = 0.5\n".to_string(),
+            "pricing provider name must name a provider",
+        ),
+        (
+            format!("{discounted}[[pricing.provider]]\nname = 'reseller'\ncost-multiplier = 0.5\n"),
+            "pricing lists a provider more than once",
+        ),
+    ] {
+        std::fs::write(&path, invalid).unwrap();
+        assert!(matches!(
+            config.reload_as("file"),
+            Err(super::Failure::Conflict(reason)) if reason == message
+        ));
+        assert_eq!(config.provider_multiplier("reseller"), Some(discount));
+    }
+
+    std::fs::write(
+        &path,
+        "[[pricing.provider]]\nname = 'reseller'\ncost-multiplier = 0.0\n",
+    )
+    .unwrap();
+    config.reload_as("file").unwrap();
+    assert_eq!(
+        config.provider_multiplier("reseller"),
+        Some(CostMultiplier::FREE)
+    );
+}
+
+#[test]
 fn schema_tracks_clap_and_toml_round_trips_edits() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("runtime.toml");
