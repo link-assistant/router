@@ -82,7 +82,6 @@ pub enum RouteId {
     Health,
     AggregateModels,
     SubscriptionUsage,
-    ClientBudgetUsage,
     SubscriptionUsageProvider,
     Tokens,
     ClientTokens,
@@ -191,6 +190,7 @@ pub enum RouteId {
     RuntimeConfigStatus,
     RuntimeConfigReload,
     RuntimeConfigPointer,
+    ClientBudgetUsage,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
