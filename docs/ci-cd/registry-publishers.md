@@ -42,13 +42,22 @@ publisher. See [PyPI troubleshooting](https://docs.pypi.org/trusted-publishers/t
 
 Before building tagged artifacts, CI audits the immutable release source
 and checks npm, PyPI, crates.io, Docker Hub and GHCR. The probes exchange
-short-lived OIDC credentials or test the exact publish scope. The container
-probes open and immediately cancel an empty upload session. GHCR is also
-checked anonymously. A denied or unverified check stops tagged packaging
-and the job summary names every failed registry. If GHCR is private, an
-owner must make the package public in its GitHub package settings. If the
-probe reports an unreachable or invalid response, check registry status
-before diagnosing a credential.
+short-lived OIDC credentials or test the exact publish scope. Each container
+registry must accept an empty upload for the exact release image. GHCR must
+also allow anonymous pulls. A denied or unverified publish check stops tagged
+packaging and the job summary names every failed registry.
+
+The probe tries to cancel the session when the registry returns a same-origin
+URL under the image's upload path. Docker Hub can require repository delete
+permission for cancellation, and GHCR can return a locator outside that path.
+In these cases the summary reports the failed or skipped cancellation and the
+empty session is left for the registry to expire. Keep the token scoped to
+publishing. The release jobs still require successful image pushes and
+provenance checks. See the [OCI cancellation contract](https://github.com/opencontainers/distribution-spec/blob/main/spec.md#cancel-a-blob-upload).
+
+If GHCR is private, an owner must make the package public in its GitHub
+package settings. If the publish check reports an unreachable or invalid
+response, check registry status before diagnosing a credential.
 
 ### npm first publication (issue #805)
 
@@ -89,6 +98,9 @@ immediately, and visible metadata must pass all identity and integrity checks.
 release. For an older tag, review the exact tag's availability for the
 current same-SHA JavaScript gate and the publishing commands' effect on
 registry defaults before dispatching `retry-registries`.
+
+If the immutable tag now fails its dependency audit, update the affected
+locks on main and publish a new patch release through the normal workflow.
 
 After publisher configuration is repaired and this workflow is merged, run:
 
