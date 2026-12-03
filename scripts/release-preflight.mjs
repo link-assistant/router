@@ -152,7 +152,7 @@ export async function validateRegistryCredentials(env, fetchImpl = globalThis.fe
     const pushToken = await grant('pull,push', { Authorization: basic });
     const uploads = new URL(`${endpoint}/blobs/uploads/`);
     const headers = bearer(pushToken);
-    const opened = await request(uploads, { method: 'POST', headers: { ...headers, 'Content-Length': '0' } });
+    const opened = await request(uploads, { method: 'POST', headers });
     requireStatus(opened, [202], 'Registry blob-upload permission check');
     const cleanup = uploadCleanupLocation(opened.headers.get('location'), uploads);
     // A 202 for the exact image proves that the registry accepted a write.
@@ -161,16 +161,16 @@ export async function validateRegistryCredentials(env, fetchImpl = globalThis.fe
     const accepted = 'Registry accepted an empty upload for the current image';
     const uploadPath = uploads.pathname;
     if (!cleanup.pathname.startsWith(uploadPath) || cleanup.pathname === uploadPath) {
-      return { verdict: 'verified', detail: `${accepted}; cleanup skipped because the URL was outside the current image upload path` };
+      return { verdict: 'verified', detail: `${accepted}. Cleanup skipped because the URL was outside the current image upload path` };
     }
     try {
       const deleted = await request(cleanup, { method: 'DELETE', headers });
       if (deleted.status === 204) {
         return { verdict: 'verified', detail: 'Registry accepted and cancelled an empty upload session' };
       }
-      return { verdict: 'verified', detail: `${accepted}; cleanup returned HTTP ${deleted.status}` };
+      return { verdict: 'verified', detail: `${accepted}. Cleanup returned HTTP ${deleted.status}` };
     } catch {
-      return { verdict: 'verified', detail: `${accepted}; cleanup endpoint unreachable` };
+      return { verdict: 'verified', detail: `${accepted}. Cleanup endpoint unreachable` };
     }
   };
 

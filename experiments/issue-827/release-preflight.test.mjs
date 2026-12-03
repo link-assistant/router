@@ -60,7 +60,7 @@ function fixture(overrides = () => undefined) {
     }
     assert.equal(options.headers.Authorization, 'Bearer write-token');
     if (options.method === 'POST') {
-      assert.equal(options.headers['Content-Length'], '0');
+      assert.equal(new Headers(options.headers).has('Content-Length'), false);
       assert.equal(options.body, undefined);
       return new Response(null, { status: 202, headers: { Location: `${url.pathname}empty-upload?_state=one` } });
     }
@@ -163,8 +163,8 @@ test('registry cleanup differences do not block a verified write to the exact re
     const dockerHub = results.find(({ name }) => name === 'Docker Hub');
     const ghcr = results.find(({ name }) => name === 'GHCR');
     assert.deepEqual(results.map(({ verdict }) => verdict), Array(5).fill('verified'));
-    assert.match(dockerHub.detail, /accepted an empty upload for the current image; cleanup returned HTTP 401/);
-    assert.match(ghcr.detail, /accepted an empty upload for the current image; cleanup skipped because the URL was outside the current image upload path/);
+    assert.match(dockerHub.detail, /accepted an empty upload for the current image\. Cleanup returned HTTP 401/);
+    assert.match(ghcr.detail, /accepted an empty upload for the current image\. Cleanup skipped because the URL was outside the current image upload path/);
     assert.doesNotMatch(JSON.stringify(results), /sensitive|repository:|another\/image/);
     assert.equal(calls.filter(call => call.startsWith('DELETE registry-1.docker.io')).length, 1);
     assert.ok(calls.every(call => !call.startsWith('DELETE ghcr.io')));
@@ -179,7 +179,7 @@ test('an unreachable cleanup endpoint leaves a verified write with a redacted di
   });
   const ghcr = (await validateRegistryCredentials(mockCredentials, fetch)).find(({ name }) => name === 'GHCR');
   assert.equal(ghcr.verdict, 'verified');
-  assert.match(ghcr.detail, /accepted an empty upload for the current image; cleanup endpoint unreachable/);
+  assert.match(ghcr.detail, /accepted an empty upload for the current image\. Cleanup endpoint unreachable/);
   assert.doesNotMatch(ghcr.detail, /private|secret|token/);
 });
 
