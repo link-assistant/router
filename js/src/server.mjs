@@ -471,7 +471,9 @@ export function createNativeRouter(options = {}) {
         if (request.method !== 'GET') throw new ProtocolError('Method not allowed', 405);
         const claims = await authorize(authenticate ? request : clientBudgetRequest(request), false);
         if (!core.tokens?.budgetUsageFor) throw new ProtocolError('Token budgets are unavailable', 503);
-        const usage = await core.tokens.budgetUsageFor(claims.sub ?? claims.id);
+        let usage;
+        try { usage = await core.tokens.budgetUsageFor(claims.sub ?? claims.id); }
+        catch { throw new ProtocolError('Token budget is unavailable', 503); }
         if (!usage) throw new ProtocolError('An active issued Router token is required', 401);
         response = json(usage);
       }
@@ -536,7 +538,7 @@ export function createNativeRouter(options = {}) {
         await core.managementAccess?.failure(peer);
         const retryAfter=core.managementAccess?.check(peer);if(retryAfter){error=new ProtocolError('management authentication temporarily locked for this client IP',429);error.retryAfter=retryAfter;}
       }
-      response=path.startsWith('/api/services/github/') || adapter ? json({message:error.message},error.status ?? 500) : errorResponse(error,source);
+      response=path.startsWith('/api/services/github/') || adapter ? json({message:error.message},error.status ?? 500) : errorResponse(error,path === '/api/usage/budget' ? 'anthropic' : source);
       if(error.retryAfter)response.headers.set('retry-after',String(error.retryAfter));
     }
     if(path === '/api/usage/budget')response.headers.set('cache-control','private, no-store');

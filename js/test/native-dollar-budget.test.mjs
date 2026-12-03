@@ -207,7 +207,11 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
     assert.equal(response.status, 200);
     assert.equal((await response.json()).spent_usd, Number(costHeader));
   }
-  assert.equal((await router.fetch(new Request('http://router/api/usage/budget'))).status, 401);
+  const anonymousBudget = await router.fetch(new Request('http://router/api/usage/budget'));
+  assert.equal(anonymousBudget.status, 401);
+  const anonymousError = await anonymousBudget.json();
+  assert.equal(anonymousError.type, 'error');
+  assert.equal(anonymousError.error.type, 'authentication_error');
   assert.equal((await call('/api/usage/budget', 'GET', undefined, 'budget-operator')).status, 401);
 
   // The next request's worst case (its prompt plus max_tokens) no longer fits.
@@ -274,4 +278,17 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
   assert.equal(await head.text(), '');
   await core.tokens.revoke(client.id);
   assert.equal((await call('/api/usage/budget', 'GET', undefined, client.token)).status, 401);
+});
+
+test('the client budget returns a private 503 when its store cannot read the authenticated record', async () => {
+  const router = createNativeRouter({
+    core: { tokens: { async budgetUsageFor() { throw new Error('test store failure'); } } },
+    authenticate: () => ({ sub: 'issued-test-subject' }),
+  });
+  const response = await router.fetch(new Request('http://router/api/usage/budget'));
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  assert.deepEqual(await response.json(), {
+    type: 'error', error: { type: 'api_error', message: 'Token budget is unavailable' },
+  });
 });
