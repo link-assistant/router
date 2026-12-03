@@ -62,6 +62,20 @@ impl ResponseNamespace {
         }
     }
 
+    /// The public Chat Completions route of this namespace, the path a chat
+    /// request's client evidence is checked against. An `openai-chat` token is
+    /// bound to the `OpenAI` service mount, so the Codex and Qwen mounts must
+    /// not look like it (issue #840). Other namespaces keep the mount-neutral
+    /// suffix the CLI evidence rules match with `ends_with`.
+    pub(crate) const fn chat_completions_path(self) -> &'static str {
+        match self {
+            Self::OpenAiChat => "/api/services/openai/v1/chat/completions",
+            Self::CodexChat => "/api/services/codex/v1/chat/completions",
+            Self::QwenChat => "/api/services/qwen/v1/chat/completions",
+            _ => "/v1/chat/completions",
+        }
+    }
+
     pub(crate) fn conversations_from_path(path: &str) -> Option<(Self, Self)> {
         if path.starts_with("/api/services/openai/v1/conversations") {
             Some((Self::OpenAiConversations, Self::OpenAiConversationItems))

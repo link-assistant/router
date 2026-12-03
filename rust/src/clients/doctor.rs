@@ -250,7 +250,7 @@ pub fn probe_request(
                 "messages": [{"role":"user", "content":"Reply OK"}]
             }),
         ),
-        ClientKind::Cursor | ClientKind::GeminiCli => unreachable!(),
+        ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::OpenAiChat => unreachable!(),
     }
 }
 

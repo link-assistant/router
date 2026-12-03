@@ -328,7 +328,10 @@ fn marker_valid(
                         _ => false,
                     })
             }),
-        ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::GrokCli => Ok(true),
+        ClientKind::Cursor
+        | ClientKind::GeminiCli
+        | ClientKind::GrokCli
+        | ClientKind::OpenAiChat => Ok(true),
     };
     if matches!(valid, Ok(true)) {
         true
@@ -462,7 +465,10 @@ fn critical_conflicts(
             json_provider_conflicts(config_path, expected_endpoint, conflicts);
         }
         ClientKind::QwenCode => qwen_conflicts(config_path, expected_endpoint, conflicts),
-        ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::GrokCli => {}
+        ClientKind::Cursor
+        | ClientKind::GeminiCli
+        | ClientKind::GrokCli
+        | ClientKind::OpenAiChat => {}
     }
 }
 
