@@ -307,3 +307,52 @@ test('failover reprices a dollar reservation before forwarding to a second provi
   assert.equal(record.used_requests, 1);
   assert.equal(record.budget.reserved_microusd, 0);
 });
+
+test('a custom list-only token manager receives numeric quotes across failover', { timeout: 10_000 }, async () => {
+  const tokens = new TokenManager({ secret, store: new MemoryTokenStore() });
+  const { token, id } = await tokens.issue({ budget_usd: 0.01 });
+  let listQuote, settlement;
+  const core = {
+    tokens: {
+      validate: tokens.validate.bind(tokens),
+      async admitSpending(tokenId, reserve, quoteList) {
+        const { verdict, budgeted } = await tokens.admitSpending(tokenId, reserve, () => {
+          listQuote = quoteList();
+          assert.equal(typeof listQuote, 'number');
+          return listQuote;
+        });
+        return { verdict, budgeted };
+      },
+      settle(tokenId, reserve, usage, money) {
+        settlement = money;
+        return tokens.settle(tokenId, reserve, usage, money);
+      },
+    },
+    config: {
+      account_failover: true,
+      pricing: { model: [{ name: 'shared', 'input-per-mtok': 10, 'output-per-mtok': 20 }] },
+    },
+    candidates: async () => [
+      { provider: 'unavailable', account: 'unavailable', kind: 'openai-compatible', protocol: 'chat', model: 'shared', base_url: 'https://unavailable.example/v1' },
+      { provider: 'discounted', account: 'discounted', kind: 'openai-compatible', protocol: 'chat', model: 'shared', base_url: 'https://discounted.example/v1', cost_multiplier: 0.8 },
+    ],
+  };
+  const attempts = [];
+  const router = createNativeRouter({ core, fetch: async url => {
+    attempts.push(url.hostname);
+    if (url.hostname === 'unavailable.example') return new Response('unavailable', { status: 503 });
+    return Response.json({ id: 'chatcmpl-legacy', model: 'shared', choices: [{ index: 0, message: { role: 'assistant', content: 'hi' }, finish_reason: 'stop' }], usage: { prompt_tokens: 60, completion_tokens: 40, total_tokens: 100 } });
+  } });
+  const response = await router.fetch(new Request('http://router/v1/chat/completions', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'shared', max_tokens: 100, messages: [{ role: 'user', content: 'hi' }] }),
+  }));
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.deepEqual(attempts, ['unavailable.example', 'discounted.example']);
+  assert.ok(listQuote > 0);
+  assert.deepEqual(settlement, { budgeted: true, reserved_microusd: listQuote, actual_microusd: 1_400 });
+  const record = await tokens.get(id);
+  assert.equal(record.used_requests, 1);
+  assert.equal(record.budget.reserved_microusd, 0);
+});

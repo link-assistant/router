@@ -270,7 +270,7 @@ export function createNativeRouter(options = {}) {
     if (!candidates?.length) throw new ProtocolError('No eligible upstream account for this model', 503);
     const estimate = estimateRequestBudget(body), reserve = estimate.total;
     const tokenId = claims.sub ?? claims.id;
-    let admitted = false, budgeted = false, reservedMoney = 0, spending;
+    let admitted = false, budgeted = false, reservedMoney, spending;
     if (tokenId && !core.tokens?.admitSpending && core.tokens?.admit) {
       const denial = await core.tokens.admit(tokenId, reserve);
       if (typeof denial === 'string' && denial !== 'admitted' || denial === false) { const error = new ProtocolError(typeof denial === 'string' ? denial : 'Token budget exceeded', 429); error.code = typeof denial === 'string' ? denial : 'token_limit_exceeded'; throw error; }
@@ -293,11 +293,11 @@ export function createNativeRouter(options = {}) {
       const principalBound=context.principalAccount && !['openai-compatible','openai','litellm','lefine','z.ai-coding-plan'].includes(candidates[0].kind ?? candidates[0].provider_kind);
       const attemptLimit = context.pinnedAccount || principalBound || retryOverride===0 || configuration().account_failover === false && !(retryOverride>0) ? 1 : retryOverride!=null?retryOverride+1:Math.max(1, Math.min(100, maxAttempts));
       for (const rawCandidate of candidates.slice(0, attemptLimit)) {
-        if (tokenId && core.tokens?.admitSpending && (!admitted || budgeted)) {
+        if (tokenId && core.tokens?.admitSpending && (!admitted || budgeted && core.tokens.replaceSpending)) {
           const nextSpend = routeSpending(core, configuration().pricing, body.model, rawCandidate, estimate);
           const admission = admitted
-            ? await core.tokens.replaceSpending(tokenId, reservedMoney, nextSpend.quote)
-            : await core.tokens.admitSpending(tokenId, reserve, nextSpend.quote);
+            ? await core.tokens.replaceSpending(tokenId, reservedMoney ?? 0, nextSpend.quote)
+            : await core.tokens.admitSpending(tokenId, reserve, nextSpend.quoteList, nextSpend.quote);
           if (admission.verdict !== 'admitted') {
             const error = spendingError(admission, body.model, Math.floor(clock()/1000));
             if (!['budget_exceeded', 'budget_price_unknown'].includes(admission.verdict)) throw error;
@@ -306,7 +306,7 @@ export function createNativeRouter(options = {}) {
           }
           budgeted = admitted || admission.budgeted;
           admitted = true;
-          reservedMoney = admission.reserved_microusd ?? 0;
+          reservedMoney = admission.reserved_microusd;
           spending = nextSpend;
           budgetError = undefined;
         }

@@ -135,17 +135,16 @@ export class TokenManager {
     await this.revoke(id); return replacement;
   }
   async admit(id, reserve = 0) { return (await this.admitSpending(id, reserve)).verdict; }
-  // Source contract: src/token_spend.rs. `quote` yields the request's
-  // worst-case list and actual costs in micro-USD and runs only
-  // for a token with a dollar budget.
-  async admitSpending(id, reserve = 0, quote = () => null) {
+  // Source contract: src/token_spend.rs. Run the price lookup only for a token
+  // with a dollar budget. Older callers provide one price for both ledgers.
+  async admitSpending(id, reserve = 0, quoteList = () => null, quoteRoute = quoteList) {
     if (isSyntheticTokenId(id)) return { verdict:'admitted', budgeted:false };
     number(reserve, 'reserve');
     return this.store.transaction(records => {
       const r = records.get(id); if (!r) return { verdict:'admitted', budgeted:false };
       const now = this.clock();
       if (r.revoked || (r.expires_at < now-this.leeway)) throw new RouterError('revoked','Token unavailable',401);
-      return admitSpending(r, now, r.budget ? quote() : null, () => this.admitRecord(r, now, reserve));
+      return admitSpending(r, now, r.budget ? quoteRoute() : null, () => this.admitRecord(r, now, reserve));
     });
   }
   async replaceSpending(id, previous, quote) {

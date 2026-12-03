@@ -95,9 +95,9 @@ export interface NativeTokenManager {
   rotate(id: string, options?: NativeTokenOptions): Promise<{ token: string; id: string; record: TokenRecord }>;
   admit(id: string, reserve?: number): Promise<string>;
   /** Reserve a worst-case cost in micro-USD, using null for an unknown price. */
-  admitSpending(id: string, reserve?: number, quote?: () => NativeSpendQuote): Promise<NativeSpendAdmission>;
+  admitSpending(id: string, reserve?: number, quoteList?: () => number | null, quoteRoute?: () => NativeSpendQuote): Promise<NativeSpendAdmission>;
   /** Reprice the dollar reservation for another provider without consuming a request slot. */
-  replaceSpending(id: string, reserved: number, quote: () => NativeSpendQuote): Promise<NativeSpendAdmission>;
+  replaceSpending?(id: string, reserved: number, quote: () => NativeSpendQuote): Promise<NativeSpendAdmission>;
   settle(id: string, reserved: number, used: number, money?: NativeSpendSettlement): Promise<void>;
   budgetUsages(): Promise<Record<string, NativeTokenBudgetUsage>>;
 }

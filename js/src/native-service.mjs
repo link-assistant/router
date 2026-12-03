@@ -289,7 +289,7 @@ export function createNativeService({core,authorize,routingContext,configuration
         const model = document?.model ?? candidate.default_model;
         spending = routeSpending(core, configuration().pricing, model, candidate, estimate);
         try {
-          admission = await core.tokens.admitSpending(tokenId, reserve, spending.quote);
+          admission = await core.tokens.admitSpending(tokenId, reserve, spending.quoteList, spending.quote);
           if (admission.verdict !== 'admitted') throw spendingError(admission, model);
         } catch (error) { cleanup(); throw error; }
       }

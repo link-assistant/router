@@ -171,7 +171,7 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
           const estimate = estimateRequestBudget(event.response ?? event);
           reserve = estimate.total;
           spending = routeSpending(core, configuration().pricing, model, binding.candidate ?? {}, estimate);
-          admission = await core.tokens.admitSpending(tokenId, reserve, spending.quote);
+          admission = await core.tokens.admitSpending(tokenId, reserve, spending.quoteList, spending.quote);
           if (admission.verdict !== 'admitted') {
             const error = spendingError(admission, model);
             const type = error.status === 403 ? 'permission_error' : 'rate_limit_error';
