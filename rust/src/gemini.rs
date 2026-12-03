@@ -351,11 +351,13 @@ async fn route_gemini_token(
             crate::api_error::ApiDialect::Gemini,
         )?
     };
-    let reservation = crate::spend_admission::admit(
+    let reservation = crate::spend_admission::admit_on_route(
         state,
         &claims.sub,
         body,
         Some(requested_model).filter(|model| !model.is_empty()),
+        crate::spend_admission::ProviderCost::upstream(crate::config::UpstreamProvider::Gemini),
+        || None,
     )
     .map_err(|error| crate::token_http::budget_error_response(&error))?;
     crate::audit::record_authorised_request_with_resolved_model(

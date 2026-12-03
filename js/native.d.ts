@@ -55,21 +55,35 @@ export interface NativeTokenOptions {
   budget_usd?: number;
   /** `daily` zeroes the period spend at 00:00 UTC; `none` (the default) makes the limit a lifetime total. */
   budget_reset?: 'daily' | 'none';
+  /** Choose which ledger to enforce. The default is list price. */
+  budget_basis?: 'list' | 'actual';
 }
 /** A request's dollar settlement, passed only when `admitSpending` reported `budgeted`. */
 export interface NativeSpendSettlement {
   budgeted: boolean;
   reserved_microusd: number;
   actual_microusd: number;
+  list_microusd?: number;
 }
 export interface NativeTokenBudgetUsage {
   label: string;
   budget_usd: number;
   budget_reset: 'daily' | 'none';
+  budget_basis: 'list' | 'actual';
   spent_usd: number;
+  spent_list_usd: number;
+  spent_actual_usd: number;
   reserved_usd: number;
   remaining_usd: number;
   reset_at: string | null;
+}
+type NativeSpendQuote = number | null | { list: number | null; actual: number | null };
+interface NativeSpendAdmission {
+  verdict: string;
+  budgeted?: boolean;
+  reserved_microusd?: number;
+  remaining_microusd?: number;
+  reset_at?: number | null;
 }
 export interface NativeTokenManager {
   issue(options?: NativeTokenOptions): Promise<{ token: string; id: string; record: TokenRecord }>;
@@ -80,8 +94,10 @@ export interface NativeTokenManager {
   expire(id: string): Promise<TokenRecord>;
   rotate(id: string, options?: NativeTokenOptions): Promise<{ token: string; id: string; record: TokenRecord }>;
   admit(id: string, reserve?: number): Promise<string>;
-  /** Admit a request and reserve its worst-case cost; `quote` returns micro-USD, or null for an unpriced model. */
-  admitSpending(id: string, reserve?: number, quote?: () => number | null): Promise<{ verdict: string; budgeted?: boolean; remaining_microusd?: number; reset_at?: number | null }>;
+  /** Reserve a worst-case cost in micro-USD, using null for an unknown price. */
+  admitSpending(id: string, reserve?: number, quote?: () => NativeSpendQuote): Promise<NativeSpendAdmission>;
+  /** Reprice the dollar reservation for another provider without consuming a request slot. */
+  replaceSpending(id: string, reserved: number, quote: () => NativeSpendQuote): Promise<NativeSpendAdmission>;
   settle(id: string, reserved: number, used: number, money?: NativeSpendSettlement): Promise<void>;
   budgetUsages(): Promise<Record<string, NativeTokenBudgetUsage>>;
 }

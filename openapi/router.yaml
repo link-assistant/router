@@ -818,6 +818,14 @@
           "base_url": {
             "type": "string"
           },
+          "cost_multiplier": {
+            "description": "Factor used to calculate actual inference cost from list price.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "default_model": {
             "type": [
               "string",
@@ -2011,6 +2019,17 @@
               "null"
             ]
           },
+          "budget_basis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IssueTokenRequest_BudgetBasis"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ledger used to enforce the dollar limit (defaults to list)."
+          },
           "budget_reset": {
             "anyOf": [
               {
@@ -2102,6 +2121,21 @@
         },
         "title": "IssueTokenRequest",
         "type": "object"
+      },
+      "IssueTokenRequest_BudgetBasis": {
+        "description": "Which ledger a dollar limit enforces.",
+        "oneOf": [
+          {
+            "const": "list",
+            "description": "Enforce the model's list price.",
+            "type": "string"
+          },
+          {
+            "const": "actual",
+            "description": "Enforce the price after applying the selected provider's multiplier.",
+            "type": "string"
+          }
+        ]
       },
       "IssueTokenRequest_BudgetReset": {
         "description": "When a token's spent amount returns to zero.",
@@ -3365,6 +3399,14 @@
           "base_url": {
             "type": "string"
           },
+          "cost_multiplier": {
+            "description": "Factor used to calculate actual inference cost from list price.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "default_model": {
             "type": [
               "string",
@@ -3444,6 +3486,14 @@
           },
           "base_url": {
             "type": "string"
+          },
+          "cost_multiplier": {
+            "description": "Factor used to calculate actual inference cost from list price.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "default_model": {
             "type": [
@@ -3562,6 +3612,15 @@
           },
           "base_url": {
             "type": "string"
+          },
+          "cost_multiplier": {
+            "default": null,
+            "description": "Factor used to calculate actual inference cost from list price.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "default_model": {
             "default": null,
@@ -3778,6 +3837,17 @@
               "null"
             ]
           },
+          "budget_basis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IssueTokenRequest_BudgetBasis"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Ledger used to enforce the dollar limit (defaults to list)."
+          },
           "budget_reset": {
             "anyOf": [
               {
@@ -3849,6 +3919,21 @@
         ],
         "title": "RotateClientTokenRequest",
         "type": "object"
+      },
+      "RotateClientTokenRequest_BudgetBasis": {
+        "description": "Which ledger a dollar limit enforces.",
+        "oneOf": [
+          {
+            "const": "list",
+            "description": "Enforce the model's list price.",
+            "type": "string"
+          },
+          {
+            "const": "actual",
+            "description": "Enforce the price after applying the selected provider's multiplier.",
+            "type": "string"
+          }
+        ]
       },
       "RotateClientTokenRequest_BudgetReset": {
         "description": "When a token's spent amount returns to zero.",
@@ -4227,6 +4312,16 @@
         "additionalProperties": false,
         "properties": {
           "account": {},
+          "budget_basis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IssueTokenRequest_BudgetBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "budget_reset": {},
           "budget_usd": {},
           "label": {},
@@ -4414,6 +4509,21 @@
         "title": "TokenRecord",
         "type": "object"
       },
+      "TokenRecord_BudgetBasis": {
+        "description": "Which ledger a dollar limit enforces.",
+        "oneOf": [
+          {
+            "const": "list",
+            "description": "Enforce the model's list price.",
+            "type": "string"
+          },
+          {
+            "const": "actual",
+            "description": "Enforce the price after applying the selected provider's multiplier.",
+            "type": "string"
+          }
+        ]
+      },
       "TokenRecord_BudgetReset": {
         "description": "When a token's spent amount returns to zero.",
         "oneOf": [
@@ -4457,6 +4567,11 @@
         "additionalProperties": false,
         "description": "A token's dollar limit and what the current period has spent against it.",
         "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/TokenRecord_BudgetBasis",
+            "default": "list",
+            "description": "Which ledger is enforced by the limit."
+          },
           "limit_microusd": {
             "description": "The limit, in micro-USD.",
             "format": "uint64",
@@ -4471,7 +4586,7 @@
           },
           "reserved_microusd": {
             "default": 0,
-            "description": "Cost reserved by admitted requests that have not settled yet.",
+            "description": "Cost reserved on the selected basis by requests that have yet to settle.",
             "format": "uint64",
             "minimum": 0,
             "type": "integer"
@@ -4481,9 +4596,18 @@
             "default": "none",
             "description": "When the spent amount resets."
           },
+          "spent_actual_microusd": {
+            "description": "Actual cost in micro-USD. Old records use their historical list spend.",
+            "format": "uint64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "spent_microusd": {
             "default": 0,
-            "description": "Cost settled during the current period, in micro-USD.",
+            "description": "List cost settled during the current period, in micro-USD.",
             "format": "uint64",
             "minimum": 0,
             "type": "integer"
@@ -5210,6 +5334,21 @@
         "title": "UsageSnapshot",
         "type": "object"
       },
+      "UsageSnapshot_BudgetBasis": {
+        "description": "Which ledger a dollar limit enforces.",
+        "oneOf": [
+          {
+            "const": "list",
+            "description": "Enforce the model's list price.",
+            "type": "string"
+          },
+          {
+            "const": "actual",
+            "description": "Enforce the price after applying the selected provider's multiplier.",
+            "type": "string"
+          }
+        ]
+      },
       "UsageSnapshot_BudgetReset": {
         "description": "When a token's spent amount returns to zero.",
         "oneOf": [
@@ -5229,6 +5368,11 @@
         "additionalProperties": false,
         "description": "One token's dollar budget as of the moment the snapshot was taken.",
         "properties": {
+          "budget_basis": {
+            "$ref": "#/components/schemas/UsageSnapshot_BudgetBasis",
+            "default": "list",
+            "description": "Ledger enforced by the limit."
+          },
           "budget_reset": {
             "$ref": "#/components/schemas/UsageSnapshot_BudgetReset",
             "description": "When the spent amount resets."
@@ -5248,7 +5392,7 @@
             "type": "number"
           },
           "reserved_usd": {
-            "description": "Cost reserved by requests still in flight, in USD.",
+            "description": "Cost reserved by requests still in flight on the enforced basis, in USD.",
             "format": "double",
             "type": "number"
           },
@@ -5259,8 +5403,20 @@
               "null"
             ]
           },
+          "spent_actual_usd": {
+            "default": 0.0,
+            "description": "Cost settled at the selected providers' rates, in USD.",
+            "format": "double",
+            "type": "number"
+          },
+          "spent_list_usd": {
+            "default": 0.0,
+            "description": "List cost settled during the current period, in USD.",
+            "format": "double",
+            "type": "number"
+          },
           "spent_usd": {
-            "description": "Cost settled during the current period, in USD.",
+            "description": "List cost settled during the current period, in USD.",
             "format": "double",
             "type": "number"
           }

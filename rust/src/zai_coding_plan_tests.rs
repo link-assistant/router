@@ -100,6 +100,7 @@ fn resolved_zai_provider() -> crate::providers::ResolvedProvider {
         supported_clients: vec!["claude".into(), "codex".into(), "opencode".into()],
         api_key: Some("zai-secret-key".into()),
         subscriber_id: Some("owner-a".into()),
+        cost_multiplier: None,
         intermediary_risk_acknowledged: true,
         unsupported_clients: Vec::new(),
     }
@@ -316,6 +317,7 @@ fn install_provider_for_subscriber(
             encrypted_api_key: None,
             enabled: Some(true),
             subscriber_id: Some(subscriber.into()),
+            cost_multiplier: None,
             acknowledge_intermediary_risk: Some(true),
             acknowledge_unsupported_clients: Some(
                 unsupported
@@ -873,6 +875,7 @@ async fn automatic_catalog_is_live_client_specific_and_routes_only_exact_ids() {
             encrypted_api_key: None,
             enabled: Some(true),
             subscriber_id: Some("owner-a".into()),
+            cost_multiplier: None,
             acknowledge_intermediary_risk: Some(true),
             acknowledge_unsupported_clients: Some(Vec::new()),
             if_absent: false,

@@ -90,6 +90,7 @@ fn parse_indented_provider_config(input: &str) -> Result<Vec<ProviderUpsert>, Pr
                 encrypted_api_key: None,
                 enabled: Some(true),
                 subscriber_id: None,
+                cost_multiplier: None,
                 acknowledge_intermediary_risk: None,
                 acknowledge_unsupported_clients: None,
                 if_absent: false,
@@ -130,6 +131,15 @@ fn parse_indented_provider_config(input: &str) -> Result<Vec<ProviderUpsert>, Pr
             "api_key_env" | "api-key-env" => provider.api_key_env = Some(value),
             "enabled" => provider.enabled = Some(matches!(value.as_str(), "true" | "1" | "yes")),
             "subscriber_id" | "subscriber-id" => provider.subscriber_id = Some(value),
+            "cost_multiplier" | "cost-multiplier" => {
+                let multiplier = value.parse::<f64>().map_err(|error| {
+                    ProviderError::Invalid(format!("invalid cost_multiplier: {error}"))
+                })?;
+                provider.cost_multiplier = Some(
+                    crate::token_budget::CostMultiplier::try_from(multiplier)
+                        .map_err(|error| ProviderError::Invalid(error.into()))?,
+                );
+            }
             "acknowledge_intermediary_risk" | "acknowledge-intermediary-risk" => {
                 provider.acknowledge_intermediary_risk =
                     Some(matches!(value.as_str(), "true" | "1" | "yes"));

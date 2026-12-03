@@ -277,6 +277,7 @@ fn rotate_request(id: String) -> RotateClientTokenRequest {
         account: None,
         budget_usd: None,
         budget_reset: None,
+        budget_basis: None,
     }
 }
 
@@ -406,6 +407,7 @@ async fn issue_and_rotation_set_a_validated_dollar_budget() {
         serde_json::json!({"budget_usd": 0.0}),
         serde_json::json!({"budget_usd": -1.0}),
         serde_json::json!({"budget_reset": "daily"}),
+        serde_json::json!({"budget_basis": "actual"}),
     ] {
         let response = issue(invalid.clone()).await;
         assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{invalid}");
@@ -416,6 +418,7 @@ async fn issue_and_rotation_set_a_validated_dollar_budget() {
     let body = json(response).await;
     assert_eq!(body["budget_usd"], 2.5);
     assert_eq!(body["budget_reset"], "daily");
+    assert_eq!(body["budget_basis"], "list");
     let token = body["token"].as_str().expect("token");
     let id = state
         .token_manager
@@ -441,7 +444,19 @@ async fn issue_and_rotation_set_a_validated_dollar_budget() {
             .expect("still valid")
             .sub,
     );
+    state
+        .token_manager
+        .settle_priced_spending(
+            &rotation.id,
+            crate::storage::Spend {
+                actual_microusd: 400_000,
+                ..crate::storage::Spend::default()
+            },
+            500_000,
+        )
+        .expect("record both ledgers");
     rotation.budget_usd = Some(4.0);
+    rotation.budget_basis = Some(crate::token_budget::BudgetBasis::Actual);
     let response = rotate_client_token(State(state.clone()), HeaderMap::new(), Json(rotation))
         .await
         .into_response();
@@ -457,4 +472,8 @@ async fn issue_and_rotation_set_a_validated_dollar_budget() {
         (budget.limit_microusd, budget.reset),
         (4_000_000, crate::token_budget::BudgetReset::Daily)
     );
+    assert_eq!(budget.basis, crate::token_budget::BudgetBasis::Actual);
+    assert_eq!(budget.spent_microusd, 500_000);
+    assert_eq!(budget.actual_spent(), 400_000);
+    assert_eq!(budget.remaining(), 3_600_000);
 }

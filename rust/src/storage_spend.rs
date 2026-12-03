@@ -10,6 +10,12 @@
 use super::budget::{admit_request_reserving, settle_token_usage};
 use super::{RequestAdmission, TokenRecord};
 
+#[derive(Clone, Copy)]
+pub(crate) struct SpendQuote {
+    pub list: Option<u64>,
+    pub actual: Option<u64>,
+}
+
 /// One record mutation run under a store's lock; returns whether it changed
 /// the record.
 pub type RecordUpdate<'a> = &'a mut dyn FnMut(Option<&mut TokenRecord>) -> bool;
@@ -56,47 +62,87 @@ pub fn admit_request_spending(
     reserve: u64,
     quote: Option<u64>,
 ) -> SpendAdmission {
+    admit_priced_request(
+        record,
+        now,
+        reserve,
+        SpendQuote {
+            list: quote,
+            actual: quote,
+        },
+    )
+    .0
+}
+
+pub(crate) fn admit_priced_request(
+    record: Option<&mut TokenRecord>,
+    now: i64,
+    reserve: u64,
+    quote: SpendQuote,
+) -> (SpendAdmission, Option<u64>) {
     let Some(record) = record else {
-        return SpendAdmission::Request {
-            admission: RequestAdmission::Admitted,
-            budgeted: false,
-        };
+        return (
+            SpendAdmission::Request {
+                admission: RequestAdmission::Admitted,
+                budgeted: false,
+            },
+            None,
+        );
     };
-    if let Some(budget) = record.budget.as_mut() {
+    let selected = if let Some(budget) = record.budget.as_mut() {
         budget.roll(now);
-        let Some(quote) = quote else {
-            return SpendAdmission::PriceUnknown;
+        let Some(quote) = budget.basis.select(quote.list, quote.actual) else {
+            return (SpendAdmission::PriceUnknown, None);
         };
         if !budget.fits(quote) {
-            return SpendAdmission::BudgetExceeded {
-                remaining_microusd: budget.remaining(),
-                reset_at: budget.reset_at(),
-            };
+            return (
+                SpendAdmission::BudgetExceeded {
+                    remaining_microusd: budget.remaining(),
+                    reset_at: budget.reset_at(),
+                },
+                None,
+            );
         }
-    }
-    let admission = admit_request_reserving(Some(record), now, reserve);
-    let budgeted = if admission == RequestAdmission::Admitted
-        && let (Some(budget), Some(quote)) = (record.budget.as_mut(), quote)
-    {
-        budget.reserve(quote);
-        true
+        Some(quote)
     } else {
-        false
+        None
     };
-    SpendAdmission::Request {
-        admission,
-        budgeted,
+    let admission = admit_request_reserving(Some(record), now, reserve);
+    let reserved = selected.filter(|_| admission == RequestAdmission::Admitted);
+    if let (Some(budget), Some(quote)) = (record.budget.as_mut(), reserved) {
+        budget.reserve(quote);
     }
+    (
+        SpendAdmission::Request {
+            admission,
+            budgeted: reserved.is_some(),
+        },
+        reserved,
+    )
 }
 
 /// Release a request's token and dollar reservations and record its spend.
 pub const fn settle_spending(record: Option<&mut TokenRecord>, now: i64, spend: Spend) {
+    settle_priced_spending(record, now, spend, spend.actual_microusd);
+}
+
+pub(crate) const fn settle_priced_spending(
+    record: Option<&mut TokenRecord>,
+    now: i64,
+    spend: Spend,
+    list_microusd: u64,
+) {
     let Some(record) = record else {
         return;
     };
     settle_token_usage(Some(record), spend.reserved_tokens, spend.actual_tokens);
     if let Some(budget) = record.budget.as_mut() {
-        budget.settle(now, spend.reserved_microusd, spend.actual_microusd);
+        budget.settle_both(
+            now,
+            spend.reserved_microusd,
+            list_microusd,
+            spend.actual_microusd,
+        );
     }
 }
 

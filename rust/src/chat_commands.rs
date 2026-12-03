@@ -378,6 +378,7 @@ fn rotate_client_token(context: &CommandContext<'_>, rest: &crate::translation_c
             account: options.account.as_deref(),
             budget_limit_microusd: None,
             budget_reset: None,
+            budget_basis: None,
         },
     ) {
         Ok(token) => Reply::secret(crate::translation_core::format!(

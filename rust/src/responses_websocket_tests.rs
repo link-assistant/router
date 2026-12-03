@@ -618,6 +618,7 @@ async fn in_process_websocket_covers_routing_multiplexing_and_rejections() {
         )]),
         allowed_models: vec!["gpt-unit".into()],
         provider: UpstreamProvider::OpenAICompatible,
+        pricing_provider: None,
         codex_cookie_scope: false,
         pool: None,
         thinking_account: None,
@@ -628,7 +629,7 @@ async fn in_process_websocket_covers_routing_multiplexing_and_rejections() {
         target_state(&state, &target).upstream_provider,
         target.provider
     );
-    assert!(reserve_turn(&state, &claims, &json!({"input":"budget"})).is_ok());
+    assert!(reserve_turn(&state, &claims, &json!({"input":"budget"}), &target).is_ok());
 
     let mut codex_namespace_event = json!({
         "type": "response.create",

@@ -4,6 +4,9 @@ import {createHash,randomBytes} from 'node:crypto';
 import {ProtocolError,normalizeUsage} from './protocols.mjs';
 import {sanitizeGeolocation,sharesGeolocation} from './geolocation.mjs';
 import {CodexSocketCapacity,preludeWaitMs} from './codex-capacity.mjs';
+import {estimateRequestBudget} from './token-reservation.mjs';
+import {routeSpending} from './route-spending.mjs';
+import {spendingError} from './tokens.mjs';
 const guid='258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const accept = key => createHash('sha1').update(key+guid).digest('base64');
 /** Encode one complete bounded message after inspection, with a fresh client mask. */
@@ -79,17 +82,23 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
     const offered=String(incoming.headers['sec-websocket-protocol'] ?? '').split(',').map(v=>v.trim());
     if(protocol && !offered.includes(protocol)){upstream.destroy();reject(downstream,502,'Upstream selected an unoffered WebSocket protocol');return;}
     downstream.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept(key)}\r\n${protocol ? `Sec-WebSocket-Protocol: ${protocol}\r\n`:''}\r\n`);
-    const completed=new Set();let inFlight=0,closed=false;
+    const completed=new Set(), pendingTurns=new Map();let closed=false;
     const tokenId=claims.sub ?? claims.id;
     const capacity = codexResponses ? new CodexSocketCapacity() : undefined;
     let capacityTimer, pendingRelay = Promise.resolve();
+    const settleTurn = async (turn, usage) => {
+      const money = turn.admission?.budgeted ? turn.spending.settlement(turn.admission.reserved_microusd, usage) : undefined;
+      await core.tokens?.settle?.(tokenId, turn.reserve, usage?.total ?? 0, money);
+    };
     const releasePending = async () => {
-      while(inFlight>0){inFlight--;await core.tokens?.settle?.(tokenId,0,0);}
+      const turns = [...pendingTurns.values()].flat();
+      pendingTurns.clear();
+      for (const turn of turns) await settleTurn(turn);
     };
     const stop=async (code,reason) => {if(closed)return;closed=true;clearTimeout(capacityTimer);downstream.end(closeFrame(code,reason));upstream.end(closeFrame(code,reason,true));await releasePending();};
     downstream.once('close',()=>{
       clearTimeout(capacityTimer);
-      if (capacity) void serialize(releasePending).catch(()=>{});
+      void serialize(releasePending).catch(()=>{});
     });
     async function write(socket,frame) {
       if (socket.writable && !socket.write(frame) && !socket.destroyed) await new Promise(resolve=>{
@@ -104,13 +113,24 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
     };
     const settle = async event => {
       const response=event?.response;
-      if (codexResponses && ['error','response.failed','response.incomplete'].includes(event?.type)) {
-        if(inFlight>0){inFlight--;await core.tokens?.settle?.(tokenId,0,normalizeUsage(response?.usage ?? undefined).total);}
-        return;
+      if (!['error','response.failed','response.incomplete','response.completed','response.done'].includes(event?.type)) return;
+      if (response?.id && completed.has(response.id)) return;
+      const stream = event.stream_id ?? response?.stream_id;
+      let lane = stream, turns = pendingTurns.get(lane);
+      if (!turns && stream == null && pendingTurns.size === 1) {
+        [[lane, turns]] = pendingTurns;
       }
-      if(!['response.completed','response.done'].includes(event?.type) || !response?.id || completed.has(response.id))return;
-      completed.add(response.id);if(completed.size>10000)throw new ProtocolError('WebSocket response identity limit exceeded',413);
-      const usage=normalizeUsage(response.usage);if(tokenId)await core.tokens?.settle?.(tokenId,0,usage.total);if(inFlight>0)inFlight--;
+      const eventId = event.error?.event_id;
+      const index = eventId == null ? 0 : (turns?.findIndex(turn => turn.eventId === eventId) ?? -1);
+      const turn = turns?.[index];
+      if (!turn || (event.type === 'error' && !codexResponses && eventId == null && stream == null && !response?.id)) return;
+      if (response?.id) {
+        completed.add(response.id);
+        if (completed.size > 10000) throw new ProtocolError('WebSocket response identity limit exceeded',413);
+      }
+      turns.splice(index, 1);
+      if (!turns.length) pendingTurns.delete(lane);
+      await settleTurn(turn, normalizeUsage(response?.usage ?? undefined, 'responses'));
     };
     const relayCapacityFrames = async frames => {
       for (const payload of frames) {
@@ -141,11 +161,35 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
         sanitizeGeolocation(event,shareGeolocation);
       }
       if(event?.type === 'response.create') {
-        const model=event.response?.model ?? event.model;
+        const model=event.response?.model ?? event.model ?? binding.model;
         const allowed=claims.record?.model_policy?.allowed_models ?? [];
         if(allowed.length && (!model || !allowed.includes(model)))throw new ProtocolError(model?'model_not_allowed':'model_required',403);
         if(model)await authorize(model);
-        if(tokenId && core.tokens?.admit){const admitted=await core.tokens.admit(tokenId,0);if(admitted === false || typeof admitted === 'string' && admitted !== 'admitted')throw new ProtocolError('Router token budget is exhausted',429);inFlight++;}
+        let admission, spending, reserve = 0;
+        if (tokenId && claims.record?.budget && core.tokens?.admitSpending) {
+          const estimate = estimateRequestBudget(event.response ?? event);
+          reserve = estimate.total;
+          spending = routeSpending(core, core.config?.pricing, model, binding.candidate ?? {}, estimate);
+          admission = await core.tokens.admitSpending(tokenId, reserve, spending.quote);
+          if (admission.verdict !== 'admitted') {
+            const error = spendingError(admission, model);
+            await write(downstream, encodeWebSocketFrame(1, Buffer.from(JSON.stringify({
+              type: 'error', status: error.status, stream_id: event.stream_id,
+              error: { type: 'rate_limit_error', code: error.code, message: error.message, ...error.fields },
+            })), false));
+            return;
+          }
+        } else if (tokenId && core.tokens?.admit) {
+          const admitted = await core.tokens.admit(tokenId, 0);
+          if (admitted === false || typeof admitted === 'string' && admitted !== 'admitted') throw new ProtocolError('Router token budget is exhausted',429);
+        }
+        if (tokenId && (admission || core.tokens?.admit)) {
+          const turn = { admission, spending, reserve, eventId: event.event_id };
+          if (closed || downstream.destroyed) { await settleTurn(turn); return; }
+          const turns = pendingTurns.get(event.stream_id) ?? [];
+          turns.push(turn);
+          pendingTurns.set(event.stream_id, turns);
+        }
       }
       const outgoing = privacy ? await privacy.protectEvent(event) : privateWebSocketPayload(opcode,payload,shareGeolocation);
       if (outgoing.length > maxMessageBytes) throw new ProtocolError('Protected WebSocket message exceeds limit',413);

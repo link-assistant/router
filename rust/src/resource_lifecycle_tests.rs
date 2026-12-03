@@ -199,6 +199,7 @@ fn install_named_provider(state: &crate::app_state::AppState, name: &str, base_u
             encrypted_api_key: None,
             enabled: Some(true),
             subscriber_id: None,
+            cost_multiplier: None,
             acknowledge_intermediary_risk: None,
             acknowledge_unsupported_clients: None,
             if_absent: false,

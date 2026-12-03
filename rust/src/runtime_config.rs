@@ -220,6 +220,17 @@ impl RuntimeConfig {
             .get(model)
     }
 
+    pub(crate) fn provider_multiplier(
+        &self,
+        name: &str,
+    ) -> Option<crate::token_budget::CostMultiplier> {
+        self.live
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .prices
+            .provider_multiplier(name)
+    }
+
     fn document(&self, path: &[String]) -> Result<Value, Failure> {
         let disk = self
             .disk

@@ -149,7 +149,20 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
     if let Err(response) = authorize_service(&state, &claims, service) {
         return response;
     }
-    if let Err(error) = state.token_manager.enforce_request_budget(&claims.sub) {
+    let supports_pricing = method == Method::POST
+        && matches!(
+            path,
+            "/api/services/openai/v1/responses/compact" | "/api/services/codex/v1/responses/compact"
+        );
+    let priced_request = if supports_pricing {
+        match state.token_manager.budget_for(&claims.sub) {
+            Ok(budget) => budget.is_some(),
+            Err(error) => return crate::token_http::budget_error_response(&error),
+        }
+    } else {
+        false
+    };
+    if !priced_request && let Err(error) = state.token_manager.enforce_request_budget(&claims.sub) {
         return crate::token_http::budget_error_response(&error);
     }
     let owner = match ResponseOwner::from_claims(&claims) {
@@ -195,7 +208,7 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
         )
         .await
         {
-            Ok((target, _)) => target,
+            Ok((target, _, _)) => target,
             Err(response) => return response,
         };
         let Ok(policy) = crate::proxy::model_policy_for_claims(&state, &claims) else {
@@ -286,7 +299,7 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
         Ok(destination) => destination,
         Err(response) => return response,
     };
-    let (mut target, destination) = match target(
+    let (mut target, destination, multiplier) = match target(
         &state,
         &headers,
         &claims,
@@ -359,19 +372,42 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
     } else {
         body
     };
-    let usage_token_id = tracks_native_usage(service, path).then_some(claims.sub.as_str());
+    let usage = if priced_request {
+        use crate::spend_admission::ProviderCost;
+
+        let pricing = match &destination {
+            AffinityDestination::StoredProvider {
+                name,
+                provider_kind,
+                ..
+            } => ProviderCost::registered(name, *provider_kind, multiplier),
+            AffinityDestination::Subscription { .. } => {
+                ProviderCost::upstream(crate::config::UpstreamProvider::Codex)
+            }
+        };
+        let request = body
+            .routing_bytes()
+            .and_then(|bytes| serde_json::from_slice(bytes).ok())
+            .unwrap_or(serde_json::Value::Null);
+        match crate::spend_admission::admit_on_route(
+            &state,
+            &claims.sub,
+            &request,
+            None,
+            pricing,
+            || None,
+        ) {
+            Ok(reservation) => Some(reservation.into_tracker()),
+            Err(error) => return crate::token_http::budget_error_response(&error),
+        }
+    } else {
+        tracks_native_usage(service, path)
+            .then(|| crate::usage::UsageTracker::new(state.token_manager.clone(), &claims.sub))
+    };
     let retry_capacity = service == Service::Codex
         && method == Method::POST
         && path == "/api/services/codex/v1/responses/compact";
-    let mut response = relay_native_http(
-        &state,
-        &method,
-        body,
-        target,
-        usage_token_id,
-        retry_capacity,
-    )
-    .await;
+    let mut response = relay_native_http(&state, &method, body, target, usage, retry_capacity).await;
     if let Some(namespace) = created_response_namespace(service, path) {
         let context = crate::resource_capture::CaptureContext::native(
             namespace,

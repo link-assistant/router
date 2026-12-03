@@ -524,7 +524,14 @@ pub async fn forward_chat_completions(
         Ok(claims) => claims,
         Err(response) => return *response,
     };
-    let mut reservation = match crate::spend_admission::admit(state, &claims.sub, &body, None) {
+    let mut reservation = match crate::spend_admission::admit_on_route(
+        state,
+        &claims.sub,
+        &body,
+        None,
+        crate::spend_admission::ProviderCost::upstream(crate::config::UpstreamProvider::Crater),
+        || None,
+    ) {
         Ok(reservation) => reservation,
         Err(e) => return crate::token_http::budget_error_response(&e),
     };

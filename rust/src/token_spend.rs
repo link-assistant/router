@@ -10,7 +10,8 @@
 
 use super::{BudgetFacts, DollarBudgetFacts, RotateOverrides, TokenError, TokenManager};
 use crate::storage::{
-    RequestAdmission, Spend, SpendAdmission, StorageError, admit_request_spending, settle_spending,
+    RequestAdmission, Spend, SpendAdmission, SpendQuote, StorageError, admit_priced_request,
+    settle_priced_spending,
 };
 use crate::token_budget::TokenBudget;
 
@@ -30,9 +31,31 @@ impl TokenManager {
         quote: impl FnOnce() -> Option<u64>,
         model: &str,
     ) -> Result<bool, TokenError> {
+        self.enforce_priced_budget(
+            token_id,
+            reserve,
+            || {
+                let price = quote();
+                SpendQuote {
+                    list: price,
+                    actual: price,
+                }
+            },
+            model,
+        )
+        .map(|reserved| reserved.is_some())
+    }
+
+    pub(crate) fn enforce_priced_budget(
+        &self,
+        token_id: &str,
+        reserve: u64,
+        quote: impl FnOnce() -> SpendQuote,
+        model: &str,
+    ) -> Result<Option<u64>, TokenError> {
         // An emergency-bypassed request has no record and must change none.
         if crate::emergency_auth::is_synthetic_id(token_id) {
-            return Ok(false);
+            return Ok(None);
         }
         let budgeted = self
             .store
@@ -41,14 +64,14 @@ impl TokenManager {
             .inspect_err(|error| self.diagnostics.record_error(error, None))?
             .is_some_and(|record| record.budget.is_some());
         if !budgeted {
-            return self.admit_unbudgeted(token_id, reserve).map(|()| false);
+            return self.admit_unbudgeted(token_id, reserve).map(|()| None);
         }
         let quote = quote();
         let now = crate::operation_context::now().timestamp();
         let mut outcome = None;
         let stored = self.store.update_record(token_id, &mut |mut record| {
             let before = record.as_deref().cloned();
-            let verdict = admit_request_spending(record.as_deref_mut(), now, reserve, quote);
+            let verdict = admit_priced_request(record.as_deref_mut(), now, reserve, quote);
             outcome = Some(verdict);
             before.as_ref() != record.as_deref()
         });
@@ -59,24 +82,24 @@ impl TokenManager {
             )),
             (
                 Ok(()),
-                Some(SpendAdmission::Request {
-                    admission,
-                    budgeted,
-                }),
+                Some((SpendAdmission::Request { admission, .. }, reserved)),
             ) => self
                 .admission_verdict(token_id, Ok(admission))
-                .map(|()| budgeted),
+                .map(|()| reserved),
             (
                 Ok(()),
-                Some(SpendAdmission::BudgetExceeded {
-                    remaining_microusd,
-                    reset_at,
-                }),
+                Some((
+                    SpendAdmission::BudgetExceeded {
+                        remaining_microusd,
+                        reset_at,
+                    },
+                    _,
+                )),
             ) => Err(TokenError::BudgetExceeded(DollarBudgetFacts {
                 remaining_microusd,
                 reset_at,
             })),
-            (Ok(()), Some(SpendAdmission::PriceUnknown)) => {
+            (Ok(()), Some((SpendAdmission::PriceUnknown, _))) => {
                 Err(TokenError::BudgetPriceUnknown(model.to_string()))
             }
         };
@@ -95,6 +118,15 @@ impl TokenManager {
         if !budgeted {
             return self.settle_token_usage(token_id, spend.reserved_tokens, spend.actual_tokens);
         }
+        self.settle_priced_spending(token_id, spend, spend.actual_microusd)
+    }
+
+    pub(crate) fn settle_priced_spending(
+        &self,
+        token_id: &str,
+        spend: Spend,
+        list_microusd: u64,
+    ) -> Result<(), TokenError> {
         if crate::emergency_auth::is_synthetic_id(token_id) {
             return Ok(());
         }
@@ -102,7 +134,7 @@ impl TokenManager {
         self.store
             .update_record(token_id, &mut |record| {
                 let found = record.is_some();
-                settle_spending(record, now, spend);
+                settle_priced_spending(record, now, spend, list_microusd);
                 found
             })
             .map_err(|error| TokenError::Storage(error.to_string()))
@@ -191,14 +223,20 @@ pub(super) fn rotated_budget(
 ) -> Result<Option<TokenBudget>, TokenError> {
     let now = crate::operation_context::now().timestamp();
     match (current, overrides.budget_limit_microusd) {
-        (Some(budget), limit) => Ok(Some(budget.carried(limit, overrides.budget_reset, now))),
-        (None, Some(limit)) => Ok(Some(TokenBudget::new(
-            limit,
-            overrides.budget_reset.unwrap_or_default(),
-            now,
-        ))),
+        (Some(budget), limit) => Ok(Some(
+            budget
+                .carried(limit, overrides.budget_reset, now)
+                .with_basis(overrides.budget_basis.unwrap_or(budget.basis)),
+        )),
+        (None, Some(limit)) => Ok(Some(
+            TokenBudget::new(limit, overrides.budget_reset.unwrap_or_default(), now)
+                .with_basis(overrides.budget_basis.unwrap_or_default()),
+        )),
         (None, None) if overrides.budget_reset.is_some() => Err(TokenError::Invalid(
             "budget_reset needs budget_usd on a token without a dollar budget".to_string(),
+        )),
+        (None, None) if overrides.budget_basis.is_some() => Err(TokenError::Invalid(
+            "budget_basis needs budget_usd on a token without a dollar budget".to_string(),
         )),
         (None, None) => Ok(None),
     }

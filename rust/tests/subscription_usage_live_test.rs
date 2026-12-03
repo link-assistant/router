@@ -109,6 +109,7 @@ fn install_zai(state: &AppState, api_key: String) {
             encrypted_api_key: None,
             enabled: Some(true),
             subscriber_id: Some("primary".into()),
+            cost_multiplier: None,
             acknowledge_intermediary_risk: Some(true),
             acknowledge_unsupported_clients: None,
             if_absent: false,

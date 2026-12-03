@@ -80,6 +80,9 @@ def generate(catalog):
     ref = lambda name: {'$ref': '#/components/schemas/' + name}
     issue = obj({key: {} for key in ['token', 'ttl_hours', 'label', 'account', 'max_requests', 'max_tokens', 'rate_limit_per_minute', 'scope', 'budget_usd', 'budget_reset']}, ['token'])
     issue['properties']['token'] = STRING
+    issue['properties']['budget_basis'] = {
+        'anyOf': [ref('IssueTokenRequest_BudgetBasis'), {'type': 'null'}],
+    }
     components.update({
         'Output': OUTPUT,
         'Version': obj({'version': STRING, 'source_commit': {'type': 'string', 'pattern': '^([a-f0-9]{40}|unknown)$'}}, ['version', 'source_commit']),
