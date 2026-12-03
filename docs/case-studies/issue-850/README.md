@@ -20,6 +20,10 @@
 | 2026-12-03 20:20 | The cleanup's benchmark workflow passed. Its comparison job ran for roughly 14 minutes. | [Benchmarks](https://github.com/link-assistant/router/actions/runs/47168243582), archive `run-47168243582.log` |
 | 2026-12-03 20:26 | The new release selector selected the full JavaScript gate for source candidate `9fd81a14`. It compared tested merge `99f7effb` against `8baa0ad3` and found 122 changed paths. | [Source selector](https://github.com/link-assistant/router/actions/runs/47190481106/job/144554280929), raw line 176 |
 | 2026-12-03 20:43 | The earlier source checkpoint passed 39 of 40 tests in the manual policy suite. The 301st-path fixture omitted the Rust deletion from its new push and therefore reused the earlier result. The revised fixture checks the complete merge on opening and includes the deletion in the new push on synchronization. | [Hosted lint](https://github.com/link-assistant/router/actions/runs/47186982975/job/144556374972), raw lines 393–416 |
+| 2026-12-03 20:58 | Scheduled delivery verification found that the exact main release run was active and that v1.27.0 did not contain the merged source. Delivery verification failed as designed. | [Scheduled delivery](https://github.com/link-assistant/router/actions/runs/47188081467), raw lines 4038–4064 |
+| 2026-12-03 21:09 | The release selector selected all four JavaScript stages for candidate `b9a5461d5` from its complete merge diff against `8baa0ad3`. | [Source selector](https://github.com/link-assistant/router/actions/runs/47199588301/job/144587183210), raw line 176 |
+| 2026-12-03 21:23 | The default-branch package job saved a 414 MB release archive. The separate sccache backend reported 674 successful writes and 156 write errors. | [Build Package](https://github.com/link-assistant/router/actions/runs/47178843743/job/144596373862), raw lines 3304–3307 and 3351 |
+| 2026-12-03 21:36 | The default-branch job pushed the v1.28.0 commit and tag. PR #851 incorporated the new main ancestor before the planned placeholder cleanup. | [Auto Release](https://github.com/link-assistant/router/actions/runs/47178843743/job/144610686608), raw lines 1175–1179, [tagged commit](https://github.com/link-assistant/router/commit/e6725c585a5259305a31fd3bebf69c32614e772f) |
 
 The old release workflow installed Rust to classify the diff after the JavaScript gate. Its test and coverage conditions required that detection succeed, so the two jobs still ran when that detector had no code changes to report. Workflow-native path filters on supplemental suites examined the cumulative PR, so a late cleanup still matched earlier code edits. Secret scanning also depended on JavaScript even though it runs a standalone Gitleaks binary.
 
@@ -76,11 +80,16 @@ GitHub's push receipt also reported four default-branch dependency alerts. Each 
 
 The existing v1.27.0 prerelease has no assets. Its immutable source `e1cb680a` still contains the yanked dependency. Retrying the old tag on today's audit cannot verify the lockfile fix or the new preflight. Evidence for a complete release requires a later authorized release from reviewed source. The scheduled provenance and delivery checks continue to fail if the latest release remains incomplete. [Release API receipt](evidence/release-v1.27.0.json), [tag source receipt](evidence/v1.27.0-source.json).
 
+The successor v1.28.0 tag points to `e6725c585`. Its existing pipeline started immutable-source verification. The tag and the successful main dependency audit establish a new candidate. The tagged workflow still needs green publication and provenance checks to establish delivery. [Release pipeline](https://github.com/link-assistant/router/actions/runs/47178843743), [main dependency audit](https://github.com/link-assistant/router/actions/runs/47178843743/job/144567380165).
+
+The later package job confirms that the smaller, separate release archive can preserve linked binaries without the observed debug archive failure. The sccache 0.20.1 summary has no HTTP statuses for the lost writes. Mozilla's release reverted the retry layer because a remote capability probe could block startup. Router reported the newer evidence and proposed bounded retries on runtime writes after startup. [sccache rollback](https://github.com/mozilla/sccache/pull/3067), [downstream evidence](https://github.com/mozilla/sccache/issues/2821#issuecomment-7392870597).
+
 ## Template reports
 
 - Verified merge evidence in the [JavaScript template](https://github.com/link-foundation/js-ai-driven-development-pipeline-template/issues/335) and [the existing Rust scope issue](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/272#issuecomment-7389853626).
 - Separate registry write and cleanup outcomes in the [JavaScript template](https://github.com/link-foundation/js-ai-driven-development-pipeline-template/issues/334) and [Rust template](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/289).
 - [Duplicate Rust cache output](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/291) and [atomic release publication](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/290).
+- [Rust template follow-up with separate release archive and remote cache results](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/291#issuecomment-7392874896).
 
 ## Evidence and verification
 
