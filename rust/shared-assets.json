@@ -430,8 +430,8 @@
     {
       "source": "openapi/router.yaml",
       "target": "rust/openapi/router.yaml",
-      "bytes": 756235,
-      "sha256": "d33a0580a82e9b56f519ee93b9a8d7a6799d68d36195c1ded51412576a424d5a"
+      "bytes": 756051,
+      "sha256": "6d4a6601641c5976de58527f73e4d8c07a38768075c79e46dff3338eb1c63eb1"
     },
     {
       "source": "ui/dist/assets/app.js",
@@ -470,6 +470,6 @@
       "sha256": "de89757aa04d2dabb248a08079e7cd70b979becc9e8eda39d2dff5717b481a97"
     }
   ],
-  "bytes": 3556724,
+  "bytes": 3556540,
   "semanticAuthority": false
 }
