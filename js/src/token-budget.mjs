@@ -39,6 +39,23 @@ export function roll(budget, now) {
 const listSpent = budget => budget.spent_microusd ?? 0;
 const actualSpent = budget => budget.spent_actual_microusd ?? listSpent(budget);
 const basisAmount = (budget, list, actual) => budget.basis === 'actual' ? actual : list;
+
+/** Reconcile token store projections without giving back money already spent. */
+export function mergeBudgets(current, other) {
+  const currentPeriod = current.period_started_at ?? 0;
+  const otherPeriod = other.period_started_at ?? 0;
+  if (otherPeriod > currentPeriod) {
+    current.period_started_at = otherPeriod;
+    current.spent_microusd = listSpent(other);
+    current.spent_actual_microusd = actualSpent(other);
+  } else if (otherPeriod === currentPeriod) {
+    current.spent_actual_microusd = Math.max(actualSpent(current), actualSpent(other));
+    current.spent_microusd = Math.max(listSpent(current), listSpent(other));
+  }
+  current.reserved_microusd = Math.max(current.reserved_microusd ?? 0, other.reserved_microusd ?? 0);
+  current.limit_microusd = Math.min(current.limit_microusd, other.limit_microusd);
+}
+
 export const committed = (budget, release = 0) => add(basisAmount(budget, listSpent(budget), actualSpent(budget)), sub(budget.reserved_microusd ?? 0, release));
 export const remaining = (budget, release = 0) => sub(budget.limit_microusd, committed(budget, release));
 /** `>= limit` keeps an exhausted budget refusing even a free request. */

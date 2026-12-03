@@ -41,6 +41,11 @@ you omit. Requests still in flight settle against the token that admitted
 them. For records from before dual reporting, the historical list total
 initializes both balances.
 
+Older JavaScript releases could write an unreadable budget to `tokens.bin`.
+With dual storage, the next mutation repairs the binary projection from the
+matching budget in `tokens.lino`. If a binary-only store contains the unreadable
+value, restore a backup with the original budget before reopening it.
+
 ## 2. Price the models
 
 The router looks for the model list price in this order.
