@@ -369,6 +369,25 @@ impl CostStream {
 mod tests {
     use super::*;
 
+    #[test]
+    fn requesting_chat_usage_keeps_the_callers_stream_options() {
+        use serde_json::json;
+
+        for mut body in [json!({"stream": true}), json!({"stream_options": null})] {
+            request_chat_usage(&mut body);
+            assert_eq!(body["stream_options"], json!({"include_usage": true}));
+        }
+
+        let mut body = json!({
+            "stream_options": {"include_usage": false, "include_obfuscation": true}
+        });
+        request_chat_usage(&mut body);
+        assert_eq!(
+            body["stream_options"],
+            json!({"include_usage": true, "include_obfuscation": true})
+        );
+    }
+
     #[tokio::test]
     async fn overflowing_the_inspection_limit_preserves_the_native_body() {
         let chunks = [b"{\"".as_slice(), b"a\":".as_slice(), b"1}".as_slice()];
@@ -380,6 +399,40 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn native_json_settles_before_the_cost_header_is_sent() {
+        use tower::ServiceExt;
+
+        let app = axum::Router::new()
+            .route(
+                "/v1/responses",
+                axum::routing::post(|| async {
+                    let receipt = Receipt::for_admission(true).expect("request receipt");
+                    let chunks: [&[u8]; 2] = [b"{\"usage\":", b"{\"total_tokens\":5}}"];
+                    let stream = futures_util::stream::iter(chunks).map(move |chunk| {
+                        if chunk.starts_with(b"{\"total_tokens\"") {
+                            receipt.record(Some(42));
+                        }
+                        Ok::<_, std::io::Error>(Bytes::from_static(chunk))
+                    });
+                    (
+                        [(header::CONTENT_TYPE, "application/json")],
+                        Body::from_stream(stream),
+                    )
+                }),
+            )
+            .layer(axum::middleware::from_fn(report_cost));
+        let request = axum::http::Request::builder()
+            .method(Method::POST)
+            .uri("/v1/responses")
+            .body(Body::empty())
+            .unwrap();
+        let response = app.oneshot(request).await.unwrap();
+        assert_eq!(response.headers()[COST_HEADER], "0.000042");
+        let body = axum::body::to_bytes(response.into_body(), 128).await.unwrap();
+        assert_eq!(body.as_ref(), br#"{"usage":{"total_tokens":5}}"#);
+    }
+
+    #[tokio::test]
     async fn native_image_receipts_can_accompany_large_final_events() {
         use tower::ServiceExt;
 
@@ -387,6 +440,7 @@ mod tests {
         let token = manager.issue_token(1, "image cost").unwrap();
         let id = manager.validate_token(&token).unwrap().sub;
         let route = "/v1/images/generations";
+        let image_size = MAX_SSE_BLOCK + 128 * 1024;
         let app = axum::Router::new()
             .route(
                 route,
@@ -401,7 +455,7 @@ mod tests {
                     async move {
                         let event = serde_json::json!({
                             "type": "image_generation.completed",
-                            "b64_json": "YQ==".repeat(288 * 1024),
+                            "b64_json": "YQ==".repeat(image_size / 4),
                             "usage": {"input_tokens": 3, "output_tokens": 2},
                         });
                         let frame = format!("data: {event}\n\n");
@@ -429,8 +483,39 @@ mod tests {
             .unwrap();
         let data = body.strip_prefix(b"data: ").unwrap();
         let event: Value = serde_json::from_slice(data).unwrap();
-        assert_eq!(event["b64_json"].as_str().unwrap().len(), MAX_SSE_BLOCK);
+        assert_eq!(event["b64_json"].as_str().unwrap().len(), image_size);
         assert_eq!(event["usage"]["cost_usd"], serde_json::json!(0.000042));
+    }
+
+    #[tokio::test]
+    async fn gemini_cost_follows_final_usage_after_an_oversized_frame() {
+        let receipt = Receipt(Arc::new(ReceiptState {
+            priced: true,
+            settled: OnceLock::new(),
+        }));
+        receipt.record(Some(42));
+        let opening = format!(": {}\r\n\r", "a".repeat(256));
+        let partial = concat!(
+            "data: {\"response\":{\"candidates\":[{}],",
+            "\"usageMetadata\":{\"totalTokenCount\":3}}}\r\n\r\n"
+        );
+        let final_frame = concat!(
+            "id: last\r\n",
+            "data: {\"response\":{\"candidates\":[{\"finishReason\":\"STOP\"}],",
+            "\"usageMetadata\":{\"totalTokenCount\":5}}}"
+        );
+        let chunk = format!("\n{partial}{final_frame}");
+        let stream = futures_util::stream::iter([opening.clone(), chunk])
+            .map(|chunk| Ok::<_, std::io::Error>(Bytes::from(chunk)));
+        let body = cost_stream(Body::from_stream(stream), receipt, 128);
+        let result = axum::body::to_bytes(body, 1024).await.expect("SSE body");
+        let output = std::str::from_utf8(&result).expect("SSE text");
+        let prefix = format!("{opening}\n{partial}id: last\ndata: ");
+        let data = output.strip_prefix(&prefix).expect("preserved frames");
+        let event: Value = serde_json::from_str(data).expect("final event");
+        let usage = &event["response"]["usageMetadata"];
+        assert_eq!(usage["totalTokenCount"], 5);
+        assert_eq!(usage["cost_usd"], serde_json::json!(0.000042));
     }
 
     #[tokio::test]
