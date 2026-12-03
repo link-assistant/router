@@ -91,6 +91,7 @@ fn seed_stored_provider(data: &std::path::Path, base_url: &str) {
             encrypted_api_key: None,
             enabled: Some(true),
             subscriber_id: None,
+            cost_multiplier: None,
             acknowledge_intermediary_risk: None,
             acknowledge_unsupported_clients: None,
             if_absent: false,
