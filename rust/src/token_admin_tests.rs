@@ -493,7 +493,11 @@ async fn openai_chat_client_token_carries_a_validated_dollar_budget() {
         .validate_token(body["token"].as_str().expect("issued token"))
         .expect("valid issued token");
     assert_eq!(claims.client_kind.as_deref(), Some("openai-chat"));
-    let budget = state.token_manager.budget_for(&claims.sub).unwrap().unwrap();
+    let budget = state
+        .token_manager
+        .budget_for(&claims.sub)
+        .unwrap()
+        .unwrap();
     assert_eq!(
         (budget.limit_microusd, budget.reset),
         (1_250_000, crate::token_budget::BudgetReset::Daily)
