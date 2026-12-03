@@ -1934,6 +1934,27 @@
             },
             "type": "array"
           },
+          "budget_reset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IssueClientTokenRequest_BudgetReset"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "When the spent amount resets: `\"daily\"` at 00:00 UTC, or `\"none\"`\n(the default) for a lifetime total. Needs `budget_usd`."
+          },
+          "budget_usd": {
+            "default": null,
+            "description": "Dollar limit spent across every model the token reaches (issue\n#835), so a server application bound to `openai-chat` holds one\nbudgeted token (issue #840). Omit for no monetary limit.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "client_kind": {
             "type": "string"
           },
@@ -1988,6 +2009,21 @@
         ],
         "title": "IssueClientTokenRequest",
         "type": "object"
+      },
+      "IssueClientTokenRequest_BudgetReset": {
+        "description": "When a token's spent amount returns to zero.",
+        "oneOf": [
+          {
+            "const": "none",
+            "description": "The limit is a lifetime total for the token.",
+            "type": "string"
+          },
+          {
+            "const": "daily",
+            "description": "The spent amount resets at every 00:00 UTC.",
+            "type": "string"
+          }
+        ]
       },
       "IssueTokenRequest": {
         "additionalProperties": false,
