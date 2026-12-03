@@ -236,11 +236,8 @@ jobs:
       - name: Install rust-script
         run: bash scripts/install-ci-cargo-tool.sh rust-script
 
-      # Compilation-level cache, complementing the artifact cache below.
-      # `actions/cache` is keyed on `Cargo.lock`, so a single dependency bump
-      # misses the whole `target/` directory; sccache keys on each compilation
-      # unit and still hits. Its GHA backend stores in the same Actions cache,
-      # so no extra infrastructure is involved.
+      # Use sccache for compiler output and the shared cache below for
+      # downloaded Cargo dependencies.
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
 
@@ -509,11 +506,7 @@ jobs:
         with:
           toolchain: 1.100.1
 
-      # Compilation-level cache, complementing the artifact cache below.
-      # `actions/cache` is keyed on `Cargo.lock`, so a single dependency bump
-      # misses the whole `target/` directory; sccache keys on each compilation
-      # unit and still hits. Its GHA backend stores in the same Actions cache,
-      # so no extra infrastructure is involved.
+      # Use sccache for compiler output and cache Cargo downloads separately.
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
 

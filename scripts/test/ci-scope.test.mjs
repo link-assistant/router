@@ -113,7 +113,11 @@ test('only empty regular placeholders and the single issue-solver marker qualify
 
 test('PRs use all paths in the actual merge tree, including deletions and the 301st path', () => {
   const docs = Array.from({ length: 300 }, (_, index) => added(`docs/page-${index}.md`)).join('');
-  assert.equal(selectWork(pullRequest({ combined: docs + removed('rust/src/proxy.rs'), delta: docs })).selected, true);
+  const combined = docs + removed('rust/src/proxy.rs');
+  assert.deepEqual(selectWork(pullRequest({ combined, action: 'opened' })), {
+    selected: true, reason: 'complete PR merge diff', compared: base, files: 301,
+  });
+  assert.equal(selectWork(pullRequest({ combined, delta: combined })).selected, true);
   assert.equal(selectWork(pullRequest({ combined: docs, delta: docs })).selected, false);
   assert.equal(selectWork(pullRequest({ combined: '', parents: `${head} ${base}` })).selected, true);
   assert.equal(selectWork(pullRequest({ combined: added('.gitkeep'), action: 'opened' })).selected, false);
