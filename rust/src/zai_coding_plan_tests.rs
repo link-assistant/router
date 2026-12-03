@@ -303,14 +303,26 @@ fn install_provider_for_subscriber(
     unsupported: &[&str],
     subscriber: &str,
 ) {
+    upsert_provider(state, base_url, unsupported, subscriber, "glm-5");
+    state.upstream_provider = crate::config::UpstreamProvider::ZaiCodingPlan;
+    state.openai_compatible.provider_name = "z-ai-personal".into();
+}
+
+fn upsert_provider(
+    state: &crate::app_state::AppState,
+    base_url: &str,
+    unsupported: &[&str],
+    subscriber: &str,
+    model: &str,
+) {
     state
         .provider_store
         .upsert(crate::providers::ProviderUpsert {
             name: "z-ai-personal".into(),
             kind: Some("z.ai-coding-plan".into()),
             base_url: base_url.into(),
-            default_model: Some("glm-5".into()),
-            models: Some(vec!["glm-5".into()]),
+            default_model: Some(model.into()),
+            models: Some(vec![model.into()]),
             supported_clients: None,
             api_key: Some("zai-secret-key".into()),
             api_key_env: None,
@@ -328,8 +340,6 @@ fn install_provider_for_subscriber(
             if_absent: false,
         })
         .unwrap();
-    state.upstream_provider = crate::config::UpstreamProvider::ZaiCodingPlan;
-    state.openai_compatible.provider_name = "z-ai-personal".into();
 }
 
 fn client_headers(
@@ -861,26 +871,7 @@ async fn automatic_catalog_is_live_client_specific_and_routes_only_exact_ids() {
     let data = tempfile::tempdir().unwrap();
     let mut state = crate::model_routing::tests::auto_state(Vec::new(), data.path());
     install_provider_for_subscriber(&mut state, &base_url, &[], "primary");
-    state
-        .provider_store
-        .upsert(crate::providers::ProviderUpsert {
-            name: "z-ai-personal".into(),
-            kind: Some("z.ai-coding-plan".into()),
-            base_url: base_url.clone(),
-            default_model: Some("future-saffron-91".into()),
-            models: Some(vec!["future-saffron-91".into()]),
-            supported_clients: None,
-            api_key: Some("zai-secret-key".into()),
-            api_key_env: None,
-            encrypted_api_key: None,
-            enabled: Some(true),
-            subscriber_id: Some("owner-a".into()),
-            cost_multiplier: None,
-            acknowledge_intermediary_risk: Some(true),
-            acknowledge_unsupported_clients: Some(Vec::new()),
-            if_absent: false,
-        })
-        .unwrap();
+    upsert_provider(&state, &base_url, &[], "owner-a", "future-saffron-91");
     state.upstream_provider = crate::config::UpstreamProvider::Auto;
 
     for client in [
