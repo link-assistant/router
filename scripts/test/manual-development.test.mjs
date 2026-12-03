@@ -414,6 +414,8 @@ test('prerelease and stable reconciliation verify the version selected by the re
     const verify = job.steps.findIndex(step => step.name === 'Verify GitHub Releases');
     const publish = job.steps.findIndex(step => step.name === publishStep);
     assert.ok(publish >= 0 && publish < verify);
+    const reconciliation = job.steps.filter(step => step.run?.includes('scripts/check-github-releases.rs'));
+    assert.deepEqual(reconciliation, [job.steps[verify]]);
     const command = job.steps[verify].run.replaceAll('${{ github.repository }}', 'link-assistant/router');
     const result = spawnSync('bash', ['-euc', `function rust-script { printf '%s\\n' "$@"; }\n${command}`], {
       encoding: 'utf8',

@@ -1508,21 +1508,13 @@ jobs:
       - name: Install rust-script
         run: bash .router-ci-tools/scripts/install-ci-cargo-tool.sh rust-script
 
-      # Surface orphan tags left by earlier runs *before* anything is published, so the
-      # log names them while they can still be fixed without a half-finished release.
-      # They only warn here: an unrelated historical orphan must not block today's images.
-      # The scheduled verify-releases workflow still fails hard on them.
-      - name: Report pre-existing release drift
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --historical-orphans warn
-
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: rust-script scripts/create-github-release.rs --release-version "${RELEASE_VERSION}" --repository "${{ github.repository }}" --crates-io-url "https://crates.io/crates/link-assistant-router" --docker-hub-url "https://hub.docker.com/r/konard/link-assistant-router" --prerelease true
 
-      # Scoped to the version just published: this run is responsible for that release only.
+      # Verify the newly created prerelease before packaging. Earlier orphan tags
+      # still warn here and fail the scheduled reconciliation workflow.
       - name: Verify GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
