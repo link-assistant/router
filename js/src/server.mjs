@@ -258,7 +258,8 @@ export function createNativeRouter(options = {}) {
     throw new ProtocolError('Route not found', 404);
   }
   async function admitInference(tokenId, body) {
-    const estimate = estimateRequestBudget(body), reserve = estimate.total;
+    const estimate = estimateRequestBudget(body);
+    const reserve = typeof body.model === 'string' && body.model.trim() ? estimate.total : 0;
     // Dollar budgets (issue #835, src/spend_admission.rs): an operator
     // `pricing` override wins over the catalog price the core reports, for
     // the model as sent and then without a Gemini-style `models/` prefix.

@@ -84,6 +84,22 @@ test('Codex Responses retries HTTP and fragmented in-band overload with exponent
   assert.equal(usage.settled.length, 1);
 });
 
+test('priced native Responses changes only the final usage event', {timeout: 4000}, async () => {
+  const usage = {}, core = routerCore(undefined, usage);
+  core.config.pricing = { model: [{ name: 'gpt-5', 'input-per-mtok': 10, 'output-per-mtok': 20 }] };
+  const prefix = ': heartbeat\r\n\r\n' + data(created('success')) + data(delta);
+  const finalUsage = {input_tokens: 3, output_tokens: 2, total_tokens: 5};
+  const event = {...completed, response: {...completed.response, usage: {...finalUsage, cost_usd: 999}}};
+  const router = createNativeRouter({core, fetch: async () => eventStream(prefix + data(event))});
+  const response = await router.fetch(post());
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('x-router-cost-usd'), null);
+  assert.equal(await response.text(), prefix + data({
+    ...event, response: {...event.response, usage: {...finalUsage, cost_usd: 0.00007}},
+  }));
+  assert.deepEqual(usage.settled, [5]);
+});
+
 test('Codex compaction retries the exact overload message and preserves the successful body', {timeout: 4000}, async () => {
   let attempts = 0;
   const router = createNativeRouter({

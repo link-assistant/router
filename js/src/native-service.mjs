@@ -4,7 +4,6 @@ import { matchHTTPRoute } from './http-route-contract.mjs';
 import {createHash} from 'node:crypto';
 import {isGeolocationHeader,sharesGeolocation,sanitizeGeolocation,geolocationInferencePath} from './geolocation.mjs';
 import {UsageTracker} from './usage.mjs';
-import {monitorNativeStream} from './streams.mjs';
 import { responseContract, validateResponseCreate, responseReferences, responseNotFound, responseReferenceMissing, responseReferenceConflict, responseAffinityStorageError } from './response-contracts.mjs';
 import { conversationContract, conversationNotFound, conversationUnsupported, conversationMethodNotAllowed, conversationAffinityError, conversationUpstreamError, conversationIds, validConversationId } from './response-contracts.mjs';
 import { captureSseId, captureJsonId, captureLocationId, resourceCaptureError } from './response-contracts.mjs';
@@ -41,6 +40,96 @@ export async function boundedBytes(request, limit) {
   return Buffer.concat(parts,length);
 }
 const captureFailure = (status,message) => Object.assign(new ProtocolError(message,status),{resourceCapture:true});
+function sseBoundary(bytes) {
+  const crlf = bytes.indexOf('\r\n\r\n'), lf = bytes.indexOf('\n\n');
+  if (crlf >= 0 && (lf < 0 || crlf < lf)) return [crlf, crlf + 4];
+  if (lf >= 0) return [lf, lf + 2];
+}
+
+function settleNativeResponseStream(body, usage, spending) {
+  const limit = 1024 * 1024;
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const reader = body.getReader();
+  let pending = Buffer.alloc(0), skipping = false, reported = false, cancelled = false;
+  const settle = () => spending.settle(usage.pricedSettlement());
+  async function report(block, end) {
+    let lines, event;
+    try {
+      lines = decoder.decode(block.subarray(0, end)).split(/\r?\n/);
+      event = JSON.parse(lines.filter(line => line.startsWith('data:')).map(line => line.slice(5).replace(/^ /, '')).join('\n'));
+    } catch { return block; }
+    const fields = [event?.response?.usage, event?.usage].filter(field => field && typeof field === 'object' && !Array.isArray(field));
+    let changed = false;
+    for (const field of fields) {
+      if (Object.hasOwn(field, 'cost_usd')) { delete field.cost_usd; changed = true; }
+    }
+    const finalUsage = fields[0];
+    if (!reported && finalUsage && ['response.completed', 'response.incomplete', 'response.done'].includes(event.type)) {
+      const usd = await settle();
+      if (usd !== undefined) { finalUsage.cost_usd = usd; reported = true; changed = true; }
+    }
+    if (!changed) return block;
+    const text = lines.filter(line => !line.startsWith('data:'));
+    text.push(`data: ${JSON.stringify(event)}`);
+    const eol = block.subarray(end, end + 2).toString() === '\r\n' ? '\r\n' : '\n';
+    return Buffer.concat([Buffer.from(text.join(eol)), block.subarray(end)]);
+  }
+  return new ReadableStream({
+    async pull(controller) {
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (cancelled) return;
+          if (done) {
+            const tail = skipping ? pending : await report(pending, pending.length);
+            await settle();
+            if (cancelled) return;
+            if (tail.length) controller.enqueue(tail);
+            reader.releaseLock();
+            controller.close();
+            return;
+          }
+          usage.feed(value);
+          pending = Buffer.concat([pending, value]);
+          let boundary, yielded = false;
+          while ((boundary = sseBoundary(pending))) {
+            const [end, next] = boundary;
+            const block = pending.subarray(0, next);
+            pending = pending.subarray(next);
+            const frame = skipping || end > limit ? block : await report(block, end);
+            if (cancelled) return;
+            controller.enqueue(frame);
+            skipping = false;
+            yielded = true;
+          }
+          if (pending.length > limit) {
+            controller.enqueue(pending.subarray(0, -3));
+            pending = Buffer.from(pending.subarray(-3));
+            skipping = true;
+            yielded = true;
+          }
+          if (yielded) return;
+        }
+      } catch (error) {
+        if (cancelled) return;
+        try { await settle(); } finally {
+          if (!cancelled) {
+            await reader.cancel(error).catch(() => {});
+            if (!cancelled) reader.releaseLock();
+          }
+        }
+        if (!cancelled) controller.error(error);
+      }
+    },
+    async cancel(reason) {
+      cancelled = true;
+      try { await settle(); } finally {
+        try { await reader.cancel(reason); } finally { reader.releaseLock(); }
+      }
+    },
+  });
+}
+
 async function recordCapturedResource(affinities,namespace,owner,id,selected,model) {
   try {
     if (!validConversationId(id)) throw new Error('invalid response id');
@@ -54,12 +143,10 @@ async function captureNativeStream(upstream,{namespace,owner,selected,affinities
     while(!id) {
       const {done,value}=await reader.read();if(done)throw captureFailure(502,'stored stream ended before exposing a resource id');
       chunks.push(value);bytes+=value.byteLength;framed=Buffer.concat([framed,value]);
-      for (;;) {
-        const crlf=framed.indexOf('\r\n\r\n'),lf=framed.indexOf('\n\n');
-        const end=crlf>=0 && (lf<0 || crlf<=lf) ? crlf : lf;
-        if (end<0) break;
-        const separator=end===crlf ? 4 : 2;
-        const block=framed.subarray(0,end).toString('utf8');framed=framed.subarray(end+separator);
+      let boundary;
+      while ((boundary = sseBoundary(framed))) {
+        const [end,next]=boundary;
+        const block=framed.subarray(0,end).toString('utf8');framed=framed.subarray(next);
         id=captureSseId(block);if(id)break;
       }
       // Original ordering: search every complete block in the current chunk
@@ -361,13 +448,7 @@ export function createNativeService({core,authorize,routingContext,admitInferenc
           if (usd !== undefined) headers.set('x-router-cost-usd', String(usd));
           upstream = new Response(raw, { status: upstream.status, headers: upstream.headers });
         } else if (spending && responseStream) {
-          const measured = upstream.body.pipeThrough(new TransformStream({
-            transform(chunk, controller) { usage.feed(chunk); controller.enqueue(chunk); },
-          }));
-          const settle = () => spending.settle(usage.pricedSettlement());
-          const stream = monitorNativeStream(measured, 'responses', {
-            onUsage: settle, onError: settle, onCancel: settle,
-          });
+          const stream = settleNativeResponseStream(upstream.body, usage, spending);
           headers.set('content-type', 'text/event-stream');
           upstream = new Response(stream, { status: upstream.status, headers });
         } else {

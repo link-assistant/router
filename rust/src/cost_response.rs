@@ -15,6 +15,13 @@ use crate::token_budget::microusd_to_usd;
 const COST_HEADER: &str = "x-router-cost-usd";
 const MAX_SSE_BLOCK: usize = 1024 * 1024;
 const MAX_JSON_BODY: usize = 32 * 1024 * 1024;
+const USAGE_FIELDS: [&str; 5] = [
+    "/usage",
+    "/response/usage",
+    "/usageMetadata",
+    "/response/usageMetadata",
+    "/message/usage",
+];
 
 #[derive(Clone)]
 pub(crate) struct Receipt(Arc<ReceiptState>);
@@ -129,15 +136,9 @@ pub(crate) fn set_usage_cost(usage: &mut Value, cost: Option<u64>) -> bool {
 }
 
 fn usage_field(value: &Value) -> Option<&'static str> {
-    [
-        "/usage",
-        "/response/usage",
-        "/usageMetadata",
-        "/response/usageMetadata",
-        "/message/usage",
-    ]
-    .into_iter()
-    .find(|path| value.pointer(path).is_some_and(Value::is_object))
+    USAGE_FIELDS
+        .into_iter()
+        .find(|path| value.pointer(path).is_some_and(Value::is_object))
 }
 
 struct Event<'a> {
@@ -169,7 +170,9 @@ impl<'a> Event<'a> {
 
     fn carries_final_usage(&self, path: &str) -> bool {
         match self.usage_kind() {
-            Some("message_delta" | "response.completed" | "response.incomplete") => true,
+            Some(
+                "message_delta" | "response.completed" | "response.incomplete" | "response.done",
+            ) => true,
             Some(_) => false,
             None if path.ends_with("usageMetadata") => {
                 let payload = self.value.get("response").unwrap_or(&self.value);
@@ -177,7 +180,9 @@ impl<'a> Event<'a> {
                     || payload
                         .get("candidates")
                         .and_then(Value::as_array)
-                        .is_some_and(|items| items.iter().any(|item| item.get("finishReason").is_some()))
+                        .is_some_and(|items| {
+                            items.iter().any(|item| item.get("finishReason").is_some())
+                        })
             }
             None => {
                 path == "/usage"
@@ -230,7 +235,13 @@ impl CostStream {
         } else {
             self.receipt.amount()
         };
-        if set_usage_cost(event.value.pointer_mut(path).expect("present usage"), cost) {
+        let mut changed = false;
+        for field in USAGE_FIELDS {
+            if let Some(usage) = event.value.pointer_mut(field) {
+                changed |= set_usage_cost(usage, if field == path { cost } else { None });
+            }
+        }
+        if changed {
             self.sent |= cost.is_some();
             for line in event.rest {
                 output.extend_from_slice(line.as_bytes());
@@ -252,7 +263,7 @@ impl CostStream {
         while let Some((end, separator)) = crate::sse::find_separator(rest) {
             let (block, tail) = rest.split_at(end + separator);
             rest = tail;
-            if std::mem::take(&mut self.skipping) {
+            if std::mem::take(&mut self.skipping) || end > MAX_SSE_BLOCK {
                 output.extend_from_slice(block);
                 continue;
             }

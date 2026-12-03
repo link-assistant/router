@@ -40,7 +40,7 @@ function outputChars(value) {
 }
 function finalUsage(value) {
   if(value.type === 'message_delta')return value.usage && typeof value.usage === 'object';
-  if(['response.completed','response.incomplete','response.failed'].includes(value.type))return true;
+  if(['response.completed','response.incomplete','response.done','response.failed'].includes(value.type))return true;
   if(value.type)return false;
   if(value.usage && typeof value.usage === 'object')return true;
   const native=value.response ?? value;return native.usageMetadata && native.candidates?.some(c=>c.finishReason);

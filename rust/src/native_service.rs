@@ -2,7 +2,8 @@
 //!
 //! These endpoints are provider-owned resources and control-plane operations,
 //! not inference translations. Router authenticates and binds an upstream
-//! account, swaps only credentials, and leaves request/response bytes opaque.
+//! account and preserves wire bytes except where a supported operation
+//! requires a Router-owned response field.
 
 use axum::body::{Body, Bytes};
 use axum::extract::ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade};
@@ -149,7 +150,8 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
     if let Err(response) = authorize_service(&state, &claims, service) {
         return response;
     }
-    if let Err(error) = state.token_manager.enforce_request_budget(&claims.sub) {
+    let tracks_usage = method == Method::POST && tracks_native_usage(service, path);
+    if !tracks_usage && let Err(error) = state.token_manager.enforce_request_budget(&claims.sub) {
         return crate::token_http::budget_error_response(&error);
     }
     let owner = match ResponseOwner::from_claims(&claims) {
@@ -359,7 +361,40 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
     } else {
         body
     };
-    let usage_token_id = tracks_native_usage(service, path).then_some(claims.sub.as_str());
+    let usage = if tracks_usage {
+        let document = body
+            .routing_bytes()
+            .and_then(|bytes| serde_json::from_slice(bytes).ok())
+            .unwrap_or(serde_json::Value::Null);
+        if document
+            .get("model")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|model| !model.trim().is_empty())
+        {
+            let reservation =
+                match crate::spend_admission::admit(&state, &claims.sub, &document, None) {
+                    Ok(reservation) => reservation,
+                    Err(error) => return crate::token_http::budget_error_response(&error),
+                };
+            if reservation.is_priced() {
+                target.headers.insert(
+                    axum::http::header::ACCEPT_ENCODING,
+                    HeaderValue::from_static("identity"),
+                );
+            }
+            Some(reservation.into_tracker())
+        } else {
+            if let Err(error) = state.token_manager.enforce_request_budget(&claims.sub) {
+                return crate::token_http::budget_error_response(&error);
+            }
+            Some(crate::usage::UsageTracker::new(
+                state.token_manager.clone(),
+                claims.sub,
+            ))
+        }
+    } else {
+        None
+    };
     let retry_capacity = service == Service::Codex
         && method == Method::POST
         && path == "/api/services/codex/v1/responses/compact";
@@ -368,7 +403,7 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
         &method,
         body,
         target,
-        usage_token_id,
+        usage,
         retry_capacity,
     )
     .await;

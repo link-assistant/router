@@ -3,7 +3,7 @@ async fn relay_native_http(
     method: &Method,
     body: NativeRequestBody,
     target: Target,
-    usage_token_id: Option<&str>,
+    usage: Option<crate::usage::UsageTracker>,
     retry_capacity: bool,
 ) -> Response {
     let body_len = body.len();
@@ -62,8 +62,7 @@ async fn relay_native_http(
     let status = upstream.status();
     let headers = crate::proxy::relay_response_headers(upstream.headers());
     let metrics = std::sync::Arc::clone(&state.metrics);
-    let mut usage = usage_token_id
-        .map(|token_id| crate::usage::UsageTracker::new(state.token_manager.clone(), token_id));
+    let mut usage = usage.filter(|_| status.is_success());
     let stream = upstream.bytes_stream().map(move |chunk| {
         if let Ok(bytes) = &chunk {
             metrics.record_bytes(0, bytes.len() as u64);
