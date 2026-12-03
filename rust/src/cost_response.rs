@@ -64,7 +64,9 @@ pub(crate) async fn report_cost(request: Request, next: Next) -> Response {
         return next.run(request).await;
     }
     let active = Arc::new(Mutex::new(None));
-    let mut response = REQUEST_RECEIPT.scope(active.clone(), next.run(request)).await;
+    let mut response = REQUEST_RECEIPT
+        .scope(active.clone(), next.run(request))
+        .await;
     response.headers_mut().remove(COST_HEADER);
     let Some(receipt) = active.lock().expect("receipt lock poisoned").take() else {
         return response;
@@ -201,7 +203,9 @@ impl<'a> Event<'a> {
                 path == "/usage"
                     && self.value["choices"].as_array().is_some_and(|choices| {
                         choices.is_empty()
-                            || choices.iter().any(|choice| choice["finish_reason"].is_string())
+                            || choices
+                                .iter()
+                                .any(|choice| choice["finish_reason"].is_string())
                     })
             }
         }
@@ -299,7 +303,8 @@ impl CostStream {
             } else if kind == Some("message_stop") {
                 self.flush_pending(&mut output, true);
                 self.write_event(block, end, &mut output, true);
-            } else if !self.pending.is_empty() && self.pending.len() + block.len() <= MAX_SSE_BLOCK {
+            } else if !self.pending.is_empty() && self.pending.len() + block.len() <= MAX_SSE_BLOCK
+            {
                 self.pending.extend_from_slice(block);
             } else {
                 self.flush_pending(&mut output, false);

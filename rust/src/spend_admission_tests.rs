@@ -153,7 +153,10 @@ async fn http_cost_matches_the_stream_and_the_calling_tokens_budget() {
         .route("/json", post(inference.clone()))
         .route("/stream", post(inference))
         .layer(axum::middleware::from_fn(crate::cost_response::report_cost))
-        .route("/api/usage/budget", get(crate::monitoring_api::client_budget))
+        .route(
+            "/api/usage/budget",
+            get(crate::monitoring_api::client_budget),
+        )
         .with_state(state.clone());
     let call = |method: &str, uri: &str, bearer: Option<&str>| {
         let mut request = Request::builder().method(method).uri(uri);
@@ -168,9 +171,13 @@ async fn http_cost_matches_the_stream_and_the_calling_tokens_budget() {
         .to_str()
         .expect("cost");
     assert_eq!(cost.parse::<f64>().expect("amount"), 0.00082);
-    let response = call("POST", "/stream", None).await.expect("stream response");
+    let response = call("POST", "/stream", None)
+        .await
+        .expect("stream response");
     assert!(!response.headers().contains_key("x-router-cost-usd"));
-    let bytes = to_bytes(response.into_body(), 4096).await.expect("SSE body");
+    let bytes = to_bytes(response.into_body(), 4096)
+        .await
+        .expect("SSE body");
     let sse = std::str::from_utf8(&bytes).expect("SSE text");
     let frame: Value = serde_json::from_str(
         sse.lines()

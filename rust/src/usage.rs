@@ -159,9 +159,9 @@ fn reports_final_usage(value: &crate::translation_core::Json) -> bool {
         Some("message_delta") => value
             .get("usage")
             .is_some_and(crate::translation_core::Json::is_object),
-        Some("response.completed" | "response.incomplete" | "response.done" | "response.failed") => {
-            true
-        }
+        Some(
+            "response.completed" | "response.incomplete" | "response.done" | "response.failed",
+        ) => true,
         Some(_) => false,
         None => {
             // OpenAI sends a usage object only on the final chunk.
@@ -173,7 +173,9 @@ fn reports_final_usage(value: &crate::translation_core::Json) -> bool {
             }
             let gemini_value = value.get("response").unwrap_or(value);
             gemini_value.get("usageMetadata").is_some()
-                && (gemini_value.pointer("/promptFeedback/blockReason").is_some()
+                && (gemini_value
+                    .pointer("/promptFeedback/blockReason")
+                    .is_some()
                     || gemini_value
                         .get("candidates")
                         .and_then(crate::translation_core::Json::as_array)
@@ -372,15 +374,16 @@ impl UsageTracker {
         matches!(
             kind,
             Some("message_stop" | "response.completed" | "response.incomplete" | "response.done")
-        )
-            || kind.is_none()
-                && reports_final_usage(&value)
-                && (value.get("usageMetadata").is_some()
-                    || value.get("response").is_some()
-                    || value["choices"].as_array().is_some_and(|choices| {
-                        choices.is_empty()
-                            || choices.iter().any(|choice| choice["finish_reason"].is_string())
-                    }))
+        ) || kind.is_none()
+            && reports_final_usage(&value)
+            && (value.get("usageMetadata").is_some()
+                || value.get("response").is_some()
+                || value["choices"].as_array().is_some_and(|choices| {
+                    choices.is_empty()
+                        || choices
+                            .iter()
+                            .any(|choice| choice["finish_reason"].is_string())
+                }))
     }
 
     /// The usage this tracker would settle now.
