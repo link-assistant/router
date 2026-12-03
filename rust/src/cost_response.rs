@@ -4,9 +4,10 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use axum::body::{Body, BodyDataStream, Bytes};
 use axum::extract::Request;
-use axum::http::{HeaderValue, Method, StatusCode, header};
+use axum::http::{HeaderValue, Method, header};
 use axum::middleware::Next;
 use axum::response::Response;
+use bytes::BytesMut;
 use futures_util::StreamExt;
 use serde_json::Value;
 
@@ -93,14 +94,7 @@ pub(crate) async fn report_cost(request: Request, next: Next) -> Response {
         // Some native JSON relays expose a body stream. Read it to settlement
         // before sending the headers, preserving the original response bytes.
         let (parts, body) = response.into_parts();
-        let Ok(bytes) = axum::body::to_bytes(body, MAX_JSON_BODY).await else {
-            return crate::proxy::error_response(
-                StatusCode::BAD_GATEWAY,
-                "api_error",
-                "upstream JSON response could not be read within the response limit",
-            );
-        };
-        response = Response::from_parts(parts, Body::from(bytes));
+        response = Response::from_parts(parts, buffer_json(body, MAX_JSON_BODY).await);
     }
     if let Some(cost) = receipt.amount() {
         let value = HeaderValue::from_str(&microusd_to_usd(cost).to_string())
@@ -108,6 +102,23 @@ pub(crate) async fn report_cost(request: Request, next: Next) -> Response {
         response.headers_mut().insert(COST_HEADER, value);
     }
     response
+}
+
+async fn buffer_json(body: Body, limit: usize) -> Body {
+    let mut source = body.into_data_stream();
+    let mut buffered = BytesMut::new();
+    while let Some(chunk) = source.next().await {
+        match chunk {
+            Ok(bytes) if buffered.len().saturating_add(bytes.len()) <= limit => {
+                buffered.extend_from_slice(&bytes);
+            }
+            other => {
+                let prefix = futures_util::stream::iter([Ok(buffered.freeze()), other]);
+                return Body::from_stream(prefix.chain(source));
+            }
+        }
+    }
+    Body::from(buffered.freeze())
 }
 
 pub(crate) fn request_chat_usage(body: &mut Value) {
@@ -348,6 +359,16 @@ impl CostStream {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn overflowing_the_inspection_limit_preserves_the_native_body() {
+        let chunks = [b"{\"".as_slice(), b"a\":".as_slice(), b"1}".as_slice()];
+        let stream = futures_util::stream::iter(chunks)
+            .map(|chunk| Ok::<_, std::io::Error>(Bytes::from_static(chunk)));
+        let body = buffer_json(Body::from_stream(stream), 3).await;
+        let result = axum::body::to_bytes(body, 20).await.expect("JSON body");
+        assert_eq!(result.as_ref(), br#"{"a":1}"#);
+    }
 
     #[tokio::test]
     async fn anthropic_cost_stays_on_the_last_usage_before_message_stop() {
