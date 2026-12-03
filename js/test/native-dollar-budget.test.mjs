@@ -147,7 +147,9 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
       response.write(`data: ${JSON.stringify({ id: 'chatcmpl-2', object: 'chat.completion.chunk', model: 'priced', choices: [{ index: 0, delta: { content: 'hi' }, finish_reason: null }] })}\n\n`);
       response.write(`data: ${JSON.stringify({ id: 'chatcmpl-2', object: 'chat.completion.chunk', model: 'priced', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] })}\n\n`);
       if (body.stream_options?.include_usage) {
-        response.write(`data: ${JSON.stringify({ id: 'chatcmpl-2', object: 'chat.completion.chunk', model: 'priced', choices: [], usage: { prompt_tokens: 1_000, completion_tokens: 500, total_tokens: 1_500, cost_usd: 999 } })}\n\n`);
+        const usage = { prompt_tokens: 1_000, completion_tokens: 500, total_tokens: 1_500, cost_usd: 999 };
+        response.write('data: {"id":"chatcmpl-2","object":"chat.completion.chunk","model":"priced","choices":[],\r');
+        response.write(`\ndata: "usage":${JSON.stringify(usage)}}\r\n\r\n`);
       }
       response.end('data: [DONE]\n\n');
       return;

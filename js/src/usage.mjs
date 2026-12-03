@@ -43,10 +43,10 @@ function finalUsage(value) {
   if(['response.completed','response.incomplete','response.done','response.failed'].includes(value.type))return true;
   if(value.type)return false;
   if(value.usage && typeof value.usage === 'object')return true;
-  const native=value.response ?? value;return native.usageMetadata && native.candidates?.some(c=>c.finishReason);
+  const native=value.response ?? value;return native.usageMetadata && (native.candidates?.some(c=>c.finishReason) || native.promptFeedback?.blockReason);
 }
 export class UsageTracker {
-  constructor({maxBytes=32*1024*1024} = {}) {this.maxBytes=maxBytes;this.buffer=Buffer.alloc(0);this.json=[];this.jsonBytes=0;this.sse=false;this.total=0;this.input=0;this.output=0;this.streamedChars=0;this.final=false;this.finished=false;this.reported=false;this.costParts={input:0,cached:0,output:0};}
+  constructor({maxBytes=32*1024*1024} = {}) {this.maxBytes=maxBytes;this.buffer=Buffer.alloc(0);this.json=[];this.jsonBytes=0;this.sse=false;this.data=[];this.dataBytes=0;this.total=0;this.input=0;this.output=0;this.streamedChars=0;this.final=false;this.finished=false;this.reported=false;this.costParts={input:0,cached:0,output:0};}
   add(raw) {
     let value;try{value=JSON.parse(Buffer.from(raw).toString('utf8'));}catch{return;}
     this.observe(value);
@@ -62,8 +62,28 @@ export class UsageTracker {
     if(this.finished)return;
     if(!this.sse && this.jsonBytes+bytes.byteLength <= this.maxBytes){this.json.push(Buffer.from(bytes));this.jsonBytes+=bytes.byteLength;}
     this.buffer=Buffer.concat([this.buffer,bytes]);let end;
-    while((end=this.buffer.indexOf(10))>=0){const line=this.buffer.subarray(0,end).toString('utf8').replace(/\r$/,'');this.buffer=this.buffer.subarray(end+1);if(!line.startsWith('data:'))continue;this.sse=true;this.json=[];this.jsonBytes=0;this.add(line.slice(5).replace(/^ /,''));}
+    while ((end=this.buffer.indexOf(10))>=0) {
+      this.consumeLine(this.buffer.subarray(0, end).toString('utf8').replace(/\r$/, ''));
+      this.buffer=this.buffer.subarray(end+1);
+    }
     if(this.buffer.length>this.maxBytes)this.buffer=Buffer.alloc(0);
+  }
+  consumeLine(line) {
+    if (!line) {
+      if (this.data?.length) this.add(this.data.join('\n'));
+      this.data = [];
+      this.dataBytes = 0;
+      return;
+    }
+    if (!line.startsWith('data:')) return;
+    this.sse = true;
+    this.json = [];
+    this.jsonBytes = 0;
+    if (!this.data) return;
+    const data = line.slice(5).replace(/^ /, '');
+    this.dataBytes += Buffer.byteLength(data) + 1;
+    if (this.data.length && this.dataBytes > this.maxBytes) this.data = null;
+    else this.data.push(data);
   }
   settlement() {
     const estimate=this.sse && !this.final?Math.ceil(this.streamedChars/4):0,estimated=estimate>this.output,output=Math.max(this.output,estimate);
@@ -76,7 +96,18 @@ export class UsageTracker {
     return { input, cached, output: Math.max(output, estimate), total: tokens, reported: this.reported && this.final };
   }
   finish() {
-    if(!this.finished){if(!this.sse)this.add(Buffer.concat(this.json,this.jsonBytes));else if(this.buffer.toString('utf8').startsWith('data: '))this.add(this.buffer.subarray(6));this.finished=true;this.json=[];this.buffer=Buffer.alloc(0);}
+    if (!this.finished) {
+      const tail = this.buffer.toString('utf8').replace(/\r$/, '');
+      if (this.sse || tail.startsWith('data:')) {
+        this.consumeLine(tail);
+        this.consumeLine('');
+      } else {
+        this.add(Buffer.concat(this.json, this.jsonBytes));
+      }
+      this.finished = true;
+      this.json = [];
+      this.buffer = Buffer.alloc(0);
+    }
     return this.settlement();
   }
 }
