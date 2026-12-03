@@ -1897,6 +1897,7 @@ dependencies = [
  "reflink-copy",
  "reqwest",
  "rust-embed",
+ "rustix",
  "schemars",
  "serde",
  "serde_json",
