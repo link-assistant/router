@@ -3840,7 +3840,7 @@
           "budget_basis": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/IssueTokenRequest_BudgetBasis"
+                "$ref": "#/components/schemas/RotateClientTokenRequest_BudgetBasis"
               },
               {
                 "type": "null"
