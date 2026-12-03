@@ -32,7 +32,8 @@ export function routeSpending(core, pricing, model, candidate, estimate) {
         ?? upstreamNames.map(prices).find(Boolean) ?? upstreamNames.map(catalogPrice).find(Boolean);
       const kind = candidate.kind ?? candidate.provider_kind;
       const provider = typeof candidate.provider === 'string' ? candidate.provider : candidate.provider?.name;
-      const subscription = kind === 'z.ai-coding-plan' || candidate.auth_type === 'oauth' && subscriptions.has(kind);
+      const subscription = kind === 'z.ai-coding-plan'
+        || subscriptions.has(kind) && (candidate.auth_type === 'oauth' || candidate.destination_kind === 'subscription');
       multiplier = prices.providerMultiplier(provider) ?? candidate.cost_multiplier
         ?? candidate.provider?.cost_multiplier ?? (subscription ? 0 : 1);
       const list = rate ? quote(rate, estimate.input, estimate.output) : null;

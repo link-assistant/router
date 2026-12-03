@@ -7,6 +7,7 @@ import test from 'node:test';
 import {createNativeRouter} from '../src/server.mjs';
 import {encodeWebSocketFrame, WebSocketInspector} from '../src/websocket-relay.mjs';
 import {retryCodexCapacity} from '../src/codex-capacity.mjs';
+import {TokenManager} from '../src/tokens.mjs';
 
 const route = '/api/services/codex/v1/responses';
 const overload = {code: 'server_is_overloaded'};
@@ -98,6 +99,37 @@ test('Codex compaction retries the exact overload message and preserves the succ
   assert.equal(attempts, 2);
 });
 
+test('a budgeted Codex subscription records list usage for Responses and compaction', {timeout: 4000}, async () => {
+  const core = routerCore();
+  core.tokens = new TokenManager({secret: 'codex-budget-fixture-secret'});
+  core.config.pricing = {model: [{name: 'gpt-5', 'input-per-mtok': 10, 'output-per-mtok': 20}]};
+  const binding = {client_kind: 'codex', principal_id: 'primary', account: 'primary', budget_usd: 0.001};
+  const {token, id} = await core.tokens.issue({...binding, budget_basis: 'actual'});
+  const {token: listToken} = await core.tokens.issue(binding);
+  const forwarded = [];
+  const router = createNativeRouter({core, fetch: async url => {
+    forwarded.push(url.pathname);
+    return Response.json({id: 'resp_budget', usage: {input_tokens: 100, output_tokens: 50}});
+  }});
+  const send = (path, credential) => router.fetch(new Request(`http://router${path}`, {
+    method: 'POST',
+    headers: {authorization: `Bearer ${credential}`, 'content-type': 'application/json'},
+    body: JSON.stringify({model: 'gpt-5', store: false, input: 'budget fixture', max_output_tokens: 100}),
+  }));
+
+  for (const path of [route, `${route}/compact`]) {
+    const response = await send(path, token);
+    assert.equal(response.status, 200, await response.clone().text());
+    await response.text();
+  }
+  const refused = await send(route, listToken);
+  assert.equal(refused.status, 429);
+  assert.equal((await refused.json()).error.code, 'budget_exceeded');
+  assert.deepEqual(forwarded, ['/v1/responses', '/v1/responses/compact']);
+  const usage = (await core.tokens.budgetUsages())[id];
+  assert.deepEqual([usage.spent_list_usd, usage.spent_actual_usd, usage.reserved_usd], [0.004, 0, 0]);
+});
+
 test('a configured relay rule takes precedence over Codex HTTP capacity retry', {timeout: 4000}, async () => {
   const core = routerCore();
   core.candidates = () => [{...core.nativeCandidates()[0], protocol: 'responses'}];
@@ -169,7 +201,7 @@ test('a disconnect cancels capacity backoff and a failed replay preserves the pr
 });
 
 test('Codex WebSocket replays only the uncommitted turn and settles it once', {timeout: 5000}, async t => {
-  const requests = [], sockets = [], usage = {};
+  const requests = [], sockets = [];
   const vendor = createServer();
   vendor.on('upgrade', (incoming, socket) => {
     sockets.push(socket);
@@ -189,12 +221,18 @@ test('Codex WebSocket replays only the uncommitted turn and settles it once', {t
   });
   await new Promise(resolve => vendor.listen(0, '127.0.0.1', resolve));
   t.after(() => { for (const socket of sockets) socket.destroy(); vendor.close(); });
-  const router = createNativeRouter({core: routerCore(`http://127.0.0.1:${vendor.address().port}`, usage)});
+  const core = routerCore(`http://127.0.0.1:${vendor.address().port}`);
+  core.tokens = new TokenManager({secret: 'codex-websocket-budget-fixture'});
+  core.config.pricing = {model: [{name: 'gpt-5', 'input-per-mtok': 10, 'output-per-mtok': 20}]};
+  const {token, id} = await core.tokens.issue({
+    client_kind: 'codex', principal_id: 'primary', account: 'primary', budget_usd: 0.001, budget_basis: 'actual',
+  });
+  const router = createNativeRouter({core});
   await router.listen({port: 0});
   t.after(() => router.close());
   const {socket, head} = await new Promise((resolve, reject) => {
     const client = request(`http://127.0.0.1:${router.address.port}${route}`, {headers: {
-      authorization: bearer,
+      authorization: `Bearer ${token}`,
       connection: 'Upgrade',
       upgrade: 'websocket',
       'sec-websocket-key': randomBytes(16).toString('base64'),
@@ -222,6 +260,10 @@ test('Codex WebSocket replays only the uncommitted turn and settles it once', {t
   assert.deepEqual(events, [created('success'), delta, completed]);
   assert.equal(requests.length, 2);
   assert.equal(requests[0], requests[1]);
-  assert.deepEqual(usage, {admitted: 1, settled: [5]});
+  const record = await core.tokens.get(id);
+  assert.equal(record.used_requests, 1);
+  assert.equal(record.used_tokens, 5);
+  const usage = (await core.tokens.budgetUsages())[id];
+  assert.deepEqual([usage.spent_list_usd, usage.spent_actual_usd, usage.reserved_usd], [0.0001, 0, 0]);
   socket.destroy();
 });

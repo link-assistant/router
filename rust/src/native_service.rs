@@ -407,7 +407,8 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
     let retry_capacity = service == Service::Codex
         && method == Method::POST
         && path == "/api/services/codex/v1/responses/compact";
-    let mut response = relay_native_http(&state, &method, body, target, usage, retry_capacity).await;
+    let mut response =
+        relay_native_http(&state, &method, body, target, usage, retry_capacity).await;
     if let Some(namespace) = created_response_namespace(service, path) {
         let context = crate::resource_capture::CaptureContext::native(
             namespace,

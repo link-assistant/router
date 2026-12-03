@@ -124,13 +124,14 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
       const index = eventId == null ? 0 : (turns?.findIndex(turn => turn.eventId === eventId) ?? -1);
       const turn = turns?.[index];
       if (!turn || (event.type === 'error' && !codexResponses && eventId == null && stream == null && !response?.id)) return;
+      const usage = normalizeUsage(response?.usage ?? undefined, 'responses');
       if (response?.id) {
         completed.add(response.id);
         if (completed.size > 10000) throw new ProtocolError('WebSocket response identity limit exceeded',413);
       }
       turns.splice(index, 1);
       if (!turns.length) pendingTurns.delete(lane);
-      await settleTurn(turn, normalizeUsage(response?.usage ?? undefined, 'responses'));
+      await settleTurn(turn, usage);
     };
     const relayCapacityFrames = async frames => {
       for (const payload of frames) {
@@ -173,9 +174,10 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
           admission = await core.tokens.admitSpending(tokenId, reserve, spending.quote);
           if (admission.verdict !== 'admitted') {
             const error = spendingError(admission, model);
+            const type = error.status === 403 ? 'permission_error' : 'rate_limit_error';
             await write(downstream, encodeWebSocketFrame(1, Buffer.from(JSON.stringify({
               type: 'error', status: error.status, stream_id: event.stream_id,
-              error: { type: 'rate_limit_error', code: error.code, message: error.message, ...error.fields },
+              error: { type, code: error.code, message: error.message, ...error.fields },
             })), false));
             return;
           }

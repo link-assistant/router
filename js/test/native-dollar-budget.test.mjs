@@ -247,7 +247,6 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
   assert.equal(calls, 4);
 });
 
-
 test('legacy list spend survives rotation to actual basis and both ledgers reset together', async () => {
   let now = 20_000 * DAY + 100;
   const store = new MemoryTokenStore();

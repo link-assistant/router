@@ -16,7 +16,6 @@ The dollar-budget release for issue #835 adds `budget` to the public `TokenRecor
 
 Official package versions must equal Cargo.toml, the catalog and the release tag. Release preparation regenerates metadata before committing and tagging; packaging runs with the tag as the Actions source ref. Published archives, contracts and packages are attested and verified against the exact tag and commit before stable promotion. npm and PyPI trusted publishers must be configured for this repository's `release.yml`; missing registry authorization fails the gate instead of marking a partially published release delivered.
 
-
 Issue #841 adds `budget_basis` to the issuance and client-rotation bodies and
 to Rust's `RotateOverrides`. The provider record, provisioning response and
 upsert input expose the optional `cost_multiplier`. Rust code using exhaustive
