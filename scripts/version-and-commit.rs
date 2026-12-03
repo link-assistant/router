@@ -320,7 +320,7 @@ fn current_release_head(expected: &str) -> bool {
     match read_remote_main() {
         Ok(actual) if actual == expected => true,
         Ok(actual) => {
-            println!("::notice::Main advanced to {actual}; its own CI run can publish the pending fragments.");
+            println!("::notice::Main advanced to {actual}; the pending fragments remain on main.");
             set_output("superseded", "true");
             false
         }
@@ -723,7 +723,7 @@ version = "1.2.3"
         fs::remove_dir_all(&root).expect("clean up");
     }
 
-    /// The release commit records the fragment removals.
+    /// The published tag and main branch agree on the release commit.
     ///
     /// `collect_changelog` deletes the fragments it consumed, but a commit
     /// that does not stage those deletions leaves them in the tree, so the
@@ -732,7 +732,7 @@ version = "1.2.3"
     /// because staging is a property of the commit, not of the collector, so
     /// this drives a real repository.
     #[test]
-    fn a_release_commit_stages_consumed_fragments_and_synchronized_locks() {
+    fn a_release_publishes_one_commit_and_refuses_a_superseded_head() {
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .expect("clock")
@@ -774,31 +774,48 @@ version = "1.2.3"
                 .output()
                 .expect("run git")
         };
-        git(&["init", "-q"]);
+        git(&["init", "-q", "-b", "main"]);
         git(&["config", "user.email", "test@example.com"]);
         git(&["config", "user.name", "test"]);
         git(&["add", "-A"]);
         git(&["commit", "-qm", "initial"]);
+        let initial = String::from_utf8(git(&["rev-parse", "HEAD"]).stdout).expect("initial SHA");
+        let initial = initial.trim();
+        let origin = root.join(".git/release-origin.git");
+        let origin = origin.to_str().expect("bare repository path");
+        assert!(git(&["init", "--bare", "-q", origin]).status.success());
+        assert!(git(&["remote", "add", "origin", origin]).status.success());
+        assert!(git(&["push", "-q", "origin", "main"]).status.success());
 
         // This file's own path: `CARGO_MANIFEST_DIR` points at rust-script's
         // cache rather than the repository when it runs a script.
         let script = std::path::Path::new(file!())
             .canonicalize()
             .expect("this script's path");
-        let released = std::process::Command::new("rust-script")
-            .args([
-                script.to_str().expect("a printable path"),
-                "--bump-type",
-                "minor",
-            ])
-            .current_dir(&root)
-            .output()
-            .expect("run the release script");
+        let release = || {
+            std::process::Command::new("rust-script")
+                .args([
+                    script.to_str().expect("a printable path"),
+                    "--bump-type",
+                    "minor",
+                    "--expected-main-sha",
+                    initial,
+                ])
+                .env_remove("GITHUB_OUTPUT")
+                .current_dir(&root)
+                .output()
+                .expect("run the release script")
+        };
+        let released = release();
         assert!(
-            String::from_utf8_lossy(&released.stdout).contains("Committed version"),
-            "the release must commit: {}",
+            released.status.success(),
+            "the release must publish: {}",
             String::from_utf8_lossy(&released.stderr)
         );
+        let published = git(&["--git-dir", origin, "rev-parse", "main", "v0.2.0^{}"]);
+        let expected = git(&["rev-parse", "HEAD", "HEAD"]);
+        assert!(published.status.success());
+        assert_eq!(published.stdout, expected.stdout);
         let tracked = git(&["ls-tree", "HEAD", "--name-only", "changelog.d/"]);
         let tracked = String::from_utf8_lossy(&tracked.stdout);
         assert!(
@@ -817,6 +834,18 @@ version = "1.2.3"
                 "{lock} must record the released version"
             );
         }
+
+        assert!(git(&["reset", "--hard", initial]).status.success());
+        let stale = release();
+        assert!(stale.status.success());
+        assert!(String::from_utf8_lossy(&stale.stdout).contains("Output: superseded=true"));
+        let current = String::from_utf8(git(&["rev-parse", "HEAD"]).stdout).expect("current SHA");
+        assert_eq!(current.trim(), initial);
+        assert!(root.join("changelog.d/20260101_000000_first.md").is_file());
+        assert_eq!(
+            git(&["--git-dir", origin, "rev-parse", "main", "v0.2.0^{}"]).stdout,
+            published.stdout
+        );
 
         fs::remove_dir_all(&root).expect("clean up");
     }

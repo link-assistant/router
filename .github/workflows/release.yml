@@ -1028,7 +1028,14 @@ jobs:
         env:
           BUMP_TYPE: ${{ github.event.inputs.bump_type }}
           DESCRIPTION: ${{ github.event.inputs.description }}
-        run: rust-script scripts/version-and-commit.rs --bump-type "$BUMP_TYPE" --description "$DESCRIPTION"
+        run: |
+          rust-script scripts/version-and-commit.rs --bump-type "$BUMP_TYPE" --description "$DESCRIPTION" --expected-main-sha "$GITHUB_SHA"
+
+      - name: Report a superseded instant release
+        if: steps.version.outputs.superseded == 'true'
+        run: |
+          echo '::error::Main advanced after validation. Dispatch Instant Release again from the current main branch.'
+          exit 1
 
       # Tagged source is built only after release-javascript, never immediately
       # after a version commit that has not passed the JavaScript checks.

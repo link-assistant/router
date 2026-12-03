@@ -355,10 +355,16 @@ test('registry preflight distinguishes push access from empty upload cleanup', a
 test('superseded default-branch candidates cannot publish a release tag', () => {
   const { jobs } = parse(sources['release.yml']);
   const release = jobs['auto-release'];
-  const version = release.steps.find(step => step.id === 'version');
-  assert.match(version.run, /--expected-main-sha "\$GITHUB_SHA"/);
+  const manual = jobs['manual-release'];
+  for (const job of [release, manual]) {
+    const version = job.steps.find(step => step.id === 'version');
+    assert.match(version.run, /--expected-main-sha "\$GITHUB_SHA"/);
+  }
   assert.match(release.outputs['should-release'], /steps\.version\.outputs\.superseded != 'true'/);
   assert.match(release.steps.find(step => step.id === 'current_version').if, /steps\.version\.outputs\.superseded != 'true'/);
+  const report = manual.steps.find(step => step.name === 'Report a superseded instant release');
+  assert.equal(report.if, "steps.version.outputs.superseded == 'true'");
+  assert.match(report.run, /exit 1/);
 });
 
 test('release verification explains when missing assets require a retry or a new release', () => {
