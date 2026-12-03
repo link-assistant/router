@@ -380,10 +380,12 @@ fn cost_multiplier_is_validated_and_persisted_with_the_provider() {
         .expect("provider");
     let public = serde_json::to_value(stored.redacted()).expect("serialize provider");
     assert_eq!(public["cost_multiplier"], 0.8);
-    assert!(serde_json::from_value::<ProviderUpsert>(serde_json::json!({
-        "name": "invalid",
-        "base_url": "https://example.com/v1",
-        "cost_multiplier": -0.5
-    }))
-    .is_err());
+    assert!(
+        serde_json::from_value::<ProviderUpsert>(serde_json::json!({
+            "name": "invalid",
+            "base_url": "https://example.com/v1",
+            "cost_multiplier": -0.5
+        }))
+        .is_err()
+    );
 }

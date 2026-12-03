@@ -80,10 +80,7 @@ impl TokenManager {
             (Ok(()), None) => Err(TokenError::Storage(
                 "the store did not run the budget check".to_string(),
             )),
-            (
-                Ok(()),
-                Some((SpendAdmission::Request { admission, .. }, reserved)),
-            ) => self
+            (Ok(()), Some((SpendAdmission::Request { admission, .. }, reserved))) => self
                 .admission_verdict(token_id, Ok(admission))
                 .map(|()| reserved),
             (

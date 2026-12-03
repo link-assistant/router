@@ -152,7 +152,8 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
     let supports_pricing = method == Method::POST
         && matches!(
             path,
-            "/api/services/openai/v1/responses/compact" | "/api/services/codex/v1/responses/compact"
+            "/api/services/openai/v1/responses/compact"
+                | "/api/services/codex/v1/responses/compact"
         );
     let priced_request = if supports_pricing {
         match state.token_manager.budget_for(&claims.sub) {
