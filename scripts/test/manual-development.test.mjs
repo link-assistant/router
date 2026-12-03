@@ -338,18 +338,26 @@ test('registry preflight distinguishes push access from empty upload cleanup', a
       }
       assert.equal(url.hostname, 'registry-1.docker.io');
       assert.equal(options.method, 'DELETE');
-      return new Response(null, { status: 401 });
+      return new Response(null, {
+        status: 401,
+        headers: { 'WWW-Authenticate': 'Bearer realm="https://example.org/?sensitive=value",scope="repository:owner/router:pull,push,delete"' },
+      });
     });
   }
   const verified = await probe(202, '/opaque/fixture');
-  assert.match(verified.find(check => check.name === 'Docker Hub').detail, /cleanup returned HTTP 401/);
-  assert.match(verified.find(check => check.name === 'GHCR').detail, /outside the scoped upload path/);
+  assert.match(verified.find(check => check.name === 'Docker Hub').detail, /Cleanup returned HTTP 401 and requested delete permission for the current image/);
+  assert.doesNotMatch(JSON.stringify(verified), /sensitive|repository:owner\/router/);
+  assert.match(verified.find(check => check.name === 'GHCR').detail, /outside the current image upload path/);
   assert.equal(verified.filter(check => ['Docker Hub', 'GHCR'].includes(check.name) && check.verdict === 'verified').length, 2);
   assert.deepEqual(calls.filter(([, , method]) => method === 'DELETE'), [
     ['registry-1.docker.io', '/v2/owner/router/blobs/uploads/fixture', 'DELETE'],
   ]);
   const denied = await probe(403, 'https://other.example/upload/fixture');
   assert.equal(denied.filter(check => ['Docker Hub', 'GHCR'].includes(check.name) && check.verdict === 'denied').length, 2);
+  const offOrigin = (await probe(202, 'https://other.example/upload/fixture')).find(check => check.name === 'GHCR');
+  assert.equal(offOrigin.verdict, 'unknown');
+  assert.match(offOrigin.detail, /outside its authenticated origin/);
+  assert.ok(calls.every(([hostname]) => hostname !== 'other.example'));
 });
 
 test('superseded default-branch candidates cannot publish a release tag', () => {
