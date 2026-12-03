@@ -221,7 +221,10 @@ impl SubscriptionEntitlementPolicy {
                 .ok_or_else(|| format!("unknown Router client in override '{value}'"))?;
             let provider = SubscriptionProvider::from_str_opt(provider)
                 .ok_or_else(|| format!("unknown subscription provider in override '{value}'"))?;
-            if matches!(client, ClientKind::Agent | ClientKind::Cursor) {
+            if matches!(
+                client,
+                ClientKind::Agent | ClientKind::Cursor | ClientKind::OpenAiChat
+            ) {
                 return Err(format!(
                     "{client} has no fixture-tested subscription adapter and cannot be overridden"
                 ));
@@ -372,7 +375,10 @@ pub const fn protocol_matches_client(client: ClientKind, protocol: ClientProtoco
         ClientProtocol::OpenAIResponses => matches!(client, ClientKind::Codex),
         ClientProtocol::OpenAIChat => matches!(
             client,
-            ClientKind::Opencode | ClientKind::GrokCli | ClientKind::QwenCode
+            ClientKind::Opencode
+                | ClientKind::GrokCli
+                | ClientKind::QwenCode
+                | ClientKind::OpenAiChat
         ),
         ClientProtocol::GeminiNative => matches!(client, ClientKind::GeminiCli),
     }
@@ -428,7 +434,7 @@ fn doctor_request_evidence(
         ClientKind::QwenCode | ClientKind::Opencode | ClientKind::GrokCli | ClientKind::Agent => {
             protocol == ClientProtocol::OpenAIChat && path.ends_with("/v1/chat/completions")
         }
-        ClientKind::Cursor | ClientKind::GeminiCli => false,
+        ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::OpenAiChat => false,
     }
 }
 
@@ -493,8 +499,26 @@ pub fn request_evidence(
             header_present(headers, "authorization")
                 && header_starts_with(headers, "user-agent", "grok")
         }
+        // A server application has no CLI fingerprint to record, so its only
+        // evidence is the protocol: Bearer-authenticated Chat Completions on
+        // the `OpenAI` service (issue #840).
+        ClientKind::OpenAiChat => {
+            header_present(headers, "authorization") && is_openai_chat_completions_path(path)
+        }
         ClientKind::Cursor | ClientKind::Agent => false,
     }
+}
+
+/// Whether `path` is Chat Completions on the `OpenAI` service.
+///
+/// Accepts the public `/api/services/openai/v1/chat/completions` routes
+/// (create, list and the stored-completion resources) and the same suffix as
+/// the router passes it once the service prefix is stripped. The Codex and
+/// Qwen mounts of Chat Completions belong to their own CLIs and are refused.
+#[must_use]
+pub fn is_openai_chat_completions_path(path: &str) -> bool {
+    let path = path.strip_prefix("/api/services/openai").unwrap_or(path);
+    path == "/v1/chat/completions" || path.starts_with("/v1/chat/completions/")
 }
 
 fn proxied_request_evidence(
@@ -539,7 +563,7 @@ fn path_belongs_to_client(client: ClientKind, path: &str) -> bool {
         }
         ClientKind::QwenCode => path.starts_with("/api/services/qwen/v1/models"),
         ClientKind::ClaudeCode => path.starts_with("/api/services/anthropic/v1/models"),
-        ClientKind::Opencode | ClientKind::GrokCli => {
+        ClientKind::Opencode | ClientKind::GrokCli | ClientKind::OpenAiChat => {
             path.starts_with("/api/services/openai/v1/models")
         }
         ClientKind::Cursor | ClientKind::Agent => false,
