@@ -52,6 +52,10 @@ test('a server application reaches an OpenAI-compatible provider on the OpenAI m
   assert.equal(issued.budget_usd, 2.5);
   assert.equal(issued.budget_reset, 'daily');
 
+  response = await call('/api/services/openai/v1/models', undefined, issued.token, 'GET');
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.deepEqual((await response.json()).data.map(model => model.id), ['gpt-oss-120b']);
+
   const chat = { model: 'gpt-oss-120b', messages: [{ role: 'user', content: 'Score this resume.' }] };
   response = await call('/api/services/openai/v1/chat/completions', chat, issued.token);
   assert.equal(response.status, 200, await response.clone().text());

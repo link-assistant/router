@@ -275,6 +275,28 @@ async fn a_stored_provider_serves_an_openai_chat_token() {
     })
     .await;
     assert_server_application_reaches_the_provider(&client, &base, &hits).await;
+
+    // The application may list the models its token reaches.
+    let issued = issue(
+        &client,
+        &base,
+        serde_json::json!({"client_kind": "openai-chat", "ttl_hours": 1}),
+    )
+    .await;
+    let response = client
+        .get(format!("{base}/api/services/openai/v1/models"))
+        .bearer_auth(issued["token"].as_str().expect("token"))
+        .send()
+        .await
+        .expect("GET models");
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+    let catalog: serde_json::Value = response.json().await.expect("catalog JSON");
+    assert!(
+        catalog["data"]
+            .as_array()
+            .is_some_and(|data| data.iter().any(|model| model["id"] == MODEL)),
+        "{catalog}"
+    );
 }
 
 /// The same token against a fixed OpenAI-compatible upstream, which forwards
