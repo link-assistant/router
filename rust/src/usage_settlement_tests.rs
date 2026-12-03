@@ -279,7 +279,7 @@ fn the_sse_usage_limit_counts_newlines_and_recovers_at_the_next_event() {
 #[test]
 fn chat_and_wrapped_gemini_usage_can_arrive_before_the_terminal_event() {
     let (_manager, _id, mut tracker) = tracker();
-    tracker.saw_sse = true;
+    tracker.json_body = None;
     for event in [
         json!({"choices":[{"delta":{"content":"partial"},"finish_reason":null}],
             "usage":{"total_tokens":1}}),

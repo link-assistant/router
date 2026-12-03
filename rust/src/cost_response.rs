@@ -25,7 +25,7 @@ const USAGE_FIELDS: [&str; 5] = [
 ];
 
 #[derive(Clone)]
-pub(crate) struct Receipt(Arc<ReceiptState>);
+pub struct Receipt(Arc<ReceiptState>);
 
 struct ReceiptState {
     priced: bool,
@@ -59,7 +59,7 @@ impl Receipt {
     }
 }
 
-pub(crate) async fn report_cost(request: Request, next: Next) -> Response {
+pub async fn report_cost(request: Request, next: Next) -> Response {
     if request.method() != Method::POST {
         return next.run(request).await;
     }
@@ -129,7 +129,7 @@ async fn buffer_json(body: Body, limit: usize) -> Body {
     Body::from(buffered.freeze())
 }
 
-pub(crate) fn request_chat_usage(body: &mut Value) {
+pub fn request_chat_usage(body: &mut Value) {
     if let Some(body) = body.as_object_mut() {
         let options = body
             .entry("stream_options")
@@ -144,7 +144,7 @@ pub(crate) fn request_chat_usage(body: &mut Value) {
 }
 
 /// Remove any upstream claim and attach the Router's own settled cost.
-pub(crate) fn set_usage_cost(usage: &mut Value, cost: Option<u64>) -> bool {
+pub fn set_usage_cost(usage: &mut Value, cost: Option<u64>) -> bool {
     let Some(usage) = usage.as_object_mut() else {
         return false;
     };
@@ -486,7 +486,7 @@ mod tests {
         let data = body.strip_prefix(b"data: ").unwrap();
         let event: Value = serde_json::from_slice(data).unwrap();
         assert_eq!(event["b64_json"].as_str().unwrap().len(), image_size);
-        assert_eq!(event["usage"]["cost_usd"], serde_json::json!(0.000042));
+        assert_eq!(event["usage"]["cost_usd"], serde_json::json!(0.000_042));
     }
 
     #[tokio::test]
@@ -517,7 +517,7 @@ mod tests {
         let event: Value = serde_json::from_str(data).expect("final event");
         let usage = &event["response"]["usageMetadata"];
         assert_eq!(usage["totalTokenCount"], 5);
-        assert_eq!(usage["cost_usd"], serde_json::json!(0.000042));
+        assert_eq!(usage["cost_usd"], serde_json::json!(0.000_042));
     }
 
     #[tokio::test]
@@ -558,7 +558,7 @@ mod tests {
             .collect();
         assert_eq!(events.len(), 4);
         assert!(events[0]["usage"]["cost_usd"].is_null());
-        assert_eq!(events[1]["usage"]["cost_usd"], serde_json::json!(0.000042));
+        assert_eq!(events[1]["usage"]["cost_usd"], serde_json::json!(0.000_042));
         assert_eq!(events[2]["type"], "ping");
         assert_eq!(events[3]["type"], "message_stop");
         let record = manager.store().get(&id).unwrap().unwrap();

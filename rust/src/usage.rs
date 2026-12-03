@@ -228,13 +228,13 @@ fn first_u64(
 pub struct UsageTracker {
     manager: TokenManager,
     token_id: String,
-    json_body: Vec<u8>,
+    /// Buffers possible JSON until the first SSE data line identifies the stream.
+    json_body: Option<Vec<u8>>,
     buffer: Vec<u8>,
     sse_data: Option<Vec<u8>>,
     total_tokens: u64,
     input_tokens: u64,
     output_tokens: u64,
-    saw_sse: bool,
     /// Characters of model output relayed so far.
     streamed_chars: u64,
     /// Whether the upstream reported its final usage for the turn.
@@ -271,13 +271,12 @@ impl UsageTracker {
         Self {
             manager,
             token_id: token_id.into(),
-            json_body: Vec::new(),
+            json_body: Some(Vec::new()),
             buffer: Vec::new(),
             sse_data: Some(Vec::new()),
             total_tokens: 0,
             input_tokens: 0,
             output_tokens: 0,
-            saw_sse: false,
             streamed_chars: 0,
             saw_final_usage: false,
             reserved_tokens,
@@ -305,8 +304,8 @@ impl UsageTracker {
         if self.settled {
             return;
         }
-        if !self.saw_sse {
-            self.json_body.extend_from_slice(bytes);
+        if let Some(body) = &mut self.json_body {
+            body.extend_from_slice(bytes);
         }
         self.buffer.extend_from_slice(bytes);
         let mut final_turn = false;
@@ -334,8 +333,7 @@ impl UsageTracker {
         let Some(data) = line.strip_prefix(b"data:") else {
             return false;
         };
-        self.saw_sse = true;
-        self.json_body.clear();
+        self.json_body = None;
         let data = data.strip_prefix(b" ").unwrap_or(data);
         if let Some(event) = &mut self.sse_data {
             let separator = usize::from(!event.is_empty());
@@ -365,7 +363,7 @@ impl UsageTracker {
         let Ok(value) = serde_json::from_slice::<Value>(bytes) else {
             return false;
         };
-        if self.saw_sse {
+        if self.json_body.is_none() {
             self.streamed_chars = self
                 .streamed_chars
                 .saturating_add(streamed_output_chars(&value) as u64);
@@ -418,7 +416,7 @@ impl UsageTracker {
 
     /// Output estimated from streamed content when the final usage is missing.
     const fn estimated_output(&self) -> u64 {
-        if self.saw_sse && !self.saw_final_usage {
+        if self.json_body.is_none() && !self.saw_final_usage {
             self.streamed_chars.div_ceil(ESTIMATED_CHARS_PER_TOKEN)
         } else {
             0
@@ -599,14 +597,17 @@ impl UsageTracker {
         if std::mem::replace(&mut self.settled, true) {
             return None;
         }
-        if self.saw_sse || self.buffer.starts_with(b"data:") {
-            let remaining = std::mem::take(&mut self.buffer);
-            let remaining = remaining.strip_suffix(b"\r").unwrap_or(&remaining);
-            self.sse_line(remaining, MAX_SSE_DATA_BYTES);
-            self.end_sse_event();
-        } else {
-            let body = std::mem::take(&mut self.json_body);
-            self.add_json(&body);
+        match &mut self.json_body {
+            Some(body) if !self.buffer.starts_with(b"data:") => {
+                let body = std::mem::take(body);
+                self.add_json(&body);
+            }
+            _ => {
+                let remaining = std::mem::take(&mut self.buffer);
+                let remaining = remaining.strip_suffix(b"\r").unwrap_or(&remaining);
+                self.sse_line(remaining, MAX_SSE_DATA_BYTES);
+                self.end_sse_event();
+            }
         }
         let Settlement { tokens, estimated } = self.settlement();
         if estimated {
