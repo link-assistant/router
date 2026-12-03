@@ -216,7 +216,17 @@ impl OpenAiStreamTranslator {
         }
 
         if let Some(usage) = openai_usage(response) {
-            self.push_chunk(output, 0, &json!({}), &Value::Null, Some(usage));
+            if finished {
+                push_sse(
+                    output,
+                    &json!({
+                        "id": self.id, "object": "chat.completion.chunk", "created": self.created,
+                        "model": self.model, "choices": [], "usage": usage
+                    }),
+                );
+            } else {
+                self.push_chunk(output, 0, &json!({}), &Value::Null, Some(usage));
+            }
         }
         if finished {
             output.push_str("data: [DONE]\n\n");
@@ -244,7 +254,6 @@ impl OpenAiStreamTranslator {
             }]
         });
         if let Some(usage) = usage {
-            chunk["choices"] = json!([]);
             chunk["usage"] = usage;
         }
         push_sse(output, &chunk);

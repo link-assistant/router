@@ -193,70 +193,70 @@ export function monitorNativeStream(body, protocol, { model, onStart, onUsage, o
     async pull(controller) {
       try {
         while (true) {
-        const { value: f, done } = await events.next();
-        if (done) {
-          if (!terminal) throw new ProtocolError('Upstream stream ended before its terminal event', 502);
-          controller.close(); return;
-        }
-        let frameData = f.data;
-        let terminalPayload, terminalUsage;
-        if (f.data === '[DONE]') terminal = true;
-        else {
-          let p; try { p = JSON.parse(f.data); } catch { throw new ProtocolError('Malformed upstream SSE JSON', 502); }
-          if (protocol === 'gemini') p = p.response ?? p;
-          if (p.error || p.type === 'error' || p.type === 'response.failed') throw new ProtocolError('Upstream stream reported failure', 502);
-          for (const reported of [p.usage, p.message?.usage, p.response?.usage, p.usageMetadata]) {
-            if (reported && Object.hasOwn(reported, 'cost_usd')) {
-              delete reported.cost_usd;
+          const { value: f, done } = await events.next();
+          if (done) {
+            if (!terminal) throw new ProtocolError('Upstream stream ended before its terminal event', 502);
+            controller.close(); return;
+          }
+          let frameData = f.data;
+          let terminalPayload, terminalUsage;
+          if (f.data === '[DONE]') terminal = true;
+          else {
+            let p; try { p = JSON.parse(f.data); } catch { throw new ProtocolError('Malformed upstream SSE JSON', 502); }
+            if (protocol === 'gemini') p = p.response ?? p;
+            if (p.error || p.type === 'error' || p.type === 'response.failed') throw new ProtocolError('Upstream stream reported failure', 502);
+            for (const reported of [p.usage, p.message?.usage, p.response?.usage, p.usageMetadata]) {
+              if (reported && Object.hasOwn(reported, 'cost_usd')) {
+                delete reported.cost_usd;
+                frameData = JSON.stringify(p);
+              }
+            }
+            if (model) {
+              if (p.model) p.model = model;
+              if (p.message?.model) p.message.model = model;
+              if (p.response?.model) p.response.model = model;
+              if (p.modelVersion) p.modelVersion = model;
               frameData = JSON.stringify(p);
             }
-          }
-          if (model) {
-            if (p.model) p.model = model;
-            if (p.message?.model) p.message.model = model;
-            if (p.response?.model) p.response.model = model;
-            if (p.modelVersion) p.modelVersion = model;
-            frameData = JSON.stringify(p);
-          }
-          if (p.usage) {
-            if (protocol === 'anthropic') { anthropicUsage = { ...anthropicUsage, ...p.usage }; usage = normalizeUsage(anthropicUsage, protocol); }
-            else usage = normalizeUsage(p.usage, protocol);
-          }
-          if (p.message?.usage) { anthropicUsage = p.message.usage; usage = normalizeUsage(p.message.usage, protocol); }
-          if (p.response?.usage) usage = normalizeUsage(p.response.usage, protocol);
-          if (p.usageMetadata) usage = normalizeUsage(p.usageMetadata,'gemini');
-          if (p.response?.id) {
-            response = p.response;
-            if (!started) { started = true; await onStart?.({ ...response, status: 'in_progress', usage: null }); }
-          }
-          if (p.type === 'message_stop' || ['response.completed', 'response.incomplete'].includes(p.type)) terminal = true;
-          if (protocol === 'gemini' && (p.candidates?.some(candidate => candidate.finishReason) || p.promptFeedback?.blockReason)) {
-            terminal = true;frameData = JSON.stringify(p);
+            if (p.usage) {
+              if (protocol === 'anthropic') { anthropicUsage = { ...anthropicUsage, ...p.usage }; usage = normalizeUsage(anthropicUsage, protocol); }
+              else usage = normalizeUsage(p.usage, protocol);
+            }
+            if (p.message?.usage) { anthropicUsage = p.message.usage; usage = normalizeUsage(p.message.usage, protocol); }
+            if (p.response?.usage) usage = normalizeUsage(p.response.usage, protocol);
+            if (p.usageMetadata) usage = normalizeUsage(p.usageMetadata,'gemini');
+            if (p.response?.id) {
+              response = p.response;
+              if (!started) { started = true; await onStart?.({ ...response, status: 'in_progress', usage: null }); }
+            }
+            if (p.type === 'message_stop' || ['response.completed', 'response.incomplete'].includes(p.type)) terminal = true;
+            if (protocol === 'gemini' && (p.candidates?.some(candidate => candidate.finishReason) || p.promptFeedback?.blockReason)) {
+              terminal = true;frameData = JSON.stringify(p);
+            }
+            if (terminal) {
+              terminalPayload = p;
+              terminalUsage = p.response?.usage ?? p.usageMetadata ?? p.usage;
+            }
+            if (onUsage && !terminal && p.usage && (protocol === 'chat' || p.type === 'message_delta')) {
+              if (finalUsage) controller.enqueue(encoder.encode(frame(finalUsage.payload, finalUsage.event)));
+              finalUsage = { payload: p, event: f.event };
+              continue;
+            }
           }
           if (terminal) {
-            terminalPayload = p;
-            terminalUsage = p.response?.usage ?? p.usageMetadata ?? p.usage;
+            const usd = await onUsage?.({ usage, response });
+            if (finalUsage) {
+              addCost(finalUsage.payload.usage, usd);
+              controller.enqueue(encoder.encode(frame(finalUsage.payload, finalUsage.event)));
+            } else if (terminalUsage && usd !== undefined) {
+              addCost(terminalUsage, usd);
+              frameData = JSON.stringify(terminalPayload);
+            }
+            await onComplete?.({ usage, response });
           }
-          if (onUsage && !terminal && p.usage && (protocol === 'chat' || p.type === 'message_delta')) {
-            if (finalUsage) controller.enqueue(encoder.encode(frame(finalUsage.payload, finalUsage.event)));
-            finalUsage = { payload: p, event: f.event };
-            continue;
-          }
-        }
-        if (terminal) {
-          const usd = await onUsage?.({ usage, response });
-          if (finalUsage) {
-            addCost(finalUsage.payload.usage, usd);
-            controller.enqueue(encoder.encode(frame(finalUsage.payload, finalUsage.event)));
-          } else if (terminalUsage && usd !== undefined) {
-            addCost(terminalUsage, usd);
-            frameData = JSON.stringify(terminalPayload);
-          }
-          await onComplete?.({ usage, response });
-        }
-        controller.enqueue(encoder.encode(frame(frameData, f.event)));
-        if (terminal) { controller.close(); await events.return?.(); }
-        return;
+          controller.enqueue(encoder.encode(frame(frameData, f.event)));
+          if (terminal) { controller.close(); await events.return?.(); }
+          return;
         }
       } catch (error) {
         await onError?.(error, { usage, response });

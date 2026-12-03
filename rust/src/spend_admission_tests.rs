@@ -92,19 +92,24 @@ async fn http_cost_matches_the_stream_and_the_calling_tokens_budget() {
     use axum::http::{Request, StatusCode};
     use axum::response::IntoResponse;
     use axum::routing::{get, post};
+    use futures_util::StreamExt;
     use tower::ServiceExt;
 
     let root = tempfile::tempdir().expect("data dir");
     let state = state(root.path());
     let make_token = |limit| {
-        let bearer = state.token_manager.issue_token(1, "spender").expect("issue");
-        let id = state.token_manager.validate_token(&bearer).expect("valid").sub;
+        let bearer = state
+            .token_manager
+            .issue_token(1, "spender")
+            .expect("issue");
+        let id = state
+            .token_manager
+            .validate_token(&bearer)
+            .expect("valid")
+            .sub;
         state
             .token_manager
-            .set_budget(
-                &id,
-                Some(&TokenBudget::new(limit, BudgetReset::None, 0)),
-            )
+            .set_budget(&id, Some(&TokenBudget::new(limit, BudgetReset::None, 0)))
             .expect("set budget");
         (bearer, id)
     };
@@ -114,19 +119,26 @@ async fn http_cost_matches_the_stream_and_the_calling_tokens_budget() {
         let app_state = state.clone();
         let id = id.clone();
         move |request: Request<Body>| async move {
-            let mut reservation = admit(&app_state, &id, &body("priced-model"), None)
-                .expect("admitted");
+            let reservation =
+                admit(&app_state, &id, &body("priced-model"), None).expect("admitted");
             let usage = json!({"prompt_tokens": 100, "completion_tokens": 20,
                 "prompt_tokens_details": {"cached_tokens": 40}});
             if request.uri().path() == "/stream" {
-                let mut tracker = reservation.take().into_tracker();
-                let data = format!("data: {{\"choices\":[],\"usage\":{usage}}}\n\ndata: [DONE]\n\n");
-                let stream = futures_util::stream::once(async move {
-                    tracker.feed(data.as_bytes());
-                    Ok::<_, std::io::Error>(Bytes::from(data))
+                let mut tracker = reservation.into_tracker();
+                let chunks = [
+                    Bytes::from_static(b"data: {\"choices\":[],\"usa"),
+                    Bytes::from(format!("ge\":{usage}}}\n\n")),
+                    Bytes::from_static(b"data: [DONE]\n\n"),
+                ];
+                let stream = futures_util::stream::iter(chunks).map(move |chunk| {
+                    tracker.feed(&chunk);
+                    Ok::<_, std::io::Error>(chunk)
                 });
                 (
-                    [("content-type", "text/event-stream"), ("x-router-cost-usd", "999")],
+                    [
+                        ("content-type", "text/event-stream"),
+                        ("x-router-cost-usd", "999"),
+                    ],
                     Body::from_stream(stream),
                 )
                     .into_response()
@@ -143,26 +155,36 @@ async fn http_cost_matches_the_stream_and_the_calling_tokens_budget() {
         .layer(axum::middleware::from_fn(crate::cost_response::report_cost))
         .route("/api/usage/budget", get(crate::monitoring_api::client_budget))
         .with_state(state.clone());
-    let call = |method, uri, bearer: Option<&str>| {
+    let call = |method: &str, uri: &str, bearer: Option<&str>| {
         let mut request = Request::builder().method(method).uri(uri);
         if let Some(bearer) = bearer {
             request = request.header("authorization", format!("Bearer {bearer}"));
         }
-        app.clone().oneshot(request.body(Body::empty()).expect("request"))
+        app.clone()
+            .oneshot(request.body(Body::empty()).expect("request"))
     };
     let response = call("POST", "/json", None).await.expect("json response");
-    let cost = response.headers()["x-router-cost-usd"].to_str().expect("cost");
+    let cost = response.headers()["x-router-cost-usd"]
+        .to_str()
+        .expect("cost");
     assert_eq!(cost.parse::<f64>().expect("amount"), 0.00082);
     let response = call("POST", "/stream", None).await.expect("stream response");
     assert!(!response.headers().contains_key("x-router-cost-usd"));
     let bytes = to_bytes(response.into_body(), 4096).await.expect("SSE body");
     let sse = std::str::from_utf8(&bytes).expect("SSE text");
     let frame: Value = serde_json::from_str(
-        sse.lines().next().expect("first frame").strip_prefix("data: ").expect("data"),
-    ).expect("usage JSON");
+        sse.lines()
+            .next()
+            .expect("first frame")
+            .strip_prefix("data: ")
+            .expect("data"),
+    )
+    .expect("usage JSON");
     assert_eq!(frame["usage"]["cost_usd"], json!(0.00082));
     assert!(sse.contains("data: [DONE]\n\n"));
-    let response = call("GET", "/api/usage/budget", None).await.expect("anonymous");
+    let response = call("GET", "/api/usage/budget", None)
+        .await
+        .expect("anonymous");
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     let uri = format!("/api/usage/budget?token_id={other_id}");
     let response = call("GET", &uri, Some(&bearer)).await.expect("own budget");
@@ -170,11 +192,16 @@ async fn http_cost_matches_the_stream_and_the_calling_tokens_budget() {
     assert_eq!(response.headers()["cache-control"], "private, no-store");
     let bytes = to_bytes(response.into_body(), 4096).await.expect("budget");
     let budget: Value = serde_json::from_slice(&bytes).expect("JSON");
-    assert_eq!(budget, json!({
-        "budget_usd": 1.0, "spent_usd": 0.00164, "reserved_usd": 0.0,
-        "remaining_usd": 0.99836, "reset_at": null
-    }));
-    let response = call("GET", "/api/usage/budget", Some(&other)).await.expect("other budget");
+    assert_eq!(
+        budget,
+        json!({
+            "budget_usd": 1.0, "spent_usd": 0.00164, "reserved_usd": 0.0,
+            "remaining_usd": 0.99836, "reset_at": null
+        })
+    );
+    let response = call("GET", "/api/usage/budget", Some(&other))
+        .await
+        .expect("other budget");
     let bytes = to_bytes(response.into_body(), 4096).await.expect("budget");
     let budget: Value = serde_json::from_slice(&bytes).expect("JSON");
     assert_eq!(budget["budget_usd"], json!(2.0));

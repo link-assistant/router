@@ -179,7 +179,7 @@ export class TokenManager {
   async budgetUsageFor(id) {
     const record = id && !isSyntheticTokenId(id) ? await this.store.get(id) : null;
     const now = this.clock();
-    if (!record || record.revoked || record.expires_at <= now) throw new RouterError('invalid_token', 'An active issued Router token is required', 401);
+    if (!record || record.revoked || record.expires_at <= now) return null;
     return clientBudgetUsage(record.budget && roll(structuredClone(record.budget), now));
   }
   async releaseStaleReservations() { return this.store.transaction(records => { let n = 0; for (const r of records.values()) if (r.reserved_tokens) { r.reserved_tokens = 0; n++; } return n; }); }

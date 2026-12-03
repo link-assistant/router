@@ -145,7 +145,10 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
       // The final usage event is what a stream settles from.
       response.writeHead(200, { 'content-type': 'text/event-stream', 'x-router-cost-usd': '999' });
       response.write(`data: ${JSON.stringify({ id: 'chatcmpl-2', object: 'chat.completion.chunk', model: 'priced', choices: [{ index: 0, delta: { content: 'hi' }, finish_reason: null }] })}\n\n`);
-      response.write(`data: ${JSON.stringify({ id: 'chatcmpl-2', object: 'chat.completion.chunk', model: 'priced', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 1_000, completion_tokens: 500, total_tokens: 1_500, cost_usd: 999 } })}\n\n`);
+      response.write(`data: ${JSON.stringify({ id: 'chatcmpl-2', object: 'chat.completion.chunk', model: 'priced', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] })}\n\n`);
+      if (body.stream_options?.include_usage) {
+        response.write(`data: ${JSON.stringify({ id: 'chatcmpl-2', object: 'chat.completion.chunk', model: 'priced', choices: [], usage: { prompt_tokens: 1_000, completion_tokens: 500, total_tokens: 1_500, cost_usd: 999 } })}\n\n`);
+      }
       response.end('data: [DONE]\n\n');
       return;
     }
@@ -250,7 +253,7 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
     await response.text();
   }
   for (const [model, expected] of [['unpriced', undefined], ['free', 0]]) {
-    response = await call('/v1/chat/completions', 'POST', { model, stream: true, max_tokens: 10, messages: [{ role: 'user', content: 'hi' }] }, client.token);
+    response = await call('/v1/chat/completions', 'POST', { model, stream: true, stream_options: { include_usage: model === 'unpriced' }, max_tokens: 10, messages: [{ role: 'user', content: 'hi' }] }, client.token);
     const [frame] = (await response.text()).split('\n').filter(line => line.startsWith('data: ') && line.includes('"usage"'));
     assert.equal(JSON.parse(frame.slice(6)).usage.cost_usd, expected);
   }
