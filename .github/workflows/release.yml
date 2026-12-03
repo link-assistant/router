@@ -66,7 +66,17 @@ env:
   DOCKERHUB_IMAGE: konard/link-assistant-router
 
 jobs:
+  scope:
+    uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
+    with:
+      profile: release.yml
+    permissions:
+      actions: read
+      contents: read
+
   javascript:
+    needs: [scope]
+    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
@@ -93,24 +103,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          sparse-checkout: scripts/ci-scope.mjs
+          sparse-checkout-cone-mode: false
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with:
-          toolchain: 1.100.1
-
-      - name: Install rust-script
-        run: bash scripts/install-ci-cargo-tool.sh rust-script
-
-      - name: Detect changes
+      - name: Detect inputs from the complete event diff
         id: changes
-        env:
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          GITHUB_EVENT_ACTION: ${{ github.event.action }}
-          GITHUB_BEFORE_SHA: ${{ github.event.before }}
-        run: rust-script scripts/detect-code-changes.rs
+        run: node scripts/ci-scope.mjs --release-inputs
 
   # === CHANGELOG CHECK - only runs on PRs with code changes ===
   # Docs-only PRs (./docs folder, markdown files) don't require changelog fragments
@@ -218,7 +216,7 @@ jobs:
     # Note: always() is required because detect-changes is skipped on workflow_dispatch,
     # and without always(), this job would also be skipped even though its condition includes workflow_dispatch.
     # See: https://github.com/actions/runner/issues/491
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ( github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.any-code-changed == 'true' || needs.detect-changes.outputs.docs-changed == 'true' || needs.detect-changes.outputs.workflow-changed == 'true' )))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ( github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.detect-changes.result == 'success' )))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -261,10 +259,9 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-test-dependencies-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-
+            ${{ runner.os }}-cargo-test-dependencies-
 
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -528,6 +525,8 @@ jobs:
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
 
+      # sccache retains compiler output. A second debug archive exhausted
+      # the Linux runner's disk while compressing the cache.
       - name: Cache cargo registry
         id: cargo-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -535,10 +534,9 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-test-dependencies-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-
+            ${{ runner.os }}-cargo-test-dependencies-
 
       # --no-fail-fast still fails the step, but runs every test binary so one
       # CI run reports all failing targets instead of stopping at the first.
@@ -743,7 +741,6 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
           key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
   # === COVERAGE ===
@@ -934,7 +931,7 @@ jobs:
     name: Auto Release
     needs: [javascript, lint, test, build, audit]
     outputs:
-      should-release: ${{ steps.check.outputs.should_release }}
+      should-release: ${{ steps.check.outputs.should_release == 'true' && steps.version.outputs.superseded != 'true' }}
       release-version: ${{ steps.current_version.outputs.version }}
     # Note: always() ensures consistent behavior with other jobs that depend on jobs using always().
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'recover')) && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.audit.result == 'success'))
@@ -977,11 +974,11 @@ jobs:
         env:
           BUMP_TYPE: ${{ steps.bump_type.outputs.bump_type }}
         run: |
-          rust-script scripts/version-and-commit.rs --bump-type "$BUMP_TYPE"
+          rust-script scripts/version-and-commit.rs --bump-type "$BUMP_TYPE" --expected-main-sha "$GITHUB_SHA"
 
       - name: Get current version
         id: current_version
-        if: steps.check.outputs.should_release == 'true'
+        if: steps.check.outputs.should_release == 'true' && steps.version.outputs.superseded != 'true'
         # Version creation changes HEAD. No Rust executes again until the new
         # immutable tag commit has passed release-javascript below.
         run: |

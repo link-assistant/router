@@ -2,10 +2,8 @@ name: Documentation public links
 
 on:
   pull_request:
-    paths: ['docs/**', '.github/workflows/links.yml', 'lychee.toml', '.lycheeignore', 'scripts/install-ci-lychee.sh', 'scripts/check-web-archive.mjs', 'scripts/recheck-broken-links.mjs', 'scripts/public-link-response.mjs', 'experiments/issue-760/**']
   push:
     branches: [main]
-    paths: ['docs/**', '.github/workflows/links.yml', 'lychee.toml', '.lycheeignore', 'scripts/install-ci-lychee.sh', 'scripts/check-web-archive.mjs', 'scripts/recheck-broken-links.mjs', 'scripts/public-link-response.mjs', 'experiments/issue-760/**']
   schedule:
     - cron: '41 5 * * 1'
   workflow_dispatch:
@@ -18,7 +16,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  scope:
+    uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
+    with:
+      profile: links.yml
+    permissions:
+      actions: read
+      contents: read
+
   javascript:
+    needs: [scope]
+    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:

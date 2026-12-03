@@ -9,18 +9,6 @@ name: Soak
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'rust/src/proxy*.rs'
-      - 'rust/src/proxy/**'
-      - 'rust/src/subscription_proxy*.rs'
-      - 'rust/src/provider_proxy*.rs'
-      - 'rust/src/usage.rs'
-      - 'rust/src/token_reservation.rs'
-      - 'rust/src/stream_termination.rs'
-      - 'rust/src/*stream*.rs'
-      - 'rust/tests/soak_test.rs'
-      - 'rust/tests/support/replay_router.rs'
-      - '.github/workflows/soak.yml'
   schedule:
     - cron: '23 4 * * *'
   workflow_dispatch:
@@ -43,8 +31,18 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  javascript:
+  scope:
     if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
+    uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
+    with:
+      profile: soak.yml
+    permissions:
+      actions: read
+      contents: read
+
+  javascript:
+    needs: [scope]
+    if: ${{ (github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false') && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:

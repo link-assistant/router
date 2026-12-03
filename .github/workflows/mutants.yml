@@ -14,22 +14,6 @@ name: Mutants
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'rust/src/token.rs'
-      - 'rust/src/token_validate.rs'
-      - 'rust/src/token_constant_time.rs'
-      - 'rust/src/token_reservation.rs'
-      - 'rust/src/token_secret.rs'
-      - 'rust/src/upstream_guard.rs'
-      - 'rust/src/auth.rs'
-      - 'rust/src/admin_auth.rs'
-      - 'rust/src/credential_acceptance.rs'
-      - 'rust/src/credential_store.rs'
-      - 'rust/src/usage.rs'
-      - 'rust/src/storage_budget.rs'
-      - 'rust/src/request_log/redaction.rs'
-      - '.cargo/mutants.toml'
-      - '.github/workflows/mutants.yml'
   schedule:
     - cron: '41 2 * * *'
   workflow_dispatch:
@@ -49,8 +33,18 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  javascript:
+  scope:
     if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
+    uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
+    with:
+      profile: mutants.yml
+    permissions:
+      actions: read
+      contents: read
+
+  javascript:
+    needs: [scope]
+    if: ${{ (github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false') && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:

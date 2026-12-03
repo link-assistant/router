@@ -2,22 +2,8 @@ name: Documentation
 
 on:
   pull_request:
-    paths:
-      - '**.md'
-      - '**.html'
-      - 'scripts/check-documentation.sh'
-      - 'scripts/install-ci-lychee.sh'
-      - 'experiments/issue-827/check-documentation-test.sh'
-      - '.github/workflows/documentation.yml'
   push:
     branches: [main]
-    paths:
-      - '**.md'
-      - '**.html'
-      - 'scripts/check-documentation.sh'
-      - 'scripts/install-ci-lychee.sh'
-      - 'experiments/issue-827/check-documentation-test.sh'
-      - '.github/workflows/documentation.yml'
   workflow_dispatch:
 
 permissions:
@@ -28,7 +14,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  scope:
+    uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
+    with:
+      profile: documentation.yml
+    permissions:
+      actions: read
+      contents: read
+
   javascript:
+    needs: [scope]
+    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:

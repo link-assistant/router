@@ -302,6 +302,35 @@ fn collect_changelog(changelog_dir: &str, changelog_file: &str, version: &str) {
     );
 }
 
+fn read_remote_main() -> Result<String, String> {
+    let output = exec("git", &["ls-remote", "--exit-code", "origin", "refs/heads/main"])?;
+    let (sha, reference) = output
+        .split_once('\t')
+        .ok_or_else(|| "origin did not return the main branch SHA".to_string())?;
+    if reference.trim() != "refs/heads/main"
+        || sha.len() != 40
+        || !sha.bytes().all(|byte| byte.is_ascii_hexdigit())
+    {
+        return Err("origin returned an invalid main branch reference".to_string());
+    }
+    Ok(sha.to_string())
+}
+
+fn current_release_head(expected: &str) -> bool {
+    match read_remote_main() {
+        Ok(actual) if actual == expected => true,
+        Ok(actual) => {
+            println!("::notice::Main advanced to {actual}; its own CI run can publish the pending fragments.");
+            set_output("superseded", "true");
+            false
+        }
+        Err(error) => {
+            eprintln!("Cannot verify origin/main before publishing: {error}");
+            exit(1);
+        }
+    }
+}
+
 fn main() {
     let bump_type = match get_arg("bump-type") {
         Some(bt) => bt,
@@ -319,6 +348,17 @@ fn main() {
             bump_type
         );
         exit(1);
+    }
+
+    let expected_main = get_arg("expected-main-sha");
+    if let Some(expected) = &expected_main {
+        if exec("git", &["rev-parse", "HEAD"]).as_deref().map(str::trim) != Ok(expected.as_str()) {
+            eprintln!("Release checkout does not match the verified main commit");
+            exit(1);
+        }
+        if !current_release_head(expected) {
+            return;
+        }
     }
 
     let description = get_arg("description");
@@ -480,15 +520,43 @@ fn main() {
     }
     println!("Created tag v{}", new_version);
 
-    // Push changes and tag
-    if let Err(e) = exec("git", &["push"]) {
-        eprintln!("Error pushing: {}", e);
-        exit(1);
-    }
-
-    if let Err(e) = exec("git", &["push", "--tags"]) {
-        eprintln!("Error pushing tags: {}", e);
-        exit(1);
+    if let Some(expected) = &expected_main {
+        let tag_ref = format!("refs/tags/v{new_version}");
+        let tag_update = format!("{tag_ref}:{tag_ref}");
+        if let Err(error) = exec(
+            "git",
+            &[
+                "push",
+                "--atomic",
+                "origin",
+                "HEAD:refs/heads/main",
+                &tag_update,
+            ],
+        ) {
+            // A disconnected reply can leave an atomic update visible remotely.
+            let local_tag = exec("git", &["rev-parse", &tag_ref]);
+            let remote_tag = exec("git", &["ls-remote", "--refs", "origin", &tag_ref]);
+            let published = match (local_tag, remote_tag) {
+                (Ok(local), Ok(remote)) => remote == format!("{local}\t{tag_ref}"),
+                _ => false,
+            };
+            if !published {
+                if !current_release_head(expected) {
+                    return;
+                }
+                eprintln!("Error publishing the release commit and tag: {error}");
+                exit(1);
+            }
+        }
+    } else {
+        if let Err(error) = exec("git", &["push"]) {
+            eprintln!("Error pushing: {error}");
+            exit(1);
+        }
+        if let Err(error) = exec("git", &["push", "--tags"]) {
+            eprintln!("Error pushing tags: {error}");
+            exit(1);
+        }
     }
     println!("Pushed changes and tags");
 

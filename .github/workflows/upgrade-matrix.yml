@@ -11,19 +11,6 @@ name: Upgrade matrix
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'rust/src/storage.rs'
-      - 'rust/src/storage/**'
-      - 'rust/src/storage_*.rs'
-      - 'rust/src/token*.rs'
-      - 'rust/src/providers.rs'
-      - 'rust/src/managed_server*.rs'
-      - 'rust/src/managed_server/**'
-      - 'rust/tests/upgrade_fixture_test.rs'
-      - 'rust/tests/fixtures/upgrade/**'
-      - 'rust/src/lino_json.rs'
-      - 'scripts/upgrade-matrix.sh'
-      - '.github/workflows/upgrade-matrix.yml'
   schedule:
     - cron: '17 3 * * 2'
   workflow_dispatch:
@@ -43,8 +30,18 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  javascript:
+  scope:
     if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
+    uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
+    with:
+      profile: upgrade-matrix.yml
+    permissions:
+      actions: read
+      contents: read
+
+  javascript:
+    needs: [scope]
+    if: ${{ (github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false') && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:

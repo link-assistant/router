@@ -43,9 +43,12 @@ publisher. See [PyPI troubleshooting](https://docs.pypi.org/trusted-publishers/t
 Before building tagged artifacts, CI audits the immutable release source
 and checks npm, PyPI, crates.io, Docker Hub and GHCR. The probes exchange
 short-lived OIDC credentials or test the exact publish scope. The container
-probes open and immediately cancel an empty upload session. GHCR is also
-checked anonymously. A denied or unverified check stops tagged packaging
-and the job summary names every failed registry. If GHCR is private, an
+probes open an empty upload session to prove write access. CI attempts to
+cancel it with the scoped push credential when the registry supplies a
+cleanup URL under that image's upload path. The summary records any
+cleanup problem separately from the result of the write probe. GHCR is
+also checked anonymously. A denied or unverified write or visibility
+check stops tagged packaging and the job summary names every failed registry. If GHCR is private, an
 owner must make the package public in its GitHub package settings. If the
 probe reports an unreachable or invalid response, check registry status
 before diagnosing a credential.

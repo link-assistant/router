@@ -13,6 +13,8 @@ import {
 import { runManualDevelopment } from '../check-manual-development-local.mjs';
 import { auditWorkflows, STAGES } from '../check-js-first-workflows.mjs';
 import { isCiObserverJob } from '../ci-observer-jobs.mjs';
+import { SECRET_SCAN_WORKFLOW, SCOPE_WORKFLOW, usesScope } from '../ci-scope-policy.mjs';
+import './ci-scope.test.mjs';
 import { validateRegistryCredentials } from '../release-preflight.mjs';
 import './check-native-profile-oracle-sources.test.mjs';
 const require = createRequire(new URL('../ci/package.json', import.meta.url));
@@ -34,10 +36,11 @@ test('actual manual workflow is SHA-pinned, fail-closed, and preserves the compl
   const before = { ...sources };
   delete before[MANUAL_WORKFLOW];
   for (const [name, source] of Object.entries(before)) {
-    if (name === 'javascript-first.yml') continue;
+    if (['javascript-first.yml', SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW].includes(name)) continue;
     const doc = parse(source);
     for (const [id, job] of Object.entries(doc.jobs)) {
       if (job.uses === `./.github/workflows/${MANUAL_WORKFLOW}`) job.uses = './.github/workflows/javascript-first.yml';
+      if (id === 'scope' && usesScope(name, doc.jobs)) continue;
       if (id !== 'javascript' && !isCiObserverJob(name, id, job)) job.if = job.if.slice(RUST_BLOCK.length, -1);
     }
     before[name] = stringify(doc);
@@ -124,6 +127,18 @@ test('every caller retains its same-SHA Rust admission guard, original dependenc
   assert.ok(mutation('javascript-first.yml', doc => { doc.jobs.parity.steps = [{ run: 'true' }]; }).length);
 });
 
+test('scope jobs and history-only scanning are admitted only with their exact reviewed shape', () => {
+  for (const [file, change] of [
+    [SCOPE_WORKFLOW, doc => { doc.jobs.scope.steps[1].run = 'cargo check'; }],
+    ['release.yml', doc => { doc.jobs.scope.with.profile = 'documentation.yml'; }],
+    ['fuzz.yml', doc => { doc.on.pull_request.paths = ['rust/**']; }],
+    ['fuzz.yml', doc => { doc.jobs.scope.if = 'always()'; }],
+    ['bindings.yml', doc => { doc.jobs.scope.permissions.actions = 'write'; }],
+    ['workflows.yml', doc => { doc.jobs.required.steps[0].env.CHECK_RESULTS = '{}'; }],
+    [SECRET_SCAN_WORKFLOW, doc => { doc.jobs.secrets.steps[1].run = 'true'; }],
+  ]) assert.ok(mutation(file, change).length, file);
+});
+
 test('terminal observers are exact, and workflow and job cancellation cannot bypass main checks', { timeout: 30_000 }, () => {
   for (const name of ['delivery.yml', 'verify-releases.yml', 'fuzz.yml']) {
     const doc = parse(sources[name]);
@@ -145,7 +160,7 @@ test('terminal observers are exact, and workflow and job cancellation cannot byp
     assert.ok(mutation(name, doc => { doc.concurrency['cancel-in-progress'] = true; }).length, name);
     assert.ok(mutation(name, doc => {
       doc.concurrency = { group: 'shared-main', 'cancel-in-progress': false };
-    }).some(error => error.includes('retain queued runs')), name);
+    }).some(error => /retain queued runs|exact independent history scan/.test(error)), name);
   }
   assert.ok(mutation('workflows.yml', doc => {
     doc.jobs.actionlint.concurrency = { group: 'main', 'cancel-in-progress': true };
@@ -303,6 +318,49 @@ test('registry preflight retries temporary OIDC errors and keeps explicit HTTP d
   assert.equal(attempts.filter(audience => audience === 'pypi').length, 1);
 });
 
+test('registry preflight distinguishes push access from empty upload cleanup', async () => {
+  const calls = [];
+  const env = {
+    DOCKERHUB_IMAGE: 'owner/router', DOCKERHUB_TOKEN: 'fixture-docker',
+    GITHUB_REPOSITORY: 'owner/router', GITHUB_ACTOR: 'fixture-actor', GH_TOKEN: 'fixture-ghcr',
+  };
+  async function probe(postStatus, ghcrLocation) {
+    return validateRegistryCredentials(env, (input, options) => {
+      const url = new URL(input);
+      calls.push([url.hostname, url.pathname, options.method]);
+      if (url.pathname === '/token' || url.hostname === 'auth.docker.io') return Response.json({ token: 'fixture-scope' });
+      if (url.pathname.endsWith('/manifests/latest')) return new Response();
+      if (options.method === 'POST') {
+        return new Response(null, {
+          status: postStatus,
+          headers: { location: url.hostname === 'ghcr.io' ? ghcrLocation : '/v2/owner/router/blobs/uploads/fixture' },
+        });
+      }
+      assert.equal(url.hostname, 'registry-1.docker.io');
+      assert.equal(options.method, 'DELETE');
+      return new Response(null, { status: 401 });
+    });
+  }
+  const verified = await probe(202, '/opaque/fixture');
+  assert.match(verified.find(check => check.name === 'Docker Hub').detail, /Cleanup returned HTTP 401/);
+  assert.match(verified.find(check => check.name === 'GHCR').detail, /outside the scoped upload path/);
+  assert.equal(verified.filter(check => ['Docker Hub', 'GHCR'].includes(check.name) && check.verdict === 'verified').length, 2);
+  assert.deepEqual(calls.filter(([, , method]) => method === 'DELETE'), [
+    ['registry-1.docker.io', '/v2/owner/router/blobs/uploads/fixture', 'DELETE'],
+  ]);
+  const denied = await probe(403, 'https://other.example/upload/fixture');
+  assert.equal(denied.filter(check => ['Docker Hub', 'GHCR'].includes(check.name) && check.verdict === 'denied').length, 2);
+});
+
+test('superseded default-branch candidates cannot publish a release tag', () => {
+  const { jobs } = parse(sources['release.yml']);
+  const release = jobs['auto-release'];
+  const version = release.steps.find(step => step.id === 'version');
+  assert.match(version.run, /--expected-main-sha "\$GITHUB_SHA"/);
+  assert.match(release.outputs['should-release'], /steps\.version\.outputs\.superseded != 'true'/);
+  assert.match(release.steps.find(step => step.id === 'current_version').if, /steps\.version\.outputs\.superseded != 'true'/);
+});
+
 test('release verification explains when missing assets require a retry or a new release', () => {
   const { jobs } = parse(sources['verify-releases.yml']);
   const { run } = jobs['verify-release-provenance'].steps.find(step => step.name === 'Download the published release assets');
@@ -386,6 +444,9 @@ test('parallel verification has a single writer for each dependency cache', () =
   assert.equal(otherLintCaches.length, 0);
   assert.match(lint.uses, /^actions\/cache\/restore@/);
   assert.equal(lint.with.key, cacheSteps(release.test)[0].with.key);
+  assert.match(lint.with.key, /-cargo-test-dependencies-/);
+  assert.doesNotMatch(lint.with.path, /^target$/m);
+  assert.doesNotMatch(cacheSteps(release.test)[0].with.path, /^target$/m);
 
   const checkCache = (job, condition) => {
     const [restore, save, ...extra] = cacheSteps(job);
