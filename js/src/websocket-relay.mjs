@@ -62,7 +62,7 @@ function reject(socket,status,message) {
   socket.end(`HTTP/1.1 ${status} Error\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`);
 }
 /** Upgrade only after the exact upstream handshake; never disclose upstream credentials. */
-export async function relayWebSocket(incoming,downstream,head,{target,authorize,core,maxMessageBytes=4*1024*1024,timeoutMs=15000}) {
+export async function relayWebSocket(incoming,downstream,head,{target,authorize,core,configuration=()=>core.config ?? {},maxMessageBytes=4*1024*1024,timeoutMs=15000}) {
   const key=incoming.headers['sec-websocket-key'];
   if(typeof key !== 'string' || !/^[A-Za-z0-9+/]{22}==$/.test(key) || incoming.headers['sec-websocket-version'] !== '13'){reject(downstream,400,'Invalid WebSocket handshake');return;}
   let binding;try{binding=await target();}catch(error){reject(downstream,error.status ?? 500,error.message);return;}
@@ -170,7 +170,7 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
         if (tokenId && claims.record?.budget && core.tokens?.admitSpending) {
           const estimate = estimateRequestBudget(event.response ?? event);
           reserve = estimate.total;
-          spending = routeSpending(core, core.config?.pricing, model, binding.candidate ?? {}, estimate);
+          spending = routeSpending(core, configuration().pricing, model, binding.candidate ?? {}, estimate);
           admission = await core.tokens.admitSpending(tokenId, reserve, spending.quote);
           if (admission.verdict !== 'admitted') {
             const error = spendingError(admission, model);

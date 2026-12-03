@@ -148,7 +148,7 @@ function resourceFor(path, method, headers) {
 }
 
 /** Opaque vendor operations: preserve bytes and bind owner resources to an exact account. */
-export function createNativeService({core,authorize,routingContext,fetch:upstreamFetch=globalThis.fetch,maxBodyBytes=4*1024*1024,maxResponseBytes=32*1024*1024,timeoutMs=120000,affinities=core.affinities ?? new NativeAffinityStore(),identityResponse=false}) {
+export function createNativeService({core,authorize,routingContext,configuration=()=>core.config ?? {},fetch:upstreamFetch=globalThis.fetch,maxBodyBytes=4*1024*1024,maxResponseBytes=32*1024*1024,timeoutMs=120000,affinities=core.affinities ?? new NativeAffinityStore(),identityResponse=false}) {
   async function select(request, claims, service, document, exact) {
     const pathModel = /\/publishers\/anthropic\/models\/([^/:]+)(?:\/count-tokens)?:(?:rawPredict|streamRawPredict)$/.exec(new URL(request.url).pathname)?.[1];
     const context = {...routingContext(request,claims),service,model:document?.model ?? (pathModel ? decodeURIComponent(pathModel) : undefined),protocol:['anthropic','bedrock','vertex'].includes(service) ? 'anthropic' : 'chat'};
@@ -287,7 +287,7 @@ export function createNativeService({core,authorize,routingContext,fetch:upstrea
         const estimate = estimateRequestBudget(document);
         reserve = estimate.total;
         const model = document?.model ?? candidate.default_model;
-        spending = routeSpending(core, core.config?.pricing, model, candidate, estimate);
+        spending = routeSpending(core, configuration().pricing, model, candidate, estimate);
         try {
           admission = await core.tokens.admitSpending(tokenId, reserve, spending.quote);
           if (admission.verdict !== 'admitted') throw spendingError(admission, model);

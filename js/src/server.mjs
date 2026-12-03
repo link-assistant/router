@@ -153,7 +153,7 @@ export function createNativeRouter(options = {}) {
     if (pin !== undefined && (typeof pin !== 'string' || !pin)) throw new ProtocolError('Configured service provider pin is invalid', 500);
     return { client, principalAccount: claims.account ?? undefined, provider: pin, service, path };
   }
-  const nativeService = createNativeService({core,authorize,routingContext,fetch:upstreamFetch,maxBodyBytes,maxResponseBytes,timeoutMs,affinities:options.affinities ?? core.affinities,identityResponse:privacy !== null});
+  const nativeService = createNativeService({core,authorize,routingContext,configuration,fetch:upstreamFetch,maxBodyBytes,maxResponseBytes,timeoutMs,affinities:options.affinities ?? core.affinities,identityResponse:privacy !== null});
   async function models(request, claims) {
     if ((claims.sub ?? claims.id) && !claims.record && !(claims.label==='emergency-bypass' && claims.sub?.startsWith('emergency-bypass-'))) throw new ProtocolError('Durable model authority is unavailable', 403);
     const context = routingContext(request, claims);
@@ -553,7 +553,7 @@ export function createNativeRouter(options = {}) {
           const policy = await privacy.protect(request,bearer(headers) ?? headers.get('x-goog-api-key'),maxBodyBytes,true);
           return {...await nativeService.websocketTarget(policy.request),privacy:policy};
         };
-        relayWebSocket(incoming,socket,head,{target,authorize:model=>authorize(request,false,model),core,maxMessageBytes:maxBodyBytes,timeoutMs:Math.min(timeoutMs,15000)}).catch(()=>socket.destroy());
+        relayWebSocket(incoming,socket,head,{target,authorize:model=>authorize(request,false,model),core,configuration,maxMessageBytes:maxBodyBytes,timeoutMs:Math.min(timeoutMs,15000)}).catch(()=>socket.destroy());
       });
       try { await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, host, () => { server.off('error', reject); resolve(); }); }); }
       catch (error) { server = undefined; throw error; }

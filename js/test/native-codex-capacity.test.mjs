@@ -101,13 +101,15 @@ test('Codex compaction retries the exact overload message and preserves the succ
 
 test('a budgeted Codex subscription records list usage for Responses and compaction', {timeout: 4000}, async () => {
   const core = routerCore();
+  const {config} = core;
+  delete core.config;
   core.tokens = new TokenManager({secret: 'codex-budget-fixture-secret'});
-  core.config.pricing = {model: [{name: 'gpt-5', 'input-per-mtok': 10, 'output-per-mtok': 20}]};
+  config.pricing = {model: [{name: 'gpt-5', 'input-per-mtok': 10, 'output-per-mtok': 20}]};
   const binding = {client_kind: 'codex', principal_id: 'primary', account: 'primary', budget_usd: 0.001};
   const {token, id} = await core.tokens.issue({...binding, budget_basis: 'actual'});
   const {token: listToken} = await core.tokens.issue(binding);
   const forwarded = [];
-  const router = createNativeRouter({core, fetch: async url => {
+  const router = createNativeRouter({core, config, fetch: async url => {
     forwarded.push(url.pathname);
     return Response.json({id: 'resp_budget', usage: {input_tokens: 100, output_tokens: 50}});
   }});
