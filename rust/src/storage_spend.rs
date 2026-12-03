@@ -11,7 +11,7 @@ use super::budget::{admit_request_reserving, settle_token_usage};
 use super::{RequestAdmission, TokenRecord};
 
 #[derive(Clone, Copy)]
-pub(crate) struct SpendQuote {
+pub struct SpendQuote {
     pub list: Option<u64>,
     pub actual: Option<u64>,
 }
@@ -74,7 +74,7 @@ pub fn admit_request_spending(
     .0
 }
 
-pub(crate) fn admit_priced_request(
+pub fn admit_priced_request(
     record: Option<&mut TokenRecord>,
     now: i64,
     reserve: u64,
@@ -126,7 +126,7 @@ pub const fn settle_spending(record: Option<&mut TokenRecord>, now: i64, spend: 
     settle_priced_spending(record, now, spend, spend.actual_microusd);
 }
 
-pub(crate) const fn settle_priced_spending(
+pub const fn settle_priced_spending(
     record: Option<&mut TokenRecord>,
     now: i64,
     spend: Spend,

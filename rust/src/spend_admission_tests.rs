@@ -271,7 +271,7 @@ fn providers_charge_the_same_list_price_and_distinct_actual_prices() {
         json!({
             "label": "spender", "budget_usd": 0.005, "budget_reset": "none",
             "budget_basis": "actual", "spent_usd": 0.00564, "spent_list_usd": 0.00564,
-            "spent_actual_usd": 0.002256, "reserved_usd": 0.0, "remaining_usd": 0.002744,
+            "spent_actual_usd": 0.002_256, "reserved_usd": 0.0, "remaining_usd": 0.002_744,
             "reset_at": null
         })
     );
