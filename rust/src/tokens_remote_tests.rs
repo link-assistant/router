@@ -90,6 +90,56 @@ fn an_unrestricted_token_sends_no_repository_list() {
     assert!(body["github_repos"].is_null(), "{body}");
 }
 
+#[test]
+fn issue_routes_bound_budgets_to_managed_issuance() {
+    let call = call_for(&token_op(&[
+        "router",
+        "tokens",
+        "issue",
+        "--client",
+        "claude-code",
+        "--budget-usd",
+        "2.5",
+        "--budget-reset",
+        "daily",
+        "--allowed-model",
+        "claude-opus-4-6",
+    ]));
+    assert_eq!(call.method, "POST");
+    assert_eq!(call.path, "/api/management/tokens/client");
+    let body = call.body.expect("body");
+    assert_eq!(body["client_kind"], "claude");
+    assert_eq!(body["allowed_models"][0], "claude-opus-4-6");
+    assert_eq!(body["budget_usd"], 2.5);
+    assert_eq!(body["budget_reset"], "daily");
+
+    let ordinary = call_for(&token_op(&[
+        "router",
+        "tokens",
+        "issue",
+        "--budget-usd",
+        "1.25",
+    ]));
+    assert_eq!(ordinary.path, "/api/management/tokens");
+    assert_eq!(ordinary.body.expect("body")["budget_usd"], 1.25);
+}
+
+#[test]
+fn issue_rejects_invalid_budget_and_unsupported_client_controls() {
+    for options in [
+        &["--client", "cursor"][..],
+        &["--client", "codex", "--account", "other"][..],
+        &["--client", "codex", "--admin"][..],
+        &["--budget-usd", "0"][..],
+        &["--budget-usd", "NaN"][..],
+        &["--budget-reset", "daily"][..],
+        &["--budget-usd", "1", "--budget-reset", "weekly"][..],
+    ] {
+        let args = ["router", "tokens", "issue"];
+        assert!(Cli::try_parse_from(args.into_iter().chain(options.iter().copied())).is_err());
+    }
+}
+
 /// `revoke` and `expire` are the same call, as they are locally.
 #[test]
 fn revoke_and_expire_are_one_operation() {

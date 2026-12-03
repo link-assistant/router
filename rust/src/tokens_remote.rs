@@ -75,22 +75,51 @@ pub fn call_for(op: &TokenOp) -> Call {
             admin,
             github_repo,
             allowed_model,
+            client,
+            budget_usd,
+            budget_reset,
             ..
-        } => Call {
-            method: "POST",
-            path: crate::route_contract::route_template(crate::route_contract::RouteId::Tokens),
-            body: Some(crate::translation_core::json!({
-                "ttl_hours": ttl_hours,
-                "label": label,
-                "account": account,
-                "max_requests": max_requests,
-                "max_tokens": max_tokens,
-                "rate_limit_per_minute": rate_limit_per_minute,
-                "scope": admin.then_some(crate::token::ADMIN_SCOPE),
-                "github_repos": (!github_repo.is_empty()).then(|| github_repo.clone()),
-                "allowed_models": (!allowed_model.is_empty()).then(|| allowed_model.clone()),
-            })),
-        },
+        } => {
+            use crate::route_contract::{RouteId, route_template};
+            let (route, mut body) = if let Some(client) = client {
+                (
+                    RouteId::ClientTokens,
+                    crate::translation_core::json!({
+                        "client_kind": client.canonical_name(),
+                        "ttl_hours": ttl_hours,
+                        "label": (!label.is_empty()).then_some(label),
+                        "max_requests": max_requests,
+                        "allowed_models": allowed_model,
+                    }),
+                )
+            } else {
+                (
+                    RouteId::Tokens,
+                    crate::translation_core::json!({
+                        "ttl_hours": ttl_hours,
+                        "label": label,
+                        "account": account,
+                        "max_requests": max_requests,
+                        "max_tokens": max_tokens,
+                        "rate_limit_per_minute": rate_limit_per_minute,
+                        "scope": admin.then_some(crate::token::ADMIN_SCOPE),
+                        "github_repos": (!github_repo.is_empty()).then_some(github_repo),
+                        "allowed_models": (!allowed_model.is_empty()).then_some(allowed_model),
+                    }),
+                )
+            };
+            if let Some(usd) = budget_usd {
+                body["budget_usd"] = crate::translation_core::json!(usd);
+            }
+            if let Some(reset) = budget_reset {
+                body["budget_reset"] = crate::translation_core::json!(reset);
+            }
+            Call {
+                method: "POST",
+                path: route_template(route),
+                body: Some(body),
+            }
+        }
         TokenOp::Rotate {
             id,
             ttl_hours,

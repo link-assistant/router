@@ -230,6 +230,22 @@ pub fn limit_from_usd(usd: f64) -> Result<u64, String> {
     }
 }
 
+/// Build the budget requested at issuance, if the operator supplied a limit.
+pub(crate) fn requested_budget(
+    usd: Option<f64>,
+    reset: Option<BudgetReset>,
+) -> Result<Option<TokenBudget>, String> {
+    match usd {
+        Some(usd) => Ok(Some(TokenBudget::new(
+            limit_from_usd(usd)?,
+            reset.unwrap_or_default(),
+            crate::operation_context::now().timestamp(),
+        ))),
+        None if reset.is_some() => Err("budget_reset needs budget_usd".to_string()),
+        None => Ok(None),
+    }
+}
+
 /// A model's prices, in micro-USD per million tokens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ModelPrice {

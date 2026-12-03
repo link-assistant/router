@@ -29,6 +29,8 @@ fn client_request(client_kind: &str) -> IssueClientTokenRequest {
         sliding_expiry: None,
         label: None,
         max_requests: None,
+        budget_usd: None,
+        budget_reset: None,
         ephemeral: false,
         run_lease: false,
         model_substitution_source: None,
@@ -132,6 +134,8 @@ async fn successful_client_route_response_is_present_after_binary_reopen() {
     let mut request = client_request("claude");
     request.ephemeral = true;
     request.run_lease = true;
+    request.budget_usd = Some(2.5);
+    request.budget_reset = Some(crate::token_budget::BudgetReset::Daily);
 
     let response = issue_client_over_route(state, request).await;
     assert_eq!(response.status(), StatusCode::OK);
@@ -141,6 +145,7 @@ async fn successful_client_route_response_is_present_after_binary_reopen() {
         .token_manager
         .validate_token(token)
         .expect("valid issued token");
+    assert_eq!(body["id"].as_str(), Some(claims.sub.as_str()));
     let reopened = crate::storage::BinaryTokenStore::open(&path).expect("reopen token store");
     let record = crate::storage::TokenStore::get(&reopened, &claims.sub)
         .expect("read reopened token store")
@@ -148,6 +153,9 @@ async fn successful_client_route_response_is_present_after_binary_reopen() {
     assert!(record.ephemeral);
     assert!(record.run_lease_expires_at.is_some());
     assert_eq!(record.client_kind.as_deref(), Some("claude"));
+    let budget = record.budget.expect("issued budget");
+    assert_eq!(budget.limit_microusd, 2_500_000);
+    assert_eq!(budget.reset, crate::token_budget::BudgetReset::Daily);
 }
 
 #[tokio::test]

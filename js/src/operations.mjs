@@ -16,6 +16,7 @@ import {nativeClientStatus} from './client-status.mjs';
 import {setupNativeClient,removeNativeClient} from './client-setup.mjs';
 import { executeManagedOperation, supportedManagedOperations, selectedManagedTarget } from './managed-server.mjs';
 import { executeRemoteOperation, remoteStateFamilies } from './remote-operations.mjs';
+import { tokenIssueCliFields } from './tokens.mjs';
 import Ajv2020 from 'ajv/dist/2020.js';
 
 export const catalog = JSON.parse(readFileSync(new URL('../catalog.json', import.meta.url), 'utf8'));
@@ -239,8 +240,11 @@ async function dispatch(router, name, options, invocation) {
     }
     const allowed = ['ttl_hours', 'label', 'account', 'max_requests', 'max_tokens', 'rate_limit_per_minute', 'admin', 'github_repo', 'allowed_model'];
     if (name === 'tokens.issue') {
-      localOnly(options, allowed);
-      const issued = await tokens.issue(tokenOptions(options)); return { token: issued.token };
+      localOnly(options, [...allowed, 'client', 'budget_usd', 'budget_reset']);
+      const fields = tokenIssueCliFields(options);
+      const input = {...tokenOptions(options), ...fields};
+      if (fields.client_kind) Object.assign(input, {account: 'primary', principal_id: 'primary'});
+      const issued = await tokens.issue(input); return { token: issued.token };
     }
     if (name === 'tokens.rotate') {
       localOnly(options, ['id', ...allowed]); find(await tokens.list(), 'id', options.id);

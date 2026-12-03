@@ -8,6 +8,9 @@ use std::path::PathBuf;
 use clap::Subcommand;
 
 use super::AuthTarget;
+use super::value_parsers::{parse_budget_reset, parse_budget_usd};
+use crate::clients::ClientKind;
+use crate::token_budget::BudgetReset;
 
 #[derive(Debug, Subcommand)]
 pub enum TokenOp {
@@ -48,6 +51,19 @@ pub enum TokenOp {
         /// for the established unpinned behaviour.
         #[arg(long = "allowed-model", value_name = "MODEL")]
         allowed_model: Vec<String>,
+        /// Bind the token to a managed client, such as claude or codex.
+        #[arg(
+            long,
+            value_parser = crate::token_admin::bound_token_client,
+            conflicts_with_all = ["account", "max_tokens", "rate_limit_per_minute", "admin", "github_repo"]
+        )]
+        client: Option<ClientKind>,
+        /// Dollar limit across all models the token can reach.
+        #[arg(long, value_parser = parse_budget_usd)]
+        budget_usd: Option<f64>,
+        /// Reset at 00:00 UTC (daily), or keep a lifetime limit (none, the default).
+        #[arg(long, value_parser = parse_budget_reset, requires = "budget_usd")]
+        budget_reset: Option<BudgetReset>,
         #[command(flatten)]
         target: AuthTarget,
     },

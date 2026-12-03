@@ -197,13 +197,20 @@ export function createNativeRouter(options = {}) {
       const client = path.endsWith('/client');
       const input = {...body,...(body.allowed_models ? {model_policy:{allowed_models:body.allowed_models,allow_substitution:body.allow_model_substitution ?? false,substitution_source:body.model_substitution_source ?? null}}:{}),...(client ? {scope:'',admin:false,account:'primary',principal_id:'primary'}:{})};
       if (client && !body.client_kind) throw new ProtocolError('client_kind is required');
-      // Dollar budgets are set on ordinary issue and rotation only, as in Rust (issue #835).
-      if (client) { delete input.budget_usd; delete input.budget_reset; }
       if (body.run_lease && !body.ephemeral) throw new ProtocolError('run_lease requires an ephemeral wrapper credential');
       if(body.sliding_expiry)input.sliding_window_seconds=(body.ttl_hours ?? 24)*3600;
       if(body.run_lease)input.run_lease_seconds=body.run_lease_seconds ?? 120;
       const result = await core.tokens.issue(input);
-      return json({token:typeof result === 'string' ? result : result.token,ttl_hours:body.ttl_hours ?? 24,label:result.record?.label ?? body.label ?? '',...(client ? {client_kind:result.record?.client_kind ?? body.client_kind,principal_id:'primary',model_policy:result.record?.model_policy ?? input.model_policy ?? {}} : {account:body.account ?? null,max_requests:body.max_requests ?? null,max_tokens:body.max_tokens ?? null,rate_limit_per_minute:body.rate_limit_per_minute ?? null,scope:body.scope ?? '',budget_usd:result.record?.budget ? microusdToUsd(result.record.budget.limit_microusd) : null,budget_reset:result.record?.budget?.reset ?? null})});
+      const budget = result.record?.budget;
+      const issued = {
+        token: typeof result === 'string' ? result : result.token,
+        ttl_hours: body.ttl_hours ?? 24,
+        label: result.record?.label ?? input.label ?? '',
+        budget_usd: budget ? microusdToUsd(budget.limit_microusd) : null,
+        budget_reset: budget?.reset ?? null,
+      };
+      if (client) return json({...issued,id:result.id,client_kind:result.record?.client_kind ?? body.client_kind,principal_id:'primary',model_policy:result.record?.model_policy ?? input.model_policy ?? {}});
+      return json({...issued,account:body.account ?? null,max_requests:body.max_requests ?? null,max_tokens:body.max_tokens ?? null,rate_limit_per_minute:body.rate_limit_per_minute ?? null,scope:body.scope ?? ''});
     }
     if (path === '/api/management/tokens/revoke' && method === 'POST') {const id=body.id ?? body.token_id;await core.tokens.revoke(id);return json({revoked:id});}
     if (['/api/management/tokens/rotate','/api/management/tokens/rotate-client'].includes(path) && method === 'POST') {

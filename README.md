@@ -312,18 +312,25 @@ export ROUTER_CLIENT_TOKEN="$(curl -fsS -X POST \
   | jq -er .token)"
 ```
 
-The response contains the canonical binding and subscriber principal alongside
-the one-time token value:
+The response contains the canonical binding, subscriber principal, and token ID
+alongside the one-time token value. Use the ID to revoke or rotate the token.
 
 ```json
 {
   "token": "<client-token>",
+  "id": "<token-id>",
   "ttl_hours": 24,
   "label": "manual-claude",
   "client_kind": "claude",
-  "principal_id": "primary"
+  "principal_id": "primary",
+  "budget_usd": null,
+  "budget_reset": null
 }
 ```
+
+To cap spend, include `budget_usd` and optional `budget_reset` in the request,
+or run `router tokens issue --client claude --budget-usd 5 --budget-reset daily`.
+See [dollar budgets](docs/use-cases/dollar-budgets.md) for reset modes and pricing.
 
 An unbound token, a different client kind, or a provider the bound client is not
 entitled to use is rejected before Router contacts an upstream.

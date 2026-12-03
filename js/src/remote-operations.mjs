@@ -6,6 +6,7 @@ import { request as httpsRequest } from 'node:https';
 import { rootCertificates } from 'node:tls';
 import { Readable } from 'node:stream';
 import {parseProviderImport,providerProvisionResponse} from './provider-manifest.mjs';
+import { tokenIssueCliFields } from './tokens.mjs';
 
 const error = (message,exitCode = 1) => Object.assign(new Error(message),{code:'remote-operation',exitCode});
 const out = (...output) => ({output});
@@ -30,13 +31,23 @@ export function parsePauseUntil(value,now = Math.floor(Date.now()/1000)) {
 
 export const remoteStateFamilies = new Set(['accounts','auth','tokens','providers','logs','tls','doctor','usage','models']);
 export function nativeRemoteCall(name,options = {},invocation = {}) {
-  if (name === 'tokens.issue') return {method:'POST',path:'/api/management/tokens',body:{
-    ttl_hours:positive(options.ttl_hours,24),label:options.label ?? '',account:nullish(options.account),
-    max_requests:options.max_requests === undefined ? null : positive(options.max_requests,0,true),
-    max_tokens:options.max_tokens === undefined ? null : positive(options.max_tokens,0,true),
-    rate_limit_per_minute:options.rate_limit_per_minute === undefined ? null : positive(options.rate_limit_per_minute,0,true),
-    scope:options.admin ? 'admin' : null,github_repos:list(options.github_repo).length ? list(options.github_repo) : null,
-    allowed_models:list(options.allowed_model).length ? list(options.allowed_model) : null}};
+  if (name === 'tokens.issue') {
+    const fields = tokenIssueCliFields(options);
+    const common = {
+      ttl_hours: positive(options.ttl_hours, 24),
+      max_requests: options.max_requests === undefined ? null : positive(options.max_requests, 0, true),
+      ...fields,
+    };
+    const models = list(options.allowed_model);
+    if (fields.client_kind) return {method:'POST',path:'/api/management/tokens/client',body:{
+      ...common, allowed_models:models}};
+    return {method:'POST',path:'/api/management/tokens',body:{
+      ...common, label:options.label ?? '', account:nullish(options.account),
+      max_tokens:options.max_tokens === undefined ? null : positive(options.max_tokens,0,true),
+      rate_limit_per_minute:options.rate_limit_per_minute === undefined ? null : positive(options.rate_limit_per_minute,0,true),
+      scope:options.admin ? 'admin' : null,github_repos:list(options.github_repo).length ? list(options.github_repo) : null,
+      allowed_models:models.length ? models : null}};
+  }
   if (name === 'tokens.rotate') return {method:'POST',path:'/api/management/tokens/rotate-client',body:{id:options.id,
     ttl_hours:positive(options.ttl_hours,24),label:options.label ? options.label : null,
     max_requests:options.max_requests === undefined ? null : positive(options.max_requests,0,true),max_tokens:options.max_tokens === undefined ? null : positive(options.max_tokens,0,true),

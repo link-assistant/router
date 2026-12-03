@@ -42,6 +42,57 @@ fn output(command: &mut Command) -> Output {
 }
 
 #[test]
+fn issue_locally_persists_a_bound_dollar_budget_and_prints_one_token() {
+    let data_dir = tempfile::tempdir().expect("temporary token store");
+    let secret = "local-budget-test-secret";
+    let issued = output(
+        router(&[
+            "tokens",
+            "issue",
+            "--local",
+            "--client",
+            "codex",
+            "--budget-usd",
+            "2.5",
+            "--budget-reset",
+            "daily",
+        ])
+        .env("TOKEN_SECRET", secret)
+        .env("DATA_DIR", data_dir.path())
+        .env("STORAGE_POLICY", "text"),
+    );
+    assert!(
+        issued.status.success(),
+        "{}",
+        String::from_utf8_lossy(&issued.stderr)
+    );
+    let stdout = std::str::from_utf8(&issued.stdout).expect("UTF-8 token output");
+    assert_eq!(stdout.lines().count(), 1);
+    assert!(stdout.starts_with("la_sk_"));
+
+    let store = link_assistant_router::storage::build_token_store_read_only(
+        link_assistant_router::config::StoragePolicy::Text,
+        data_dir.path(),
+    )
+    .expect("read token store");
+    let manager = link_assistant_router::token::TokenManager::with_store(secret, store);
+    let claims = manager.validate_token(stdout.trim()).expect("signed token");
+    let record = manager
+        .store()
+        .get(&claims.sub)
+        .expect("read issued token")
+        .expect("issued token record");
+    assert_eq!(record.client_kind.as_deref(), Some("codex"));
+    assert_eq!(record.principal_id.as_deref(), Some("primary"));
+    let budget = record.budget.expect("issued budget");
+    assert_eq!(budget.limit_microusd, 2_500_000);
+    assert_eq!(
+        budget.reset,
+        link_assistant_router::token_budget::BudgetReset::Daily
+    );
+}
+
+#[test]
 fn help_never_prints_secret_environment_values() {
     for args in [&["--help"][..], &["auth", "claude", "--help"][..]] {
         let mut command = router(args);

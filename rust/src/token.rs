@@ -440,7 +440,7 @@ impl TokenManager {
         self.issue_with_id_and_model_policy(request, ephemeral, &ModelAccessPolicy::default(), None)
     }
 
-    fn issue_with_id_and_model_policy(
+    pub(crate) fn issue_with_id_and_model_policy(
         &self,
         request: &IssueRequest<'_>,
         ephemeral: bool,

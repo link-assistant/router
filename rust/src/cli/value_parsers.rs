@@ -1,5 +1,19 @@
 //! Small reusable value parsers for command-line and environment inputs.
 
+use crate::token_budget::{BudgetReset, limit_from_usd};
+
+pub(super) fn parse_budget_usd(value: &str) -> Result<f64, String> {
+    let usd = value
+        .parse::<f64>()
+        .map_err(|_| "budget_usd must be a dollar amount".to_string())?;
+    limit_from_usd(usd)?;
+    Ok(usd)
+}
+
+pub(super) fn parse_budget_reset(value: &str) -> Result<BudgetReset, String> {
+    BudgetReset::parse(value).ok_or_else(|| "budget_reset must be \"daily\" or \"none\"".to_string())
+}
+
 /// Parse a boolean switch that may also arrive from the environment.
 ///
 /// Clap's plain `bool` accepts only `true`/`false` from an env var, which makes
