@@ -226,6 +226,24 @@ fn a_cost_receipt_requires_both_a_price_and_final_measured_usage() {
 }
 
 #[test]
+fn native_media_streams_recognize_their_terminal_usage() {
+    for kind in [
+        "image_generation.completed",
+        "image_edit.completed",
+        "transcript.text.done",
+    ] {
+        let (_manager, _id, mut tracker) = tracker();
+        tracker.price = Some(ModelPrice {
+            input: 4_000_000,
+            cached_input: 4_000_000,
+            output: 15_000_000,
+        });
+        tracker.feed(&sse(&[json!({"type":kind,"usage":{"input_tokens":3,"output_tokens":2}})]));
+        assert_eq!(tracker.finish(), Some(42), "{kind}");
+    }
+}
+
+#[test]
 fn a_stream_cut_before_any_output_is_charged_its_input_only() {
     let (_manager, _id, mut tracker) = tracker();
     tracker.feed(&sse(&[json!({"type": "message_start", "message": {"usage": {"input_tokens": 10, "output_tokens": 1}}})]));

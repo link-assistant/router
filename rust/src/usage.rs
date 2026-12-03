@@ -159,10 +159,7 @@ fn reports_final_usage(value: &crate::translation_core::Json) -> bool {
         Some("message_delta") => value
             .get("usage")
             .is_some_and(crate::translation_core::Json::is_object),
-        Some(
-            "response.completed" | "response.incomplete" | "response.done" | "response.failed",
-        ) => true,
-        Some(_) => false,
+        Some(kind) => kind == "response.failed" || completes_native_usage(kind),
         None => {
             // OpenAI sends a usage object only on the final chunk.
             if value
@@ -186,6 +183,18 @@ fn reports_final_usage(value: &crate::translation_core::Json) -> bool {
                         }))
         }
     }
+}
+
+pub(crate) fn completes_native_usage(kind: &str) -> bool {
+    matches!(
+        kind,
+        "response.completed"
+            | "response.incomplete"
+            | "response.done"
+            | "image_generation.completed"
+            | "image_edit.completed"
+            | "transcript.text.done"
+    )
 }
 
 /// Characters per estimated output token for a stream cut short.
@@ -371,19 +380,17 @@ impl UsageTracker {
             self.output_tokens = self.output_tokens.max(output.unwrap_or(0));
         }
         let kind = value.get("type").and_then(Value::as_str);
-        matches!(
-            kind,
-            Some("message_stop" | "response.completed" | "response.incomplete" | "response.done")
-        ) || kind.is_none()
-            && reports_final_usage(&value)
-            && (value.get("usageMetadata").is_some()
-                || value.get("response").is_some()
-                || value["choices"].as_array().is_some_and(|choices| {
-                    choices.is_empty()
-                        || choices
-                            .iter()
-                            .any(|choice| choice["finish_reason"].is_string())
-                }))
+        kind.is_some_and(|kind| kind == "message_stop" || completes_native_usage(kind))
+            || kind.is_none()
+                && reports_final_usage(&value)
+                && (value.get("usageMetadata").is_some()
+                    || value.get("response").is_some()
+                    || value["choices"].as_array().is_some_and(|choices| {
+                        choices.is_empty()
+                            || choices
+                                .iter()
+                                .any(|choice| choice["finish_reason"].is_string())
+                    }))
     }
 
     /// The usage this tracker would settle now.

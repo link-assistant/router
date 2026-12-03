@@ -3,7 +3,7 @@ import { responseOwner } from './responses.mjs';
 import { matchHTTPRoute } from './http-route-contract.mjs';
 import {createHash} from 'node:crypto';
 import {isGeolocationHeader,sharesGeolocation,sanitizeGeolocation,geolocationInferencePath} from './geolocation.mjs';
-import {UsageTracker} from './usage.mjs';
+import {UsageTracker, completesNativeUsage} from './usage.mjs';
 import { responseContract, validateResponseCreate, responseReferences, responseNotFound, responseReferenceMissing, responseReferenceConflict, responseAffinityStorageError } from './response-contracts.mjs';
 import { conversationContract, conversationNotFound, conversationUnsupported, conversationMethodNotAllowed, conversationAffinityError, conversationUpstreamError, conversationIds, validConversationId } from './response-contracts.mjs';
 import { captureSseId, captureJsonId, captureLocationId, resourceCaptureError } from './response-contracts.mjs';
@@ -46,8 +46,7 @@ function sseBoundary(bytes) {
   if (lf >= 0) return [lf, lf + 2];
 }
 
-function settleNativeResponseStream(body, usage, spending) {
-  const limit = 1024 * 1024;
+function settleNativeResponseStream(body, usage, spending, limit) {
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const reader = body.getReader();
   let pending = Buffer.alloc(0), skipping = false, reported = false, cancelled = false;
@@ -64,7 +63,7 @@ function settleNativeResponseStream(body, usage, spending) {
       if (Object.hasOwn(field, 'cost_usd')) { delete field.cost_usd; changed = true; }
     }
     const finalUsage = fields[0];
-    if (!reported && finalUsage && ['response.completed', 'response.incomplete', 'response.done'].includes(event.type)) {
+    if (!reported && finalUsage && completesNativeUsage(event.type)) {
       const usd = await settle();
       if (usd !== undefined) { finalUsage.cost_usd = usd; reported = true; changed = true; }
     }
@@ -433,7 +432,7 @@ export function createNativeService({core,authorize,routingContext,admitInferenc
       }
       if(tracksUsage && upstream.ok && upstream.body && (spending || tokenId && core.tokens?.settle)) {
         const contentType = upstream.headers.get('content-type')?.toLowerCase() ?? '';
-        const responseStream = /\/responses$/.test(path) && (contentType.includes('text/event-stream') || codexCreate && document?.stream);
+        const responseStream = contentType.includes('text/event-stream') || codexCreate && document?.stream;
         const usage = new UsageTracker({ maxBytes: maxResponseBytes });
         if (spending?.rate && !responseStream && /(?:\/|\+)json(?:;|$)/.test(contentType)) {
           let raw;
@@ -448,8 +447,9 @@ export function createNativeService({core,authorize,routingContext,admitInferenc
           if (usd !== undefined) headers.set('x-router-cost-usd', String(usd));
           upstream = new Response(raw, { status: upstream.status, headers: upstream.headers });
         } else if (spending && responseStream) {
-          const stream = settleNativeResponseStream(upstream.body, usage, spending);
-          headers.set('content-type', 'text/event-stream');
+          const limit = path.includes('/images/') ? maxResponseBytes : Math.min(maxResponseBytes, 1024 * 1024);
+          const stream = settleNativeResponseStream(upstream.body, usage, spending, limit);
+          if (!contentType.includes('text/event-stream')) headers.set('content-type', 'text/event-stream');
           upstream = new Response(stream, { status: upstream.status, headers });
         } else {
           const reader=upstream.body.getReader();let settled=false;

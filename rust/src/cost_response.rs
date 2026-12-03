@@ -63,6 +63,12 @@ pub(crate) async fn report_cost(request: Request, next: Next) -> Response {
     if request.method() != Method::POST {
         return next.run(request).await;
     }
+    // Image completion events include the image itself alongside its usage.
+    let sse_limit = if request.uri().path().contains("/images/") {
+        MAX_JSON_BODY
+    } else {
+        MAX_SSE_BLOCK
+    };
     let active = Arc::new(Mutex::new(None));
     let mut response = REQUEST_RECEIPT
         .scope(active.clone(), next.run(request))
@@ -86,7 +92,7 @@ pub(crate) async fn report_cost(request: Request, next: Next) -> Response {
     if media.is_some_and(|media| media.eq_ignore_ascii_case("text/event-stream")) {
         let (mut parts, body) = response.into_parts();
         parts.headers.remove(header::CONTENT_LENGTH);
-        return Response::from_parts(parts, cost_stream(body, receipt));
+        return Response::from_parts(parts, cost_stream(body, receipt, sse_limit));
     }
 
     let json = media.is_some_and(|media| {
@@ -185,10 +191,7 @@ impl<'a> Event<'a> {
 
     fn carries_final_usage(&self, path: &str) -> bool {
         match self.usage_kind() {
-            Some(
-                "message_delta" | "response.completed" | "response.incomplete" | "response.done",
-            ) => true,
-            Some(_) => false,
+            Some(kind) => kind == "message_delta" || crate::usage::completes_native_usage(kind),
             None if path.ends_with("usageMetadata") => {
                 let payload = self.value.get("response").unwrap_or(&self.value);
                 payload.pointer("/promptFeedback/blockReason").is_some()
@@ -217,17 +220,19 @@ struct CostStream {
     receipt: Receipt,
     carry: Vec<u8>,
     pending: Vec<u8>,
+    limit: usize,
     sent: bool,
     skipping: bool,
     error: Option<axum::Error>,
 }
 
-fn cost_stream(body: Body, receipt: Receipt) -> Body {
+fn cost_stream(body: Body, receipt: Receipt, limit: usize) -> Body {
     let state = CostStream {
         source: Some(body.into_data_stream()),
         receipt,
         carry: Vec::new(),
         pending: Vec::new(),
+        limit,
         sent: false,
         skipping: false,
         error: None,
@@ -280,7 +285,7 @@ impl CostStream {
         while let Some((end, separator)) = crate::sse::find_separator(rest) {
             let (block, tail) = rest.split_at(end + separator);
             rest = tail;
-            if std::mem::take(&mut self.skipping) || end > MAX_SSE_BLOCK {
+            if std::mem::take(&mut self.skipping) || end > self.limit {
                 self.flush_pending(&mut output, false);
                 output.extend_from_slice(block);
                 continue;
@@ -303,15 +308,14 @@ impl CostStream {
             } else if kind == Some("message_stop") {
                 self.flush_pending(&mut output, true);
                 self.write_event(block, end, &mut output, true);
-            } else if !self.pending.is_empty() && self.pending.len() + block.len() <= MAX_SSE_BLOCK
-            {
+            } else if !self.pending.is_empty() && self.pending.len() + block.len() <= self.limit {
                 self.pending.extend_from_slice(block);
             } else {
                 self.flush_pending(&mut output, false);
                 self.write_event(block, end, &mut output, true);
             }
         }
-        if rest.len() > MAX_SSE_BLOCK {
+        if rest.len() > self.limit {
             self.flush_pending(&mut output, false);
             let (head, tail) = rest.split_at(rest.len() - 3);
             output.extend_from_slice(head);
@@ -376,6 +380,60 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn native_image_receipts_can_accompany_large_final_events() {
+        use tower::ServiceExt;
+
+        let manager = crate::token::TokenManager::new("image-cost-secret");
+        let token = manager.issue_token(1, "image cost").unwrap();
+        let id = manager.validate_token(&token).unwrap().sub;
+        let route = "/v1/images/generations";
+        let app = axum::Router::new()
+            .route(
+                route,
+                axum::routing::post(move || {
+                    let mut tracker = crate::usage::ReservationGuard::new(manager.clone(), &id, 0)
+                        .report_cost(Some(crate::token_budget::ModelPrice {
+                            input: 4_000_000,
+                            cached_input: 4_000_000,
+                            output: 15_000_000,
+                        }))
+                        .into_tracker();
+                    async move {
+                        let event = serde_json::json!({
+                            "type": "image_generation.completed",
+                            "b64_json": "YQ==".repeat(MAX_SSE_BLOCK / 4),
+                            "usage": {"input_tokens": 3, "output_tokens": 2},
+                        });
+                        let frame = format!("data: {event}\n\n");
+                        let stream = futures_util::stream::once(async move {
+                            tracker.feed(frame.as_bytes());
+                            Ok::<_, std::io::Error>(Bytes::from(frame))
+                        });
+                        (
+                            [(header::CONTENT_TYPE, "text/event-stream")],
+                            Body::from_stream(stream),
+                        )
+                    }
+                }),
+            )
+            .layer(axum::middleware::from_fn(report_cost));
+        let request = axum::http::Request::builder()
+            .method(Method::POST)
+            .uri(route)
+            .body(Body::empty())
+            .unwrap();
+        let response = app.oneshot(request).await.unwrap();
+        assert!(!response.headers().contains_key(COST_HEADER));
+        let body = axum::body::to_bytes(response.into_body(), 2 * MAX_SSE_BLOCK)
+            .await
+            .unwrap();
+        let data = body.strip_prefix(b"data: ").unwrap();
+        let event: Value = serde_json::from_slice(data).unwrap();
+        assert_eq!(event["b64_json"].as_str().unwrap().len(), MAX_SSE_BLOCK);
+        assert_eq!(event["usage"]["cost_usd"], serde_json::json!(0.000042));
+    }
+
+    #[tokio::test]
     async fn anthropic_cost_stays_on_the_last_usage_before_message_stop() {
         let receipt = Receipt(Arc::new(ReceiptState {
             priced: true,
@@ -396,7 +454,7 @@ mod tests {
                 }
                 Ok::<_, std::io::Error>(Bytes::from_static(bytes))
             });
-        let body = cost_stream(Body::from_stream(stream), receipt);
+        let body = cost_stream(Body::from_stream(stream), receipt, MAX_SSE_BLOCK);
         let result = axum::body::to_bytes(body, 4096).await.expect("SSE body");
         let events: Vec<Value> = std::str::from_utf8(&result)
             .expect("SSE text")

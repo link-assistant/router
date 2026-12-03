@@ -40,10 +40,13 @@ function outputChars(value) {
 }
 function finalUsage(value) {
   if(value.type === 'message_delta')return value.usage && typeof value.usage === 'object';
-  if(['response.completed','response.incomplete','response.done','response.failed'].includes(value.type))return true;
+  if(value.type === 'response.failed' || completesNativeUsage(value.type))return true;
   if(value.type)return false;
   if(value.usage && typeof value.usage === 'object')return true;
   const native=value.response ?? value;return native.usageMetadata && (native.candidates?.some(c=>c.finishReason) || native.promptFeedback?.blockReason);
+}
+export function completesNativeUsage(type) {
+  return ['response.completed', 'response.incomplete', 'response.done', 'image_generation.completed', 'image_edit.completed', 'transcript.text.done'].includes(type);
 }
 export class UsageTracker {
   constructor({maxBytes=32*1024*1024} = {}) {this.maxBytes=maxBytes;this.buffer=Buffer.alloc(0);this.json=[];this.jsonBytes=0;this.sse=false;this.data=[];this.dataBytes=0;this.total=0;this.input=0;this.output=0;this.streamedChars=0;this.final=false;this.finished=false;this.reported=false;this.costParts={input:0,cached:0,output:0};}
