@@ -244,6 +244,20 @@ fn native_media_streams_recognize_their_terminal_usage() {
 }
 
 #[test]
+fn a_final_usage_event_without_a_trailing_newline_is_settled() {
+    let (manager, id, mut tracker) = tracker();
+    tracker.price = Some(ModelPrice {
+        input: 1_000_000,
+        cached_input: 1_000_000,
+        output: 1_000_000,
+    });
+    tracker.feed(br#"data: {"choices":[],"usage":{"total_tokens":5}}"#);
+
+    assert_eq!(tracker.finish(), Some(5));
+    assert_eq!(used(&manager, &id), 5);
+}
+
+#[test]
 fn the_sse_usage_limit_counts_newlines_and_recovers_at_the_next_event() {
     let (_manager, _id, mut tracker) = tracker();
     assert!(!tracker.sse_line(b"data: [DONE]", 5));
