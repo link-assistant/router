@@ -1,0 +1,318 @@
+//! Report the amount produced by the same settlement that updates the token store.
+
+use std::sync::{Arc, Mutex, OnceLock};
+
+use axum::body::{Body, BodyDataStream, Bytes};
+use axum::extract::Request;
+use axum::http::{HeaderValue, Method, StatusCode, header};
+use axum::middleware::Next;
+use axum::response::Response;
+use futures_util::StreamExt;
+use serde_json::Value;
+
+use crate::token_budget::microusd_to_usd;
+
+const COST_HEADER: &str = "x-router-cost-usd";
+const MAX_SSE_BLOCK: usize = 1024 * 1024;
+const MAX_JSON_BODY: usize = 32 * 1024 * 1024;
+
+#[derive(Clone)]
+pub(crate) struct Receipt(Arc<ReceiptState>);
+
+struct ReceiptState {
+    priced: bool,
+    settled: OnceLock<Option<u64>>,
+}
+
+tokio::task_local! {
+    static REQUEST_RECEIPT: Arc<Mutex<Option<Receipt>>>;
+}
+
+impl Receipt {
+    pub(crate) fn for_admission(priced: bool) -> Option<Self> {
+        REQUEST_RECEIPT
+            .try_with(|active| {
+                let receipt = Self(Arc::new(ReceiptState {
+                    priced,
+                    settled: OnceLock::new(),
+                }));
+                *active.lock().expect("receipt lock poisoned") = Some(receipt.clone());
+                receipt
+            })
+            .ok()
+    }
+
+    pub(crate) fn record(&self, cost: Option<u64>) {
+        let _ = self.0.settled.set(cost);
+    }
+
+    fn amount(&self) -> Option<u64> {
+        self.0.settled.get().copied().flatten()
+    }
+}
+
+pub(crate) async fn report_cost(request: Request, next: Next) -> Response {
+    if request.method() != Method::POST {
+        return next.run(request).await;
+    }
+    let active = Arc::new(Mutex::new(None));
+    let mut response = REQUEST_RECEIPT.scope(active.clone(), next.run(request)).await;
+    response.headers_mut().remove(COST_HEADER);
+    let Some(receipt) = active.lock().expect("receipt lock poisoned").take() else {
+        return response;
+    };
+    if !response.status().is_success() || !crate::request_log::body_is_inspectable(response.headers()) {
+        return response;
+    }
+
+    let media = response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split(';').next())
+        .map(str::trim);
+    if media.is_some_and(|media| media.eq_ignore_ascii_case("text/event-stream")) {
+        let (mut parts, body) = response.into_parts();
+        parts.headers.remove(header::CONTENT_LENGTH);
+        return Response::from_parts(parts, cost_stream(body, receipt));
+    }
+
+    let json = media.is_some_and(|media| {
+        media.eq_ignore_ascii_case("application/json") || media.ends_with("+json")
+    });
+    if receipt.0.priced && receipt.0.settled.get().is_none() && json {
+        // Some native JSON relays expose a body stream. Read it to settlement
+        // before sending the headers, preserving the original response bytes.
+        let (parts, body) = response.into_parts();
+        let Ok(bytes) = axum::body::to_bytes(body, MAX_JSON_BODY).await else {
+            return crate::proxy::error_response(
+                StatusCode::BAD_GATEWAY,
+                "api_error",
+                "upstream JSON response could not be read within the response limit",
+            );
+        };
+        response = Response::from_parts(parts, Body::from(bytes));
+    }
+    if let Some(cost) = receipt.amount() {
+        let value = HeaderValue::from_str(&microusd_to_usd(cost).to_string())
+            .expect("a finite USD amount is a valid header value");
+        response.headers_mut().insert(COST_HEADER, value);
+    }
+    response
+}
+
+pub(crate) fn request_chat_usage(body: &mut Value) {
+    if let Some(body) = body.as_object_mut() {
+        let options = body
+            .entry("stream_options")
+            .or_insert_with(|| serde_json::json!({}));
+        if options.is_null() {
+            *options = serde_json::json!({});
+        }
+        if let Some(options) = options.as_object_mut() {
+            options.insert("include_usage".to_string(), Value::Bool(true));
+        }
+    }
+}
+
+/// Remove any upstream claim and attach the Router's own settled cost.
+pub(crate) fn set_usage_cost(usage: &mut Value, cost: Option<u64>) -> bool {
+    let Some(usage) = usage.as_object_mut() else {
+        return false;
+    };
+    if let Some(cost) = cost {
+        usage.insert("cost_usd".to_string(), Value::from(microusd_to_usd(cost)));
+        true
+    } else {
+        usage.remove("cost_usd").is_some()
+    }
+}
+
+fn usage_field(value: &Value) -> Option<&'static str> {
+    [
+        "/usage",
+        "/response/usage",
+        "/usageMetadata",
+        "/response/usageMetadata",
+        "/message/usage",
+    ]
+    .into_iter()
+    .find(|path| value.pointer(path).is_some_and(Value::is_object))
+}
+
+struct Event<'a> {
+    rest: Vec<&'a str>,
+    value: Value,
+}
+
+impl<'a> Event<'a> {
+    fn parse(block: &'a [u8]) -> Option<Self> {
+        let mut rest = Vec::new();
+        let mut data = String::new();
+        for line in std::str::from_utf8(block).ok()?.lines() {
+            if let Some(value) = line.strip_prefix("data:") {
+                if !data.is_empty() {
+                    data.push('\n');
+                }
+                data.push_str(value.strip_prefix(' ').unwrap_or(value));
+            } else {
+                rest.push(line);
+            }
+        }
+        let value = serde_json::from_str(&data).ok()?;
+        Some(Self { rest, value })
+    }
+
+    fn usage_kind(&self) -> Option<&str> {
+        self.value.get("type").and_then(Value::as_str)
+    }
+
+    fn carries_final_usage(&self, path: &str) -> bool {
+        match self.usage_kind() {
+            Some("message_delta" | "response.completed" | "response.incomplete") => true,
+            Some(_) => false,
+            None if path.ends_with("usageMetadata") => {
+                let payload = self.value.get("response").unwrap_or(&self.value);
+                payload.pointer("/promptFeedback/blockReason").is_some()
+                    || payload
+                        .get("candidates")
+                        .and_then(Value::as_array)
+                        .is_some_and(|items| items.iter().any(|item| item.get("finishReason").is_some()))
+            }
+            None => {
+                path == "/usage"
+                    && self.value["choices"].as_array().is_some_and(|choices| {
+                        choices.is_empty()
+                            || choices.iter().any(|choice| choice["finish_reason"].is_string())
+                    })
+            }
+        }
+    }
+}
+
+struct CostStream {
+    source: Option<BodyDataStream>,
+    receipt: Receipt,
+    carry: Vec<u8>,
+    pending: Vec<u8>,
+    sent: bool,
+    skipping: bool,
+    error: Option<axum::Error>,
+}
+
+fn cost_stream(body: Body, receipt: Receipt) -> Body {
+    let state = CostStream {
+        source: Some(body.into_data_stream()),
+        receipt,
+        carry: Vec::new(),
+        pending: Vec::new(),
+        sent: false,
+        skipping: false,
+        error: None,
+    };
+    Body::from_stream(futures_util::stream::unfold(state, |mut state| async {
+        state.next().await.map(|item| (item, state))
+    }))
+}
+
+impl CostStream {
+    fn write_event(&mut self, frame: &[u8], end: usize, output: &mut Vec<u8>) {
+        let Some(mut event) = Event::parse(&frame[..end]) else {
+            output.extend_from_slice(frame);
+            return;
+        };
+        let Some(path) = usage_field(&event.value) else {
+            output.extend_from_slice(frame);
+            return;
+        };
+        let cost = if self.sent || !event.carries_final_usage(path) {
+            None
+        } else {
+            self.receipt.amount()
+        };
+        if set_usage_cost(event.value.pointer_mut(path).expect("present usage"), cost) {
+            self.sent |= cost.is_some();
+            for line in event.rest {
+                output.extend_from_slice(line.as_bytes());
+                output.push(b'\n');
+            }
+            output.extend_from_slice(b"data: ");
+            output.extend_from_slice(event.value.to_string().as_bytes());
+            output.extend_from_slice(b"\n\n");
+        } else {
+            output.extend_from_slice(frame);
+        }
+    }
+
+    fn push(&mut self, bytes: &[u8]) -> Vec<u8> {
+        let mut output = Vec::new();
+        let mut input = std::mem::take(&mut self.carry);
+        input.extend_from_slice(bytes);
+        let mut rest = input.as_slice();
+        while let Some((end, separator)) = crate::sse::find_separator(rest) {
+            let (block, tail) = rest.split_at(end + separator);
+            rest = tail;
+            if std::mem::take(&mut self.skipping) {
+                output.extend_from_slice(block);
+                continue;
+            }
+            self.flush_pending(&mut output);
+            // Anthropic sends usage one event before message_stop. Keep that
+            // event until the tracker has observed the end of the turn.
+            if self.receipt.0.priced
+                && self.receipt.0.settled.get().is_none()
+                && Event::parse(&block[..end])
+                    .is_some_and(|event| event.usage_kind() == Some("message_delta"))
+            {
+                self.pending.extend_from_slice(block);
+            } else {
+                self.write_event(block, end, &mut output);
+            }
+        }
+        if rest.len() > MAX_SSE_BLOCK {
+            self.flush_pending(&mut output);
+            let (head, tail) = rest.split_at(rest.len() - 3);
+            output.extend_from_slice(head);
+            rest = tail;
+            self.skipping = true;
+        }
+        self.carry.extend_from_slice(rest);
+        output
+    }
+
+    fn flush_pending(&mut self, output: &mut Vec<u8>) {
+        let pending = std::mem::take(&mut self.pending);
+        if let Some((end, _)) = crate::sse::find_separator(&pending) {
+            self.write_event(&pending, end, output);
+        }
+    }
+
+    async fn next(&mut self) -> Option<Result<Bytes, axum::Error>> {
+        while let Some(source) = &mut self.source {
+            match source.next().await {
+                Some(Ok(bytes)) => {
+                    let output = self.push(&bytes);
+                    if !output.is_empty() {
+                        return Some(Ok(Bytes::from(output)));
+                    }
+                }
+                end => {
+                    self.source = None;
+                    self.error = end.and_then(Result::err);
+                    let mut output = Vec::new();
+                    self.flush_pending(&mut output);
+                    let tail = std::mem::take(&mut self.carry);
+                    if self.skipping {
+                        output.extend_from_slice(&tail);
+                    } else if !tail.is_empty() {
+                        self.write_event(&tail, tail.len(), &mut output);
+                    }
+                    if !output.is_empty() {
+                        return Some(Ok(Bytes::from(output)));
+                    }
+                }
+            }
+        }
+        self.error.take().map(Err)
+    }
+}

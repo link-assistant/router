@@ -53,7 +53,7 @@ function socketPeer(peer) {
   if(!mapped)return normalized;
   const high=parseInt(mapped[1],16),low=parseInt(mapped[2],16);return `${high>>>8}.${high&255}.${low>>>8}.${low&255}`;
 }
-const bearer = headers => { const a = headers.get('authorization'); return a?.match(/^Bearer\s+(.+)$/i)?.[1] ?? headers.get('x-api-key'); };
+const bearer = headers => { const a = headers.get('authorization'); return a?.match(/^(?:Bearer|token)\s+(.+)$/i)?.[1] ?? headers.get('x-api-key') ?? headers.get('x-goog-api-key'); };
 const protocolOf = candidate => {
   const value = candidate.protocol ?? candidate.provider?.protocol ?? candidate.provider?.type ?? candidate.provider;
   if (['anthropic', 'messages'].includes(value)) return 'anthropic';
@@ -163,7 +163,7 @@ export function createNativeRouter(options = {}) {
     if (pin !== undefined && (typeof pin !== 'string' || !pin)) throw new ProtocolError('Configured service provider pin is invalid', 500);
     return { client, principalAccount: claims.account ?? undefined, provider: pin, service, path };
   }
-  const nativeService = createNativeService({core,authorize,routingContext,fetch:upstreamFetch,maxBodyBytes,maxResponseBytes,timeoutMs,affinities:options.affinities ?? core.affinities,identityResponse:privacy !== null});
+  const nativeService = createNativeService({core,authorize,routingContext,admitInference,fetch:upstreamFetch,maxBodyBytes,maxResponseBytes,timeoutMs,affinities:options.affinities ?? core.affinities,identityResponse:privacy !== null});
   async function models(request, claims) {
     if ((claims.sub ?? claims.id) && !claims.record && !(claims.label==='emergency-bypass' && claims.sub?.startsWith('emergency-bypass-'))) throw new ProtocolError('Durable model authority is unavailable', 403);
     const context = routingContext(request, claims);
@@ -257,6 +257,32 @@ export function createNativeRouter(options = {}) {
     if (path === '/api/management/usage' && method === 'GET') return json({ ...counters, token_budgets: await core.tokens?.budgetUsages?.() ?? {} });
     throw new ProtocolError('Route not found', 404);
   }
+  async function admitInference(tokenId, body) {
+    const estimate = estimateRequestBudget(body), reserve = estimate.total;
+    // Dollar budgets (issue #835, src/spend_admission.rs): an operator
+    // `pricing` override wins over the catalog price the core reports, for
+    // the model as sent and then without a Gemini-style `models/` prefix.
+    let rate;
+    const priceOf = () => rate === undefined ? (rate = priceNames(body.model).map(modelPrices(configuration().pricing)).find(Boolean) ?? priceNames(body.model).map(name => core.modelPrice?.(name)).find(Boolean) ?? null) : rate;
+    let budgeted = false, quoted = 0;
+    if (tokenId && core.tokens?.admitSpending) {
+      const admission = await core.tokens.admitSpending(tokenId, reserve, () => { const price = priceOf(); quoted = price ? quote(price, estimate.input, estimate.output) : 0; return price ? quoted : null; });
+      if (admission.verdict !== 'admitted') throw spendingError(admission, body.model, Math.floor(clock()/1000));
+      budgeted = admission.budgeted;
+    } else if (tokenId && core.tokens?.admit) {
+      const denial = await core.tokens.admit(tokenId, reserve);
+      if (typeof denial === 'string' && denial !== 'admitted' || denial === false) { const error = new ProtocolError(typeof denial === 'string' ? denial : 'Token budget exceeded', 429); error.code = typeof denial === 'string' ? denial : 'token_limit_exceeded'; throw error; }
+    }
+    const rateForRequest = priceOf();
+    let settlement;
+    const settle = measured => settlement ??= (async () => {
+      const actual = rateForRequest && measured ? cost(rateForRequest, pricedUsage(measured)) : null;
+      const money = budgeted ? [{ budgeted, reserved_microusd: quoted, actual_microusd: actual ?? 0 }] : [];
+      if (tokenId && core.tokens?.settle) await core.tokens.settle(tokenId, reserve, measured?.total ?? 0, ...money);
+      return actual !== null && measured.reported ? microusdToUsd(actual) : undefined;
+    })();
+    return { rate: rateForRequest, settle };
+  }
   async function inference(request, source, body) {
     if (typeof body.model !== 'string' || !body.model.trim()) throw new ProtocolError('model must be a nonempty string');
     if (['chat','anthropic'].includes(source) && !Array.isArray(body.messages)) throw new ProtocolError('messages must be an array');
@@ -278,34 +304,7 @@ export function createNativeRouter(options = {}) {
     const context = { ...routingContext(request, claims), model: body.model, protocol: source, sessionKey: request.headers.get('x-router-session') ?? undefined, exclude: [] };
     const candidates = core.candidates ? await core.candidates(context) : [await core.route(context)];
     if (!candidates?.length) throw new ProtocolError('No eligible upstream account for this model', 503);
-    const estimate = estimateRequestBudget(body), reserve = estimate.total;
-    const tokenId = claims.sub ?? claims.id;
-    // Dollar budgets (issue #835, src/spend_admission.rs): an operator
-    // `pricing` override wins over the catalog price the core reports, for
-    // the model as sent and then without a Gemini-style `models/` prefix. The
-    // lookup runs only for a token that has a budget.
-    let rate;
-    const priceOf = () => rate === undefined ? (rate = priceNames(body.model).map(modelPrices(configuration().pricing)).find(Boolean) ?? priceNames(body.model).map(name => core.modelPrice?.(name)).find(Boolean) ?? null) : rate;
-    let budgeted = false, quoted = 0;
-    if (tokenId && core.tokens?.admitSpending) {
-      const admission = await core.tokens.admitSpending(tokenId, reserve, () => { const price = priceOf(); quoted = price ? quote(price, estimate.input, estimate.output) : 0; return price ? quoted : null; });
-      if (admission.verdict !== 'admitted') throw spendingError(admission, body.model, Math.floor(clock()/1000));
-      budgeted = admission.budgeted;
-    } else if (tokenId && core.tokens?.admit) {
-      const denial = await core.tokens.admit(tokenId, reserve);
-      if (typeof denial === 'string' && denial !== 'admitted' || denial === false) { const error = new ProtocolError(typeof denial === 'string' ? denial : 'Token budget exceeded', 429); error.code = typeof denial === 'string' ? denial : 'token_limit_exceeded'; throw error; }
-    }
-    let settled = false;
-    const settle = async usage => {
-      if (settled) return;
-      // The dollar reservation is released and swapped for what the reported
-      // usage cost; a request that reported none (it failed upstream) costs
-      // nothing. Streams settle here from their final usage event.
-      const money = budgeted ? [{ budgeted, reserved_microusd: quoted, actual_microusd: usage ? cost(priceOf(), pricedUsage(usage)) : 0 }] : [];
-      if (tokenId && core.tokens?.settle) await core.tokens.settle(tokenId, reserve, usage?.total ?? 0, ...money);
-      settled = true;
-      if (usage) { counters.input_tokens += usage.input; counters.output_tokens += usage.output; }
-    };
+    const { rate: rateForRequest, settle } = await admitInference(claims.sub ?? claims.id, body);
     let finalError,finalResponse,capacityBudget;
     try {
       const retryOverride=core.accounts?.records?.get(candidates[0].account)?.policy?.request_retry;
@@ -316,7 +315,10 @@ export function createNativeRouter(options = {}) {
         try { candidate = core.prepareCandidate ? await core.prepareCandidate(rawCandidate) : rawCandidate; }
         catch (error) { finalError = new ProtocolError('Upstream credential is unavailable', error.status ?? 502); await core.reportFailure?.(rawCandidate, { status: finalError.status, scope: 'account' }); continue; }
         let protocol, payload;
-        try { protocol = protocolOf(candidate); payload = translateRequest(body, source, protocol, candidate.model ?? body.model); }
+        try {
+          protocol = protocolOf(candidate); payload = translateRequest(body, source, protocol, candidate.model ?? body.model);
+          if (body.stream && protocol === 'chat' && rateForRequest) payload.stream_options = { ...payload.stream_options, include_usage: true };
+        }
         catch (error) { if (!(error instanceof ProtocolError)) throw error; finalError = error; continue; }
         const controller = new AbortController(), abort = () => controller.abort(request.signal.reason);
         core.accounts?.recordUse?.(candidate, context);
@@ -376,20 +378,26 @@ export function createNativeRouter(options = {}) {
           let resourceCancelled = false;
           const usageTracker=new UsageTracker({maxBytes:maxResponseBytes});
           const measuredBody=response.body.pipeThrough(new TransformStream({transform(chunk,controller){usageTracker.feed(chunk);controller.enqueue(chunk);}}));
-          const measuredUsage = usage => ({...(usage ?? normalizeUsage()),total:Math.max(usage?.total ?? 0,usageTracker.finish().tokens)});
+          let countedStream = false;
+          const settleStream = usage => {
+            const measured = usageTracker.pricedSettlement();
+            if (usage && !countedStream) { counters.input_tokens += usage.input; counters.output_tokens += usage.output; countedStream = true; }
+            return settle({ ...measured, total: Math.max(usage?.total ?? 0, measured.total) });
+          };
           const callbacks = {
             clock, model: body.model,
             onStart: async response => { if (retain) { responseStore.save(namespace, owner, response, responseInput, { abort: () => { resourceCancelled = true; controller.abort(new Error('Response cancelled')); } }); retainedId = response.id; } },
+            onUsage: state => settleStream(state.usage),
             onComplete: async state => {
-              cleanup(); await settle(measuredUsage(state.usage));
+              cleanup();
               if (retain) {
                 if (!state.response || !['completed', 'incomplete'].includes(state.response.status)) throw new ProtocolError('Upstream stream did not supply a completed response resource', 502);
                 responseStore.save(namespace, owner, state.response, responseInput, { update: true });
               }
               await core.reportSuccess?.(candidate);
             },
-            onError: async (_error, state) => { cleanup(); if (retain && retainedId) responseStore.fail(namespace, owner, retainedId); if (!resourceCancelled && !request.signal.aborted) await core.reportFailure?.(candidate, { status: 502 }); await settle(measuredUsage(state?.usage)); },
-            onCancel: async () => { cleanup(); controller.abort(); if (retain && retainedId) responseStore.fail(namespace, owner, retainedId); await settle(measuredUsage()); },
+            onError: async (_error, state) => { cleanup(); if (retain && retainedId) responseStore.fail(namespace, owner, retainedId); if (!resourceCancelled && !request.signal.aborted) await core.reportFailure?.(candidate, { status: 502 }); await settleStream(state?.usage); },
+            onCancel: async () => { cleanup(); controller.abort(); if (retain && retainedId) responseStore.fail(namespace, owner, retainedId); await settleStream(); },
           };
           const stream = source === protocol ? monitorNativeStream(measuredBody, protocol, callbacks) : translateStream(measuredBody, protocol, source, body.model, callbacks);
           return new Response(stream, { status: 200, headers: { ...headers, 'content-type': 'text/event-stream', 'cache-control': 'no-cache', 'x-accel-buffering': 'no' } });
@@ -400,7 +408,13 @@ export function createNativeRouter(options = {}) {
         finally { cleanup(); }
         const result = translateResponse(raw, protocol, source, body.model, clock());
         const usage = normalizeUsage(protocol === 'gemini' ? (raw.response ?? raw).usageMetadata : raw.usage, protocol);
-        await core.reportSuccess?.(candidate); await settle(usage);
+        const usageTracker = new UsageTracker({ maxBytes: maxResponseBytes });
+        usageTracker.observe(raw);
+        const measured = usageTracker.pricedSettlement();
+        await core.reportSuccess?.(candidate);
+        counters.input_tokens += usage.input; counters.output_tokens += usage.output;
+        const usd = await settle({ ...measured, total: Math.max(usage.total, measured.total) });
+        if (usd !== undefined) headers['x-router-cost-usd'] = String(usd);
         if (retain) responseStore.save(namespace, owner, result, responseInput);
         return json(result, response.status, headers);
       }
@@ -439,6 +453,14 @@ export function createNativeRouter(options = {}) {
       else if(path === '/api/run-lease' && request.method === 'POST') {
         const claims=await authorize(request,false);if(!core.tokens?.renewRunLease)throw new ProtocolError('This credential has no renewable live run lease',409);
         response=json({run_lease_expires_at:await core.tokens.renewRunLease(claims.sub ?? claims.id)});
+      }
+      else if (path === '/api/usage/budget') {
+        if (request.method !== 'GET') throw new ProtocolError('Method not allowed', 405);
+        const claims = await authorize(request, false);
+        if (!core.tokens?.budgetUsageFor) throw new ProtocolError('Token budgets are unavailable', 503);
+        const usage = await core.tokens.budgetUsageFor(claims.sub ?? claims.id);
+        if (!usage) throw new ProtocolError('An active issued Router token is required', 401);
+        response = json(usage);
       }
       else if (path.startsWith('/api/management/')) response = await management(request, path);
       else if(path.startsWith('/api/services/activitypub/')) {response=await activityResponse(request,configuration(),value=>boundedJSON(value,maxBodyBytes,false));if(!response)throw new ProtocolError('Route not found',404);}
@@ -504,6 +526,7 @@ export function createNativeRouter(options = {}) {
       response=path.startsWith('/api/services/github/') || adapter ? json({message:error.message},error.status ?? 500) : errorResponse(error,source);
       if(error.retryAfter)response.headers.set('retry-after',String(error.retryAfter));
     }
+    if(path === '/api/usage/budget')response.headers.set('cache-control','private, no-store');
     if(path === '/api/management/admin/bootstrap/confirm' && response.ok)core.managementAccess?.success(socketPeer(peers.get(request) ?? options.peer));
     if(listenerKind === 'admin')hardenAdmin(response);
     if(head){await response.body?.cancel().catch(()=>{});response=new Response(null,{status:response.status,headers:response.headers});}

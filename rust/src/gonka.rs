@@ -455,7 +455,7 @@ pub(crate) async fn forward_openai(
         };
     crate::audit::record_authorised_request(state, &claims, surface, path, Some(&body));
 
-    let body = with_default_model(body, &gonka.model);
+    let mut body = with_default_model(body, &gonka.model);
     if !matches!(body.get("model").and_then(Value::as_str), Some(model) if !model.is_empty()) {
         return crate::proxy::error_response(
             StatusCode::BAD_REQUEST,
@@ -485,6 +485,9 @@ pub(crate) async fn forward_openai(
         );
     }
     let stream_requested = body.get("stream").and_then(Value::as_bool).unwrap_or(false);
+    if stream_requested && reservation.is_priced() && path.ends_with("/chat/completions") {
+        crate::cost_response::request_chat_usage(&mut body);
+    }
     let serialized = match serde_json::to_vec(&body) {
         Ok(v) => v,
         Err(e) => {

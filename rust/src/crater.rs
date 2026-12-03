@@ -430,9 +430,17 @@ pub fn chat_completion_response(result: &CraterTaskResult) -> Value {
 /// Build `OpenAI` Chat Completions SSE frames for a resolved crater task.
 #[must_use]
 pub fn chat_completion_stream_frames(model: &str, content: &str) -> Vec<String> {
+    chat_completion_stream_frames_with_usage(model, content, None)
+}
+
+fn chat_completion_stream_frames_with_usage(
+    model: &str,
+    content: &str,
+    usage: Option<&Value>,
+) -> Vec<String> {
     let id = format!("chatcmpl-{}", uuid::Uuid::new_v4());
     let created = crate::operation_context::now().timestamp();
-    vec![
+    let mut frames = vec![
         sse_frame(&json!({
             "id": id,
             "object": "chat.completion.chunk",
@@ -466,8 +474,15 @@ pub fn chat_completion_stream_frames(model: &str, content: &str) -> Vec<String> 
                 "finish_reason": "stop"
             }]
         })),
-        "data: [DONE]\n\n".to_string(),
-    ]
+    ];
+    if let Some(usage) = usage {
+        frames.push(sse_frame(&json!({
+            "id": id, "object": "chat.completion.chunk", "created": created,
+            "model": model, "choices": [], "usage": usage
+        })));
+    }
+    frames.push("data: [DONE]\n\n".to_string());
+    frames
 }
 
 /// Convert a crater error into an `OpenAI`-shaped JSON response.
@@ -598,9 +613,13 @@ fn stream_chat_completion(
     tokio::spawn(async move {
         let frames = match completion.await {
             Ok(result) => {
+                let usage = reservation
+                    .is_priced()
+                    .then(|| result.raw.get("usage"))
+                    .flatten();
                 reservation.settle_response(&result.raw);
                 metrics.record_request(crate::metrics::Surface::OpenAIChat, 200, None);
-                chat_completion_stream_frames(&model, &result.content)
+                chat_completion_stream_frames_with_usage(&model, &result.content, usage)
             }
             Err(error) => {
                 metrics.record_request(

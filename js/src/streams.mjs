@@ -2,6 +2,11 @@ import { canonicalResponse, normalizeUsage, ProtocolError } from './protocols.mj
 const encoder = new TextEncoder();
 const frame = (data, event) => `${event ? `event: ${event}\n` : ''}data: ${typeof data === 'string' ? data : JSON.stringify(data)}\n\n`;
 
+function addCost(usage, usd) {
+  if (usage && usd !== undefined) usage.cost_usd = usd;
+  return usage;
+}
+
 /** SSE decoder handles UTF-8 boundaries, CRLF, comments and multiline data. */
 export async function* decodeSSE(body, { maxFrameBytes = 1024 * 1024 } = {}) {
   const reader = body.getReader(), decoder = new TextDecoder();
@@ -95,7 +100,7 @@ async function* normalizedEvents(body, protocol) {
 }
 
 /** Incremental conversion: errors are in-band and never fabricated success. */
-export function translateStream(body, source, target, model, { clock = Date.now, onStart, onComplete, onError, onCancel, maxStateBytes = 32 * 1024 * 1024 } = {}) {
+export function translateStream(body, source, target, model, { clock = Date.now, onStart, onUsage, onComplete, onError, onCancel, maxStateBytes = 32 * 1024 * 1024 } = {}) {
   const events = normalizedEvents(body, source)[Symbol.asyncIterator]();
   const state = { id: undefined, text: '', tools: [], usage: normalizeUsage(), finish: 'stop' };
   const toolMap = new Map(), openToolBlocks = new Set(); let stateBytes = 0, begun = false, finished = false, sequence = 0, activeBlock, nextBlock = 0, messageItem, outputIndex = 0;
@@ -103,7 +108,7 @@ export function translateStream(body, source, target, model, { clock = Date.now,
   const responses = (type, payload) => frame({ type, sequence_number: sequence++, ...payload }, type);
   const chat = (delta, finish_reason = null, usage) => frame({ id: state.id, object: 'chat.completion.chunk', created: Math.floor(now / 1000), model, choices: usage ? [] : [{ index: 0, delta, finish_reason }], ...(usage ? { usage } : {}) });
   const closeBlock = () => { if (activeBlock === undefined) return ''; const result = frame({ type: 'content_block_stop', index: activeBlock }, 'content_block_stop'); activeBlock = undefined; return result; };
-  const render = e => {
+  const render = async e => {
     let out = '';
     stateBytes += encoder.encode(e.text ?? '').byteLength + (e.type === 'tool' ? 1024 : 0);
     if (stateBytes > maxStateBytes) throw new ProtocolError('Upstream stream exceeds translation memory limit', 502);
@@ -140,9 +145,10 @@ export function translateStream(body, source, target, model, { clock = Date.now,
     else if (e.type === 'finish') {
       state.finish = e.finish; state.usage = e.usage;
       for (const tool of state.tools) { if (!tool.function.arguments) tool.function.arguments = '{}'; try { JSON.parse(tool.function.arguments); } catch { throw new ProtocolError('Upstream streamed invalid tool arguments', 502); } }
-      if (target === 'chat') { out += chat({}, state.finish); const u = canonicalResponse(state, 'chat', model, now).usage; out += chat({}, null, u); out += frame('[DONE]'); }
-      else if (target === 'gemini') out += frame(canonicalResponse({...state,text:''},'gemini',model,now));
-      else if (target === 'anthropic') { out += closeBlock(); for (const index of openToolBlocks) out += frame({ type: 'content_block_stop', index }, 'content_block_stop'); const message = canonicalResponse(state, 'anthropic', model, now); out += frame({ type: 'message_delta', delta: { stop_reason: message.stop_reason, stop_sequence: message.stop_sequence }, usage: message.usage }, 'message_delta'); out += frame({ type: 'message_stop' }, 'message_stop'); }
+      const usd = await onUsage?.(state);
+      if (target === 'chat') { out += chat({}, state.finish); const u = canonicalResponse(state, 'chat', model, now).usage; out += chat({}, null, addCost(u, usd)); out += frame('[DONE]'); }
+      else if (target === 'gemini') { const result = canonicalResponse({...state,text:''},'gemini',model,now); addCost(result.usageMetadata, usd); out += frame(result); }
+      else if (target === 'anthropic') { out += closeBlock(); for (const index of openToolBlocks) out += frame({ type: 'content_block_stop', index }, 'content_block_stop'); const message = canonicalResponse(state, 'anthropic', model, now); out += frame({ type: 'message_delta', delta: { stop_reason: message.stop_reason, stop_sequence: message.stop_sequence }, usage: addCost(message.usage, usd) }, 'message_delta'); out += frame({ type: 'message_stop' }, 'message_stop'); }
       else {
         if (messageItem) { out += responses('response.output_text.done', { item_id: messageItem.id, output_index: messageItem.output_index, content_index: 0, text: state.text }); const item = { id: messageItem.id, type: 'message', role: 'assistant', status: ['length','content_filter'].includes(state.finish)?'incomplete':'completed', content: [{ type: 'output_text', text: state.text, annotations: [] }] }; out += responses('response.content_part.done', { item_id: messageItem.id, output_index: messageItem.output_index, content_index: 0, part: item.content[0] }); out += responses('response.output_item.done', { output_index: messageItem.output_index, item }); }
         for (const r of toolMap.values()) { out += responses('response.function_call_arguments.done', { item_id: `fc_${r.tool.id}`, output_index: r.output_index, arguments: r.tool.function.arguments }); out += responses('response.output_item.done', { output_index: r.output_index, item: { id: `fc_${r.tool.id}`, type: 'function_call', status: ['length','content_filter'].includes(state.finish)?'incomplete':'completed', call_id: r.tool.id, name: r.tool.function.name, arguments: r.tool.function.arguments } }); }
@@ -150,6 +156,7 @@ export function translateStream(body, source, target, model, { clock = Date.now,
         const order = new Map([...toolMap.values()].map(r => [`fc_${r.tool.id}`, r.output_index])); if (messageItem) order.set(messageItem.id, messageItem.output_index);
         response.output.sort((a, b) => order.get(a.id) - order.get(b.id));
         state.response = response;
+        addCost(response.usage, usd);
         out += responses(type, { response });
       }
       finished = true;
@@ -161,7 +168,7 @@ export function translateStream(body, source, target, model, { clock = Date.now,
       try {
         while (!finished) {
           const { value, done } = await events.next(); if (done) break;
-          const wasBegun = begun, output = render(value);
+          const wasBegun = begun, output = await render(value);
           if (!wasBegun && begun) await onStart?.({ ...canonicalResponse(state, target, model, now), status: 'in_progress', usage: null });
           if (finished) await onComplete?.(state);
           if (output) { controller.enqueue(encoder.encode(output)); if (finished) controller.close(); return; }
@@ -179,22 +186,31 @@ export function translateStream(body, source, target, model, { clock = Date.now,
 }
 
 /** Preserve native event payloads while checking terminal events and usage. */
-export function monitorNativeStream(body, protocol, { model, onStart, onComplete, onError, onCancel } = {}) {
+export function monitorNativeStream(body, protocol, { model, onStart, onUsage, onComplete, onError, onCancel } = {}) {
   const events = decodeSSE(body)[Symbol.asyncIterator](); let terminal = false, usage = normalizeUsage(), anthropicUsage = {}, response, started = false;
+  let finalUsage;
   return new ReadableStream({
     async pull(controller) {
       try {
+        while (true) {
         const { value: f, done } = await events.next();
         if (done) {
           if (!terminal) throw new ProtocolError('Upstream stream ended before its terminal event', 502);
-          await onComplete?.({ usage, response }); controller.close(); return;
+          controller.close(); return;
         }
         let frameData = f.data;
+        let terminalPayload, terminalUsage;
         if (f.data === '[DONE]') terminal = true;
         else {
           let p; try { p = JSON.parse(f.data); } catch { throw new ProtocolError('Malformed upstream SSE JSON', 502); }
           if (protocol === 'gemini') p = p.response ?? p;
           if (p.error || p.type === 'error' || p.type === 'response.failed') throw new ProtocolError('Upstream stream reported failure', 502);
+          for (const reported of [p.usage, p.message?.usage, p.response?.usage, p.usageMetadata]) {
+            if (reported && Object.hasOwn(reported, 'cost_usd')) {
+              delete reported.cost_usd;
+              frameData = JSON.stringify(p);
+            }
+          }
           if (model) {
             if (p.model) p.model = model;
             if (p.message?.model) p.message.model = model;
@@ -217,12 +233,34 @@ export function monitorNativeStream(body, protocol, { model, onStart, onComplete
           if (protocol === 'gemini' && (p.candidates?.some(candidate => candidate.finishReason) || p.promptFeedback?.blockReason)) {
             terminal = true;frameData = JSON.stringify(p);
           }
+          if (terminal) {
+            terminalPayload = p;
+            terminalUsage = p.response?.usage ?? p.usageMetadata ?? p.usage;
+          }
+          if (onUsage && !terminal && p.usage && (protocol === 'chat' || p.type === 'message_delta')) {
+            if (finalUsage) controller.enqueue(encoder.encode(frame(finalUsage.payload, finalUsage.event)));
+            finalUsage = { payload: p, event: f.event };
+            continue;
+          }
         }
-        if (terminal) await onComplete?.({ usage, response });
+        if (terminal) {
+          const usd = await onUsage?.({ usage, response });
+          if (finalUsage) {
+            addCost(finalUsage.payload.usage, usd);
+            controller.enqueue(encoder.encode(frame(finalUsage.payload, finalUsage.event)));
+          } else if (terminalUsage && usd !== undefined) {
+            addCost(terminalUsage, usd);
+            frameData = JSON.stringify(terminalPayload);
+          }
+          await onComplete?.({ usage, response });
+        }
         controller.enqueue(encoder.encode(frame(frameData, f.event)));
         if (terminal) { controller.close(); await events.return?.(); }
+        return;
+        }
       } catch (error) {
         await onError?.(error, { usage, response });
+        if (finalUsage && !terminal) controller.enqueue(encoder.encode(frame(finalUsage.payload, finalUsage.event)));
         const payload = { error: { type: 'upstream_stream_error', message: 'Upstream stream failed or ended prematurely' } };
         controller.enqueue(encoder.encode(frame(protocol === 'anthropic' ? { type: 'error', ...payload } : payload, protocol === 'chat' ? undefined : 'error'))); controller.close(); await events.return?.();
       }

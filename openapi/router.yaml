@@ -1132,6 +1132,48 @@
         ],
         "type": "object"
       },
+      "ClientBudgetUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "budget_usd": {
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "remaining_usd": {
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "reserved_usd": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "reset_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spent_usd": {
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "budget_usd",
+          "spent_usd",
+          "reserved_usd",
+          "remaining_usd",
+          "reset_at"
+        ],
+        "type": "object"
+      },
       "ClientDoctorReport": {
         "additionalProperties": false,
         "properties": {
@@ -10941,7 +10983,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -17512,7 +17563,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -17677,7 +17737,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -18844,7 +18913,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -18917,7 +18995,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -19760,7 +19847,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -19833,7 +19929,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -21779,7 +21884,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -21852,7 +21966,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -21925,7 +22048,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -22090,7 +22222,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -23257,7 +23398,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -23330,7 +23480,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -23403,7 +23562,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -24402,7 +24570,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -24475,7 +24652,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -25087,7 +25273,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -26560,7 +26755,16 @@
                 }
               }
             },
-            "description": "Success"
+            "description": "Success",
+            "headers": {
+              "x-router-cost-usd": {
+                "description": "Settled USD cost when a model price and non-streamed usage are available.",
+                "schema": {
+                  "minimum": 0,
+                  "type": "number"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -27251,6 +27455,116 @@
           "method": "GET",
           "name": "SubscriptionUsage",
           "path": "/api/usage"
+        }
+      }
+    },
+    "/api/usage/budget": {
+      "get": {
+        "operationId": "get_api_usage_budget",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientBudgetUsage"
+                }
+              }
+            },
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "description": "Private and never cached",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnthropicError"
+                }
+              }
+            },
+            "description": "Anthropic failure envelope"
+          }
+        },
+        "security": [
+          {
+            "RouterBearer": []
+          },
+          {
+            "RouterApiKey": []
+          },
+          {
+            "RouterGoogleKey": []
+          }
+        ],
+        "summary": "ClientBudgetUsage",
+        "tags": [
+          "Neutral"
+        ],
+        "x-router-route": {
+          "auth": "Client",
+          "class": "Neutral",
+          "dialect": "Anthropic",
+          "listeners": [
+            "Combined",
+            "InferenceOnly"
+          ],
+          "method": "GET",
+          "name": "ClientBudgetUsage",
+          "path": "/api/usage/budget"
+        }
+      },
+      "head": {
+        "operationId": "head_api_usage_budget",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "description": "Private and never cached",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Anthropic failure envelope"
+          }
+        },
+        "security": [
+          {
+            "RouterBearer": []
+          },
+          {
+            "RouterApiKey": []
+          },
+          {
+            "RouterGoogleKey": []
+          }
+        ],
+        "summary": "ClientBudgetUsage",
+        "tags": [
+          "Neutral"
+        ],
+        "x-router-route": {
+          "auth": "Client",
+          "class": "Neutral",
+          "dialect": "Anthropic",
+          "listeners": [
+            "Combined",
+            "InferenceOnly"
+          ],
+          "method": "GET",
+          "name": "ClientBudgetUsage",
+          "path": "/api/usage/budget"
         }
       }
     },
@@ -28658,6 +28972,7 @@
   },
   "x-router-streams": {
     "sse": {
+      "cost_usd": "Settled USD cost in the final usage object when a model price and final usage are available.",
       "events": [
         "message_start",
         "content_block_start",
@@ -28675,6 +28990,7 @@
       "framing": "UTF-8 event/data records separated by a blank line"
     },
     "websocket": {
+      "cost_usd": "Settled USD cost in the final usage object when a model price and final usage are available.",
       "framing": "JSON text frames; native vendor event payloads",
       "upgradeStatus": 101
     }

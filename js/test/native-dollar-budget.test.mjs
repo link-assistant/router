@@ -140,25 +140,29 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
     calls++;
     let text = '';
     for await (const chunk of request) text += chunk;
-    if (JSON.parse(text).stream) {
+    const body = JSON.parse(text);
+    if (body.stream) {
       // The final usage event is what a stream settles from.
-      response.writeHead(200, { 'content-type': 'text/event-stream' });
+      response.writeHead(200, { 'content-type': 'text/event-stream', 'x-router-cost-usd': '999' });
       response.write(`data: ${JSON.stringify({ id: 'chatcmpl-2', object: 'chat.completion.chunk', model: 'priced', choices: [{ index: 0, delta: { content: 'hi' }, finish_reason: null }] })}\n\n`);
-      response.write(`data: ${JSON.stringify({ id: 'chatcmpl-2', object: 'chat.completion.chunk', model: 'priced', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 2_000, completion_tokens: 100, total_tokens: 2_100 } })}\n\n`);
+      response.write(`data: ${JSON.stringify({ id: 'chatcmpl-2', object: 'chat.completion.chunk', model: 'priced', choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 1_000, completion_tokens: 500, total_tokens: 1_500, cost_usd: 999 } })}\n\n`);
       response.end('data: [DONE]\n\n');
       return;
     }
-    response.writeHead(200, { 'content-type': 'application/json' });
-    response.end(JSON.stringify({ id: 'chatcmpl-1', object: 'chat.completion', model: 'priced', choices: [{ index: 0, message: { role: 'assistant', content: 'hi' }, finish_reason: 'stop' }], usage: { prompt_tokens: 1_000, completion_tokens: 500, total_tokens: 1_500 } }));
+    response.writeHead(200, { 'content-type': 'application/json', 'x-router-cost-usd': '999' });
+    response.end(JSON.stringify({ id: 'chatcmpl-1', object: 'chat.completion', model: body.model, choices: [{ index: 0, message: { role: 'assistant', content: 'hi' }, finish_reason: 'stop' }], ...(body.model === 'priced-without-usage' ? {} : { usage: { prompt_tokens: 1_000, completion_tokens: 500, total_tokens: 1_500 } }) }));
   });
   await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => { upstream.close(resolve); upstream.closeAllConnections(); }));
   const config = {
     token_secret: secret, token_admin_key: 'budget-operator', storage_policy: 'memory', data_dir: dir,
-    providers: [{ name: 'fixture', kind: 'openai-compatible', base_url: `http://127.0.0.1:${upstream.address().port}/v1`, api_key: 'upstream-key', models: ['priced', 'unpriced'] }],
+    providers: [{ name: 'fixture', kind: 'openai-compatible', base_url: `http://127.0.0.1:${upstream.address().port}/v1`, api_key: 'upstream-key', models: ['priced', 'unpriced', 'free', 'priced-without-usage'] }],
     accounts: [{ name: 'primary', provider: 'fixture' }],
     // $10 / $20 per million: the first call costs 1000*10 + 500*20 = 20000 micro-USD.
-    pricing: { model: [{ name: 'priced', 'input-per-mtok': 10, 'output-per-mtok': 20 }] },
+    pricing: { model: [
+      { name: 'priced*', 'input-per-mtok': 10, 'output-per-mtok': 20 },
+      { name: 'free', 'input-per-mtok': 0, 'output-per-mtok': 0 },
+    ] },
   };
   const core = await createRouterCore({ config, env: {} }), router = createNativeRouter({ core, peer: '127.0.0.1' });
   const call = (path, method, body, token) => router.fetch(new Request(`http://router${path}`, { method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }));
@@ -172,6 +176,8 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
   const chat = model => call('/v1/chat/completions', 'POST', { model, max_tokens: 1_000, messages: [{ role: 'user', content: 'x'.repeat(40) }] }, issued.token);
   response = await chat('priced');
   assert.equal(response.status, 200, await response.clone().text());
+  const costHeader = response.headers.get('x-router-cost-usd');
+  assert.equal(costHeader, '0.02');
   await response.text();
   assert.equal(calls, 1);
 
@@ -184,6 +190,14 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
   assert.equal(usage.reserved_usd, 0);
   assert.equal(usage.remaining_usd, 0.005);
   assert.match(usage.reset_at, /^\d{4}-\d{2}-\d{2}T00:00:00\+00:00$/);
+  const ownBudget = await call('/api/usage/budget?token_id=someone-else', 'GET', undefined, issued.token);
+  assert.equal(ownBudget.status, 200);
+  assert.equal(ownBudget.headers.get('cache-control'), 'private, no-store');
+  assert.deepEqual(await ownBudget.json(), {
+    budget_usd: 0.025, spent_usd: Number(costHeader), reserved_usd: 0, remaining_usd: 0.005, reset_at: usage.reset_at,
+  });
+  assert.equal((await router.fetch(new Request('http://router/api/usage/budget'))).status, 401);
+  assert.equal((await call('/api/usage/budget', 'GET', undefined, 'budget-operator')).status, 401);
 
   // The next request's worst case (its prompt plus max_tokens) no longer fits.
   response = await chat('priced');
@@ -204,18 +218,48 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
   assert.equal((await response.json()).error.code, 'budget_price_unknown');
   assert.equal(calls, 1);
 
-  // A stream settles from its final usage event: 2000*10 + 100*20 micro-USD.
+  // The same usage and rates produce the same cost over both transports.
   const streamed = await core.tokens.issue({ label: 'streamed', budget_usd: 1 });
+  const hold = await core.tokens.admitSpending(streamed.id, 0, () => 10_000);
+  assert.equal(hold.verdict, 'admitted');
+  const reserved = await call('/api/usage/budget', 'GET', undefined, streamed.token);
+  assert.deepEqual(await reserved.json(), {
+    budget_usd: 1, spent_usd: 0, reserved_usd: 0.01, remaining_usd: 0.99, reset_at: null,
+  });
+  await core.tokens.settle(streamed.id, 0, 0, { budgeted: true, reserved_microusd: 10_000, actual_microusd: 0 });
   response = await call('/v1/chat/completions', 'POST', { model: 'priced', stream: true, max_tokens: 1_000, messages: [{ role: 'user', content: 'hi' }] }, streamed.token);
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /\[DONE\]/);
+  assert.equal(response.headers.get('x-router-cost-usd'), null);
+  const frames = (await response.text()).split('\n').filter(line => line.startsWith('data: ')).map(line => line.slice(6));
+  assert.equal(frames.pop(), '[DONE]');
+  assert.equal(JSON.parse(frames.at(-1)).usage.cost_usd, Number(costHeader));
+  assert.equal(frames.filter(frame => Object.hasOwn(JSON.parse(frame).usage ?? {}, 'cost_usd')).length, 1);
   assert.equal(calls, 2);
-  assert.deepEqual([(await core.tokens.get(streamed.id)).budget.spent_microusd, (await core.tokens.get(streamed.id)).budget.reserved_microusd], [22_000, 0]);
+  assert.deepEqual([(await core.tokens.get(streamed.id)).budget.spent_microusd, (await core.tokens.get(streamed.id)).budget.reserved_microusd], [20_000, 0]);
 
-  // An unbudgeted token is never priced, so an unpriced model still works.
   const client = await core.tokens.issue({ label: 'unbudgeted' });
   response = await call('/v1/chat/completions', 'POST', { model: 'unpriced', max_tokens: 10, messages: [{ role: 'user', content: 'hi' }] }, client.token);
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get('x-router-cost-usd'), null);
   await response.text();
   assert.equal(calls, 3);
+  for (const [model, expected] of [['priced', '0.02'], ['free', '0'], ['priced-without-usage', null]]) {
+    response = await call('/v1/chat/completions', 'POST', { model, max_tokens: 10, messages: [{ role: 'user', content: 'hi' }] }, client.token);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-router-cost-usd'), expected);
+    await response.text();
+  }
+  for (const [model, expected] of [['unpriced', undefined], ['free', 0]]) {
+    response = await call('/v1/chat/completions', 'POST', { model, stream: true, max_tokens: 10, messages: [{ role: 'user', content: 'hi' }] }, client.token);
+    const [frame] = (await response.text()).split('\n').filter(line => line.startsWith('data: ') && line.includes('"usage"'));
+    assert.equal(JSON.parse(frame.slice(6)).usage.cost_usd, expected);
+  }
+  assert.deepEqual(await (await call('/api/usage/budget', 'GET', undefined, client.token)).json(), {
+    budget_usd: null, spent_usd: 0, reserved_usd: 0, remaining_usd: null, reset_at: null,
+  });
+  const head = await call('/api/usage/budget', 'HEAD', undefined, client.token);
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  await core.tokens.revoke(client.id);
+  assert.equal((await call('/api/usage/budget', 'GET', undefined, client.token)).status, 401);
 });

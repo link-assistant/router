@@ -82,6 +82,7 @@ pub enum RouteId {
     Health,
     AggregateModels,
     SubscriptionUsage,
+    ClientBudgetUsage,
     SubscriptionUsageProvider,
     Tokens,
     ClientTokens,

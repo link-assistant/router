@@ -169,6 +169,7 @@ def generate(catalog):
         ('Provider','DELETE'):ref('Deleted'), ('RevokeToken','POST'):ref('Revoked'), ('RotateToken','POST'):ref('Rotated'),
         ('RotateClientToken','POST'):ref('ClientRotated'), ('RunLease','POST'):ref('RunLease'),
         ('SubscriptionUsage','GET'):ref('UsageEnvelope'), ('SubscriptionUsageProvider','GET'):ref('UsageEnvelope'),
+        ('ClientBudgetUsage','GET'):ref('ClientBudgetUsage'),
         ('AdminStatus','GET'):ref('AdminStatus'), ('AdminSummary','GET'):ref('AdminSummary'),
         ('AdminBootstrap','POST'):ref('Bootstrap'), ('AdminBootstrapConfirm','POST'):ref('Confirmed'), ('AdminRotate','POST'):ref('AdminRotated'),
         ('Routing','PATCH'):ref('RoutingSettings'), ('CooldownReset','POST'):ref('CooldownResetResult'),
@@ -225,6 +226,13 @@ def generate(catalog):
             op = {'operationId':identifier,'summary':route['name'],'tags':[route['class'].split('(')[0]], 'security':route_security[route['auth']], 'x-router-route':route,
                 'responses':{'200':{'description':'Success','content':content},'default':{'description':route['dialect']+' failure envelope','content':{'application/json':{'schema':ref(route['dialect']+'Error')}}}},
                 'parameters':[{'name':parameter,'in':'path','required':True,'schema':STRING, 'description':'Wildcard path segments' if '{*'+parameter+'}' in route['path'] else 'Path parameter'} for parameter in re.findall(r'{([^}]+)}',path)]}
+            if route['name'] == 'ClientBudgetUsage':
+                op['responses']['200']['headers'] = {'Cache-Control': {'schema': STRING, 'description': 'Private and never cached'}}
+            if method == 'POST' and re.search(r'/(?:chat/completions|messages|responses(?:/compact)?|images/(?:generations|edits|variations)|audio/(?:transcriptions|translations|speech)|alpha/search)$|:(?:generateContent|streamGenerateContent)$', path):
+                op['responses']['200']['headers'] = {'x-router-cost-usd': {
+                    'schema': {'type': 'number', 'minimum': 0},
+                    'description': 'Settled USD cost when a model price and non-streamed usage are available.',
+                }}
             if route['auth'] == 'ConfigWrite':
                 if method == 'PATCH':
                     op['requestBody'] = {'required': True, 'content': {
@@ -252,6 +260,15 @@ def generate(catalog):
     paths['/']['head']['responses']['200'].pop('content')
     spec = {'openapi':'3.1.0','jsonSchemaDialect':DRAFT,'info':{'title':'Link.Assistant.Router HTTP API','version':catalog['version']},'servers':[{'url':'http://127.0.0.1:8080'}], 'paths':paths,'components':{'schemas':components,'securitySchemes':{'RouterBearer':{'type':'http','scheme':'bearer','bearerFormat':'la_sk JWT'},'AdminBearer':{'type':'http','scheme':'bearer','description':'Admin scoped JWT or provisioned TOKEN_ADMIN_KEY'},'ConfigWriteBearer':{'type':'http','scheme':'bearer','description':'Router JWT with config:write scope'},'RouterApiKey':{'type':'apiKey','in':'header','name':'x-api-key'},'RouterGoogleKey':{'type':'apiKey','in':'header','name':'x-goog-api-key'}}}, 'x-router-streams':{'sse':{'framing':'UTF-8 event/data records separated by a blank line','events':['message_start','content_block_start','content_block_delta','content_block_stop','message_delta','message_stop','error','response.created','response.output_text.delta','response.completed','response.failed','[DONE]']},'websocket':{'framing':'JSON text frames; native vendor event payloads','upgradeStatus':101}}}
     spec['x-router-any-methods'] = any_methods
+    nullable_amount = {'type': ['number', 'null'], 'minimum': 0}
+    amount = {'type': 'number', 'minimum': 0}
+    budget_fields = {
+        'budget_usd': nullable_amount, 'spent_usd': amount, 'reserved_usd': amount,
+        'remaining_usd': nullable_amount, 'reset_at': {'type': ['string', 'null'], 'format': 'date-time'},
+    }
+    spec['components']['schemas'] = {**components, 'ClientBudgetUsage': obj(budget_fields, budget_fields)}
+    for transport in ['sse', 'websocket']:
+        spec['x-router-streams'][transport]['cost_usd'] = 'Settled USD cost in the final usage object when a model price and final usage are available.'
     write('openapi/router.yaml',spec)
     embedded = ['//! Generated offline contracts; regenerate with scripts/generate-contracts.py.', '#[rustfmt::skip]', 'pub(super) const CLI_SCHEMAS: &[(&str, &str)] = &[']
     for operation in catalog['operations'] + [{'name':'cli-error'}]:

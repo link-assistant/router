@@ -169,6 +169,12 @@ export function budgetExceededMessage(facts) {
 
 /** One token's figures for `GET /api/management/usage` (budget_usage.rs). */
 export function budgetUsage(label, budget) {
+  return { label: label ?? '', budget_reset: budget.reset, ...clientBudgetUsage(budget) };
+}
+
+/** The dollar figures visible to the token itself. */
+export function clientBudgetUsage(budget) {
+  if (!budget) return { budget_usd: null, spent_usd: 0, reserved_usd: 0, remaining_usd: null, reset_at: null };
   const end = resetAt(budget);
-  return { label: label ?? '', budget_usd: microusdToUsd(budget.limit_microusd), budget_reset: budget.reset, spent_usd: microusdToUsd(budget.spent_microusd ?? 0), reserved_usd: microusdToUsd(budget.reserved_microusd ?? 0), remaining_usd: microusdToUsd(remaining(budget)), reset_at: end == null ? null : rfc3339(end) };
+  return { budget_usd: microusdToUsd(budget.limit_microusd), spent_usd: microusdToUsd(budget.spent_microusd ?? 0), reserved_usd: microusdToUsd(budget.reserved_microusd ?? 0), remaining_usd: microusdToUsd(remaining(budget)), reset_at: end == null ? null : rfc3339(end) };
 }

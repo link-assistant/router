@@ -389,6 +389,13 @@ async fn forward_subscription_openai_inner(
         .get("stream")
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(false);
+    if provider == SubscriptionProvider::Qwen
+        && stream_requested
+        && reservation.is_priced()
+        && path.ends_with("/chat/completions")
+    {
+        crate::cost_response::request_chat_usage(&mut body);
+    }
 
     // The ChatGPT Codex backend is stricter than the generic Responses API, so
     // reshape the body before forwarding (see `normalize_codex_responses_body`).

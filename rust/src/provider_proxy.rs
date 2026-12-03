@@ -402,6 +402,9 @@ pub(crate) async fn forward_provider_at_routed(
         .get("stream")
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(false);
+    if stream_requested && reservation.is_priced() && path.ends_with("/chat/completions") {
+        crate::cost_response::request_chat_usage(&mut body);
+    }
     let serialized = match serde_json::to_vec(&body) {
         Ok(v) => v,
         Err(e) => {

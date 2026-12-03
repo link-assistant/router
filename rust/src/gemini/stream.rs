@@ -244,6 +244,7 @@ impl OpenAiStreamTranslator {
             }]
         });
         if let Some(usage) = usage {
+            chunk["choices"] = json!([]);
             chunk["usage"] = usage;
         }
         push_sse(output, &chunk);

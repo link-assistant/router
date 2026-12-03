@@ -13,6 +13,22 @@ function parts(value) {
   if(gemini){const total=integer(gemini.totalTokenCount);if(total !== undefined)return {total};const input=integer(gemini.promptTokenCount),output=integer(gemini.candidatesTokenCount);if(input !== undefined || output !== undefined)return {input,output};}
   return value?.response ? parts(value.response) : value?.message ? parts(value.message):undefined;
 }
+function costParts(value) {
+  const usage = value?.usage;
+  if (usage && typeof usage === 'object') {
+    const cacheReads = integer(usage.cache_read_input_tokens) ?? 0;
+    const input = (first(usage, ['input_tokens', 'prompt_tokens']) ?? 0) + (integer(usage.cache_creation_input_tokens) ?? 0) + cacheReads;
+    const cached = Math.max(cacheReads, integer(usage.input_tokens_details?.cached_tokens ?? usage.prompt_tokens_details?.cached_tokens) ?? 0);
+    return { input, cached, output: first(usage, ['output_tokens', 'completion_tokens']) ?? 0 };
+  }
+  const gemini = value?.usageMetadata;
+  if (gemini) return {
+    input: integer(gemini.promptTokenCount) ?? 0,
+    cached: integer(gemini.cachedContentTokenCount) ?? 0,
+    output: (integer(gemini.candidatesTokenCount) ?? 0) + (integer(gemini.thoughtsTokenCount) ?? 0),
+  };
+  return value?.response ? costParts(value.response) : value?.message ? costParts(value.message) : {};
+}
 const chars = value => typeof value === 'string'?[...value].length:0;
 function outputChars(value) {
   if(value?.type === 'content_block_delta')return ['text','thinking','partial_json'].reduce((n,key)=>n+chars(value.delta?.[key]),0);
@@ -30,11 +46,17 @@ function finalUsage(value) {
   const native=value.response ?? value;return native.usageMetadata && native.candidates?.some(c=>c.finishReason);
 }
 export class UsageTracker {
-  constructor({maxBytes=32*1024*1024} = {}) {this.maxBytes=maxBytes;this.buffer=Buffer.alloc(0);this.json=[];this.jsonBytes=0;this.sse=false;this.total=0;this.input=0;this.output=0;this.streamedChars=0;this.final=false;this.finished=false;}
+  constructor({maxBytes=32*1024*1024} = {}) {this.maxBytes=maxBytes;this.buffer=Buffer.alloc(0);this.json=[];this.jsonBytes=0;this.sse=false;this.total=0;this.input=0;this.output=0;this.streamedChars=0;this.final=false;this.finished=false;this.reported=false;this.costParts={input:0,cached:0,output:0};}
   add(raw) {
     let value;try{value=JSON.parse(Buffer.from(raw).toString('utf8'));}catch{return;}
+    this.observe(value);
+  }
+  observe(value) {
+    if (!value || typeof value !== 'object') return;
     if(this.sse){this.streamedChars+=outputChars(value);this.final ||= Boolean(finalUsage(value));}else this.final=true;
-    const usage=parts(value);if(usage){this.total=Math.max(this.total,usage.total ?? 0);this.input=Math.max(this.input,usage.input ?? 0);this.output=Math.max(this.output,usage.output ?? 0);}
+    const usage=parts(value);if(usage){this.reported=true;this.total=Math.max(this.total,usage.total ?? 0);this.input=Math.max(this.input,usage.input ?? 0);this.output=Math.max(this.output,usage.output ?? 0);}
+    const priced = costParts(value);
+    for (const field of ['input', 'cached', 'output']) this.costParts[field] = Math.max(this.costParts[field], priced[field] ?? 0);
   }
   feed(bytes) {
     if(this.finished)return;
@@ -46,6 +68,12 @@ export class UsageTracker {
   settlement() {
     const estimate=this.sse && !this.final?Math.ceil(this.streamedChars/4):0,estimated=estimate>this.output,output=Math.max(this.output,estimate);
     return {tokens:Math.max(this.total,this.input+output),estimated};
+  }
+  pricedSettlement() {
+    const { tokens } = this.finish();
+    const estimate = this.sse && !this.final ? Math.ceil(this.streamedChars / 4) : 0;
+    const { input, cached, output } = this.costParts;
+    return { input, cached, output: Math.max(output, estimate), total: tokens, reported: this.reported && this.final };
   }
   finish() {
     if(!this.finished){if(!this.sse)this.add(Buffer.concat(this.json,this.jsonBytes));else if(this.buffer.toString('utf8').startsWith('data: '))this.add(this.buffer.subarray(6));this.finished=true;this.json=[];this.buffer=Buffer.alloc(0);}

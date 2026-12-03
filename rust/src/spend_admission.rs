@@ -2,7 +2,7 @@
 //!
 //! Each model-calling handler runs the same steps before it contacts an
 //! upstream: estimate the request's worst-case tokens, price them when the
-//! token has a dollar budget, reserve both under the store's lock, and bind
+//! model is known, reserve applicable limits under the store's lock, and bind
 //! the reservations to a [`ReservationGuard`] that settles them with the
 //! reported usage (or releases them on any early return).
 //!
@@ -37,8 +37,7 @@ pub fn admit(
 ///
 /// The fallback runs when neither an operator override nor the shared model
 /// catalogs price `model`: it is the provider's own live listing, or the
-/// upstream model a client alias resolved to. It runs only for a token with a
-/// dollar budget.
+/// upstream model a client alias resolved to.
 pub fn admit_priced(
     state: &AppState,
     token_id: &str,
@@ -51,24 +50,33 @@ pub fn admit_priced(
         .filter(|model| !model.is_empty())
         .or_else(|| body.get("model").and_then(Value::as_str))
         .unwrap_or_default();
-    let mut money = None;
+    let price = || model_price(state, model).or_else(fallback);
+    let mut price = Some(price);
+    let mut rate = None;
+    let mut reserved_microusd = 0;
     let budgeted = state.token_manager.enforce_spending_budget(
         token_id,
         estimate.total(),
         || {
-            let price = model_price(state, model).or_else(fallback)?;
-            let reserved_microusd = price.quote(estimate.input, estimate.output);
-            money = Some(MoneyReservation {
-                price,
-                reserved_microusd,
-            });
+            let quote_price = price.take()?;
+            let price = quote_price()?;
+            rate = Some(price);
+            reserved_microusd = price.quote(estimate.input, estimate.output);
             Some(reserved_microusd)
         },
         model,
     )?;
+    if let Some(price) = price {
+        rate = price();
+    }
+    let money = rate.filter(|_| budgeted).map(|price| MoneyReservation {
+        price,
+        reserved_microusd,
+    });
     Ok(
         ReservationGuard::new(state.token_manager.clone(), token_id, estimate.total())
-            .with_money(money.filter(|_| budgeted)),
+            .with_money(money)
+            .report_cost(rate),
     )
 }
 
