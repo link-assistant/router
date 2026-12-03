@@ -50,6 +50,7 @@ BackupManifest_StoreRecord = TypedDict('BackupManifest_StoreRecord', {'client': 
 BackupVerificationReport = TypedDict('BackupVerificationReport', {'id': 'str', 'output': 'list[str]', 'verified': 'bool'}, total=False)
 BeginLoginRequest = TypedDict('BeginLoginRequest', {'mode': 'str | None', 'provider': 'str | None'}, total=False)
 Bootstrap = TypedDict('Bootstrap', {'claim_id': 'str', 'confirm_url': 'str', 'expires_in_secs': 'int', 'token': 'str', 'ttl_hours': 'int'}, total=False)
+ClientBudgetUsage = TypedDict('ClientBudgetUsage', {'budget_usd': 'float | None', 'remaining_usd': 'float | None', 'reserved_usd': 'float', 'reset_at': 'str | None', 'spent_usd': 'float'}, total=False)
 ClientDoctorReport = TypedDict('ClientDoctorReport', {'client': 'ClientDoctorReport_ClientState', 'http_status': 'int | None', 'model': 'str | None', 'output': 'list[str]', 'reachable': 'bool', 'url': 'str | None'}, total=False)
 ClientDoctorReport_ClientState = TypedDict('ClientDoctorReport_ClientState', {'base_url': 'str | None', 'client': 'str', 'config_path': 'str', 'configured': 'bool', 'conflicts': 'list[str]', 'dialect': 'str', 'effective_source': 'ClientDoctorReport_ConfigSource | None', 'installed': 'bool', 'ownership_state': 'ClientDoctorReport_OwnershipState', 'token_env': 'str | None', 'token_env_set': 'bool', 'unreadable': 'str | None', 'unsupported': 'str | None'}, total=False)
 ClientDoctorReport_ConfigSource = Literal['ambient-environment', 'public-config', 'managed-environment', 'ownership-metadata']

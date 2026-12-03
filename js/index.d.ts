@@ -40,6 +40,7 @@ export type BackupManifest_StoreRecord = { "client": string; "scope": string; "s
 export type BackupVerificationReport = { "id": string; "output": ReadonlyArray<string>; "verified": boolean; };
 export type BeginLoginRequest = { "mode"?: string | null; "provider"?: string | null; };
 export type Bootstrap = { "claim_id": string; "confirm_url": string; "expires_in_secs": number; "token": string; "ttl_hours": number; };
+export type ClientBudgetUsage = { "budget_usd": number | null; "remaining_usd": number | null; "reserved_usd": number; "reset_at": string | null; "spent_usd": number; };
 export type ClientDoctorReport = { "client": ClientDoctorReport_ClientState; "http_status"?: number | null; "model"?: string | null; "output": ReadonlyArray<string>; "reachable": boolean; "url"?: string | null; };
 export type ClientDoctorReport_ClientState = { "base_url"?: string | null; "client": string; "config_path": string; "configured": boolean; "conflicts": ReadonlyArray<string>; "dialect": string; "effective_source"?: (ClientDoctorReport_ConfigSource | null); "installed": boolean; "ownership_state": ClientDoctorReport_OwnershipState; "token_env"?: string | null; "token_env_set": boolean; "unreadable"?: string | null; "unsupported"?: string | null; };
 export type ClientDoctorReport_ConfigSource = "ambient-environment" | "public-config" | "managed-environment" | "ownership-metadata";
