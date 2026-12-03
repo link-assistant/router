@@ -29,6 +29,9 @@ curl -s -X POST http://localhost:8080/api/management/tokens \
 | `budget_reset` | `"daily"` sets the spend back to zero at every 00:00 UTC. `"none"` (the default) makes the limit a lifetime total. Needs `budget_usd`. |
 | `budget_basis` | `"list"` (the default) enforces list price. `"actual"` enforces the selected provider's cost after applying its multiplier. Needs `budget_usd`. |
 
+`POST /api/management/tokens/client` accepts the same budget fields when
+issuing a token bound to a managed client such as `openai-chat`.
+
 A daily reset clears both ledgers for the period. The token keeps its id,
 other limits, and history.
 

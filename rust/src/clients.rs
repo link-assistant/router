@@ -20,11 +20,13 @@ mod codex_loopback;
 pub mod credentials;
 pub(crate) mod doctor;
 mod files;
+mod integrations;
 mod json_config;
 mod repair;
 mod types;
 
 pub use analysis::{ClientConfigAnalysis, ConfigSource, ObservedFile, OwnershipState};
+pub use integrations::{CLIENT_INTEGRATIONS, OPENAI_CHAT_INTEGRATION};
 pub use repair::{RepairPlan, RepairResult};
 pub use types::{ClientError, ClientStatus, SetupResult};
 
@@ -191,175 +193,20 @@ pub enum ClientKind {
     #[value(name = "qwen", alias = "qwen-code")]
     QwenCode,
     Agent,
+    /// A server application that speaks plain `OpenAI` Chat Completions over
+    /// HTTP (issue #840). It has no CLI to launch, configure or fingerprint, so
+    /// it is skipped by every command-line selector (`with`, `setup`, …) and
+    /// is absent from [`ClientKind::ALL`] and [`CLIENT_INTEGRATIONS`]. It can be
+    /// listed in a provider's `supported_clients` and issued as a token's
+    /// `client_kind`; its requests are checked by protocol evidence alone.
+    #[value(skip)]
+    OpenAiChat,
 }
 
-/// Single source of truth for supported client launch mechanics.
-pub const CLIENT_INTEGRATIONS: [ClientIntegration; 8] = [
-    ClientIntegration {
-        kind: ClientKind::Codex,
-        name: "Codex CLI",
-        command: "codex",
-        dialect: "OpenAI Responses",
-        token_env: Some(CODEX_TOKEN_ENV),
-        base_url_env: None,
-        endpoint_suffix: crate::route_contract::service_base_path(
-            crate::route_contract::ServiceKind::Codex,
-        ),
-        model_owners: &[OPENAI_MODEL_OWNER, ZAI_MODEL_OWNER],
-        strict_owner: true,
-        default_reasoning_effort: DEFAULT_OPENAI_REASONING_EFFORT,
-        model_arg: Some("--model"),
-        non_interactive_arg: Some("exec"),
-        non_interactive_aliases: &[],
-        non_interactive_arg_takes_a_value: false,
-        isolation: ClientIsolation::Home,
-        setup_limitation: None,
-    },
-    ClientIntegration {
-        kind: ClientKind::ClaudeCode,
-        name: "Claude Code",
-        command: "claude",
-        dialect: "Anthropic Messages",
-        token_env: Some(CLAUDE_TOKEN_ENV),
-        base_url_env: Some(CLAUDE_BASE_ENV),
-        endpoint_suffix: crate::route_contract::service_base_path(
-            crate::route_contract::ServiceKind::Anthropic,
-        ),
-        model_owners: &[ANTHROPIC_MODEL_OWNER, ZAI_MODEL_OWNER],
-        strict_owner: true,
-        default_reasoning_effort: DEFAULT_ANTHROPIC_REASONING_EFFORT,
-        model_arg: Some("--model"),
-        non_interactive_arg: Some("--print"),
-        non_interactive_aliases: &["-p"],
-        non_interactive_arg_takes_a_value: false,
-        isolation: ClientIsolation::ClaudeConfig,
-        setup_limitation: None,
-    },
-    ClientIntegration {
-        kind: ClientKind::Cursor,
-        name: "Cursor CLI",
-        command: "cursor-agent",
-        dialect: "Cursor private",
-        token_env: None,
-        base_url_env: None,
-        endpoint_suffix: "",
-        model_owners: &[],
-        strict_owner: false,
-        default_reasoning_effort: "",
-        model_arg: None,
-        non_interactive_arg: None,
-        non_interactive_aliases: &[],
-        non_interactive_arg_takes_a_value: false,
-        isolation: ClientIsolation::Unsupported,
-        setup_limitation: Some(
-            "Cursor CLI accepts CURSOR_API_ENDPOINT, but speaks Connect-RPC over an unversioned private agent.v1/aiserver.v1 protocol rather than a supported vendor API; native Cursor routing is not implemented. See docs/use-cases/cli-cursor.md for the support tier, the scoped adapter work, and the opt-in TLS-proxy route",
-        ),
-    },
-    ClientIntegration {
-        kind: ClientKind::GeminiCli,
-        name: "Gemini CLI",
-        command: "gemini",
-        dialect: "Gemini native",
-        token_env: Some("GEMINI_API_KEY"),
-        base_url_env: Some("GOOGLE_GEMINI_BASE_URL"),
-        endpoint_suffix: crate::route_contract::service_base_path(
-            crate::route_contract::ServiceKind::Gemini,
-        ),
-        model_owners: &[GOOGLE_MODEL_OWNER],
-        strict_owner: false,
-        default_reasoning_effort: DEFAULT_OPENAI_REASONING_EFFORT,
-        model_arg: Some("--model"),
-        non_interactive_arg: Some("-p"),
-        non_interactive_aliases: &["--prompt"],
-        non_interactive_arg_takes_a_value: true,
-        isolation: ClientIsolation::GeminiHome,
-        setup_limitation: Some(
-            "Gemini CLI permanent setup is unavailable because its individual Code Assist flow aborts with IneligibleTierError; use `link-assistant-router with gemini` for isolated API-key mode",
-        ),
-    },
-    ClientIntegration {
-        kind: ClientKind::GrokCli,
-        name: "Grok CLI",
-        command: "grok",
-        dialect: "OpenAI Chat",
-        token_env: Some(GROK_TOKEN_ENV),
-        base_url_env: Some(GROK_BASE_ENV),
-        endpoint_suffix: crate::route_contract::service_base_path(
-            crate::route_contract::ServiceKind::OpenAi,
-        ),
-        model_owners: &[],
-        strict_owner: false,
-        default_reasoning_effort: DEFAULT_OPENAI_REASONING_EFFORT,
-        model_arg: Some("--model"),
-        non_interactive_arg: Some("-p"),
-        non_interactive_aliases: &["--prompt"],
-        non_interactive_arg_takes_a_value: true,
-        isolation: ClientIsolation::Home,
-        setup_limitation: None,
-    },
-    ClientIntegration {
-        kind: ClientKind::Opencode,
-        name: "OpenCode",
-        command: "opencode",
-        dialect: "OpenAI Chat",
-        token_env: Some(ROUTER_TOKEN_ENV),
-        base_url_env: None,
-        endpoint_suffix: crate::route_contract::service_base_path(
-            crate::route_contract::ServiceKind::OpenAi,
-        ),
-        model_owners: &[],
-        strict_owner: false,
-        default_reasoning_effort: DEFAULT_OPENAI_REASONING_EFFORT,
-        model_arg: Some("--model"),
-        non_interactive_arg: Some("run"),
-        non_interactive_aliases: &[],
-        non_interactive_arg_takes_a_value: false,
-        isolation: ClientIsolation::ConfigFile,
-        setup_limitation: None,
-    },
-    ClientIntegration {
-        kind: ClientKind::QwenCode,
-        name: "Qwen Code",
-        command: "qwen",
-        dialect: "OpenAI Chat",
-        token_env: Some(ROUTER_TOKEN_ENV),
-        base_url_env: Some("OPENAI_BASE_URL"),
-        endpoint_suffix: crate::route_contract::service_base_path(
-            crate::route_contract::ServiceKind::Qwen,
-        ),
-        model_owners: &[QWEN_MODEL_OWNER],
-        strict_owner: false,
-        default_reasoning_effort: DEFAULT_OPENAI_REASONING_EFFORT,
-        model_arg: Some("--model"),
-        non_interactive_arg: None,
-        non_interactive_aliases: &["-p", "--prompt"],
-        non_interactive_arg_takes_a_value: true,
-        isolation: ClientIsolation::Home,
-        setup_limitation: None,
-    },
-    ClientIntegration {
-        kind: ClientKind::Agent,
-        name: "Link.Assistant Agent",
-        command: "agent",
-        dialect: "OpenAI Chat",
-        token_env: Some(ROUTER_TOKEN_ENV),
-        base_url_env: None,
-        endpoint_suffix: crate::route_contract::service_base_path(
-            crate::route_contract::ServiceKind::OpenAi,
-        ),
-        model_owners: &[],
-        strict_owner: false,
-        default_reasoning_effort: DEFAULT_OPENAI_REASONING_EFFORT,
-        model_arg: Some("--model"),
-        non_interactive_arg: Some("--prompt"),
-        non_interactive_aliases: &["-p"],
-        non_interactive_arg_takes_a_value: true,
-        isolation: ClientIsolation::ConfigFile,
-        setup_limitation: None,
-    },
-];
-
 impl ClientKind {
+    /// Every CLI adapter the router can launch, set up or diagnose. The
+    /// server-application kind [`ClientKind::OpenAiChat`] is deliberately not
+    /// listed: it has no launch mechanics (issue #840).
     pub const ALL: [Self; 8] = [
         Self::Codex,
         Self::ClaudeCode,
@@ -403,7 +250,16 @@ impl ClientKind {
 
     #[must_use]
     pub const fn integration(self) -> &'static ClientIntegration {
-        &CLIENT_INTEGRATIONS[self as usize]
+        match self {
+            Self::OpenAiChat => &OPENAI_CHAT_INTEGRATION,
+            _ => &CLIENT_INTEGRATIONS[self as usize],
+        }
+    }
+
+    /// Whether this kind is a server application rather than a CLI adapter.
+    #[must_use]
+    pub const fn is_server_application(self) -> bool {
+        matches!(self, Self::OpenAiChat)
     }
 
     /// Parse a canonical client adapter name or one of its documented aliases.
@@ -418,6 +274,7 @@ impl ClientKind {
             "opencode" => Some(Self::Opencode),
             "qwen" | "qwen-code" => Some(Self::QwenCode),
             "agent" => Some(Self::Agent),
+            "openai-chat" => Some(Self::OpenAiChat),
             _ => None,
         }
     }
@@ -452,6 +309,7 @@ impl ClientKind {
             Self::Opencode => "opencode",
             Self::QwenCode => "qwen-code",
             Self::Agent => "agent",
+            Self::OpenAiChat => "openai-chat",
         }
     }
 }
@@ -547,6 +405,9 @@ impl ClientManager {
             ClientKind::Opencode => self.config_home.join("opencode/opencode.json"),
             ClientKind::QwenCode => self.qwen_home.join("settings.json"),
             ClientKind::Agent => self.config_home.join("link-assistant-agent/opencode.json"),
+            // A server application has no client configuration of its own; the
+            // router's managed environment file is the only path it can own.
+            ClientKind::OpenAiChat => self.environment_path(client),
         }
     }
 
@@ -619,7 +480,10 @@ impl ClientManager {
                     .join(OWNERSHIP_MARKER),
             ),
             ClientKind::QwenCode => Some(self.qwen_home.join(OWNERSHIP_MARKER)),
-            ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::GrokCli => None,
+            ClientKind::Cursor
+            | ClientKind::GeminiCli
+            | ClientKind::GrokCli
+            | ClientKind::OpenAiChat => None,
         }
     }
 
@@ -652,7 +516,7 @@ impl ClientManager {
                         .flatten()
                 }))
             }
-            ClientKind::Cursor => Ok(None),
+            ClientKind::Cursor | ClientKind::OpenAiChat => Ok(None),
         };
         let (base_url, unreadable) = match read {
             Ok(base_url) => (base_url, None),
@@ -755,7 +619,7 @@ impl ClientManager {
             }
             ClientKind::QwenCode => self.setup_qwen(&endpoint, models),
             ClientKind::GrokCli => Ok(unchanged(self.config_path(client))),
-            ClientKind::Cursor | ClientKind::GeminiCli => unreachable!(),
+            ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::OpenAiChat => unreachable!(),
         }
     }
 
@@ -765,9 +629,10 @@ impl ClientManager {
             ClientKind::ClaudeCode => self.remove_claude(),
             ClientKind::Opencode | ClientKind::Agent => self.remove_json_provider(client),
             ClientKind::QwenCode => self.remove_qwen(),
-            ClientKind::GrokCli | ClientKind::Cursor | ClientKind::GeminiCli => {
-                Ok(unchanged(self.config_path(client)))
-            }
+            ClientKind::GrokCli
+            | ClientKind::Cursor
+            | ClientKind::GeminiCli
+            | ClientKind::OpenAiChat => Ok(unchanged(self.config_path(client))),
         }?;
         let environment = self.environment_path(client);
         if environment.exists() {

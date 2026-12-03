@@ -58,7 +58,7 @@ ClientRotated = TypedDict('ClientRotated', {'revoked': 'str', 'token': 'str'}, t
 ClientStatus = TypedDict('ClientStatus', {'base_url': 'str | None', 'client': 'str', 'config_path': 'str', 'configured': 'bool', 'conflicts': 'list[str]', 'dialect': 'str', 'effective_source': 'ClientStatus_ConfigSource | None', 'installed': 'bool', 'ownership_state': 'ClientStatus_OwnershipState', 'token_env': 'str | None', 'token_env_set': 'bool', 'unreadable': 'str | None', 'unsupported': 'str | None'}, total=False)
 ClientStatus_ConfigSource = Literal['ambient-environment', 'public-config', 'managed-environment', 'ownership-metadata']
 ClientStatus_OwnershipState = Literal['unconfigured', 'foreign', 'managed-intact', 'managed-drifted', 'ambiguous']
-ClientTokenIssued = TypedDict('ClientTokenIssued', {'client_kind': 'Any', 'label': 'Any', 'model_policy': 'Any', 'principal_id': 'Any', 'token': 'Any', 'ttl_hours': 'Any'}, total=False)
+ClientTokenIssued = TypedDict('ClientTokenIssued', {'budget_basis': 'IssueClientTokenRequest_BudgetBasis | None', 'budget_reset': 'Any', 'budget_usd': 'Any', 'client_kind': 'Any', 'label': 'Any', 'model_policy': 'Any', 'principal_id': 'Any', 'token': 'Any', 'ttl_hours': 'Any'}, total=False)
 ConfirmRequest = TypedDict('ConfirmRequest', {'claim_id': 'str'}, total=False)
 Confirmed = TypedDict('Confirmed', {'claimed': 'bool'}, total=False)
 CooldownReset = TypedDict('CooldownReset', {'account': 'str | None', 'model': 'str | None'}, total=False)
@@ -79,7 +79,9 @@ EmergencyStatus = TypedDict('EmergencyStatus', {'active': 'bool', 'bypassed_by_r
 GeminiError = TypedDict('GeminiError', {'error': 'dict[str, Any]'}, total=False)
 GitHubError = TypedDict('GitHubError', {'message': 'str'}, total=False)
 Health = TypedDict('Health', {'status': 'str', 'version': 'str'}, total=False)
-IssueClientTokenRequest = TypedDict('IssueClientTokenRequest', {'allow_model_substitution': 'bool', 'allowed_models': 'list[str]', 'client_kind': 'str', 'ephemeral': 'bool', 'label': 'str | None', 'max_requests': 'int | None', 'model_substitution_source': 'str | None', 'run_lease': 'bool', 'sliding_expiry': 'bool | None', 'ttl_hours': 'int | None'}, total=False)
+IssueClientTokenRequest = TypedDict('IssueClientTokenRequest', {'allow_model_substitution': 'bool', 'allowed_models': 'list[str]', 'budget_basis': 'IssueClientTokenRequest_BudgetBasis | None', 'budget_reset': 'IssueClientTokenRequest_BudgetReset | None', 'budget_usd': 'float | None', 'client_kind': 'str', 'ephemeral': 'bool', 'label': 'str | None', 'max_requests': 'int | None', 'model_substitution_source': 'str | None', 'run_lease': 'bool', 'sliding_expiry': 'bool | None', 'ttl_hours': 'int | None'}, total=False)
+IssueClientTokenRequest_BudgetBasis = Literal['list'] | Literal['actual']
+IssueClientTokenRequest_BudgetReset = Literal['none'] | Literal['daily']
 IssueTokenRequest = TypedDict('IssueTokenRequest', {'account': 'str | None', 'allowed_models': 'list[str] | None', 'budget_basis': 'IssueTokenRequest_BudgetBasis | None', 'budget_reset': 'IssueTokenRequest_BudgetReset | None', 'budget_usd': 'float | None', 'github_repos': 'list[str] | None', 'label': 'str | None', 'max_requests': 'int | None', 'max_tokens': 'int | None', 'rate_limit_per_minute': 'int | None', 'scope': 'str | None', 'sliding_expiry': 'bool | None', 'ttl_hours': 'int | None'}, total=False)
 IssueTokenRequest_BudgetBasis = Literal['list'] | Literal['actual']
 IssueTokenRequest_BudgetReset = Literal['none'] | Literal['daily']

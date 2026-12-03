@@ -14,8 +14,9 @@ The model catalog release for issue #727 adds `model_catalog_sources` to the pub
 
 The dollar-budget release for issue #835 adds `budget` to the public `TokenRecord` and `IssueRequest` structs, `budget_limit_microusd` and `budget_reset` to `RotateOverrides`, `budget_usd` and `budget_reset` to the `IssueTokenRequest` and `RotateClientTokenRequest` bodies, and an optional `token_budgets` map to `UsageSnapshot` (not listed in `required`, so the v1 contract stays backward compatible). Exhaustive literals must add `budget: None` (or the new rotation fields as `None`), or use `..Default::default()` where the struct implements `Default`. Stored records and request bodies without these fields keep deserializing unchanged. This addition uses the same documented minor-release exception for constructible structs. Exhaustive `TokenError` matches must handle `BudgetExceeded(DollarBudgetFacts)` and `BudgetPriceUnknown(String)` under the existing enum-variant exception.
 
-Issue #841 adds `budget_basis` to the issuance and client-rotation bodies and
-to Rust's `RotateOverrides`. `ProviderRecord`, `RedactedProviderRecord`,
+Issue #841 adds `budget_basis` to `IssueTokenRequest`,
+`IssueClientTokenRequest`, `RotateClientTokenRequest` and Rust's
+`RotateOverrides`. `ProviderRecord`, `RedactedProviderRecord`,
 `ProviderUpsert` and `ResolvedProvider` expose `cost_multiplier`. Rust code
 using complete literals for those types can supply `None` for the optional
 fields. `TokenBudget::new` initializes both ledgers and defaults to list

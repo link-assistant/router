@@ -81,7 +81,9 @@ const fn package(client: ClientKind) -> Option<&'static str> {
         ClientKind::GeminiCli => Some("@google/gemini-cli"),
         ClientKind::Opencode => Some("opencode-ai"),
         ClientKind::QwenCode => Some("@qwen-code/qwen-code"),
-        ClientKind::Cursor | ClientKind::GrokCli | ClientKind::Agent => None,
+        ClientKind::Cursor | ClientKind::GrokCli | ClientKind::Agent | ClientKind::OpenAiChat => {
+            None
+        }
     }
 }
 

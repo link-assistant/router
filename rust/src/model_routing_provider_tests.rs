@@ -59,7 +59,8 @@ fn catalog_identity_for(
         crate::clients::ClientKind::Opencode
         | crate::clients::ClientKind::GrokCli
         | crate::clients::ClientKind::Cursor
-        | crate::clients::ClientKind::Agent => {
+        | crate::clients::ClientKind::Agent
+        | crate::clients::ClientKind::OpenAiChat => {
             headers.insert("authorization", HeaderValue::from_static("Bearer redacted"));
             "/api/services/openai/v1/models"
         }

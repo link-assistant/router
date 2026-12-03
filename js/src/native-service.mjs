@@ -175,6 +175,7 @@ export function createNativeService({core,authorize,routingContext,configuration
       if(!service || !matchHTTPRoute('GET',path) || !/\/(?:responses|realtime|live)(?:\/[^/]+)?$/.test(path))throw new ProtocolError('Route not found',404);
       const claims=await authorize(request,false),client=claims.client_kind ?? claims.client;
       if(!client || !claims.principal_id)throw new ProtocolError('Native services require a client and principal bound Router token',403);
+      if(client === 'openai-chat')throw new ProtocolError('an openai-chat token may only call Chat Completions on /api/services/openai/v1',403);
       if(service === 'qwen')throw new ProtocolError('Qwen does not support Responses WebSocket transport',501);
       if(service === 'codex' && client !== 'codex')throw new ProtocolError('Codex service requires a Codex-bound Router token',403);
       const owner={client_kind:claims.client_kind,principal_id:claims.principal_id};
@@ -194,6 +195,8 @@ export function createNativeService({core,authorize,routingContext,configuration
       const claims = await authorize(request,false);
       const client = claims.client_kind ?? claims.client;
       if (!client || !claims.principal_id) throw new ProtocolError('Native services require a client and principal bound Router token',403);
+      // A server application holds only the Chat Completions surface of the OpenAI mount (issue #840).
+      if (client === 'openai-chat' && !/^\/api\/services\/openai\/v1\/chat\/completions(?:\/|$)/.test(path)) throw new ProtocolError('an openai-chat token may only call Chat Completions on /api/services/openai/v1',403);
       if (service === 'anthropic' && client !== 'claude' || service.startsWith('codex') && client !== 'codex') throw new ProtocolError('Native service requires a credential bound to its official client',403);
       if (service === 'codex-backend' && !request.headers.get('authorization')?.startsWith('Bearer at-')) throw new ProtocolError('Codex backend requires the paired Router-issued at- token',401);
       if (path === '/api/services/openai/v1/realtime/client_secrets') throw new ProtocolError('Router does not expose upstream Realtime client secrets',501);
