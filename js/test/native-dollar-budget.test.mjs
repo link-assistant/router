@@ -202,6 +202,11 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
   assert.deepEqual(await ownBudget.json(), {
     budget_usd: 0.025, spent_usd: Number(costHeader), reserved_usd: 0, remaining_usd: 0.005, reset_at: usage.reset_at,
   });
+  for (const headers of [{ 'x-api-key': issued.token }, { 'x-goog-api-key': issued.token }, { authorization: `token ${issued.token}` }]) {
+    const response = await router.fetch(new Request('http://router/api/usage/budget', { headers }));
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).spent_usd, Number(costHeader));
+  }
   assert.equal((await router.fetch(new Request('http://router/api/usage/budget'))).status, 401);
   assert.equal((await call('/api/usage/budget', 'GET', undefined, 'budget-operator')).status, 401);
 

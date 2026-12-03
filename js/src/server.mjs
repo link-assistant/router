@@ -53,7 +53,17 @@ function socketPeer(peer) {
   if(!mapped)return normalized;
   const high=parseInt(mapped[1],16),low=parseInt(mapped[2],16);return `${high>>>8}.${high&255}.${low>>>8}.${low&255}`;
 }
-const bearer = headers => { const a = headers.get('authorization'); return a?.match(/^(?:Bearer|token)\s+(.+)$/i)?.[1] ?? headers.get('x-api-key') ?? headers.get('x-goog-api-key'); };
+const bearer = headers => { const a = headers.get('authorization'); return a?.match(/^Bearer\s+(.+)$/i)?.[1] ?? headers.get('x-api-key'); };
+function clientBudgetRequest(request) {
+  const headers = request.headers;
+  const alternateScheme = headers.get('authorization')?.match(/^token (.+)$/i)?.[1];
+  if (!alternateScheme && bearer(headers)) return request;
+  const credential = alternateScheme ?? headers.get('x-goog-api-key');
+  if (!credential) return request;
+  const normalized = new Headers(headers);
+  normalized.set('authorization', `Bearer ${credential}`);
+  return new Request(request, { headers: normalized });
+}
 const protocolOf = candidate => {
   const value = candidate.protocol ?? candidate.provider?.protocol ?? candidate.provider?.type ?? candidate.provider;
   if (['anthropic', 'messages'].includes(value)) return 'anthropic';
@@ -457,7 +467,7 @@ export function createNativeRouter(options = {}) {
       }
       else if (path === '/api/usage/budget') {
         if (request.method !== 'GET') throw new ProtocolError('Method not allowed', 405);
-        const claims = await authorize(request, false);
+        const claims = await authorize(authenticate ? request : clientBudgetRequest(request), false);
         if (!core.tokens?.budgetUsageFor) throw new ProtocolError('Token budgets are unavailable', 503);
         const usage = await core.tokens.budgetUsageFor(claims.sub ?? claims.id);
         if (!usage) throw new ProtocolError('An active issued Router token is required', 401);
