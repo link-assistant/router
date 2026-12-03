@@ -248,7 +248,8 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
 });
 
 test('legacy list spend survives rotation to actual basis and both ledgers reset together', async () => {
-  let now = 20_000 * DAY + 100;
+  const dayStart = 20_000 * DAY;
+  let now = dayStart + 100;
   const store = new MemoryTokenStore();
   const tokens = new TokenManager({ secret, store, clock: () => now });
   await assert.rejects(tokens.issue({ budget_basis: 'actual' }), /budget_basis needs budget_usd/);
@@ -270,7 +271,7 @@ test('legacy list spend survives rotation to actual basis and both ledgers reset
   const usage = (await tokens.budgetUsages())[replacement.id];
   assert.deepEqual([usage.spent_list_usd, usage.spent_actual_usd, usage.remaining_usd], [0.0012, 0.0009, 0.0001]);
 
-  now += DAY;
+  now = dayStart + DAY;
   const reset = (await tokens.budgetUsages())[replacement.id];
   assert.deepEqual([reset.spent_list_usd, reset.spent_actual_usd, reset.remaining_usd], [0, 0, 0.001]);
 });
