@@ -149,9 +149,11 @@ export class TokenManager {
   }
   async replaceSpending(id, previous, quote) {
     return this.store.transaction(records => {
-      const budget = records.get(id)?.budget;
-      if (!budget) return { verdict: 'admitted', reserved_microusd: 0 };
-      return replaceSpending(budget, this.clock(), quote(), previous);
+      const record = records.get(id), now = this.clock();
+      if (!record?.budget || record.revoked || record.expires_at < now-this.leeway) {
+        throw new RouterError('revoked','Token unavailable',401);
+      }
+      return replaceSpending(record.budget, now, quote(), previous);
     });
   }
   admitRecord(r, now, reserve) {

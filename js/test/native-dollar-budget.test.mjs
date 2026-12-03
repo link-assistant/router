@@ -308,6 +308,23 @@ test('failover reprices a dollar reservation before forwarding to a second provi
   assert.equal(record.budget.reserved_microusd, 0);
 });
 
+test('failover refuses a dollar reservation whose token was revoked or removed', async () => {
+  const tokens = new TokenManager({ secret, store: new MemoryTokenStore() });
+  for (const ephemeral of [false, true]) {
+    const { id } = await tokens.issue({ budget_usd: 0.001, budget_basis: 'actual', ephemeral });
+    const held = await tokens.admitSpending(id, 10, () => ({ list: 500, actual: 200 }));
+    assert.equal(held.reserved_microusd, 200);
+    await tokens.revoke(id);
+    if (ephemeral) await tokens.issue({});
+    await assert.rejects(
+      tokens.replaceSpending(id, held.reserved_microusd, () => assert.fail('an inactive token reached price lookup')),
+      { code: 'revoked', status: 401 },
+    );
+    await tokens.settle(id, 10, 0, { budgeted: true, reserved_microusd: held.reserved_microusd });
+    if (!ephemeral) assert.equal((await tokens.get(id)).budget.reserved_microusd, 0);
+  }
+});
+
 test('a custom list-only token manager receives numeric quotes across failover', { timeout: 10_000 }, async () => {
   const tokens = new TokenManager({ secret, store: new MemoryTokenStore() });
   const { token, id } = await tokens.issue({ budget_usd: 0.01 });
