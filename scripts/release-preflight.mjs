@@ -45,9 +45,13 @@ function uploadCleanupLocation(location, uploads) {
   const { origin, pathname } = new URL(uploads);
   // OCI permits an opaque or offloaded Location. Only send the scoped
   // credential and DELETE request to this registry's image upload path.
-  if (cleanup.origin !== origin || cleanup.username || cleanup.password ||
-      !cleanup.pathname.startsWith(pathname) || cleanup.pathname === pathname) return undefined;
-  return cleanup;
+  if (cleanup.origin !== origin || cleanup.username || cleanup.password) {
+    return { reason: 'outside its authenticated origin' };
+  }
+  if (!cleanup.pathname.startsWith(pathname) || cleanup.pathname === pathname) {
+    return { reason: 'outside the scoped upload path' };
+  }
+  return { cleanup };
 }
 
 export async function validateRegistryCredentials(env, fetchImpl = globalThis.fetch) {
@@ -155,16 +159,22 @@ export async function validateRegistryCredentials(env, fetchImpl = globalThis.fe
     const uploads = `${endpoint}/blobs/uploads/`;
     const opened = await request(uploads, { method: 'POST', headers: bearer(pushToken) });
     requireStatus(opened, [202], 'Registry blob-upload permission check');
-    const cleanup = uploadCleanupLocation(opened.headers.get('location'), uploads);
-    if (!cleanup) {
-      return { verdict: 'verified', detail: 'Registry accepted the empty upload session. Its cleanup URL is outside the scoped upload path' };
+    const { cleanup, reason } = uploadCleanupLocation(opened.headers.get('location'), uploads);
+    if (reason) {
+      return { verdict: 'verified', detail: `Registry accepted the empty upload session. Its cleanup URL is ${reason}` };
     }
     try {
       const deleted = await request(cleanup, { method: 'DELETE', headers: bearer(pushToken) });
       if (deleted.status === 204) {
         return { verdict: 'verified', detail: 'Registry accepted and cancelled an empty upload session' };
       }
-      return { verdict: 'verified', detail: `Registry accepted the empty upload session. Cleanup returned HTTP ${deleted.status}` };
+      const challenge = deleted.headers.get('www-authenticate') ?? '';
+      const scopes = challenge.match(/(?:^Bearer\s+|,\s*)scope\s*=\s*"([^"]*)"/i)?.[1].split(/\s+/) ?? [];
+      const imageScope = `repository:${image}:`;
+      const requestedDelete = deleted.status === 401 && scopes.some(scope =>
+        scope.startsWith(imageScope) && scope.slice(imageScope.length).split(',').includes('delete'));
+      const detail = `Registry accepted the empty upload session. Empty upload cleanup returned HTTP ${deleted.status}`;
+      return { verdict: 'verified', detail: requestedDelete ? `${detail} and requested delete permission for the current image` : detail };
     } catch {
       return { verdict: 'verified', detail: 'Registry accepted the empty upload session. Cleanup was unreachable' };
     }

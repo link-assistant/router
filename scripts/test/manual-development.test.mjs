@@ -342,7 +342,7 @@ test('registry preflight distinguishes push access from empty upload cleanup', a
     });
   }
   const verified = await probe(202, '/opaque/fixture');
-  assert.match(verified.find(check => check.name === 'Docker Hub').detail, /Cleanup returned HTTP 401/);
+  assert.match(verified.find(check => check.name === 'Docker Hub').detail, /cleanup returned HTTP 401/);
   assert.match(verified.find(check => check.name === 'GHCR').detail, /outside the scoped upload path/);
   assert.equal(verified.filter(check => ['Docker Hub', 'GHCR'].includes(check.name) && check.verdict === 'verified').length, 2);
   assert.deepEqual(calls.filter(([, , method]) => method === 'DELETE'), [

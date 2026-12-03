@@ -86,7 +86,7 @@ test('preflight distinguishes denials, unavailable endpoints, and the npm bootst
     }
   });
   const results = await validateRegistryCredentials(mockCredentials, fetch);
-  assert.deepEqual(results.map(result => result.verdict), ['bootstrap', 'unknown', 'unknown', 'denied', 'unknown']);
+  assert.deepEqual(results.map(result => result.verdict), ['bootstrap', 'unknown', 'unknown', 'denied', 'verified']);
   assert.match(results[3].detail, /Set DOCKERHUB_TOKEN to a token with write access/);
   assert.match(results[4].detail, /outside its authenticated origin/);
   assert.ok(calls.every(call => !call.includes('other.example')));
@@ -95,10 +95,10 @@ test('preflight distinguishes denials, unavailable endpoints, and the npm bootst
 });
 
 test('image preflight diagnoses cleanup location failures without logging the locator', async () => {
-  for (const [location, diagnostic] of [
-    [null, /omitted the upload cleanup location/],
-    ['https://[broken?sensitive=value', /invalid upload cleanup URL/],
-    ['/v2/another/image/blobs/uploads/session?sensitive=value', /outside the current image upload path/],
+  for (const [location, verdict, diagnostic] of [
+    [null, 'unknown', /omitted the upload cleanup location/],
+    ['https://[broken?sensitive=value', 'unknown', /invalid upload cleanup URL/],
+    ['/v2/another/image/blobs/uploads/session?sensitive=value', 'verified', /outside the scoped upload path/],
   ]) {
     const { fetch, calls } = fixture((url, options) => {
       if (url.hostname === 'ghcr.io' && options.method === 'POST') {
@@ -106,7 +106,7 @@ test('image preflight diagnoses cleanup location failures without logging the lo
       }
     });
     const ghcr = (await validateRegistryCredentials(mockCredentials, fetch)).find(({ name }) => name === 'GHCR');
-    assert.equal(ghcr.verdict, 'unknown');
+    assert.equal(ghcr.verdict, verdict);
     assert.match(ghcr.detail, diagnostic);
     assert.doesNotMatch(ghcr.detail, /sensitive|another\/image/);
     assert.ok(calls.every(call => !call.startsWith('DELETE ghcr.io')));
@@ -130,7 +130,7 @@ test('image preflight reports the cleanup scope for the current image without lo
     });
     const results = await validateRegistryCredentials(mockCredentials, fetch);
     const dockerHub = results.find(({ name }) => name === 'Docker Hub');
-    assert.equal(dockerHub.verdict, 'denied');
+    assert.equal(dockerHub.verdict, 'verified');
     assert.match(dockerHub.detail, /Empty upload cleanup returned HTTP 401/);
     assert.equal(dockerHub.detail.includes('requested delete permission for the current image'), requestsDelete);
     assert.doesNotMatch(dockerHub.detail, /sensitive|repository:/);
