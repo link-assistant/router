@@ -70,15 +70,19 @@ async fn upstream(hits: Arc<AtomicUsize>) -> String {
     format!("http://{address}/v1")
 }
 
+/// Placeholder public endpoint the record is saved with before it is pointed
+/// at the loopback fake.
+const PUBLIC_BASE_URL: &str = "https://llm.example.com/v1";
+
 /// Register the provider the way an operator does, listing only the server
 /// application as its supported client.
 fn seed_stored_provider(data: &std::path::Path, base_url: &str) {
-    ProviderStore::open(data, TOKEN_SECRET)
-        .expect("open provider store")
+    let store = ProviderStore::open(data, TOKEN_SECRET).expect("open provider store");
+    store
         .upsert(ProviderUpsert {
             name: "neuraldeep".into(),
             kind: Some("openai-compatible".into()),
-            base_url: base_url.into(),
+            base_url: PUBLIC_BASE_URL.into(),
             default_model: Some(MODEL.into()),
             models: Some(vec![MODEL.into()]),
             supported_clients: Some(vec!["openai-chat".into()]),
@@ -92,6 +96,15 @@ fn seed_stored_provider(data: &std::path::Path, base_url: &str) {
             if_absent: false,
         })
         .expect("install the provider");
+    drop(store);
+    // Saving refuses a loopback host unless this test process itself allows
+    // private networks; the Router under test does (issue #669). Point the
+    // stored record at the loopback fake, as the z.ai e2e test does.
+    let path = data.join("providers.lenv");
+    let stored = std::fs::read_to_string(&path).expect("read provider store");
+    assert!(stored.contains(PUBLIC_BASE_URL), "{stored}");
+    std::fs::write(&path, stored.replace(PUBLIC_BASE_URL, base_url))
+        .expect("point the provider at the fake upstream");
 }
 
 fn router(data: &std::path::Path, home: &std::path::Path) -> Command {
