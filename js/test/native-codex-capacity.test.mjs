@@ -128,6 +128,33 @@ test('priced native image streams report the cost of the final image', {timeout:
   assert.deepEqual(usage.settled, [5, 5]);
 });
 
+test('priced native JSON preserves the response at and above the inspection limit', {timeout: 4000}, async () => {
+  const usage = {}, core = routerCore(undefined, usage);
+  core.config.pricing = { model: [{ name: 'gpt-5', 'input-per-mtok': 10, 'output-per-mtok': 20 }] };
+  const raw = Buffer.from(JSON.stringify({data: [{b64_json: 'YQ=='}], usage: {
+    input_tokens: 3, output_tokens: 2, total_tokens: 5,
+  }}, null, 2));
+  for (const [maxResponseBytes, cost] of [[raw.length, '0.00007'], [32, null]]) {
+    const router = createNativeRouter({core, maxResponseBytes, fetch: async () => new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(raw.subarray(0, 20));
+        controller.enqueue(raw.subarray(20, 40));
+        controller.enqueue(raw.subarray(40));
+        controller.close();
+      },
+    }), {headers: {'content-type': 'application/json; charset=utf-8'}})});
+    const response = await router.fetch(new Request('http://router/api/services/codex/v1/images/generations', {
+      method: 'POST',
+      headers: {authorization: bearer, 'content-type': 'application/json'},
+      body: JSON.stringify({model: 'gpt-5', prompt: 'A snow-covered tree'}),
+    }));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-router-cost-usd'), cost);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), raw);
+  }
+  assert.deepEqual(usage.settled, [5, 0]);
+});
+
 test('Codex compaction retries the exact overload message and preserves the successful body', {timeout: 4000}, async () => {
   let attempts = 0;
   const router = createNativeRouter({

@@ -39,6 +39,54 @@ export async function boundedBytes(request, limit) {
   } finally { reader.releaseLock(); }
   return Buffer.concat(parts,length);
 }
+
+async function inspectNativeJson(body, limit, settle) {
+  const reader = body.getReader(), prefix = [];
+  let length = 0;
+  while (length <= limit) {
+    const next = await reader.read().catch(() => undefined);
+    if (!next) break;
+    if (next.done) {
+      reader.releaseLock();
+      return { raw: Buffer.concat(prefix, length) };
+    }
+    prefix.push(next.value);
+    length += next.value.byteLength;
+  }
+
+  // The response still belongs to the native relay when inspection falls back.
+  let index = 0, cancelled = false, settlement;
+  const finish = () => settlement ??= (async () => {
+    reader.releaseLock();
+    await settle();
+  })();
+  const stream = new ReadableStream({
+    async pull(controller) {
+      if (index < prefix.length) {
+        controller.enqueue(prefix[index++]);
+        if (index === prefix.length) prefix.length = 0;
+        return;
+      }
+      try {
+        const { done, value } = await reader.read();
+        if (cancelled) return;
+        if (!done) controller.enqueue(value);
+        else {
+          await finish();
+          if (!cancelled) controller.close();
+        }
+      } catch (error) {
+        try { await finish(); } finally { if (!cancelled) controller.error(error); }
+      }
+    },
+    async cancel(reason) {
+      cancelled = true;
+      try { if (!settlement) await reader.cancel(reason); } finally { await finish(); }
+    },
+  });
+  return { stream };
+}
+
 const captureFailure = (status,message) => Object.assign(new ProtocolError(message,status),{resourceCapture:true});
 function sseBoundary(bytes) {
   const crlf = bytes.indexOf('\r\n\r\n'), lf = bytes.indexOf('\n\n');
@@ -435,17 +483,19 @@ export function createNativeService({core,authorize,routingContext,admitInferenc
         const responseStream = contentType.includes('text/event-stream') || codexCreate && document?.stream;
         const usage = new UsageTracker({ maxBytes: maxResponseBytes });
         if (spending?.rate && !responseStream && /(?:\/|\+)json(?:;|$)/.test(contentType)) {
-          let raw;
-          try { raw = await boundedBytes(upstream, maxResponseBytes); }
-          catch (error) {
-            await spending.settle();
+          let inspected;
+          try { inspected = await inspectNativeJson(upstream.body, maxResponseBytes, spending.settle); }
+          catch {
             cleanup();
-            throw new ProtocolError(error.status === 413 ? 'Upstream response exceeds limit' : 'Upstream response could not be read', 502);
+            await spending.settle();
+            throw new ProtocolError('Upstream response could not be read', 502);
           }
-          try { usage.observe(JSON.parse(raw.toString('utf8'))); } catch { /* Leave malformed bodies for the existing relay validation. */ }
-          const usd = await spending.settle(usage.pricedSettlement());
-          if (usd !== undefined) headers.set('x-router-cost-usd', String(usd));
-          upstream = new Response(raw, { status: upstream.status, headers: upstream.headers });
+          if (inspected.raw) {
+            try { usage.observe(JSON.parse(inspected.raw.toString('utf8'))); } catch { /* Leave malformed bodies for the existing relay validation. */ }
+            const usd = await spending.settle(usage.pricedSettlement());
+            if (usd !== undefined) headers.set('x-router-cost-usd', String(usd));
+          }
+          upstream = new Response(inspected.raw ?? inspected.stream, { status: upstream.status, headers: upstream.headers });
         } else if (spending && responseStream) {
           const limit = path.includes('/images/') ? maxResponseBytes : Math.min(maxResponseBytes, 1024 * 1024);
           const stream = settleNativeResponseStream(upstream.body, usage, spending, limit);
