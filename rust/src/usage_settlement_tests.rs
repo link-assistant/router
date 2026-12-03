@@ -206,8 +206,10 @@ fn a_cost_receipt_requires_both_a_price_and_final_measured_usage() {
     };
     let complete = sse(&[json!({"choices": [], "usage": {"total_tokens": 5}})]);
     let missing = sse(&[json!({"type": "response.completed", "response": {}})]);
-    let partial = sse(&[json!({"candidates": [{"content": {"parts": [{"text": "abcdefgh"}]}}],
-        "usageMetadata": {"promptTokenCount": 3}})]);
+    let partial = sse(&[
+        json!({"candidates": [{"content": {"parts": [{"text": "abcdefgh"}]}}],
+        "usageMetadata": {"promptTokenCount": 3}}),
+    ]);
     for (model_price, body, expected) in [
         (Some(price), &complete, Some(5)),
         (Some(free), &complete, Some(0)),
