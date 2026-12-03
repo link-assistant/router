@@ -18,8 +18,11 @@ Issue #843 extends the same minor-release exception to the public
 `IssueClientTokenRequest` struct. Exhaustive Rust literals add
 `budget_usd: None` and `budget_reset: None` for unlimited spend. Both fields are
 optional in JSON. Complete `TokenOp::Issue` construction also supplies
-`client`, `budget_usd`, and `budget_reset` as optional fields. The managed
-issuance response adds `id`, `budget_usd`, and
-`budget_reset` as optional v1 schema properties.
+`client`, `budget_usd`, and `budget_reset` as optional fields. The
+`enum_struct_variant_field_added` lint remains enabled with a minor-release
+requirement for this CLI parser expansion. Restore its default major-release
+requirement after these fields reach the comparison baseline. The managed
+issuance response adds `id`, `budget_usd`, and `budget_reset` as optional v1
+schema properties.
 
 Official package versions must equal Cargo.toml, the catalog and the release tag. Release preparation regenerates metadata before committing and tagging; packaging runs with the tag as the Actions source ref. Published archives, contracts and packages are attested and verified against the exact tag and commit before stable promotion. npm and PyPI trusted publishers must be configured for this repository's `release.yml`; missing registry authorization fails the gate instead of marking a partially published release delivered.
