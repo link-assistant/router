@@ -240,11 +240,14 @@ jobs:
       # downloaded Cargo dependencies.
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          disable_annotations: true
 
       # Scoped to this job rather than the workflow: a job without the step
       # above has no `sccache` binary, and `RUSTC_WRAPPER` pointing at a missing
       # executable fails every cargo invocation outright.
       - name: Route compilation through sccache
+        id: sccache
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
@@ -374,6 +377,10 @@ jobs:
           rust-script --test scripts/check-workflow-tools.rs
           rust-script scripts/check-workflow-tools.rs
 
+      - name: Report compiler cache statistics
+        if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}
+        run: node scripts/ci-sccache-stats.mjs
+
   # === DEPENDENCY AUDIT ===
   # A fresh advisory can affect an unchanged tree. Audit it on a schedule and
   # require a successful audit before creating a release or publishing a tag.
@@ -402,11 +409,14 @@ jobs:
       # so no extra infrastructure is involved.
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          disable_annotations: true
 
       # Scoped to this job rather than the workflow: a job without the step
       # above has no `sccache` binary, and `RUSTC_WRAPPER` pointing at a missing
       # executable fails every cargo invocation outright.
       - name: Route compilation through sccache
+        id: sccache
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
@@ -471,6 +481,10 @@ jobs:
             ~/.cargo/bin
           key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
+      - name: Report compiler cache statistics
+        if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}
+        run: node scripts/ci-sccache-stats.mjs
+
   # === TEST ===
   # Test runs independently of changelog check
   test:
@@ -509,11 +523,14 @@ jobs:
       # Use sccache for compiler output and cache Cargo downloads separately.
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          disable_annotations: true
 
       # Scoped to this job rather than the workflow: a job without the step
       # above has no `sccache` binary, and `RUSTC_WRAPPER` pointing at a missing
       # executable fails every cargo invocation outright.
       - name: Route compilation through sccache
+        id: sccache
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
@@ -736,6 +753,10 @@ jobs:
             ~/.cargo/git
           key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
+      - name: Report compiler cache statistics
+        if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}
+        run: node scripts/ci-sccache-stats.mjs
+
   # === COVERAGE ===
   # Instrument once on Linux; platform-specific behavior remains covered by the test matrix.
   coverage:
@@ -880,11 +901,14 @@ jobs:
       # so no extra infrastructure is involved.
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          disable_annotations: true
 
       # Scoped to this job rather than the workflow: a job without the step
       # above has no `sccache` binary, and `RUSTC_WRAPPER` pointing at a missing
       # executable fails every cargo invocation outright.
       - name: Route compilation through sccache
+        id: sccache
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
@@ -916,6 +940,10 @@ jobs:
             ~/.cargo/git
             target
           key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
+
+      - name: Report compiler cache statistics
+        if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}
+        run: node scripts/ci-sccache-stats.mjs
 
   # === AUTO RELEASE ===
   # Automatic release on push to main using changelog fragments

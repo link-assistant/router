@@ -13,6 +13,7 @@ import {
 import { runManualDevelopment } from '../check-manual-development-local.mjs';
 import { auditWorkflows, STAGES } from '../check-js-first-workflows.mjs';
 import { isCiObserverJob } from '../ci-observer-jobs.mjs';
+import { formatCompilerCacheStats } from '../ci-sccache-stats.mjs';
 import { SECRET_SCAN_WORKFLOW, SCOPE_WORKFLOW, usesScope } from '../ci-scope-policy.mjs';
 import './ci-scope.test.mjs';
 import { validateRegistryCredentials } from '../release-preflight.mjs';
@@ -480,15 +481,41 @@ test('parallel verification has a single writer for each dependency cache', () =
   for (const [name, job] of Object.entries(release)) {
     const setup = job.steps?.findIndex(step => step.uses?.startsWith('mozilla-actions/sccache-action@')) ?? -1;
     const enable = job.steps?.findIndex(step => step.run?.includes('RUSTC_WRAPPER=sccache')) ?? -1;
+    const report = job.steps?.findIndex(step => step.run === 'node scripts/ci-sccache-stats.mjs') ?? -1;
     if (compilationCacheJobs.includes(name)) {
       assert.ok(setup >= 0 && setup < enable, name);
+      assert.equal(job.steps[setup].with.disable_annotations, true);
+      assert.equal(job.steps[enable].id, 'sccache');
       assert.match(job.steps[enable].run, /SCCACHE_GHA_ENABLED=true/);
+      assert.equal(report, job.steps.length - 1, name);
+      assert.equal(job.steps[report].if, "${{ !cancelled() && steps.sccache.outcome == 'success' }}");
     } else {
       assert.equal(setup, -1, name);
       assert.equal(enable, -1, name);
+      assert.equal(report, -1, name);
     }
   }
   checkCache(parse(sources['mutants.yml']).jobs.mutants, 'matrix.shard == 0');
+});
+
+test('compiler cache notices distinguish storage errors from failed requests', () => {
+  const stats = {
+    cache_hits: { counts: {} },
+    cache_misses: { counts: { Rust: 882 } },
+    cache_errors: { counts: {} },
+    cache_read_errors: 0,
+    cache_write_errors: 565,
+  };
+  assert.equal(formatCompilerCacheStats(stats),
+    '0% hits (0 hits, 882 misses), 0 request errors, 0 read errors, 565 write errors');
+  assert.equal(formatCompilerCacheStats({
+    ...stats,
+    cache_hits: { counts: { Rust: 11, C: 1 } },
+    cache_misses: { counts: { Rust: 4 } },
+    cache_errors: { counts: { Rust: 4 } },
+    cache_read_errors: 3,
+    cache_write_errors: 2,
+  }), '60% hits (12 hits, 4 misses), 4 request errors, 3 read errors, 2 write errors');
 });
 
 test('coverage uploads reports after generation even if the later ratchet fails', () => {
