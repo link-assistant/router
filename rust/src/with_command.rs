@@ -447,10 +447,10 @@ impl TemporaryClient {
             // Claude itself; Router creates only its directory (issue #536).
             ClientKind::ClaudeCode => {}
             ClientKind::GeminiCli => write_gemini_settings(&manager.config_path(client))?,
-            ClientKind::Cursor => {
+            ClientKind::Cursor | ClientKind::OpenAiChat => {
                 return Err(client
                     .setup_limitation()
-                    .unwrap_or("Cursor is unsupported")
+                    .unwrap_or("this client cannot be launched")
                     .into());
             }
             _ => {
@@ -632,8 +632,11 @@ impl TemporaryClient {
                     )?;
                 }
             }
-            ClientKind::GrokCli | ClientKind::Opencode | ClientKind::Agent | ClientKind::Cursor => {
-            }
+            ClientKind::GrokCli
+            | ClientKind::Opencode
+            | ClientKind::Agent
+            | ClientKind::Cursor
+            | ClientKind::OpenAiChat => {}
         }
         Ok(Self {
             directory,

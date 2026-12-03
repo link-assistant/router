@@ -43,6 +43,20 @@ pub(crate) async fn route_openai_request(
         requested,
         crate::api_error::ApiDialect::OpenAi,
     )?;
+    // A server application's only evidence is the mount it calls. A fixed
+    // upstream forwards with the mount-neutral suffix, so the mount is checked
+    // here for every upstream mode, not only for automatic routing (#840).
+    let server_application = crate::clients::ClientKind::OpenAiChat;
+    if crate::client_policy::bound_client(&claims)
+        .is_ok_and(|(client, _)| client == server_application)
+        && !crate::client_policy::request_evidence(server_application, protocol, path, headers)
+    {
+        return Err(crate::proxy::error_response(
+            StatusCode::FORBIDDEN,
+            "permission_error",
+            "an openai-chat token may only call Chat Completions on /api/services/openai/v1",
+        ));
+    }
     if state.upstream_provider != UpstreamProvider::Auto {
         return crate::model_routing::route_state_with_subscription(state, body)
             .await

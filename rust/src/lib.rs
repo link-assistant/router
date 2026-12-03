@@ -217,6 +217,8 @@ mod anthropic_bridge_tests;
 #[cfg(test)]
 mod bridge_request_tests;
 #[cfg(test)]
+mod client_policy_openai_chat_tests;
+#[cfg(test)]
 mod client_policy_tests;
 #[cfg(test)]
 mod codex_loopback_bridge_tests;

@@ -54,23 +54,11 @@ pub async fn issue_token(
         );
     }
 
-    let budget = match req.budget_usd.map(crate::token_budget::limit_from_usd) {
-        None if req.budget_reset.is_some() => {
-            return error_response(
-                StatusCode::BAD_REQUEST,
-                "invalid_request_error",
-                "budget_reset needs budget_usd",
-            );
-        }
-        None => None,
-        Some(Err(message)) => {
+    let budget = match requested_budget(req.budget_usd, req.budget_reset) {
+        Ok(budget) => budget,
+        Err(message) => {
             return error_response(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
         }
-        Some(Ok(limit)) => Some(crate::token_budget::TokenBudget::new(
-            limit,
-            req.budget_reset.unwrap_or_default(),
-            crate::operation_context::now().timestamp(),
-        )),
     };
     let request = IssueRequest {
         ttl_hours: ttl,
@@ -109,6 +97,7 @@ pub async fn issue_token(
     {
         Ok(token) => {
             state.metrics.record_token_issued();
+            let (budget_usd, budget_reset) = budget_fields(budget.as_ref());
             (
                 StatusCode::OK,
                 axum::Json(serde_json::json!({
@@ -120,10 +109,8 @@ pub async fn issue_token(
                     "max_tokens": req.max_tokens,
                     "rate_limit_per_minute": req.rate_limit_per_minute,
                     "scope": scope,
-                    "budget_usd": budget.as_ref().map(|budget| {
-                        crate::token_budget::microusd_to_usd(budget.limit_microusd)
-                    }),
-                    "budget_reset": budget.as_ref().map(|budget| budget.reset.as_str()),
+                    "budget_usd": budget_usd,
+                    "budget_reset": budget_reset,
                 })),
             )
                 .into_response()
@@ -134,6 +121,39 @@ pub async fn issue_token(
             &format!("Failed to issue token: {e}"),
         ),
     }
+}
+
+/// The dollar budget an issuance request asked for (issue #835).
+///
+/// Shared by ordinary and client-bound issuance, so a server application
+/// bound to `openai-chat` holds one budgeted token like any other (#840).
+fn requested_budget(
+    budget_usd: Option<f64>,
+    budget_reset: Option<crate::token_budget::BudgetReset>,
+) -> Result<Option<crate::token_budget::TokenBudget>, String> {
+    let Some(budget_usd) = budget_usd else {
+        return if budget_reset.is_some() {
+            Err("budget_reset needs budget_usd".to_string())
+        } else {
+            Ok(None)
+        };
+    };
+    let limit = crate::token_budget::limit_from_usd(budget_usd)?;
+    Ok(Some(crate::token_budget::TokenBudget::new(
+        limit,
+        budget_reset.unwrap_or_default(),
+        crate::operation_context::now().timestamp(),
+    )))
+}
+
+/// The dollar budget fields every issuance response reports.
+fn budget_fields(
+    budget: Option<&crate::token_budget::TokenBudget>,
+) -> (Option<f64>, Option<&'static str>) {
+    (
+        budget.map(|budget| crate::token_budget::microusd_to_usd(budget.limit_microusd)),
+        budget.map(|budget| budget.reset.as_str()),
+    )
 }
 
 /// Mint a short-lived token bound to one managed client and subscriber.
@@ -166,6 +186,12 @@ pub async fn issue_client_token(
             "Cursor has no native Router adapter and cannot receive a bound token",
         );
     }
+    let budget = match requested_budget(req.budget_usd, req.budget_reset) {
+        Ok(budget) => budget,
+        Err(message) => {
+            return error_response(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
+        }
+    };
     let ttl = req.ttl_hours.unwrap_or(24);
     let label = req
         .label
@@ -186,7 +212,7 @@ pub async fn issue_client_token(
             .then(|| ttl.saturating_mul(3_600)),
         client_kind: Some(client.canonical_name()),
         principal_id: Some(principal),
-        budget: None,
+        budget,
     };
     if let Err(message) = request.validate() {
         return error_response(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
@@ -224,6 +250,7 @@ pub async fn issue_client_token(
     } {
         Ok(token) => {
             state.metrics.record_token_issued();
+            let (budget_usd, budget_reset) = budget_fields(request.budget.as_ref());
             (
                 StatusCode::OK,
                 axum::Json(serde_json::json!({
@@ -233,6 +260,8 @@ pub async fn issue_client_token(
                     "client_kind": client.canonical_name(),
                     "principal_id": principal,
                     "model_policy": model_policy,
+                    "budget_usd": budget_usd,
+                    "budget_reset": budget_reset,
                 })),
             )
                 .into_response()
@@ -569,6 +598,15 @@ pub struct IssueClientTokenRequest {
     /// and receive the generic issuance-API provenance above.
     #[serde(default)]
     pub model_substitution_source: Option<String>,
+    /// Dollar limit spent across every model the token reaches (issue
+    /// #835), so a server application bound to `openai-chat` holds one
+    /// budgeted token (issue #840). Omit for no monetary limit.
+    #[serde(default)]
+    pub budget_usd: Option<f64>,
+    /// When the spent amount resets: `"daily"` at 00:00 UTC, or `"none"`
+    /// (the default) for a lifetime total. Needs `budget_usd`.
+    #[serde(default)]
+    pub budget_reset: Option<crate::token_budget::BudgetReset>,
 }
 
 /// Request body for the admin rotation endpoint. All fields are optional.
