@@ -90,7 +90,7 @@ def generate(catalog):
         'OpaqueVendorPayload': {'description':'Native vendor payload passed through unchanged. Vendor-defined extensions are intentional.', 'x-router-opaque-vendor-payload':True},
         'ProviderProvisionResponse': obj({**components['ProviderRecord']['properties'], 'outcome':{'enum':['created','replaced','already_present']}}, [*components['ProviderRecord'].get('required',[]), 'outcome']),
         'TokenIssued': issue,
-        'ClientTokenIssued': obj({key:{} for key in ['token','ttl_hours','label','client_kind','principal_id','model_policy']}, ['token','client_kind','principal_id']),
+        'ClientTokenIssued': obj({key:{} for key in ['token','ttl_hours','label','client_kind','principal_id','model_policy','budget_usd','budget_reset']}, ['token','client_kind','principal_id']),
         'AdminSummary': obj({key:{} for key in ['version','upstream_provider','upstream_base_url','accounts','claude_credential','subscription','login_api_enabled','admin','emergency_auth','management_bans']}, ['version','admin']),
         'Accounts': obj({'accounts':array(obj({key:{} for key in ['name','home','healthy','credential','used','request_limit','remaining_requests','last_error','cooldown_remaining_seconds','cooldown_reason','cooldown_until_unix','model_cooldowns','paused','pause','windows','routing_policy','routing_policy_error']}, ['name','healthy'])), 'credentials':array(obj({'name':STRING,'home':STRING,'credential':STRING,'healthy':BOOL}, ['name','healthy'])), 'note':STRING}, ['accounts']),
         'AccountPause': obj({'account':STRING,'paused':BOOL,'until_unix':{'type':['integer','null']}}, ['account','paused']),

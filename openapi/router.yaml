@@ -1404,6 +1404,8 @@
       "ClientTokenIssued": {
         "additionalProperties": false,
         "properties": {
+          "budget_reset": {},
+          "budget_usd": {},
           "client_kind": {},
           "label": {},
           "model_policy": {},

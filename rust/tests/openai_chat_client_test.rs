@@ -185,7 +185,17 @@ async fn issue(
         .await
         .expect("issue a client token");
     assert_eq!(response.status(), reqwest::StatusCode::OK, "{request}");
-    response.json().await.expect("token JSON")
+    let issued: serde_json::Value = response.json().await.expect("token JSON");
+    // The response, budgeted or not, must match the published contract, which
+    // `ROUTER_VALIDATE_HTTP_CONTRACTS=1` enforces for generated clients.
+    link_assistant_router::contracts::validation::http(
+        &axum::http::Method::POST,
+        "/api/management/tokens/client",
+        200,
+        &issued,
+    )
+    .unwrap_or_else(|error| panic!("client token contract: {error}\n{issued}"));
+    issued
 }
 
 /// Send the request a server application sends and return its status and body.

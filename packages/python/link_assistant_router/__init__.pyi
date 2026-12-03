@@ -58,7 +58,7 @@ ClientRotated = TypedDict('ClientRotated', {'revoked': 'str', 'token': 'str'}, t
 ClientStatus = TypedDict('ClientStatus', {'base_url': 'str | None', 'client': 'str', 'config_path': 'str', 'configured': 'bool', 'conflicts': 'list[str]', 'dialect': 'str', 'effective_source': 'ClientStatus_ConfigSource | None', 'installed': 'bool', 'ownership_state': 'ClientStatus_OwnershipState', 'token_env': 'str | None', 'token_env_set': 'bool', 'unreadable': 'str | None', 'unsupported': 'str | None'}, total=False)
 ClientStatus_ConfigSource = Literal['ambient-environment', 'public-config', 'managed-environment', 'ownership-metadata']
 ClientStatus_OwnershipState = Literal['unconfigured', 'foreign', 'managed-intact', 'managed-drifted', 'ambiguous']
-ClientTokenIssued = TypedDict('ClientTokenIssued', {'client_kind': 'Any', 'label': 'Any', 'model_policy': 'Any', 'principal_id': 'Any', 'token': 'Any', 'ttl_hours': 'Any'}, total=False)
+ClientTokenIssued = TypedDict('ClientTokenIssued', {'budget_reset': 'Any', 'budget_usd': 'Any', 'client_kind': 'Any', 'label': 'Any', 'model_policy': 'Any', 'principal_id': 'Any', 'token': 'Any', 'ttl_hours': 'Any'}, total=False)
 ConfirmRequest = TypedDict('ConfirmRequest', {'claim_id': 'str'}, total=False)
 Confirmed = TypedDict('Confirmed', {'claimed': 'bool'}, total=False)
 CooldownReset = TypedDict('CooldownReset', {'account': 'str | None', 'model': 'str | None'}, total=False)
