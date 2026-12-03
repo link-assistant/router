@@ -11,7 +11,8 @@ pub(super) fn parse_budget_usd(value: &str) -> Result<f64, String> {
 }
 
 pub(super) fn parse_budget_reset(value: &str) -> Result<BudgetReset, String> {
-    BudgetReset::parse(value).ok_or_else(|| "budget_reset must be \"daily\" or \"none\"".to_string())
+    BudgetReset::parse(value)
+        .ok_or_else(|| "budget_reset must be \"daily\" or \"none\"".to_string())
 }
 
 /// Parse a boolean switch that may also arrive from the environment.
