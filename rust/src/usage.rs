@@ -315,7 +315,7 @@ impl UsageTracker {
             while matches!(line.last(), Some(b'\n' | b'\r')) {
                 line.pop();
             }
-            final_turn |= self.sse_line(&line);
+            final_turn |= self.sse_line(&line, MAX_SSE_DATA_BYTES);
         }
         if final_turn
             && self.saw_final_usage
@@ -327,7 +327,7 @@ impl UsageTracker {
         }
     }
 
-    fn sse_line(&mut self, line: &[u8]) -> bool {
+    fn sse_line(&mut self, line: &[u8], max_data_bytes: usize) -> bool {
         if line.is_empty() {
             return self.end_sse_event();
         }
@@ -338,13 +338,15 @@ impl UsageTracker {
         self.json_body.clear();
         let data = data.strip_prefix(b" ").unwrap_or(data);
         if let Some(event) = &mut self.sse_data {
-            if event.is_empty() {
-                event.extend_from_slice(data);
-            } else if event.len().saturating_add(data.len()) < MAX_SSE_DATA_BYTES {
-                event.push(b'\n');
-                event.extend_from_slice(data);
-            } else {
+            let separator = usize::from(!event.is_empty());
+            let appended_bytes = data.len().saturating_add(separator);
+            if event.len().saturating_add(appended_bytes) > max_data_bytes {
                 self.sse_data = None;
+            } else {
+                if separator != 0 {
+                    event.push(b'\n');
+                }
+                event.extend_from_slice(data);
             }
         }
         false
@@ -600,7 +602,7 @@ impl UsageTracker {
         if self.saw_sse || self.buffer.starts_with(b"data:") {
             let remaining = std::mem::take(&mut self.buffer);
             let remaining = remaining.strip_suffix(b"\r").unwrap_or(&remaining);
-            self.sse_line(remaining);
+            self.sse_line(remaining, MAX_SSE_DATA_BYTES);
             self.end_sse_event();
         } else {
             let body = std::mem::take(&mut self.json_body);

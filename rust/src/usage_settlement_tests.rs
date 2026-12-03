@@ -244,6 +244,43 @@ fn native_media_streams_recognize_their_terminal_usage() {
 }
 
 #[test]
+fn the_sse_usage_limit_counts_newlines_and_recovers_at_the_next_event() {
+    let (_manager, _id, mut tracker) = tracker();
+    assert!(!tracker.sse_line(b"data: [DONE]", 5));
+    assert!(tracker.sse_data.is_none());
+    assert!(!tracker.sse_line(b"data: [DONE]", 6));
+    assert!(!tracker.sse_line(b"", 6));
+    assert!(!tracker.sse_line(b"data: [DONE]", 6));
+    assert!(tracker.sse_line(b"", 6));
+
+    tracker.sse_line(b"data: {}", 4);
+    tracker.sse_line(b"data: ", 3);
+    assert_eq!(tracker.sse_data.as_deref(), Some(b"{}\n".as_slice()));
+    tracker.sse_line(b"data: ", 3);
+    assert!(tracker.sse_data.is_none());
+}
+
+#[test]
+fn chat_and_wrapped_gemini_usage_can_arrive_before_the_terminal_event() {
+    let (_manager, _id, mut tracker) = tracker();
+    tracker.saw_sse = true;
+    for event in [
+        json!({"choices":[{"delta":{"content":"partial"},"finish_reason":null}],
+            "usage":{"total_tokens":1}}),
+        json!({"response":{"candidates":[{}],"usageMetadata":{"promptTokenCount":1}}}),
+    ] {
+        assert!(!tracker.add_json(event.to_string().as_bytes()));
+    }
+    for event in [
+        json!({"choices":[],"usage":{"total_tokens":2}}),
+        json!({"response":{"promptFeedback":{"blockReason":"SAFETY"},
+            "usageMetadata":{"totalTokenCount":2}}}),
+    ] {
+        assert!(tracker.add_json(event.to_string().as_bytes()));
+    }
+}
+
+#[test]
 fn a_stream_cut_before_any_output_is_charged_its_input_only() {
     let (_manager, _id, mut tracker) = tracker();
     tracker.feed(&sse(&[json!({"type": "message_start", "message": {"usage": {"input_tokens": 10, "output_tokens": 1}}})]));
