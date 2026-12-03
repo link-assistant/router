@@ -238,7 +238,9 @@ fn native_media_streams_recognize_their_terminal_usage() {
             cached_input: 4_000_000,
             output: 15_000_000,
         });
-        tracker.feed(&sse(&[json!({"type":kind,"usage":{"input_tokens":3,"output_tokens":2}})]));
+        tracker.feed(&sse(&[
+            json!({"type":kind,"usage":{"input_tokens":3,"output_tokens":2}}),
+        ]));
         assert_eq!(tracker.finish(), Some(42), "{kind}");
     }
 }

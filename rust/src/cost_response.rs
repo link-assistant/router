@@ -428,7 +428,9 @@ mod tests {
             .unwrap();
         let response = app.oneshot(request).await.unwrap();
         assert_eq!(response.headers()[COST_HEADER], "0.000042");
-        let body = axum::body::to_bytes(response.into_body(), 128).await.unwrap();
+        let body = axum::body::to_bytes(response.into_body(), 128)
+            .await
+            .unwrap();
         assert_eq!(body.as_ref(), br#"{"usage":{"total_tokens":5}}"#);
     }
 
