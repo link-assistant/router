@@ -1,13 +1,15 @@
 # Evidence index
 
-The `runs-*.json` files retain workflow run inventories. The `jobs-*.json` files retain job and step statuses and timestamps selected through the paginated Actions API. Queued and in-progress runs are baseline snapshots. GitHub did not have complete logs for those runs at collection time. `pr-844-artifacts.json` retains public artifact metadata for the previous green release workflow. The two placeholder files retain the exact bytes as committed.
+The `runs-*.json` files retain workflow run inventories. The `jobs-*.json` files retain job and step statuses and timestamps selected through the paginated Actions API. Queued and in-progress runs are baseline snapshots. GitHub did not have complete logs for those runs at collection time. `pr-844-artifact-details.jsonl` retains the previous green release workflow's artifact names, originating head and expiration metadata. The two placeholder files retain the exact bytes as committed.
 
-The compressed snapshots under `logs/` were obtained using `gh run view --log` for the relevant completed release, security, service, and scheduled check runs, and `gh run view --job --log` for the decisive tagged preflight. Very large logs are split into ordered parts so each tracked file fits the repository's pre-commit limit. From the repository root, restore a log to a temporary file with, for example:
+The compressed snapshots under `archives/` were obtained using `gh run view --log` for the relevant completed release, security, service, and scheduled check runs, and `gh run view --job --log` for the decisive tagged preflight and the previous green JavaScript aggregate. Very large logs are split into ordered parts so each tracked file fits the repository's pre-commit limit. For example, restore the log for run `47058814983` from the repository root.
 
 ```bash
-cat docs/case-studies/issue-850/evidence/logs/run-47058814983.log.gz.* |
-  gzip -dc > /tmp/router-850-run-47058814983.log
+cat docs/case-studies/issue-850/evidence/archives/run-47058814983.log.xz.* |
+  xz -dc > /tmp/router-850-run-47058814983.log
 sha256sum /tmp/router-850-run-47058814983.log
 ```
 
-Compare the digest to `logs/uncompressed.sha256`. The case-study line numbers refer to restored data.
+Compare the digest to `archives/uncompressed.sha256`. The case-study line numbers refer to restored data.
+
+`pr-844-direct-merge-tree.diff` is the two-commit raw Git comparison of the archived tested merge `633273d7` and the final main merge `8baa0ad3`. It records the exact blob and mode removed. `v1.27.0-source.json` identifies the immutable tag source and the dependency version its audit reads.

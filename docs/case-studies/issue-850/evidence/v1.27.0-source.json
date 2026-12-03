@@ -1,0 +1,8 @@
+{
+  "tag": "v1.27.0",
+  "tag_object": "4e77e9646c0da26aa39ca58e009d2fddd11f24df",
+  "source_commit": "e1cb680a7da40be363a55a927effa56c6c170b40",
+  "path": "Cargo.lock",
+  "dependency": "pin-project-lite",
+  "version": "0.2.18"
+}
