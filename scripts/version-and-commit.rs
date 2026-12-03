@@ -199,7 +199,7 @@ fn update_cargo_lock(
 }
 
 fn check_tag_exists(version: &str) -> bool {
-    exec_check("git", &["rev-parse", &format!("v{}", version)])
+    exec_check("git", &["rev-parse", "--verify", &format!("refs/tags/v{version}")])
 }
 
 fn strip_frontmatter(content: &str) -> String {
@@ -331,6 +331,32 @@ fn current_release_head(expected: &str) -> bool {
     }
 }
 
+fn release_is_on_main(tag_ref: &str) -> Result<bool, String> {
+    let local_tag = exec("git", &["rev-parse", tag_ref])?;
+    let remote_tag = exec("git", &["ls-remote", "--refs", "origin", tag_ref])?;
+    if remote_tag != format!("{local_tag}\t{tag_ref}") {
+        return Ok(false);
+    }
+    let remote_main = read_remote_main()?;
+    let commit = format!("{remote_main}^{{commit}}");
+    if !exec_check("git", &["cat-file", "-e", &commit]) {
+        exec(
+            "git",
+            &[
+                "fetch",
+                "--no-tags",
+                "--filter=blob:none",
+                "origin",
+                &remote_main,
+            ],
+        )?;
+    }
+    Ok(exec_check(
+        "git",
+        &["merge-base", "--is-ancestor", "HEAD", &remote_main],
+    ))
+}
+
 fn main() {
     let bump_type = match get_arg("bump-type") {
         Some(bt) => bt,
@@ -400,6 +426,12 @@ fn main() {
 
     // Check if this version was already released
     if check_tag_exists(&new_version) {
+        if expected_main.is_some() {
+            eprintln!(
+                "Tag v{new_version} already exists while the verified main commit still requires a version bump. Reconcile this tag before publishing."
+            );
+            exit(1);
+        }
         println!("Tag v{} already exists", new_version);
         set_output("already_released", "true");
         set_output("new_version", &new_version);
@@ -523,22 +555,26 @@ fn main() {
     if let Some(expected) = &expected_main {
         let tag_ref = format!("refs/tags/v{new_version}");
         let tag_update = format!("{tag_ref}:{tag_ref}");
+        let main_lease = format!("--force-with-lease=refs/heads/main:{expected}");
         if let Err(error) = exec(
             "git",
             &[
                 "push",
                 "--atomic",
+                &main_lease,
                 "origin",
                 "HEAD:refs/heads/main",
                 &tag_update,
             ],
         ) {
             // A disconnected reply can leave an atomic update visible remotely.
-            let local_tag = exec("git", &["rev-parse", &tag_ref]);
-            let remote_tag = exec("git", &["ls-remote", "--refs", "origin", &tag_ref]);
-            let published = match (local_tag, remote_tag) {
-                (Ok(local), Ok(remote)) => remote == format!("{local}\t{tag_ref}"),
-                _ => false,
+            let published = match release_is_on_main(&tag_ref) {
+                Ok(published) => published,
+                Err(check_error) => {
+                    eprintln!("Error publishing the release commit and tag: {error}");
+                    eprintln!("Cannot reconcile the remote release refs: {check_error}");
+                    exit(1);
+                }
             };
             if !published {
                 if !current_release_head(expected) {
@@ -806,6 +842,35 @@ version = "1.2.3"
                 .output()
                 .expect("run the release script")
         };
+        let tag_ref = "refs/tags/v0.2.0";
+        assert!(
+            git(&["--git-dir", origin, "update-ref", tag_ref, initial])
+                .status
+                .success()
+        );
+        let collision = release();
+        assert!(!collision.status.success());
+        assert!(
+            String::from_utf8_lossy(&collision.stderr)
+                .contains("Error publishing the release commit and tag")
+        );
+        let unchanged = git(&["--git-dir", origin, "rev-parse", "main", tag_ref]);
+        assert!(unchanged.status.success());
+        assert_eq!(unchanged.stdout, format!("{initial}\n{initial}\n").into_bytes());
+        assert!(
+            git(&["--git-dir", origin, "update-ref", "-d", tag_ref])
+                .status
+                .success()
+        );
+        assert!(git(&["reset", "--hard", initial]).status.success());
+        let local_collision = release();
+        assert!(!local_collision.status.success());
+        assert!(
+            String::from_utf8_lossy(&local_collision.stderr)
+                .contains("Reconcile this tag before publishing")
+        );
+        assert!(git(&["tag", "-d", "v0.2.0"]).status.success());
+
         let released = release();
         assert!(
             released.status.success(),
