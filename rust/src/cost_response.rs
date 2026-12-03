@@ -401,7 +401,7 @@ mod tests {
                     async move {
                         let event = serde_json::json!({
                             "type": "image_generation.completed",
-                            "b64_json": "YQ==".repeat(MAX_SSE_BLOCK / 4),
+                            "b64_json": "YQ==".repeat(288 * 1024),
                             "usage": {"input_tokens": 3, "output_tokens": 2},
                         });
                         let frame = format!("data: {event}\n\n");
