@@ -1,0 +1,15 @@
+{
+  "repository": "link-foundation/python-ai-driven-development-pipeline-template",
+  "commit": "d29dfc08c1fe1ca42e6adc52937089d3912fb8c9",
+  "parts": 14,
+  "textFiles": 350,
+  "nontext": [],
+  "splitParts": {
+    "python-closure-04.json.gz": [
+      "python-closure-04.json.gz.part01",
+      "python-closure-04.json.gz.part02",
+      "python-closure-04.json.gz.part03"
+    ]
+  },
+  "nonRegular": []
+}

@@ -1,0 +1,16 @@
+{
+  "repository": "link-foundation/php-ai-driven-development-pipeline-template",
+  "commit": "e5c17d52cc81f894e28bc5264fde570935b30aa1",
+  "parts": 28,
+  "textFiles": 607,
+  "nontext": [
+    "docs/case-studies/issue-1/data/templates/js/docs/screenshots/example-app/example-app-en-dark.png",
+    "docs/case-studies/issue-1/data/templates/js/docs/screenshots/example-app/example-app-en-light.png",
+    "docs/case-studies/issue-1/data/templates/js/docs/screenshots/example-app/example-app-ru-dark.png",
+    "docs/case-studies/issue-1/data/templates/js/docs/screenshots/example-app/example-app-ru-light.png",
+    "docs/case-studies/issue-1/data/templates/js/docs/screenshots/example-app/example-app.png"
+  ],
+  "splitParts": {},
+  "archiveTransforms": [],
+  "nonRegular": []
+}

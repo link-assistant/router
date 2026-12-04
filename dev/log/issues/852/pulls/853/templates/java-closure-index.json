@@ -1,0 +1,12 @@
+{
+  "repository": "link-foundation/java-ai-driven-development-pipeline-template",
+  "commit": "ee25497cdc38c06c03352fced8822c5f7f44416c",
+  "parts": 7,
+  "textFiles": 212,
+  "nontext": [],
+  "splitParts": {},
+  "archiveTransforms": [
+    "mvnw.cmd"
+  ],
+  "nonRegular": []
+}

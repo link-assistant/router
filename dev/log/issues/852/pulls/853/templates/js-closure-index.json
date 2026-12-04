@@ -1,0 +1,25 @@
+{
+  "repository": "link-foundation/js-ai-driven-development-pipeline-template",
+  "commit": "45c1edecd368202ba12969b4592c06ff56133ad4",
+  "parts": 16,
+  "textFiles": 555,
+  "nontext": [
+    "docs/case-studies/issue-212/validation/baseline-regressions.log.gz",
+    "docs/case-studies/issue-212/validation/bun-tests.log.gz",
+    "docs/case-studies/issue-212/validation/checks-and-release-37557125805.log.gz",
+    "docs/case-studies/issue-212/validation/commit-message-crlf-after.log.gz",
+    "docs/case-studies/issue-212/validation/commit-message-crlf-before.log.gz",
+    "docs/case-studies/issue-212/validation/deno-tests.log.gz",
+    "docs/case-studies/issue-212/validation/node-tests.log.gz",
+    "docs/case-studies/issue-212/validation/security-37555257997.log.gz",
+    "docs/case-studies/issue-23/data/hive-mind-ci.yml",
+    "docs/case-studies/issue-56/artifacts/universal-app-mobile.png",
+    "docs/case-studies/issue-56/artifacts/universal-app-web.png",
+    "docs/screenshots/example-app/example-app-en-dark.png",
+    "docs/screenshots/example-app/example-app-en-light.png",
+    "docs/screenshots/example-app/example-app-ru-dark.png",
+    "docs/screenshots/example-app/example-app-ru-light.png",
+    "docs/screenshots/example-app/example-app.png"
+  ],
+  "nonRegular": []
+}

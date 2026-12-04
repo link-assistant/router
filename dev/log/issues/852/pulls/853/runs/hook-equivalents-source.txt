@@ -1,0 +1,1 @@
+Configured hook equivalents passed for 63 staged files (Ruby YAML parser; Python AST/TOML; Git diff; whitespace/newline/size/conflict checks).
