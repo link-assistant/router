@@ -28,6 +28,14 @@ const manualBaseCoverageInput = {
 };
 
 function reviewedSupplementTrigger(name, workflow, reviewed) {
+  if (name === 'mutants.yml') {
+    // Keep the immutable reviewed archive intact. The literal-file config
+    // helper is the sole additional PR path; every other trigger stays exact.
+    const expected = structuredClone(reviewed.on);
+    const paths = expected.pull_request.paths;
+    paths.splice(paths.indexOf('.github/workflows/mutants.yml'), 0, 'scripts/prepare-mutation-target.py');
+    return exact(workflow.on, expected);
+  }
   if (name !== 'benchmarks.yml') return exact(workflow.on, reviewed.on);
   const coverageMode = workflow.jobs?.compare?.env?.MEASURE_BASE_COVERAGE;
   const dispatchInputs = workflow.on?.workflow_dispatch?.inputs ?? {};

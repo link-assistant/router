@@ -12,6 +12,7 @@ import {
 } from '../manual-development-policy.mjs';
 import { runManualDevelopment } from '../check-manual-development-local.mjs';
 import { auditWorkflows, STAGES } from '../check-js-first-workflows.mjs';
+import { readFixedNineDraftWorkflowSources } from '../fixed-nine-draft-policy.mjs';
 import { isCiObserverJob } from '../ci-observer-jobs.mjs';
 import { validateRegistryCredentials } from '../release-preflight.mjs';
 import './check-native-profile-oracle-sources.test.mjs';
@@ -65,6 +66,27 @@ test('manual lane refuses missing, skipped, ignored, reordered or substituted ch
     doc => { doc.jobs.complete.if = '${{ success() }}'; },
   ];
   for (const [index, change] of changes.entries()) assert.ok(mutation(MANUAL_WORKFLOW, change).length, `mutation ${index}`);
+});
+
+test('mutation helper extends only the exact reviewed supplemental PR paths', { timeout: 30_000 }, () => {
+  const archived = readFixedNineDraftWorkflowSources().files.find(row => row.path === '.github/workflows/mutants.yml');
+  const original = parse(archived.after).on;
+  const expected = structuredClone(original);
+  const helper = 'scripts/prepare-mutation-target.py';
+  const paths = expected.pull_request.paths;
+  paths.splice(paths.indexOf('.github/workflows/mutants.yml'), 0, helper);
+  assert.deepEqual(parse(sources['mutants.yml']).on, expected);
+  assert.deepEqual(auditManualDevelopment(sources), []);
+  for (const change of [
+    doc => { doc.on = original; },
+    doc => { doc.on.pull_request.paths = doc.on.pull_request.paths.filter(value => value !== helper); },
+    doc => { doc.on.pull_request.paths.push('scripts/unreviewed.py'); },
+    doc => { doc.on.pull_request.paths[doc.on.pull_request.paths.indexOf(helper)] = 'scripts/*.py'; },
+    doc => { doc.on.schedule[0].cron = '0 0 * * *'; },
+    doc => { doc.on.workflow_dispatch.inputs.file.default = 'rust/src/admin_auth.rs'; },
+  ]) {
+    assert.ok(mutation('mutants.yml', change).some(error => error.includes('reviewed PR activities/paths')));
+  }
 });
 
 test('benchmark compiler setup is restricted to the affected immutable PR base', { timeout: 30_000 }, () => {

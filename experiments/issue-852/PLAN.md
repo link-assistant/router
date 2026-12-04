@@ -159,3 +159,16 @@ The published head's complete-cycle prerequisite is now satisfied. The six
 CodeQL gate cases also pass after independently refusing every unknown severity
 spelling, including lowercase, empty and numeric tags. Preserve the final logs
 and publish the coherent repair batch; its receiving CI remains required.
+
+Fifth published head 9ef013f4bf48db4e41c07f965e7ae673023daba9: the explicit
+single-file mutation dispatch reaches the four manual JavaScript stages.
+TypeScript, Bun and Node pass. Lint fails before native admission because the
+new helper path was added to mutants.yml without extending its exact reviewed
+trigger policy (job 145372596542, readable log lines 379–398). The archive stays
+immutable: draft one explicit helper-path addition to the comparison and an
+independent integrated regression that rejects the old missing-helper trigger,
+extra/glob paths, changed schedules and changed dispatch defaults. Preserve all
+other supplemental callers and the same-SHA Rust guard. This source repair is
+UNVERIFIED; the lockfile-installed YAML package is absent locally, so the complete
+manual regression remains CI-only. Collect the entire fifth cycle before pushing
+the coordinated repair. No local Rust tool or dependency installation is used.
