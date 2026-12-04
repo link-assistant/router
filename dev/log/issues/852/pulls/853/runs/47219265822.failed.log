@@ -1,0 +1,222 @@
+Prove registry access before tagged packaging	UNKNOWN STEP	﻿2026-12-04T00:01:35.5056625Z Current runner version: '2.338.2'
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5074745Z ##[group]Runner Image Provisioner
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5075392Z Hosted Compute Agent
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5075871Z Version: 20261111.635
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5076336Z Commit: b8a…2ed
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5076955Z Build Date: 2026-11-11T01:49:01Z
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5077476Z Worker ID: {4ae7c3f6-7412-411d-bcca-21201aa12b27}
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5077978Z Region: us-west-2
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5078400Z Cloud: AWS
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5078807Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5079715Z ##[group]Operating System
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5080156Z Ubuntu
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5080516Z 24.04.5
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5080906Z LTS
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5081298Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5082003Z ##[group]Runner Image
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5082444Z Image: ubuntu-24.04
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5083054Z Version: 20261129.29.1
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5084019Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5085297Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5086003Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5086961Z ##[group]GITHUB_TOKEN Permissions
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5088740Z Contents: read
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5089188Z Metadata: read
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5089629Z Packages: write
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5090013Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5091758Z Secret source: Actions
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5092444Z Cache mode: write
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5092981Z Prepare workflow directory
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5355978Z Prepare all required actions
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:35.5406853Z Getting action download info
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:36.0139756Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.1551852Z Download action repository 'rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9' (SHA:3268eb413133e2960fa4ae0e963ca76380c54cd9)
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.5849109Z Complete job name: Prove registry access before tagged packaging
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6553375Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6554848Z with:
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6555684Z   ref: e6725c585a5259305a31fd3bebf69c32614e772f
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6556725Z   persist-credentials: false
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6557823Z   sparse-checkout: scripts/release-preflight.mjs
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6558939Z   sparse-checkout-cone-mode: false
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6559948Z   repository: link-assistant/router
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6566806Z   token: ***
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6567663Z   ssh-strict: true
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6568475Z   ssh-user: git
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6569235Z   clean: true
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6570001Z   fetch-depth: 1
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6570884Z   fetch-tags: false
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6571918Z   show-progress: true
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6572760Z   lfs: false
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6573529Z   submodules: false
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6574373Z   set-safe-directory: true
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6575304Z   allow-unsafe-pr-checkout: false
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6576570Z env:
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6577310Z   CARGO_TERM_COLOR: always
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6578241Z   CARGO_NET_RETRY: 10
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6579099Z   CARGO_HTTP_MULTIPLEXING: false
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6580005Z   GIT_CONFIG_COUNT: 1
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6580902Z   GIT_CONFIG_KEY_0: ini…nch
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6582076Z   GIT_CONFIG_VALUE_0: main
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6582981Z   RUSTFLAGS: -Dwarnings
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6583946Z   DOCKERHUB_IMAGE: konard/link-assistant-router
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:38.6585013Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.2871211Z Syncing repository: link-assistant/router
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.2872759Z ##[group]Getting Git version info
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.2873141Z Working directory is '/home/runner/work/router/router'
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.2873714Z [command]/usr/bin/git version
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.5501017Z git version 2.56.1
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.5515777Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.5523845Z Temporarily overriding HOME='/ho…606' before making global git config changes
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.5528061Z Adding repository directory to the temporary git global config as a safe directory
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.5528674Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/router/router
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.5992476Z Deleting the contents of '/home/runner/work/router/router'
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.5994813Z ##[group]Determining repository object format
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.5996121Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.5996543Z ##[group]Initializing the repository
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.5999386Z [command]/usr/bin/git init /home/runner/work/router/router
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.7463111Z Initialized empty Git repository in /home/runner/work/router/router/.git/
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.7469733Z [command]/usr/bin/git remote add origin https://github.com/link-assistant/router
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.7515344Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.7516057Z ##[group]Disabling automatic garbage collection
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.7519033Z [command]/usr/bin/git config --local gc.auto 0
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.7544564Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.7545250Z ##[group]Setting up auth
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.7546405Z Removing SSH command configuration
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.7549018Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:42.7577906Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1350243Z Removing HTTP extra header
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1368914Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1381904Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1535522Z Removing includeIf entries pointing to credentials config files
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1539670Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1571872Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1717355Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-29f8503f-c2dd-444f-8d74-3b70c7e8aab1.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1746040Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/router/router/.git.path /home/runner/work/_temp/git-credentials-29f8503f-c2dd-444f-8d74-3b70c7e8aab1.config
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1769017Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/router/router/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-29f8503f-c2dd-444f-8d74-3b70c7e8aab1.config
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1790303Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-29f8503f-c2dd-444f-8d74-3b70c7e8aab1.config
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1813033Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-29f8503f-c2dd-444f-8d74-3b70c7e8aab1.config
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1834699Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1835327Z ##[group]Fetching the repository
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.1839242Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --filter=blob:none --depth=1 origin e6725c585a5259305a31fd3bebf69c32614e772f
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9115024Z From https://github.com/link-assistant/router
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9116122Z  * branch              e6725c585a5259305a31fd3bebf69c32614e772f -> FETCH_HEAD
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9123966Z [command]/usr/bin/git rev-parse --verify --quiet e6725c585a5259305a31fd3bebf69c32614e772f^{object}
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9149529Z e6725c585a5259305a31fd3bebf69c32614e772f
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9152337Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9152806Z ##[group]Determining the checkout info
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9153406Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9153885Z ##[group]Setting up sparse checkout
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9158112Z [command]/usr/bin/git config core.sparseCheckout true
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9186176Z [command]/usr/bin/git rev-parse --git-path info/sparse-checkout
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9205335Z .git/info/sparse-checkout
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9211984Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9212390Z ##[group]Checking out the ref
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:43.9216466Z [command]/usr/bin/git checkout --progress --force e6725c585a5259305a31fd3bebf69c32614e772f
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6455796Z Note: switching to 'e6725c585a5259305a31fd3bebf69c32614e772f'.
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6456158Z 
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6456384Z You are in 'detached HEAD' state. You can look around, make experimental
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6457103Z changes and commit them, and you can discard any commits you make in this
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6457652Z state without impacting any branches by switching back to a branch.
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6457952Z 
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6458214Z If you want to create a new branch to retain commits you create, you may
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6458694Z do so (now or later) by using -c with the switch command. Example:
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6458966Z 
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6459110Z   git switch -c <new-branch-name>
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6459308Z 
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6459460Z Or undo this operation with:
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6459644Z 
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6459738Z   git switch -
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6459878Z 
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6460192Z Turn off this advice by setting config variable advice.detachedHead to false
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6460497Z 
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6460676Z HEAD is now at e6725c58 chore: release v1.28.0
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6474759Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6515930Z [command]/usr/bin/git log -1 --format=%H
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6537869Z e6725c585a5259305a31fd3bebf69c32614e772f
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6544139Z ##[group]Removing auth
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6545353Z Removing SSH command configuration
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6547550Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6573393Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6831765Z Removing HTTP extra header
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6835349Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.6859372Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7103170Z Removing includeIf entries pointing to credentials config files
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7112035Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7134583Z includeif.gitdir:/home/runner/work/router/router/.git.path
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7135298Z includeif.gitdir:/home/runner/work/router/router/.git/worktrees/*.path
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7135934Z includeif.gitdir:/github/workspace/.git.path
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7136388Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7141163Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/router/router/.git.path
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7158942Z /home/runner/work/_temp/git-credentials-29f8503f-c2dd-444f-8d74-3b70c7e8aab1.config
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7166634Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/router/router/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-29f8503f\-c2dd\-444f\-8d74\-3b70c7e8aab1\.config
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7190942Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/router/router/.git/worktrees/*.path
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7216232Z /home/runner/work/_temp/git-credentials-29f8503f-c2dd-444f-8d74-3b70c7e8aab1.config
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7217672Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/router/router/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-29f8503f\-c2dd\-444f\-8d74\-3b70c7e8aab1\.config
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7241165Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7260416Z /github/runner_temp/git-credentials-29f8503f-c2dd-444f-8d74-3b70c7e8aab1.config
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7265102Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-29f8503f\-c2dd\-444f\-8d74\-3b70c7e8aab1\.config
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7289237Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7306397Z /github/runner_temp/git-credentials-29f8503f-c2dd-444f-8d74-3b70c7e8aab1.config
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7310728Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-29f8503f\-c2dd\-444f\-8d74\-3b70c7e8aab1\.config
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7337907Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7577910Z Removing credentials config '/home/runner/work/_temp/git-credentials-29f8503f-c2dd-444f-8d74-3b70c7e8aab1.config'
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7584302Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7758941Z ##[group]Run rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7759293Z with:
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7759541Z   url: https://crates.io
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7759771Z env:
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7760032Z   CARGO_TERM_COLOR: always
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7760267Z   CARGO_NET_RETRY: 10
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7760505Z   CARGO_HTTP_MULTIPLEXING: false
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7760781Z   GIT_CONFIG_COUNT: 1
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7761016Z   GIT_CONFIG_KEY_0: ini…nch
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7761334Z   GIT_CONFIG_VALUE_0: main
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7761883Z   RUSTFLAGS: -Dwarnings
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7762135Z   DOCKERHUB_IMAGE: konard/link-assistant-router
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.7762489Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:44.8684731Z Retrieving GitHub Actions JWT token with audience: crates.io
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:45.2658498Z Retrieved JWT token successfully
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:45.2659128Z Requesting token from: https://crates.io/api/v1/trusted_publishing/tokens. User agent: crates-io-auth-action/1.0.1
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:45.5863251Z Retrieved token successfully
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:46.0685959Z ##[group]Run node scripts/release-preflight.mjs
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:46.0686418Z ^[[36;1mnode scripts/release-preflight.mjs^[[0m
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0365294Z shell: /usr/bin/bash -e {0}
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0365824Z env:
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0366078Z   CARGO_TERM_COLOR: always
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0366333Z   CARGO_NET_RETRY: 10
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0366649Z   CARGO_HTTP_MULTIPLEXING: false
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0366924Z   GIT_CONFIG_COUNT: 1
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0367188Z   GIT_CONFIG_KEY_0: ini…nch
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0367499Z   GIT_CONFIG_VALUE_0: main
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0367734Z   RUSTFLAGS: -Dwarnings
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0368018Z   DOCKERHUB_IMAGE: konard/link-assistant-router
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0370067Z   GH_TOKEN: ***
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0370384Z   DOCKERHUB_TOKEN: ***
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0370684Z   CARGO_REGISTRY_TOKEN: ***
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:47.0370962Z ##[endgroup]
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:51.9918187Z ##[error]Publishing preflight could not establish every required registry credential
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:51.9924195Z - npm (verified) — Trusted Publishing exchanged the GitHub identity for the Router package
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:51.9925112Z - PyPI (verified) — Trusted Publishing accepted the workflow identity and the token cleanup request
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:51.9925668Z - crates.io (verified) — Publish scope accepted before reading the omitted archive
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:51.9926711Z - Docker Hub (denied) — Empty upload cleanup returned HTTP 401 and requested delete permission for the current image. Set DOCKERHUB_TOKEN to a token with write access to the Router image repository.
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:51.9927642Z - GHCR (unknown) — Registry returned an upload cleanup location outside the current image upload path
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:51.9965659Z ##[error]Process completed with exit code 1.
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.0042559Z Post job cleanup.
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.0625041Z Revoking trusted publishing token at https://crates.io/api/v1/trusted_publishing/tokens
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.1743018Z Token revoked successfully
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.2157024Z Post job cleanup.
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.2783728Z [command]/usr/bin/git version
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.2812166Z git version 2.56.1
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.2835899Z Temporarily overriding HOME='/ho…618' before making global git config changes
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.2836898Z Adding repository directory to the temporary git global config as a safe directory
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.2839946Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/router/router
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.2864829Z Removing SSH command configuration
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.2869551Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.2894121Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.3237224Z Removing HTTP extra header
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.3241225Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.3273590Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.3621757Z Removing includeIf entries pointing to credentials config files
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.3627157Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.3655902Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Prove registry access before tagged packaging	UNKNOWN STEP	2026-12-04T00:01:52.4007132Z Cleaning up orphan processes

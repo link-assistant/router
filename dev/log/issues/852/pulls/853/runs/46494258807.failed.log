@@ -1,0 +1,1425 @@
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	﻿2026-11-30T19:24:46.0517301Z Current runner version: '2.338.2'
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0536788Z ##[group]Runner Image Provisioner
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0537580Z Hosted Compute Agent
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0538307Z Version: 20261111.635
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0538898Z Commit: b8a…2ed
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0539529Z Build Date: 2026-11-11T01:49:01Z
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0540144Z Worker ID: {b95f8c6e-d81c-4963-ac4f-38fb0e4f2749}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0540737Z Region: centralus
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0541194Z Cloud: Azure
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0541673Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0542788Z ##[group]Operating System
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0543274Z Ubuntu
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0543731Z 24.04.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0544148Z LTS
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0544590Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0545083Z ##[group]Runner Image
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0545564Z Image: ubuntu-24.04
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0546053Z Version: 20261122.23.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0547080Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0548514Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0549263Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0550580Z ##[group]GITHUB_TOKEN Permissions
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0552787Z Contents: read
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0553306Z Metadata: read
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0553766Z Packages: read
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0554219Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0555891Z Secret source: Actions
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0556670Z Cache mode: write
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0557232Z Prepare workflow directory
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0889087Z Prepare all required actions
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.0930338Z Getting action download info
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.3553226Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.5115286Z Download action repository 'dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca' (SHA:39008827e6b4319a349e9a42dfc90579dd25f1ca)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:46.6947108Z Download action repository 'docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550' (SHA:8aa5831fb8d48d8f76594c7ddde61ae58019f550)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.1789964Z Download action repository 'docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069' (SHA:f87e5991a6d7451dcb8d9637bfbc97413f497069)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.7440876Z Complete job name: Latest Release Matches Its Tag Commit
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8135345Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8136234Z with:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8136975Z   persist-credentials: false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8137518Z   fetch-depth: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8138149Z   repository: link-assistant/router
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8141401Z   token: ***
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8141853Z   ssh-strict: true
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8142291Z   ssh-user: git
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8142726Z   clean: true
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8143172Z   sparse-checkout-cone-mode: true
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8143685Z   fetch-tags: false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8144183Z   show-progress: true
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8144626Z   lfs: false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8145100Z   submodules: false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8145545Z   set-safe-directory: true
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8146044Z   allow-unsafe-pr-checkout: false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8146771Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8147165Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8147651Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8148534Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:47.8149066Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0611592Z Syncing repository: link-assistant/router
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0613969Z ##[group]Getting Git version info
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0615108Z Working directory is '/home/runner/work/router/router'
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0616531Z [command]/usr/bin/git version
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0697762Z git version 2.56.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0715469Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0723428Z Temporarily overriding HOME='/home/runner/work/_temp/77b76202-4802-4239-8568-548d9ea4855c' before making global git config changes
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0726775Z Adding repository directory to the temporary git global config as a safe directory
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0729570Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/router/router
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0773762Z Deleting the contents of '/home/runner/work/router/router'
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0777686Z ##[group]Determining repository object format
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0780059Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0781665Z ##[group]Initializing the repository
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0783823Z [command]/usr/bin/git init /home/runner/work/router/router
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0912596Z Initialized empty Git repository in /home/runner/work/router/router/.git/
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0934118Z [command]/usr/bin/git remote add origin https://github.com/link-assistant/router
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0985894Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0988178Z ##[group]Disabling automatic garbage collection
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.0990318Z [command]/usr/bin/git config --local gc.auto 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1029156Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1031009Z ##[group]Setting up auth
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1032313Z Removing SSH command configuration
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1034185Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1070698Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1377307Z Removing HTTP extra header
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1381773Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1409120Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1581322Z Removing includeIf entries pointing to credentials config files
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1583857Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1617045Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1795421Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-ad4547cd-df95-4dd6-9925-d4bea54d84a2.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1824646Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/router/router/.git.path /home/runner/work/_temp/git-credentials-ad4547cd-df95-4dd6-9925-d4bea54d84a2.config
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1850281Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/router/router/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-ad4547cd-df95-4dd6-9925-d4bea54d84a2.config
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1876260Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-ad4547cd-df95-4dd6-9925-d4bea54d84a2.config
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1902046Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-ad4547cd-df95-4dd6-9925-d4bea54d84a2.config
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1925335Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1926354Z ##[group]Fetching the repository
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:24:48.1930753Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7065342Z From https://github.com/link-assistant/router
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7069371Z  * [new branch]          chore/update-all-dependencies -> origin/chore/update-all-dependencies
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7070493Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-295ca6bf39 -> origin/dependabot/cargo/reviewed-rust-dependencies-295ca6bf39
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7071482Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-34ddd6c8cd -> origin/dependabot/cargo/reviewed-rust-dependencies-34ddd6c8cd
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7072784Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-4185f2e036 -> origin/dependabot/cargo/reviewed-rust-dependencies-4185f2e036
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7073797Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-66d950c53a -> origin/dependabot/cargo/reviewed-rust-dependencies-66d950c53a
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7075087Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-74d972bdee -> origin/dependabot/cargo/reviewed-rust-dependencies-74d972bdee
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7076483Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-7d182486bb -> origin/dependabot/cargo/reviewed-rust-dependencies-7d182486bb
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7077875Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-8f82340911 -> origin/dependabot/cargo/reviewed-rust-dependencies-8f82340911
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7079546Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-c43ca982d3 -> origin/dependabot/cargo/reviewed-rust-dependencies-c43ca982d3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7081144Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-c6e5e5da68 -> origin/dependabot/cargo/reviewed-rust-dependencies-c6e5e5da68
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7082668Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-cab6cdcf40 -> origin/dependabot/cargo/reviewed-rust-dependencies-cab6cdcf40
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7083971Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-d5d1a550d3 -> origin/dependabot/cargo/reviewed-rust-dependencies-d5d1a550d3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7085370Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-ded09eae00 -> origin/dependabot/cargo/reviewed-rust-dependencies-ded09eae00
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7086943Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-e46219c303 -> origin/dependabot/cargo/reviewed-rust-dependencies-e46219c303
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7089009Z  * [new branch]          dependabot/cargo/reviewed-rust-dependencies-f879a7b7ff -> origin/dependabot/cargo/reviewed-rust-dependencies-f879a7b7ff
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7090216Z  * [new branch]          dependabot/docker/debian-a29215f -> origin/dependabot/docker/debian-a29215f
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7091248Z  * [new branch]          dependabot/docker/debian-a72b443 -> origin/dependabot/docker/debian-a72b443
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7092657Z  * [new branch]          dependabot/docker/debian-a99cfc5 -> origin/dependabot/docker/debian-a99cfc5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7093605Z  * [new branch]          dependabot/docker/debian-d7e1218 -> origin/dependabot/docker/debian-d7e1218
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7094867Z  * [new branch]          dependabot/docker/docker/tunnel/alpine-294b683 -> origin/dependabot/docker/docker/tunnel/alpine-294b683
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7096071Z  * [new branch]          dependabot/docker/docker/tunnel/alpine-5b02b42 -> origin/dependabot/docker/docker/tunnel/alpine-5b02b42
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7096850Z  * [new branch]          dependabot/docker/docker/tunnel/alpine-be26560 -> origin/dependabot/docker/docker/tunnel/alpine-be26560
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7097638Z  * [new branch]          dependabot/docker/oven/bun-5ff6093 -> origin/dependabot/docker/oven/bun-5ff6093
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7098983Z  * [new branch]          dependabot/docker/oven/bun-9e123d5 -> origin/dependabot/docker/oven/bun-9e123d5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7099892Z  * [new branch]          dependabot/docker/oven/bun-ec06c3b -> origin/dependabot/docker/oven/bun-ec06c3b
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7100948Z  * [new branch]          dependabot/docker/rust-1.98.0-slim-trixie -> origin/dependabot/docker/rust-1.98.0-slim-trixie
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7102180Z  * [new branch]          dependabot/docker/rust-1.98.1-slim-trixie -> origin/dependabot/docker/rust-1.98.1-slim-trixie
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7103159Z  * [new branch]          dependabot/docker/rust-1.99.0-slim-trixie -> origin/dependabot/docker/rust-1.99.0-slim-trixie
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7104271Z  * [new branch]          dependabot/docker/rust-1.99.1-slim-trixie -> origin/dependabot/docker/rust-1.99.1-slim-trixie
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7105592Z  * [new branch]          dependabot/docker/rust-2752b33 -> origin/dependabot/docker/rust-2752b33
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7106448Z  * [new branch]          dependabot/docker/rust-4cd8294 -> origin/dependabot/docker/rust-4cd8294
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7107377Z  * [new branch]          dependabot/docker/rust-f47a8de -> origin/dependabot/docker/rust-f47a8de
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7108703Z  * [new branch]          dependabot/github_actions/reviewed-actions-1d8033df78 -> origin/dependabot/github_actions/reviewed-actions-1d8033df78
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7109998Z  * [new branch]          dependabot/github_actions/reviewed-actions-27e79413f4 -> origin/dependabot/github_actions/reviewed-actions-27e79413f4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7111285Z  * [new branch]          dependabot/github_actions/reviewed-actions-71c300a506 -> origin/dependabot/github_actions/reviewed-actions-71c300a506
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7112577Z  * [new branch]          dependabot/github_actions/reviewed-actions-7e213d1ac6 -> origin/dependabot/github_actions/reviewed-actions-7e213d1ac6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7113498Z  * [new branch]          dependabot/github_actions/reviewed-actions-c673fd7efc -> origin/dependabot/github_actions/reviewed-actions-c673fd7efc
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7114293Z  * [new branch]          dependabot/github_actions/reviewed-actions-d24359804e -> origin/dependabot/github_actions/reviewed-actions-d24359804e
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7115073Z  * [new branch]          dependabot/github_actions/reviewed-actions-f9bc4c28c5 -> origin/dependabot/github_actions/reviewed-actions-f9bc4c28c5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7116126Z  * [new branch]          dependabot/maven/experiments/issue-697/http-clients/org.codehaus.plexus-plexus-utils-4.2.0 -> origin/dependabot/maven/experiments/issue-697/http-clients/org.codehaus.plexus-plexus-utils-4.2.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7117214Z  * [new branch]          dependabot/npm_and_yarn/js/reviewed-npm-dependencies-4bf553183d -> origin/dependabot/npm_and_yarn/js/reviewed-npm-dependencies-4bf553183d
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7118427Z  * [new branch]          dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-1a5240e55e -> origin/dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-1a5240e55e
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7119826Z  * [new branch]          dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-39cb3454f4 -> origin/dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-39cb3454f4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7121294Z  * [new branch]          dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-4dbc812198 -> origin/dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-4dbc812198
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7122258Z  * [new branch]          dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-5135c8129a -> origin/dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-5135c8129a
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7123201Z  * [new branch]          dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-63f9813d79 -> origin/dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-63f9813d79
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7124151Z  * [new branch]          dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-9580d84d75 -> origin/dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-9580d84d75
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7125062Z  * [new branch]          dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-b270d68e23 -> origin/dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-b270d68e23
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7125935Z  * [new branch]          dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-f7717d60b4 -> origin/dependabot/npm_and_yarn/ui/reviewed-ui-dependencies-f7717d60b4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7126637Z  * [new branch]          feat/issues-570-574-20260914 -> origin/feat/issues-570-574-20260914
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7127431Z  * [new branch]          fix/all-open-issues     -> origin/fix/all-open-issues
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7128355Z  * [new branch]          fix/all-open-issues-20260904 -> origin/fix/all-open-issues-20260904
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7128947Z  * [new branch]          fix/all-open-issues-20260904-v2 -> origin/fix/all-open-issues-20260904-v2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7129614Z  * [new branch]          fix/all-open-issues-20260905 -> origin/fix/all-open-issues-20260905
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7130161Z  * [new branch]          fix/auth-import-explicit-source -> origin/fix/auth-import-explicit-source
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7130736Z  * [new branch]          fix/backfill-latest-marker -> origin/fix/backfill-latest-marker
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7131429Z  * [new branch]          fix/backfill-orphaned-releases -> origin/fix/backfill-orphaned-releases
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7132304Z  * [new branch]          fix/coverage-baseline-552 -> origin/fix/coverage-baseline-552
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7132898Z  * [new branch]          fix/delivery-registry-user-agent -> origin/fix/delivery-registry-user-agent
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7133548Z  * [new branch]          fix/deploy-pull-and-secret-20260914 -> origin/fix/deploy-pull-and-secret-20260914
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7134156Z  * [new branch]          fix/duplicate-links-corrupt-store -> origin/fix/duplicate-links-corrupt-store
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7134719Z  * [new branch]          fix/gemini-bridges-492-493 -> origin/fix/gemini-bridges-492-493
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7135352Z  * [new branch]          fix/install-propagation-wait -> origin/fix/install-propagation-wait
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7136140Z  * [new branch]          fix/issue-285-ci-final2 -> origin/fix/issue-285-ci-final2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7137096Z  * [new branch]          fix/issue-285-explicit-import-source-v2 -> origin/fix/issue-285-explicit-import-source-v2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7137869Z  * [new branch]          fix/issue-285-explicit-import-source-v3 -> origin/fix/issue-285-explicit-import-source-v3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7139135Z  * [new branch]          fix/issue-285-explicit-source-clean -> origin/fix/issue-285-explicit-source-clean
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7139858Z  * [new branch]          fix/issue-285-final     -> origin/fix/issue-285-final
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7140406Z  * [new branch]          fix/issue-291-import-target -> origin/fix/issue-291-import-target
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7140995Z  * [new branch]          fix/issue-295-297-with-and-configure -> origin/fix/issue-295-297-with-and-configure
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7141547Z  * [new branch]          fix/issue-336-request-log -> origin/fix/issue-336-request-log
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7142056Z  * [new branch]          fix/issue-337-fragment-cleanup -> origin/fix/issue-337-fragment-cleanup
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7142693Z  * [new branch]          fix/issue-346-lino-extension -> origin/fix/issue-346-lino-extension
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7143293Z  * [new branch]          fix/issue-346-request-log-format-decision -> origin/fix/issue-346-request-log-format-decision
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7143931Z  * [new branch]          fix/issue-350-links-notation-dialect -> origin/fix/issue-350-links-notation-dialect
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7144522Z  * [new branch]          fix/issue-351-read-only-token-list -> origin/fix/issue-351-read-only-token-list
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7145329Z  * [new branch]          fix/issue-357-persistent-store -> origin/fix/issue-357-persistent-store
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7146051Z  * [new branch]          fix/issue-374-restore-mapped-capacity -> origin/fix/issue-374-restore-mapped-capacity
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7146675Z  * [new branch]          fix/issue-411-doc-alias-contract -> origin/fix/issue-411-doc-alias-contract
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7147312Z  * [new branch]          fix/issue-520-split-auth-20260907 -> origin/fix/issue-520-split-auth-20260907
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7148113Z  * [new branch]          fix/issue-541-zai-codex-catalog-20260907 -> origin/fix/issue-541-zai-codex-catalog-20260907
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7148804Z  * [new branch]          fix/issue-543-serde-defaults-20260908 -> origin/fix/issue-543-serde-defaults-20260908
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7149504Z  * [new branch]          fix/issue-546-zai-thinking-profile-20260909 -> origin/fix/issue-546-zai-thinking-profile-20260909
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7150218Z  * [new branch]          fix/issue-548-codex-alias-identity-20260908 -> origin/fix/issue-548-codex-alias-identity-20260908
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7150954Z  * [new branch]          fix/issue-551-claude-monitor-privacy -> origin/fix/issue-551-claude-monitor-privacy
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7151769Z  * [new branch]          fix/issue-554-zai-nonstream-thinking -> origin/fix/issue-554-zai-nonstream-thinking
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7152484Z  * [new branch]          fix/issue-565-automode-identity-20260914 -> origin/fix/issue-565-automode-identity-20260914
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7153126Z  * [new branch]          fix/issues-308-328-332  -> origin/fix/issues-308-328-332
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7153619Z  * [new branch]          fix/issues-333-334-336  -> origin/fix/issues-333-334-336
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7154078Z  * [new branch]          fix/issues-340-341      -> origin/fix/issues-340-341
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7154527Z  * [new branch]          fix/issues-354-357      -> origin/fix/issues-354-357
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7155014Z  * [new branch]          fix/issues-354-357-and-deps -> origin/fix/issues-354-357-and-deps
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7155491Z  * [new branch]          fix/issues-376-380      -> origin/fix/issues-376-380
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7155944Z  * [new branch]          fix/issues-382-384      -> origin/fix/issues-382-384
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7156377Z  * [new branch]          fix/issues-385-387      -> origin/fix/issues-385-387
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7157016Z  * [new branch]          fix/issues-545-546-bind-claude-capabilities-20260908 -> origin/fix/issues-545-546-bind-claude-capabilities-20260908
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7157643Z  * [new branch]          fix/issues-557-558      -> origin/fix/issues-557-558
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7158357Z  * [new branch]          fix/issues-560-561-20260910 -> origin/fix/issues-560-561-20260910
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7158962Z  * [new branch]          fix/issues-563-565-566-567-20260913 -> origin/fix/issues-563-565-566-567-20260913
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7159521Z  * [new branch]          fix/links-network-terminology -> origin/fix/links-network-terminology
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7160043Z  * [new branch]          fix/login-flow-test-flake -> origin/fix/login-flow-test-flake
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7160561Z  * [new branch]          fix/npm-metadata-wait   -> origin/fix/npm-metadata-wait
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7161221Z  * [new branch]          fix/npm-oidc-only       -> origin/fix/npm-oidc-only
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7161947Z  * [new branch]          fix/npm-propagation-wait -> origin/fix/npm-propagation-wait
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7162515Z  * [new branch]          fix/open-issues-192-390-391-393 -> origin/fix/open-issues-192-390-391-393
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7163456Z  * [new branch]          fix/open-issues-192-393 -> origin/fix/open-issues-192-393
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7164017Z  * [new branch]          fix/public-surface-privacy -> origin/fix/public-surface-privacy
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7164603Z  * [new branch]          fix/release-body-size-limit -> origin/fix/release-body-size-limit
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7165313Z  * [new branch]          fix/release-ci-20260904 -> origin/fix/release-ci-20260904
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7165908Z  * [new branch]          fix/response-lifecycle-485 -> origin/fix/response-lifecycle-485
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7166498Z  * [new branch]          fix/retry-release-checkout -> origin/fix/retry-release-checkout
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7167137Z  * [new branch]          fix/socket-test-diagnostics -> origin/fix/socket-test-diagnostics
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7167777Z  * [new branch]          fix/stage-fragment-deletions -> origin/fix/stage-fragment-deletions
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7168800Z  * [new branch]          fix/test-port-allocation-race -> origin/fix/test-port-allocation-race
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7169624Z  * [new branch]          issue-1-1bf9ef21c1ac    -> origin/issue-1-1bf9ef21c1ac
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7170205Z  * [new branch]          issue-100-dba0bf9a4973  -> origin/issue-100-dba0bf9a4973
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7170729Z  * [new branch]          issue-102-0e736e883951  -> origin/issue-102-0e736e883951
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7171301Z  * [new branch]          issue-104-1284ecf6cd3e  -> origin/issue-104-1284ecf6cd3e
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7171819Z  * [new branch]          issue-105-cdb3c0de6b44  -> origin/issue-105-cdb3c0de6b44
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7172492Z  * [new branch]          issue-108-a18689e74c37  -> origin/issue-108-a18689e74c37
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7172927Z  * [new branch]          issue-109-f8c988b35e34  -> origin/issue-109-f8c988b35e34
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7173364Z  * [new branch]          issue-11-0f880923289a   -> origin/issue-11-0f880923289a
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7173819Z  * [new branch]          issue-112-dcf3a4c1f37c  -> origin/issue-112-dcf3a4c1f37c
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7174256Z  * [new branch]          issue-113-1110124f8fe4  -> origin/issue-113-1110124f8fe4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7174685Z  * [new branch]          issue-116-23f22ee79006  -> origin/issue-116-23f22ee79006
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7175106Z  * [new branch]          issue-118-f22842a1cf41  -> origin/issue-118-f22842a1cf41
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7175535Z  * [new branch]          issue-120-2cbee18ae165  -> origin/issue-120-2cbee18ae165
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7175961Z  * [new branch]          issue-122-8744d24bb30e  -> origin/issue-122-8744d24bb30e
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7176428Z  * [new branch]          issue-123-5ce8de8509b4  -> origin/issue-123-5ce8de8509b4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7177060Z  * [new branch]          issue-124-eb9ceb3cb53f  -> origin/issue-124-eb9ceb3cb53f
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7177558Z  * [new branch]          issue-128-36dd99b62733  -> origin/issue-128-36dd99b62733
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7178136Z  * [new branch]          issue-13-2606f9974b11   -> origin/issue-13-2606f9974b11
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7178723Z  * [new branch]          issue-130-e37eacafa11a  -> origin/issue-130-e37eacafa11a
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7179153Z  * [new branch]          issue-131-26c977c11df6  -> origin/issue-131-26c977c11df6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7179579Z  * [new branch]          issue-132-2f177ee0cbd8  -> origin/issue-132-2f177ee0cbd8
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7180005Z  * [new branch]          issue-133-17788d217579  -> origin/issue-133-17788d217579
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7180454Z  * [new branch]          issue-133-9d3a7e5e4cc9  -> origin/issue-133-9d3a7e5e4cc9
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7180910Z  * [new branch]          issue-134-c7f8700e9e78  -> origin/issue-134-c7f8700e9e78
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7181372Z  * [new branch]          issue-135-ce7088043612  -> origin/issue-135-ce7088043612
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7181814Z  * [new branch]          issue-142-0621d4ec1020  -> origin/issue-142-0621d4ec1020
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7182245Z  * [new branch]          issue-143-5b0ea61bdeaf  -> origin/issue-143-5b0ea61bdeaf
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7182773Z  * [new branch]          issue-144-561edd8d8533  -> origin/issue-144-561edd8d8533
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7183263Z  * [new branch]          issue-145-3ecb8cc850af  -> origin/issue-145-3ecb8cc850af
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7183704Z  * [new branch]          issue-147-c6b90f82ea1f  -> origin/issue-147-c6b90f82ea1f
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7184137Z  * [new branch]          issue-148-3cd968519599  -> origin/issue-148-3cd968519599
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7184645Z  * [new branch]          issue-149-a865ab1e4e9e  -> origin/issue-149-a865ab1e4e9e
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7185228Z  * [new branch]          issue-15-8f76cb08364a   -> origin/issue-15-8f76cb08364a
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7185842Z  * [new branch]          issue-150-3af62c0b7aa3  -> origin/issue-150-3af62c0b7aa3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7186393Z  * [new branch]          issue-151-68c0c68f8036  -> origin/issue-151-68c0c68f8036
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7186979Z  * [new branch]          issue-17-eb0edbddcdb5   -> origin/issue-17-eb0edbddcdb5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7187557Z  * [new branch]          issue-18-aafa1060453e   -> origin/issue-18-aafa1060453e
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7188243Z  * [new branch]          issue-184-29444c5d9f92  -> origin/issue-184-29444c5d9f92
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7188870Z  * [new branch]          issue-186-e956e1222360  -> origin/issue-186-e956e1222360
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7189311Z  * [new branch]          issue-187-fa8abda3a835  -> origin/issue-187-fa8abda3a835
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7189744Z  * [new branch]          issue-188-4a82fc1c3124  -> origin/issue-188-4a82fc1c3124
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7190171Z  * [new branch]          issue-189-11afc2c5b939  -> origin/issue-189-11afc2c5b939
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7190718Z  * [new branch]          issue-190-247187104443  -> origin/issue-190-247187104443
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7191146Z  * [new branch]          issue-191-d6d0ee077991  -> origin/issue-191-d6d0ee077991
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7191582Z  * [new branch]          issue-192-195-combined  -> origin/issue-192-195-combined
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7192112Z  * [new branch]          issue-203-refresh-classification -> origin/issue-203-refresh-classification
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7192644Z  * [new branch]          issue-205-reactive-refresh -> origin/issue-205-reactive-refresh
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7193098Z  * [new branch]          issue-21-4e3dd79ebb0a   -> origin/issue-21-4e3dd79ebb0a
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7193720Z  * [new branch]          issue-23-c4c21ed11eba   -> origin/issue-23-c4c21ed11eba
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7194149Z  * [new branch]          issue-239-5b581e39d2a4  -> origin/issue-239-5b581e39d2a4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7194576Z  * [new branch]          issue-25-cee894a7a764   -> origin/issue-25-cee894a7a764
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7195004Z  * [new branch]          issue-27-1c4f5add71b6   -> origin/issue-27-1c4f5add71b6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7195420Z  * [new branch]          issue-29-cd7359ee3891   -> origin/issue-29-cd7359ee3891
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7195852Z  * [new branch]          issue-3-105675fe4cc7    -> origin/issue-3-105675fe4cc7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7196274Z  * [new branch]          issue-31-3689e5f485aa   -> origin/issue-31-3689e5f485aa
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7196700Z  * [new branch]          issue-33-11cc347ca557   -> origin/issue-33-11cc347ca557
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7197114Z  * [new branch]          issue-35-62a0d9107370   -> origin/issue-35-62a0d9107370
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7197530Z  * [new branch]          issue-37-69d3f0803294   -> origin/issue-37-69d3f0803294
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7198081Z  * [new branch]          issue-372-047611a7438f  -> origin/issue-372-047611a7438f
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7198602Z  * [new branch]          issue-42-d7c61ae8a6dd   -> origin/issue-42-d7c61ae8a6dd
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7199027Z  * [new branch]          issue-45-6e66b2c1c4f3   -> origin/issue-45-6e66b2c1c4f3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7199465Z  * [new branch]          issue-47-0560ebdac190   -> origin/issue-47-0560ebdac190
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7199993Z  * [new branch]          issue-48-1455108618b7   -> origin/issue-48-1455108618b7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7200413Z  * [new branch]          issue-49-12994bb7a470   -> origin/issue-49-12994bb7a470
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7200951Z  * [new branch]          issue-5-5a51161efdc8    -> origin/issue-5-5a51161efdc8
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7201488Z  * [new branch]          issue-50-e84c64dc1eb6   -> origin/issue-50-e84c64dc1eb6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7202006Z  * [new branch]          issue-51-837203bbb627   -> origin/issue-51-837203bbb627
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7202685Z  * [new branch]          issue-52-fbd1f6c47f72   -> origin/issue-52-fbd1f6c47f72
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7203302Z  * [new branch]          issue-538-fe04802c37dc  -> origin/issue-538-fe04802c37dc
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7203769Z  * [new branch]          issue-579-2308c7615265  -> origin/issue-579-2308c7615265
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7204297Z  * [new branch]          issue-581-7c864e1d91a3  -> origin/issue-581-7c864e1d91a3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7204791Z  * [new branch]          issue-583-e8f65ccc5fa8  -> origin/issue-583-e8f65ccc5fa8
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7205280Z  * [new branch]          issue-585-88808d36c7c4  -> origin/issue-585-88808d36c7c4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7205779Z  * [new branch]          issue-59-600dc604ed7e   -> origin/issue-59-600dc604ed7e
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7206282Z  * [new branch]          issue-596-fb5cad6bd2da  -> origin/issue-596-fb5cad6bd2da
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7206739Z  * [new branch]          issue-598-ea626deddcb2  -> origin/issue-598-ea626deddcb2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7207322Z  * [new branch]          issue-607-b01e01983b7c  -> origin/issue-607-b01e01983b7c
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7208123Z  * [new branch]          issue-609-01d564fa52b7  -> origin/issue-609-01d564fa52b7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7209037Z  * [new branch]          issue-61-e7b1b605fa50   -> origin/issue-61-e7b1b605fa50
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7209923Z  * [new branch]          issue-615-c8958410f017  -> origin/issue-615-c8958410f017
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7210363Z  * [new branch]          issue-623-85e567dfdb93  -> origin/issue-623-85e567dfdb93
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7210795Z  * [new branch]          issue-63-558dde67dcc7   -> origin/issue-63-558dde67dcc7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7211242Z  * [new branch]          issue-632-447e9383539e  -> origin/issue-632-447e9383539e
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7211670Z  * [new branch]          issue-642-caa846709c6f  -> origin/issue-642-caa846709c6f
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7212095Z  * [new branch]          issue-646-a1116a34e8c6  -> origin/issue-646-a1116a34e8c6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7212528Z  * [new branch]          issue-648-f0f8796b5ed2  -> origin/issue-648-f0f8796b5ed2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7212961Z  * [new branch]          issue-65-24a81d950668   -> origin/issue-65-24a81d950668
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7213382Z  * [new branch]          issue-660-30ceaf91b1e0  -> origin/issue-660-30ceaf91b1e0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7213864Z  * [new branch]          issue-666-34bae7db0749  -> origin/issue-666-34bae7db0749
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7214490Z  * [new branch]          issue-67-bf061f2d3e82   -> origin/issue-67-bf061f2d3e82
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7214963Z  * [new branch]          issue-685-996a4725282f  -> origin/issue-685-996a4725282f
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7215391Z  * [new branch]          issue-689-4bcc94b199c2  -> origin/issue-689-4bcc94b199c2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7215830Z  * [new branch]          issue-69-c19c2eac4c50   -> origin/issue-69-c19c2eac4c50
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7216261Z  * [new branch]          issue-697-deffbafb3bb4  -> origin/issue-697-deffbafb3bb4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7216682Z  * [new branch]          issue-7-080001720a10    -> origin/issue-7-080001720a10
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7217102Z  * [new branch]          issue-70-ea51215cf0ef   -> origin/issue-70-ea51215cf0ef
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7217562Z  * [new branch]          issue-703-a399e1e39a55  -> origin/issue-703-a399e1e39a55
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7218167Z  * [new branch]          issue-705-432229f8d0a2  -> origin/issue-705-432229f8d0a2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7218712Z  * [new branch]          issue-709-caaecae34ab6  -> origin/issue-709-caaecae34ab6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7219163Z  * [new branch]          issue-71-fee363b3db8a   -> origin/issue-71-fee363b3db8a
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7219583Z  * [new branch]          issue-715-e43111bda874  -> origin/issue-715-e43111bda874
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7220088Z  * [new branch]          issue-717-c9ae6c64e8eb  -> origin/issue-717-c9ae6c64e8eb
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7220512Z  * [new branch]          issue-718-041c179476b8  -> origin/issue-718-041c179476b8
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7220932Z  * [new branch]          issue-719-ab6578e1d1c6  -> origin/issue-719-ab6578e1d1c6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7221521Z  * [new branch]          issue-72-b346370d6b72   -> origin/issue-72-b346370d6b72
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7222161Z  * [new branch]          issue-720-99e7abc4e6c1  -> origin/issue-720-99e7abc4e6c1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7222677Z  * [new branch]          issue-722-db3d94a817e8  -> origin/issue-722-db3d94a817e8
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7223154Z  * [new branch]          issue-723-f90ba58d394a  -> origin/issue-723-f90ba58d394a
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7223583Z  * [new branch]          issue-724-878028a21e67  -> origin/issue-724-878028a21e67
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7224060Z  * [new branch]          issue-725-052105988e50  -> origin/issue-725-052105988e50
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7224543Z  * [new branch]          issue-726-00a7e3cb6cc3  -> origin/issue-726-00a7e3cb6cc3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7225069Z  * [new branch]          issue-727-61ea612f008e  -> origin/issue-727-61ea612f008e
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7225550Z  * [new branch]          issue-728-9679a13cda3c  -> origin/issue-728-9679a13cda3c
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7226056Z  * [new branch]          issue-730-0215b0ab37b1  -> origin/issue-730-0215b0ab37b1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7226629Z  * [new branch]          issue-759-checked-namespace-continuation -> origin/issue-759-checked-namespace-continuation
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7227268Z  * [new branch]          issue-759-ci-draft-resource-20261021 -> origin/issue-759-ci-draft-resource-20261021
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7228129Z  * [new branch]          issue-759-coverage-priority-20261021 -> origin/issue-759-coverage-priority-20261021
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7228855Z  * [new branch]          issue-759-formatting-priority-20261021 -> origin/issue-759-formatting-priority-20261021
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7229412Z  * [new branch]          issue-759-js-meta-bulk  -> origin/issue-759-js-meta-bulk
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7229949Z  * [new branch]          issue-759-namespace-priority-20261021 -> origin/issue-759-namespace-priority-20261021
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7230467Z  * [new branch]          issue-760-1342c0977e8f  -> origin/issue-760-1342c0977e8f
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7230899Z  * [new branch]          issue-764-be54342dda21  -> origin/issue-764-be54342dda21
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7231337Z  * [new branch]          issue-77-0415d65a3786   -> origin/issue-77-0415d65a3786
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7231831Z  * [new branch]          issue-772-translator-throughput -> origin/issue-772-translator-throughput
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7232331Z  * [new branch]          issue-78-0ff7a0d97703   -> origin/issue-78-0ff7a0d97703
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7232890Z  * [new branch]          issue-781-0a13892910db  -> origin/issue-781-0a13892910db
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7233446Z  * [new branch]          issue-784-1f6838f56841  -> origin/issue-784-1f6838f56841
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7233950Z  * [new branch]          issue-796-92700ca2d5b9  -> origin/issue-796-92700ca2d5b9
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7234405Z  * [new branch]          issue-797-d982771d5d14  -> origin/issue-797-d982771d5d14
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7234955Z  * [new branch]          issue-798-5c208470eee2  -> origin/issue-798-5c208470eee2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7235525Z  * [new branch]          issue-799-da0a531a4e92  -> origin/issue-799-da0a531a4e92
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7236141Z  * [new branch]          issue-801-38e961fc22ff  -> origin/issue-801-38e961fc22ff
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7236625Z  * [new branch]          issue-803-b93c8d23944d  -> origin/issue-803-b93c8d23944d
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7237131Z  * [new branch]          issue-805-fa8abd9f8f90  -> origin/issue-805-fa8abd9f8f90
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7237636Z  * [new branch]          issue-806-d09022214f4d  -> origin/issue-806-d09022214f4d
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7238347Z  * [new branch]          issue-81-347231a9479c   -> origin/issue-81-347231a9479c
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7238896Z  * [new branch]          issue-810-987988cb60a3  -> origin/issue-810-987988cb60a3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7239396Z  * [new branch]          issue-812-52ecc0c292bb  -> origin/issue-812-52ecc0c292bb
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7240045Z  * [new branch]          issue-827-0c216430c405  -> origin/issue-827-0c216430c405
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7240520Z  * [new branch]          issue-83-f06c7bb43bd2   -> origin/issue-83-f06c7bb43bd2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7240959Z  * [new branch]          issue-85-4cee77a6357b   -> origin/issue-85-4cee77a6357b
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7241386Z  * [new branch]          issue-87-48a5a39e18d7   -> origin/issue-87-48a5a39e18d7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7241846Z  * [new branch]          issue-87-4e9d84497e8d   -> origin/issue-87-4e9d84497e8d
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7242267Z  * [new branch]          issue-9-d545a925a750    -> origin/issue-9-d545a925a750
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7242716Z  * [new branch]          issue-90-1a19c3b4dc48   -> origin/issue-90-1a19c3b4dc48
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7243138Z  * [new branch]          issue-91-ced77c4ada00   -> origin/issue-91-ced77c4ada00
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7243565Z  * [new branch]          issue-92-ec4e16dd2db9   -> origin/issue-92-ec4e16dd2db9
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7243983Z  * [new branch]          issue-93-0745b3b1497e   -> origin/issue-93-0745b3b1497e
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7244448Z  * [new branch]          issue-94-596a960acaa9   -> origin/issue-94-596a960acaa9
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7244914Z  * [new branch]          main                    -> origin/main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7245470Z  * [new branch]          prm/publish-jobs-1791903090174 -> origin/prm/publish-jobs-1791903090174
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7246212Z  * [new branch]          recovery/issue-685-996a4725282f -> origin/recovery/issue-685-996a4725282f
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7246785Z  * [new tag]             v0.10.0                 -> v0.10.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7247183Z  * [new tag]             v0.100.0                -> v0.100.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7247530Z  * [new tag]             v0.101.0                -> v0.101.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7247877Z  * [new tag]             v0.102.0                -> v0.102.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7248438Z  * [new tag]             v0.103.0                -> v0.103.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7248779Z  * [new tag]             v0.104.0                -> v0.104.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7249109Z  * [new tag]             v0.105.0                -> v0.105.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7249441Z  * [new tag]             v0.106.0                -> v0.106.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7249780Z  * [new tag]             v0.107.0                -> v0.107.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7250109Z  * [new tag]             v0.108.0                -> v0.108.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7250445Z  * [new tag]             v0.109.0                -> v0.109.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7250792Z  * [new tag]             v0.11.0                 -> v0.11.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7251123Z  * [new tag]             v0.110.0                -> v0.110.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7251449Z  * [new tag]             v0.111.0                -> v0.111.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7251774Z  * [new tag]             v0.112.0                -> v0.112.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7252121Z  * [new tag]             v0.113.0                -> v0.113.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7252447Z  * [new tag]             v0.114.0                -> v0.114.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7252773Z  * [new tag]             v0.115.0                -> v0.115.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7253098Z  * [new tag]             v0.116.0                -> v0.116.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7253426Z  * [new tag]             v0.117.0                -> v0.117.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7253753Z  * [new tag]             v0.118.0                -> v0.118.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7254080Z  * [new tag]             v0.119.0                -> v0.119.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7254431Z  * [new tag]             v0.12.0                 -> v0.12.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7254761Z  * [new tag]             v0.120.0                -> v0.120.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7255088Z  * [new tag]             v0.121.0                -> v0.121.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7255416Z  * [new tag]             v0.122.0                -> v0.122.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7255808Z  * [new tag]             v0.123.0                -> v0.123.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7256138Z  * [new tag]             v0.123.1                -> v0.123.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7256474Z  * [new tag]             v0.123.2                -> v0.123.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7256802Z  * [new tag]             v0.123.3                -> v0.123.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7257137Z  * [new tag]             v0.123.4                -> v0.123.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7257460Z  * [new tag]             v0.123.5                -> v0.123.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7257792Z  * [new tag]             v0.123.6                -> v0.123.6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7258264Z  * [new tag]             v0.124.0                -> v0.124.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7258598Z  * [new tag]             v0.124.1                -> v0.124.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7258923Z  * [new tag]             v0.124.2                -> v0.124.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7259252Z  * [new tag]             v0.124.3                -> v0.124.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7259581Z  * [new tag]             v0.124.4                -> v0.124.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7260021Z  * [new tag]             v0.125.0                -> v0.125.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7260468Z  * [new tag]             v0.125.1                -> v0.125.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7260915Z  * [new tag]             v0.125.2                -> v0.125.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7261257Z  * [new tag]             v0.125.3                -> v0.125.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7261696Z  * [new tag]             v0.125.4                -> v0.125.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7262150Z  * [new tag]             v0.13.0                 -> v0.13.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7262576Z  * [new tag]             v0.14.0                 -> v0.14.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7263123Z  * [new tag]             v0.15.0                 -> v0.15.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7263571Z  * [new tag]             v0.16.0                 -> v0.16.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7264071Z  * [new tag]             v0.17.0                 -> v0.17.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7264890Z  * [new tag]             v0.18.0                 -> v0.18.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7265732Z  * [new tag]             v0.19.0                 -> v0.19.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7266553Z  * [new tag]             v0.20.0                 -> v0.20.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7267334Z  * [new tag]             v0.21.0                 -> v0.21.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7267879Z  * [new tag]             v0.22.0                 -> v0.22.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7268579Z  * [new tag]             v0.23.0                 -> v0.23.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7269079Z  * [new tag]             v0.24.0                 -> v0.24.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7269596Z  * [new tag]             v0.25.0                 -> v0.25.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7270111Z  * [new tag]             v0.26.0                 -> v0.26.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7270567Z  * [new tag]             v0.27.0                 -> v0.27.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7271058Z  * [new tag]             v0.28.0                 -> v0.28.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7271531Z  * [new tag]             v0.29.0                 -> v0.29.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7272017Z  * [new tag]             v0.3.0                  -> v0.3.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7272528Z  * [new tag]             v0.30.0                 -> v0.30.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7273033Z  * [new tag]             v0.31.0                 -> v0.31.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7273537Z  * [new tag]             v0.32.0                 -> v0.32.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7274040Z  * [new tag]             v0.33.0                 -> v0.33.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7274608Z  * [new tag]             v0.34.0                 -> v0.34.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7275115Z  * [new tag]             v0.35.0                 -> v0.35.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7275600Z  * [new tag]             v0.36.0                 -> v0.36.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7276170Z  * [new tag]             v0.37.0                 -> v0.37.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7276766Z  * [new tag]             v0.38.0                 -> v0.38.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7277323Z  * [new tag]             v0.39.0                 -> v0.39.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7278054Z  * [new tag]             v0.4.0                  -> v0.4.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7278866Z  * [new tag]             v0.40.0                 -> v0.40.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7279395Z  * [new tag]             v0.41.0                 -> v0.41.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7279897Z  * [new tag]             v0.42.0                 -> v0.42.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7280401Z  * [new tag]             v0.43.0                 -> v0.43.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7280902Z  * [new tag]             v0.44.0                 -> v0.44.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7281403Z  * [new tag]             v0.45.0                 -> v0.45.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7281903Z  * [new tag]             v0.46.0                 -> v0.46.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7282429Z  * [new tag]             v0.47.0                 -> v0.47.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7282939Z  * [new tag]             v0.48.0                 -> v0.48.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7283451Z  * [new tag]             v0.49.0                 -> v0.49.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7283956Z  * [new tag]             v0.5.0                  -> v0.5.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7284463Z  * [new tag]             v0.50.0                 -> v0.50.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7284974Z  * [new tag]             v0.51.0                 -> v0.51.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7285472Z  * [new tag]             v0.52.0                 -> v0.52.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7285969Z  * [new tag]             v0.53.0                 -> v0.53.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7286483Z  * [new tag]             v0.54.0                 -> v0.54.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7287005Z  * [new tag]             v0.55.0                 -> v0.55.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7287511Z  * [new tag]             v0.56.0                 -> v0.56.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7288165Z  * [new tag]             v0.57.0                 -> v0.57.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7288955Z  * [new tag]             v0.58.0                 -> v0.58.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7289472Z  * [new tag]             v0.59.0                 -> v0.59.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7289988Z  * [new tag]             v0.6.0                  -> v0.6.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7290494Z  * [new tag]             v0.60.0                 -> v0.60.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7291006Z  * [new tag]             v0.61.0                 -> v0.61.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7291512Z  * [new tag]             v0.62.0                 -> v0.62.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7292013Z  * [new tag]             v0.63.0                 -> v0.63.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7292513Z  * [new tag]             v0.64.0                 -> v0.64.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7293008Z  * [new tag]             v0.65.0                 -> v0.65.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7293521Z  * [new tag]             v0.66.0                 -> v0.66.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7294025Z  * [new tag]             v0.67.0                 -> v0.67.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7294547Z  * [new tag]             v0.68.0                 -> v0.68.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7295058Z  * [new tag]             v0.69.0                 -> v0.69.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7295564Z  * [new tag]             v0.7.0                  -> v0.7.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7296073Z  * [new tag]             v0.70.0                 -> v0.70.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7296574Z  * [new tag]             v0.71.0                 -> v0.71.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7297086Z  * [new tag]             v0.72.0                 -> v0.72.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7297587Z  * [new tag]             v0.73.0                 -> v0.73.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7298243Z  * [new tag]             v0.74.0                 -> v0.74.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7298767Z  * [new tag]             v0.75.0                 -> v0.75.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7299283Z  * [new tag]             v0.76.0                 -> v0.76.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7299799Z  * [new tag]             v0.77.0                 -> v0.77.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7300310Z  * [new tag]             v0.78.0                 -> v0.78.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7300833Z  * [new tag]             v0.79.0                 -> v0.79.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7301355Z  * [new tag]             v0.8.0                  -> v0.8.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7301926Z  * [new tag]             v0.80.0                 -> v0.80.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7302459Z  * [new tag]             v0.81.0                 -> v0.81.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7303172Z  * [new tag]             v0.82.0                 -> v0.82.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7303751Z  * [new tag]             v0.83.0                 -> v0.83.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7304276Z  * [new tag]             v0.84.0                 -> v0.84.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7304797Z  * [new tag]             v0.85.0                 -> v0.85.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7305312Z  * [new tag]             v0.86.0                 -> v0.86.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7305846Z  * [new tag]             v0.87.0                 -> v0.87.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7306360Z  * [new tag]             v0.88.0                 -> v0.88.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7306932Z  * [new tag]             v0.89.0                 -> v0.89.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7307469Z  * [new tag]             v0.9.0                  -> v0.9.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7308148Z  * [new tag]             v0.90.0                 -> v0.90.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7308706Z  * [new tag]             v0.91.0                 -> v0.91.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7309210Z  * [new tag]             v0.92.0                 -> v0.92.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7309748Z  * [new tag]             v0.93.0                 -> v0.93.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7310257Z  * [new tag]             v0.94.0                 -> v0.94.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7310769Z  * [new tag]             v0.95.0                 -> v0.95.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7311277Z  * [new tag]             v0.96.0                 -> v0.96.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7311784Z  * [new tag]             v0.97.0                 -> v0.97.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7312288Z  * [new tag]             v0.98.0                 -> v0.98.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7312789Z  * [new tag]             v0.99.0                 -> v0.99.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7313457Z  * [new tag]             v1.0.0                  -> v1.0.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7313976Z  * [new tag]             v1.0.1                  -> v1.0.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7314485Z  * [new tag]             v1.0.2                  -> v1.0.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7314994Z  * [new tag]             v1.1.0                  -> v1.1.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7315505Z  * [new tag]             v1.1.1                  -> v1.1.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7316002Z  * [new tag]             v1.10.0                 -> v1.10.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7316509Z  * [new tag]             v1.10.1                 -> v1.10.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7317019Z  * [new tag]             v1.11.0                 -> v1.11.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7317525Z  * [new tag]             v1.11.1                 -> v1.11.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7318319Z  * [new tag]             v1.11.2                 -> v1.11.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7318860Z  * [new tag]             v1.11.3                 -> v1.11.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7319358Z  * [new tag]             v1.12.0                 -> v1.12.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7319864Z  * [new tag]             v1.13.0                 -> v1.13.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7320338Z  * [new tag]             v1.14.0                 -> v1.14.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7320814Z  * [new tag]             v1.14.1                 -> v1.14.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7321305Z  * [new tag]             v1.14.2                 -> v1.14.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7321789Z  * [new tag]             v1.14.3                 -> v1.14.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7322266Z  * [new tag]             v1.15.0                 -> v1.15.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7322759Z  * [new tag]             v1.15.1                 -> v1.15.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7323232Z  * [new tag]             v1.15.2                 -> v1.15.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7323712Z  * [new tag]             v1.15.3                 -> v1.15.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7324190Z  * [new tag]             v1.16.0                 -> v1.16.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7324680Z  * [new tag]             v1.16.1                 -> v1.16.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7325159Z  * [new tag]             v1.17.0                 -> v1.17.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7325638Z  * [new tag]             v1.18.0                 -> v1.18.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7326112Z  * [new tag]             v1.18.1                 -> v1.18.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7326592Z  * [new tag]             v1.18.2                 -> v1.18.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7327217Z  * [new tag]             v1.18.3                 -> v1.18.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7327705Z  * [new tag]             v1.18.4                 -> v1.18.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7328334Z  * [new tag]             v1.18.6                 -> v1.18.6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7328817Z  * [new tag]             v1.19.0                 -> v1.19.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7329302Z  * [new tag]             v1.2.0                  -> v1.2.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7329778Z  * [new tag]             v1.2.1                  -> v1.2.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7330265Z  * [new tag]             v1.20.0                 -> v1.20.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7330738Z  * [new tag]             v1.21.0                 -> v1.21.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7331227Z  * [new tag]             v1.22.0                 -> v1.22.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7331712Z  * [new tag]             v1.23.0                 -> v1.23.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7332188Z  * [new tag]             v1.24.0                 -> v1.24.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7332670Z  * [new tag]             v1.24.1                 -> v1.24.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7333155Z  * [new tag]             v1.25.0                 -> v1.25.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7333638Z  * [new tag]             v1.25.1                 -> v1.25.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7334114Z  * [new tag]             v1.25.2                 -> v1.25.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7334585Z  * [new tag]             v1.25.3                 -> v1.25.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7335060Z  * [new tag]             v1.25.4                 -> v1.25.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7335535Z  * [new tag]             v1.25.5                 -> v1.25.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7336061Z  * [new tag]             v1.25.6                 -> v1.25.6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7336658Z  * [new tag]             v1.25.7                 -> v1.25.7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7337151Z  * [new tag]             v1.25.8                 -> v1.25.8
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7337624Z  * [new tag]             v1.26.0                 -> v1.26.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7338223Z  * [new tag]             v1.26.1                 -> v1.26.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7338724Z  * [new tag]             v1.26.2                 -> v1.26.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7339205Z  * [new tag]             v1.26.3                 -> v1.26.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7339677Z  * [new tag]             v1.26.4                 -> v1.26.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7340146Z  * [new tag]             v1.26.5                 -> v1.26.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7340618Z  * [new tag]             v1.26.6                 -> v1.26.6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7341092Z  * [new tag]             v1.26.7                 -> v1.26.7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7341561Z  * [new tag]             v1.26.8                 -> v1.26.8
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7342032Z  * [new tag]             v1.3.0                  -> v1.3.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7342525Z  * [new tag]             v1.3.1                  -> v1.3.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7342998Z  * [new tag]             v1.3.2                  -> v1.3.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7343476Z  * [new tag]             v1.4.0                  -> v1.4.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7343941Z  * [new tag]             v1.4.1                  -> v1.4.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7344416Z  * [new tag]             v1.4.2                  -> v1.4.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7344890Z  * [new tag]             v1.4.3                  -> v1.4.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7345360Z  * [new tag]             v1.4.4                  -> v1.4.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7345834Z  * [new tag]             v1.4.5                  -> v1.4.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7346303Z  * [new tag]             v1.4.6                  -> v1.4.6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7346872Z  * [new tag]             v1.5.0                  -> v1.5.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7347362Z  * [new tag]             v1.6.0                  -> v1.6.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7347861Z  * [new tag]             v1.7.0                  -> v1.7.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7348461Z  * [new tag]             v1.8.0                  -> v1.8.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7349035Z  * [new tag]             v1.9.0                  -> v1.9.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7351007Z [command]/usr/bin/git branch --list --remote origin/main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7351496Z   origin/main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7352640Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7353175Z a81…ef9
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7354388Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7354961Z ##[group]Determining the checkout info
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7355660Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7356136Z [command]/usr/bin/git sparse-checkout disable
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7357435Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7358797Z ##[group]Checking out the ref
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:34.7359412Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:35.8075112Z Updating files:  24% (15559/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:35.8231810Z Updating files:  25% (15979/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:35.8400460Z Updating files:  26% (16618/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:35.8581958Z Updating files:  27% (17257/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:35.9945222Z Updating files:  28% (17896/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.0117815Z Updating files:  29% (18535/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.0352091Z Updating files:  30% (19174/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.0525251Z Updating files:  31% (19814/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.0685080Z Updating files:  32% (20453/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.0867037Z Updating files:  33% (21092/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.1044882Z Updating files:  34% (21731/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.2520522Z Updating files:  35% (22370/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.2734679Z Updating files:  36% (23009/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.2948426Z Updating files:  37% (23648/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.3105638Z Updating files:  38% (24287/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.3280669Z Updating files:  39% (24927/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.3431976Z Updating files:  40% (25566/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.7958963Z Updating files:  41% (26205/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.7995257Z Updating files:  41% (26743/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.8204607Z Updating files:  42% (26844/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.8320094Z Updating files:  43% (27483/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.8435432Z Updating files:  44% (28122/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.8553004Z Updating files:  45% (28761/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:36.9936736Z Updating files:  46% (29400/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.1305337Z Updating files:  47% (30040/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.1783018Z Updating files:  48% (30679/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.2313880Z Updating files:  49% (31318/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.3396151Z Updating files:  50% (31957/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.5312107Z Updating files:  51% (32596/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.5844170Z Updating files:  52% (33235/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.6166373Z Updating files:  53% (33874/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.6522441Z Updating files:  54% (34514/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.6774505Z Updating files:  55% (35153/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.6972459Z Updating files:  56% (35792/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.7168699Z Updating files:  57% (36431/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.7494909Z Updating files:  58% (37070/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.7668972Z Updating files:  59% (37709/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.7883312Z Updating files:  60% (38348/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.7971771Z Updating files:  61% (38987/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:37.9724707Z Updating files:  61% (39145/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:38.3786805Z Updating files:  62% (39627/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:38.3973056Z Updating files:  63% (40266/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:38.4183505Z Updating files:  64% (40905/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:38.5716667Z Updating files:  65% (41544/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:38.9421733Z Updating files:  66% (42183/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:38.9679251Z Updating files:  66% (42618/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:38.9833564Z Updating files:  67% (42822/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:39.4244617Z Updating files:  68% (43461/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:39.5517469Z Updating files:  69% (44100/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:39.8183519Z Updating files:  70% (44740/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:40.0621393Z Updating files:  70% (45282/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:40.1061760Z Updating files:  71% (45379/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:40.1302626Z Updating files:  72% (46018/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:40.1732740Z Updating files:  73% (46657/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:40.4460794Z Updating files:  74% (47296/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:40.7959534Z Updating files:  75% (47935/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:40.8008227Z Updating files:  75% (48474/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:40.8682219Z Updating files:  76% (48574/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:40.8980151Z Updating files:  77% (49214/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:41.4213382Z Updating files:  78% (49853/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:41.5944605Z Updating files:  79% (50492/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:41.6168659Z Updating files:  80% (51131/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:41.9314293Z Updating files:  81% (51770/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:42.4469204Z Updating files:  81% (52194/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:42.5123289Z Updating files:  82% (52409/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:42.5613750Z Updating files:  83% (53048/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:42.5949690Z Updating files:  84% (53687/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:42.6391686Z Updating files:  85% (54327/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:42.6912763Z Updating files:  86% (54966/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:42.7285813Z Updating files:  87% (55605/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:42.7620756Z Updating files:  88% (56244/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:42.7959149Z Updating files:  89% (56883/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:42.8351883Z Updating files:  89% (57178/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:42.9003638Z Updating files:  90% (57522/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:42.9686038Z Updating files:  91% (58161/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.0191405Z Updating files:  92% (58800/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.0592131Z Updating files:  93% (59440/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.1214000Z Updating files:  94% (60079/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.1525624Z Updating files:  95% (60718/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.1881077Z Updating files:  96% (61357/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.2293706Z Updating files:  97% (61996/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.2481785Z Updating files:  98% (62635/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.2760303Z Updating files:  99% (63274/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.2760755Z Updating files: 100% (63913/63913)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.2761139Z Updating files: 100% (63913/63913), done.
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.6300695Z Reset branch 'main'
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.6301215Z branch 'main' set up to track 'origin/main'.
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.6446937Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.6489533Z [command]/usr/bin/git log -1 --format=%H
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.6514310Z a81…ef9
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.6530223Z ##[group]Removing auth
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.6530774Z Removing SSH command configuration
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.6531377Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.6562541Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.6833344Z Removing HTTP extra header
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.6839009Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.6863618Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7146518Z Removing includeIf entries pointing to credentials config files
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7150292Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7177520Z includeif.gitdir:/home/runner/work/router/router/.git.path
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7178539Z includeif.gitdir:/home/runner/work/router/router/.git/worktrees/*.path
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7179379Z includeif.gitdir:/github/workspace/.git.path
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7180010Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7185584Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/router/router/.git.path
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7207468Z /home/runner/work/_temp/git-credentials-ad4547cd-df95-4dd6-9925-d4bea54d84a2.config
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7215125Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/router/router/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-ad4547cd\-df95\-4dd6\-9925\-d4bea54d84a2\.config
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7289362Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/router/router/.git/worktrees/*.path
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7315595Z /home/runner/work/_temp/git-credentials-ad4547cd-df95-4dd6-9925-d4bea54d84a2.config
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7331419Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/router/router/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-ad4547cd\-df95\-4dd6\-9925\-d4bea54d84a2\.config
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7384722Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7404971Z /github/runner_temp/git-credentials-ad4547cd-df95-4dd6-9925-d4bea54d84a2.config
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7411039Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-ad4547cd\-df95\-4dd6\-9925\-d4bea54d84a2\.config
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7486271Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7505571Z /github/runner_temp/git-credentials-ad4547cd-df95-4dd6-9925-d4bea54d84a2.config
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7510857Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-ad4547cd\-df95\-4dd6\-9925\-d4bea54d84a2\.config
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7585885Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7866281Z Removing credentials config '/home/runner/work/_temp/git-credentials-ad4547cd-df95-4dd6-9925-d4bea54d84a2.config'
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.7876945Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8194529Z ##[group]Run dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8194853Z with:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8195050Z   toolchain: 1.100.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8195239Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8195411Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8195614Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8195851Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8196087Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8257701Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8316241Z ##[group]Run if [[ -z $toolchain ]]; then
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8316583Z ^[[36;1mif [[ -z $toolchain ]]; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8317034Z ^[[36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8317479Z ^[[36;1m  echo "'toolchain' is a required input" >&2^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8317728Z ^[[36;1m  exit 1^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8318307Z ^[[36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8318653Z ^[[36;1m  if [[ Linux == macOS ]]; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8319076Z ^[[36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8319481Z ^[[36;1m  else^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8319805Z ^[[36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8320166Z ^[[36;1m  fi^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8320426Z ^[[36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8320850Z ^[[36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8321224Z ^[[36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8321647Z ^[[36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8322023Z ^[[36;1melse^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8322216Z ^[[36;1m  delimiter=EOF^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8322479Z ^[[36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8322888Z ^[[36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8323219Z ^[[36;1mfi^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8353795Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8354094Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8354298Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8354518Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8354761Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8354969Z   toolchain: 1.100.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8355162Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8731513Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=47]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8735049Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8799827Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8800242Z ^[[36;1mecho CARGO_HOME=${CARGO_HOME:-"$HOME/.cargo"} >> $GITHUB_ENV^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8825804Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8826110Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8826293Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8826511Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8826752Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8826948Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8901418Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=16]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8903565Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8988527Z ##[group]Run if ! command -v rustup &>/dev/null; then
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8988874Z ^[[36;1mif ! command -v rustup &>/dev/null; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8989912Z ^[[36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://sh.rustup.rs | sh -s -- --default-toolchain none -y^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8990786Z ^[[36;1m  echo "$CARGO_HOME/bin" >> $GITHUB_PATH^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.8991031Z ^[[36;1mfi^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9015640Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9015938Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9016117Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9016334Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9016584Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9016794Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9017008Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9101318Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=success;conclusion=success;duration_ms=19]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9104697Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9111630Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=skipped;conclusion=skipped;duration_ms=0]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9124331Z ##[start-action display=rustup toolchain install 1.100.1;id=__dtolnay_rust-toolchain.__run_4]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9190124Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9190979Z ^[[36;1mset -f  # split targets and components on commas and whitespace, without glob expansion^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9191600Z ^[[36;1mflags=()^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9192082Z ^[[36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9192696Z ^[[36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9193454Z ^[[36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9194082Z ^[[36;1mlog=$(mktemp)^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9194383Z ^[[36;1mtrap 'rm -f "$log"' EXIT^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9194723Z ^[[36;1mfor attempt in 1 2 3 4 5; do^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9195261Z ^[[36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9195756Z ^[[36;1m    break^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9196043Z ^[[36;1m  else^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9196295Z ^[[36;1m    status=$?^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9196615Z ^[[36;1m  fi^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9196961Z ^[[36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9197579Z ^[[36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9198254Z ^[[36;1m    exit "$status"^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9198654Z ^[[36;1m  fi^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9199084Z ^[[36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9199617Z ^[[36;1m  sleep 30^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9199874Z ^[[36;1mdone^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9222233Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9222647Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9222959Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9223242Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9223575Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9223881Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9224177Z   toolchain: 1.100.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9224446Z   targets: 
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9224695Z   components: 
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9224966Z   RUSTUP_PERMIT_COPY_RENAME: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9225260Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:43.9727641Z info: syncing channel updates for 1.100.1-x86_64-unknown-linux-gnu
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:44.3937586Z info: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:44.3938493Z info: downloading 3 components
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8455434Z 
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8516941Z   1.100.1-x86_64-unknown-linux-gnu installed - rustc 1.100.1 (20ddd0171 2026-11-25)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8517858Z 
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8593961Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=8946]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8601394Z ##[start-action display=rustup default 1.100.1;id=__dtolnay_rust-toolchain.__run_5]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8619809Z ##[group]Run rustup default "$toolchain" --force-non-host
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8620238Z ^[[36;1mrustup default "$toolchain" --force-non-host^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8644529Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8644958Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8645218Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8645540Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8645858Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8646144Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8646459Z   toolchain: 1.100.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8646752Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8724438Z info: using existing install for 1.100.1-x86_64-unknown-linux-gnu
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8733650Z info: default toolchain set to 1.100.1-x86_64-unknown-linux-gnu
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8734169Z 
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8798710Z   1.100.1-x86_64-unknown-linux-gnu unchanged - rustc 1.100.1 (20ddd0171 2026-11-25)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8799217Z 
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8814595Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=21]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8819412Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8841420Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8842573Z ^[[36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8843557Z ^[[36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8844316Z ^[[36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8872961Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8873607Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8873949Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8874367Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8874827Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8875239Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8875747Z   toolchain: 1.100.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.8876109Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9139434Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=31]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9142880Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9164617Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9165234Z ^[[36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9165776Z ^[[36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9166276Z ^[[36;1mfi^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9194365Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9194902Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9195354Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9195760Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9196218Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9196639Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9197050Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9250076Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=10]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9253161Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9274019Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9274572Z ^[[36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9275176Z ^[[36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9275671Z ^[[36;1mfi^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9301912Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9302462Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9302854Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9303397Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9303867Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9304276Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9304689Z   CARGO_INCREMENTAL: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9305135Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9354611Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=10]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9358941Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9376784Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9377339Z ^[[36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9378111Z ^[[36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol ]; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9378929Z ^[[36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9379493Z ^[[36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9380018Z ^[[36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9380487Z ^[[36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9380992Z ^[[36;1m    touch "/home/runner/work/_temp"/.implicit_cargo_registries_crates_io_protocol || true^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9381492Z ^[[36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9381842Z ^[[36;1m  fi^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9382087Z ^[[36;1mfi^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9400504Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9400940Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9401236Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9401563Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9401876Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9402161Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9402478Z   CARGO_INCREMENTAL: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9402747Z   CARGO_TERM_COLOR: always
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9403039Z   toolchain: 1.100.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9403309Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9626099Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=26]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9630874Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9652267Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9653291Z ^[[36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9654213Z ^[[36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9654960Z ^[[36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9655463Z ^[[36;1mfi^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9682492Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9683079Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9683454Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9683870Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9684344Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9684756Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9685278Z   CARGO_INCREMENTAL: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9685658Z   CARGO_TERM_COLOR: always
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9686054Z   toolchain: 1.100.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9686439Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9825487Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=19]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9829912Z ##[start-action display=rustc +1.100.1 --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9845631Z ##[group]Run rustc +"$toolchain" --version --verbose
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9845982Z ^[[36;1mrustc +"$toolchain" --version --verbose^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9864599Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9865032Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9865277Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9865556Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9865885Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9866168Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9866460Z   CARGO_INCREMENTAL: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9866963Z   CARGO_TERM_COLOR: always
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9867213Z   toolchain: 1.100.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9867486Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9979344Z rustc 1.100.1 (20ddd0171 2026-11-25)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9980136Z binary: rustc
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9981174Z commit-hash: 20d…cdf
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9981679Z commit-date: 2026-11-25
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9982085Z host: x86_64-unknown-linux-gnu
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9982620Z release: 1.100.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9982882Z LLVM version: 23.1.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:52.9994830Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=16]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.0064475Z ##[group]Run bash scripts/install-ci-cargo-tool.sh rust-script
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.0065151Z ^[[36;1mbash scripts/install-ci-cargo-tool.sh rust-script^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.0092565Z shell: /usr/bin/bash -e {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.0092994Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.0093412Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.0093834Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.0094265Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.0094713Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.0095136Z   CARGO_INCREMENTAL: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.0095522Z   CARGO_TERM_COLOR: always
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.0095947Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.2240323Z ^[[1m^[[92m  Installing^[[0m rust-script v0.36.0 (/tmp/tmp.J959ziRE0V/rust-script-0.36.0)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.2241377Z ^[[1m^[[92m    Updating^[[0m crates.io index
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.8668677Z ^[[1m^[[92m Downloading^[[0m crates ...
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9273496Z ^[[1m^[[92m  Downloaded^[[0m anstyle v1.0.14
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9432099Z ^[[1m^[[92m  Downloaded^[[0m anstream v1.0.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9458173Z ^[[1m^[[92m  Downloaded^[[0m anstyle-parse v1.0.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9535046Z ^[[1m^[[92m  Downloaded^[[0m anstyle-query v1.1.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9644598Z ^[[1m^[[92m  Downloaded^[[0m aho-corasick v1.1.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9676732Z ^[[1m^[[92m  Downloaded^[[0m log v0.4.35
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9690967Z ^[[1m^[[92m  Downloaded^[[0m block-buffer v0.10.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9717586Z ^[[1m^[[92m  Downloaded^[[0m toml v0.9.12+spec-1.1.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9729453Z ^[[1m^[[92m  Downloaded^[[0m clap v4.6.10
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9761929Z ^[[1m^[[92m  Downloaded^[[0m dirs-sys v0.5.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9768667Z ^[[1m^[[92m  Downloaded^[[0m crypto-common v0.1.7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9773776Z ^[[1m^[[92m  Downloaded^[[0m utf8parse v0.2.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9801971Z ^[[1m^[[92m  Downloaded^[[0m cfg-if v1.0.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9809197Z ^[[1m^[[92m  Downloaded^[[0m tempfile v3.27.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9823965Z ^[[1m^[[92m  Downloaded^[[0m shell-words v1.1.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9829360Z ^[[1m^[[92m  Downloaded^[[0m digest v0.10.7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9838242Z ^[[1m^[[92m  Downloaded^[[0m colorchoice v1.0.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9849109Z ^[[1m^[[92m  Downloaded^[[0m is_terminal_polyfill v1.70.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9850029Z ^[[1m^[[92m  Downloaded^[[0m option-ext v0.2.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9858949Z ^[[1m^[[92m  Downloaded^[[0m pulldown-cmark-escape v0.11.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9859794Z ^[[1m^[[92m  Downloaded^[[0m serde_spanned v1.1.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9867625Z ^[[1m^[[92m  Downloaded^[[0m clap_lex v1.1.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9894535Z ^[[1m^[[92m  Downloaded^[[0m sha1 v0.10.7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9894970Z ^[[1m^[[92m  Downloaded^[[0m generic-array v0.14.7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9895457Z ^[[1m^[[92m  Downloaded^[[0m strsim v0.11.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9925828Z ^[[1m^[[92m  Downloaded^[[0m dirs v6.0.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9936756Z ^[[1m^[[92m  Downloaded^[[0m equivalent v1.0.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9949224Z ^[[1m^[[92m  Downloaded^[[0m errno v0.3.15
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9950045Z ^[[1m^[[92m  Downloaded^[[0m toml_datetime v0.7.5+spec-1.1.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9957068Z ^[[1m^[[92m  Downloaded^[[0m toml_parser v1.1.7+spec-1.1.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9971585Z ^[[1m^[[92m  Downloaded^[[0m env_logger v0.11.12
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9987032Z ^[[1m^[[92m  Downloaded^[[0m env_filter v2.1.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:53.9997255Z ^[[1m^[[92m  Downloaded^[[0m unicase v2.10.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0006553Z ^[[1m^[[92m  Downloaded^[[0m fastrand v2.5.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0015630Z ^[[1m^[[92m  Downloaded^[[0m toml_writer v1.2.0+spec-1.1.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0023803Z ^[[1m^[[92m  Downloaded^[[0m once_cell v1.21.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0035794Z ^[[1m^[[92m  Downloaded^[[0m version_check v0.9.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0041936Z ^[[1m^[[92m  Downloaded^[[0m getopts v0.2.24
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0050702Z ^[[1m^[[92m  Downloaded^[[0m getrandom v0.4.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0072893Z ^[[1m^[[92m  Downloaded^[[0m cpufeatures v0.2.17
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0079957Z ^[[1m^[[92m  Downloaded^[[0m serde_core v1.0.229
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0094969Z ^[[1m^[[92m  Downloaded^[[0m bitflags v2.13.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0123567Z ^[[1m^[[92m  Downloaded^[[0m regex v1.13.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0161477Z ^[[1m^[[92m  Downloaded^[[0m memchr v2.8.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0194229Z ^[[1m^[[92m  Downloaded^[[0m typenum v1.20.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0218362Z ^[[1m^[[92m  Downloaded^[[0m pulldown-cmark v0.13.6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0253879Z ^[[1m^[[92m  Downloaded^[[0m jiff-core v1.0.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0275614Z ^[[1m^[[92m  Downloaded^[[0m indexmap v2.14.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0298006Z ^[[1m^[[92m  Downloaded^[[0m clap_builder v4.6.10
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0332903Z ^[[1m^[[92m  Downloaded^[[0m hashbrown v0.17.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0364175Z ^[[1m^[[92m  Downloaded^[[0m unicode-width v0.2.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0394732Z ^[[1m^[[92m  Downloaded^[[0m winnow v1.0.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0442832Z ^[[1m^[[92m  Downloaded^[[0m winnow v0.7.15
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0490869Z ^[[1m^[[92m  Downloaded^[[0m regex-automata v0.4.19
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0578482Z ^[[1m^[[92m  Downloaded^[[0m regex-syntax v0.8.12
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0623169Z ^[[1m^[[92m  Downloaded^[[0m rustix v1.1.6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0744062Z ^[[1m^[[92m  Downloaded^[[0m jiff v1.0.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.0843504Z ^[[1m^[[92m  Downloaded^[[0m libc v0.2.191
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.1060433Z ^[[1m^[[92m  Downloaded^[[0m linux-raw-sys v0.12.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.1625039Z ^[[1m^[[92m   Compiling^[[0m version_check v0.9.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.1625991Z ^[[1m^[[92m   Compiling^[[0m libc v0.2.191
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.1628560Z ^[[1m^[[92m   Compiling^[[0m memchr v2.8.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.1629260Z ^[[1m^[[92m   Compiling^[[0m serde_core v1.0.229
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.3020582Z ^[[1m^[[92m   Compiling^[[0m typenum v1.20.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.3269463Z ^[[1m^[[92m   Compiling^[[0m generic-array v0.14.7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.3774981Z ^[[1m^[[92m   Compiling^[[0m utf8parse v0.2.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.4079599Z ^[[1m^[[92m   Compiling^[[0m anstyle-parse v1.0.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.5093949Z ^[[1m^[[92m   Compiling^[[0m regex-syntax v0.8.12
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:54.8629557Z ^[[1m^[[92m   Compiling^[[0m aho-corasick v1.1.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:55.2435217Z ^[[1m^[[92m   Compiling^[[0m anstyle v1.0.14
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:55.2829628Z ^[[1m^[[92m   Compiling^[[0m colorchoice v1.0.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:55.3119580Z ^[[1m^[[92m   Compiling^[[0m anstyle-query v1.1.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:55.3350035Z ^[[1m^[[92m   Compiling^[[0m is_terminal_polyfill v1.70.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:55.3629290Z ^[[1m^[[92m   Compiling^[[0m anstream v1.0.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:55.6080099Z ^[[1m^[[92m   Compiling^[[0m getrandom v0.4.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:55.6853448Z ^[[1m^[[92m   Compiling^[[0m cfg-if v1.0.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:55.7023863Z ^[[1m^[[92m   Compiling^[[0m bitflags v2.13.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:55.8919465Z ^[[1m^[[92m   Compiling^[[0m rustix v1.1.6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:56.0730259Z ^[[1m^[[92m   Compiling^[[0m crypto-common v0.1.7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:56.1119660Z ^[[1m^[[92m   Compiling^[[0m regex-automata v0.4.19
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:57.2830000Z ^[[1m^[[92m   Compiling^[[0m block-buffer v0.10.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:57.3476770Z ^[[1m^[[92m   Compiling^[[0m jiff-core v1.0.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:57.3795788Z ^[[1m^[[92m   Compiling^[[0m winnow v1.0.5
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:57.7021736Z ^[[1m^[[92m   Compiling^[[0m strsim v0.11.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:58.0306787Z ^[[1m^[[92m   Compiling^[[0m unicode-width v0.2.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:58.1143351Z ^[[1m^[[92m   Compiling^[[0m log v0.4.35
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:58.1377351Z ^[[1m^[[92m   Compiling^[[0m option-ext v0.2.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:58.1656373Z ^[[1m^[[92m   Compiling^[[0m pulldown-cmark v0.13.6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:58.2229605Z ^[[1m^[[92m   Compiling^[[0m clap_lex v1.1.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:58.2339498Z ^[[1m^[[92m   Compiling^[[0m linux-raw-sys v0.12.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:58.3969547Z ^[[1m^[[92m   Compiling^[[0m regex v1.13.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:58.6249895Z ^[[1m^[[92m   Compiling^[[0m clap_builder v4.6.10
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:59.0625099Z ^[[1m^[[92m   Compiling^[[0m env_filter v2.1.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:59.5139949Z ^[[1m^[[92m   Compiling^[[0m dirs-sys v0.5.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:25:59.7559677Z ^[[1m^[[92m   Compiling^[[0m jiff v1.0.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:00.3546536Z ^[[1m^[[92m   Compiling^[[0m getopts v0.2.24
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:00.8560040Z ^[[1m^[[92m   Compiling^[[0m toml_parser v1.1.7+spec-1.1.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:01.6235816Z ^[[1m^[[92m   Compiling^[[0m digest v0.10.7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:01.6595863Z ^[[1m^[[92m   Compiling^[[0m serde_spanned v1.1.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:01.7149978Z ^[[1m^[[92m   Compiling^[[0m toml_datetime v0.7.5+spec-1.1.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:01.8389766Z ^[[1m^[[92m   Compiling^[[0m winnow v0.7.15
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:01.9599649Z ^[[1m^[[92m   Compiling^[[0m fastrand v2.5.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:02.1271290Z ^[[1m^[[92m   Compiling^[[0m once_cell v1.21.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:02.2519860Z ^[[1m^[[92m   Compiling^[[0m pulldown-cmark-escape v0.11.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:02.2969874Z ^[[1m^[[92m   Compiling^[[0m cpufeatures v0.2.17
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:02.3209584Z ^[[1m^[[92m   Compiling^[[0m toml_writer v1.2.0+spec-1.1.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:02.4619831Z ^[[1m^[[92m   Compiling^[[0m unicase v2.10.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:03.4108481Z ^[[1m^[[92m   Compiling^[[0m toml v0.9.12+spec-1.1.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:03.7819902Z ^[[1m^[[92m   Compiling^[[0m env_logger v0.11.12
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:04.2239638Z ^[[1m^[[92m   Compiling^[[0m sha1 v0.10.7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:04.4050259Z ^[[1m^[[92m   Compiling^[[0m tempfile v3.27.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:04.5399850Z ^[[1m^[[92m   Compiling^[[0m clap v4.6.10
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:04.5639650Z ^[[1m^[[92m   Compiling^[[0m dirs v6.0.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:04.6185800Z ^[[1m^[[92m   Compiling^[[0m shell-words v1.1.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:04.9783848Z ^[[1m^[[92m   Compiling^[[0m rust-script v0.36.0 (/tmp/tmp.J959ziRE0V/rust-script-0.36.0)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.4804541Z ^[[1m^[[92m    Finished^[[0m `release` profile [optimized] target(s) in 29.28s
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.4862191Z ^[[1m^[[92m  Installing^[[0m /home/runner/.cargo/bin/rust-script
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.4866762Z ^[[1m^[[92m   Installed^[[0m package `rust-script v0.36.0 (/tmp/tmp.J959ziRE0V/rust-script-0.36.0)` (executable `rust-script`)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5238834Z ##[group]Run docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5239160Z with:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5239335Z   registry: ghcr.io
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5239525Z   username: konard
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5241679Z   password: ***
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5241871Z   logout: true
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5242030Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5242181Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5242371Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5242587Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5242784Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5242986Z   CARGO_INCREMENTAL: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5243166Z   CARGO_TERM_COLOR: always
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.5243344Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:22.7021388Z Logging into ghcr.io...
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2350593Z Login Succeeded!
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2472090Z ##[group]Run docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2472430Z with:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2472615Z   driver: docker-container
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2472815Z   use: true
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2472987Z   keep-state: false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2473170Z   cache-binary: true
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2473349Z   cleanup: true
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2473518Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2473799Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2473996Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2474225Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2474428Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2474661Z   CARGO_INCREMENTAL: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2474854Z   CARGO_TERM_COLOR: always
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.2475048Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4047135Z ##[group]Docker info
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4096091Z [command]/usr/bin/docker version
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4318953Z Client: Docker Engine - Community
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4319719Z  Version:           28.0.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4328958Z  API version:       1.48
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4329526Z  Go version:        go1.23.7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4329945Z  Git commit:        b8034c0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4330260Z  Built:             Tue Mar 25 15:07:16 2025
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4330561Z  OS/Arch:           linux/amd64
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4330848Z  Context:           default
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4331023Z 
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4331189Z Server: Docker Engine - Community
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4331472Z  Engine:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4331718Z   Version:          28.0.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4332031Z   API version:      1.48 (minimum version 1.24)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4332377Z   Go version:       go1.23.7
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4332642Z   Git commit:       6430e49
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4332938Z   Built:            Tue Mar 25 15:07:16 2025
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4333235Z   OS/Arch:          linux/amd64
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4333506Z   Experimental:     false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4333757Z  containerd:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4334004Z   Version:          v2.4.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4334349Z   GitCommit:        b7a…c51
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4334720Z  runc:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4334948Z   Version:          1.5.3
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4335212Z   GitCommit:        v1.5.3-0-g46365c62
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4335508Z  docker-init:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4335742Z   Version:          0.19.0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4336003Z   GitCommit:        de40ad0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:23.4345944Z [command]/usr/bin/docker info
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5915323Z Client: Docker Engine - Community
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5915766Z  Version:    28.0.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5915980Z  Context:    default
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5916183Z  Debug Mode: false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5916367Z  Plugins:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5916555Z   buildx: Docker Buildx (Docker Inc.)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5916780Z     Version:  v0.39.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5917025Z     Path:     /usr/libexec/docker/cli-plugins/docker-buildx
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5917315Z   compose: Docker Compose (Docker Inc.)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5917566Z     Version:  v2.38.2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5917800Z     Path:     /usr/libexec/docker/cli-plugins/docker-compose
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5918251Z 
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5918332Z Server:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5918501Z  Containers: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5918675Z   Running: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5918849Z   Paused: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5919014Z   Stopped: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5919175Z  Images: 6
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5919339Z  Server Version: 28.0.4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5919541Z  Storage Driver: overlay2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5919737Z   Backing Filesystem: extfs
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5919935Z   Supports d_type: true
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5920121Z   Using metacopy: false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5920322Z   Native Overlay Diff: false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5920519Z   userxattr: false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5920703Z  Logging Driver: json-file
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5920897Z  Cgroup Driver: systemd
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5921079Z  Cgroup Version: 2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5921252Z  Plugins:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5921413Z   Volume: local
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5921956Z   Network: bridge host ipvlan macvlan null overlay
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5922289Z   Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5922587Z  Swarm: inactive
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5922783Z  Runtimes: runc io.containerd.runc.v2
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5923012Z  Default Runtime: runc
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5923201Z  Init Binary: docker-init
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5923457Z  containerd version: b7a…c51
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5923890Z  runc version: v1.5.3-0-g46365c62
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5924113Z  init version: de40ad0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5924307Z  Security Options:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5924490Z   apparmor
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5924660Z   seccomp
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5924861Z    Profile: builtin
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5925091Z   cgroupns
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5925306Z  Kernel Version: 7.0.0-1020-azure
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5925531Z  Operating System: Ubuntu 24.04.5 LTS
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5925834Z  OSType: linux
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5926025Z  Architecture: x86_64
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5926208Z  CPUs: 4
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5926378Z  Total Memory: 15.61GiB
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5926567Z  Name: runnervm0j63q
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5926777Z  ID: 72ca0c03-076f-4de6-ac00-c2b8de456479
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5927020Z  Docker Root Dir: /var/lib/docker
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5927229Z  Debug Mode: false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5927416Z  Username: githubactions
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5927617Z  Experimental: false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5927809Z  Insecure Registries:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5934090Z   ::1/128
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5934334Z   127.0.0.0/8
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5934538Z  Live Restore Enabled: false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5934692Z 
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.5935328Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.7383377Z ##[group]Buildx version
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.7401920Z [command]/usr/bin/docker buildx version
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8591090Z github.com/docker/buildx v0.39.1 334…c25
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8622901Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8781107Z ##[group]Inspecting default docker context
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8928288Z [
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8928637Z   {
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8928899Z     "Name": "default",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8929158Z     "Metadata": {},
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8929358Z     "Endpoints": {
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8929618Z       "docker": {
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8929859Z         "Host": "unix:///var/run/docker.sock",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8930137Z         "SkipTLSVerify": false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8930376Z       }
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8930562Z     },
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8930790Z     "TLSMaterial": {},
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8931132Z     "Storage": {
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8931390Z       "MetadataPath": "<IN MEMORY>",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8931643Z       "TLSPath": "<IN MEMORY>"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8931925Z     }
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8932143Z   }
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8932322Z ]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.8932787Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.9811058Z ##[group]Pulling BuildKit image(s)
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:26.9837874Z [command]/usr/bin/docker pull moby/buildkit:buildx-stable-1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.5514552Z buildx-stable-1: Pulling from moby/buildkit
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.7149443Z 881fc932939e: Pulling fs layer
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.7150122Z f38beb44996e: Pulling fs layer
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.7151379Z b00df0a8296e: Pulling fs layer
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.7151737Z 861e3ecba141: Pulling fs layer
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.7152103Z 48124e8335c1: Pulling fs layer
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.7152540Z 68eab75b32f8: Pulling fs layer
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.7152934Z 7ecbe013a2a5: Pulling fs layer
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.7153247Z 48124e8335c1: Waiting
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.7153503Z 68eab75b32f8: Waiting
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.7153905Z 7ecbe013a2a5: Waiting
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.7154151Z 861e3ecba141: Waiting
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.8688942Z b00df0a8296e: Verifying Checksum
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.8689335Z b00df0a8296e: Download complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.9762425Z 881fc932939e: Verifying Checksum
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.9767190Z 881fc932939e: Download complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.9850368Z f38beb44996e: Verifying Checksum
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:27.9851043Z f38beb44996e: Download complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:28.0570390Z 861e3ecba141: Verifying Checksum
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:28.0571038Z 861e3ecba141: Download complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:28.0670598Z 881fc932939e: Pull complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:28.1341398Z 68eab75b32f8: Download complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:28.2036786Z 7ecbe013a2a5: Verifying Checksum
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:28.2037304Z 7ecbe013a2a5: Download complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:28.4504969Z 48124e8335c1: Verifying Checksum
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:28.4505569Z 48124e8335c1: Download complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:29.7559354Z f38beb44996e: Pull complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:29.7639700Z b00df0a8296e: Pull complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:29.7725997Z 861e3ecba141: Pull complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.5316170Z 48124e8335c1: Pull complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.5394129Z 68eab75b32f8: Pull complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.5467520Z 7ecbe013a2a5: Pull complete
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.5504918Z Digest: sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.5517238Z Status: Downloaded newer image for moby/buildkit:buildx-stable-1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.5525638Z docker.io/moby/buildkit:buildx-stable-1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.5544214Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.5544670Z ##[group]Creating a new builder instance
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.6334042Z [command]/usr/bin/docker buildx create --name builder-4cf43dbc-cf72-4d46-afcd-4514e4951029 --driver docker-container --buildkitd-flags --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host --use
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.7348604Z builder-4cf43dbc-cf72-4d46-afcd-4514e4951029
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.7376957Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.7379292Z ##[group]Booting builder
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.7420665Z [command]/usr/bin/docker buildx inspect --bootstrap --builder builder-4cf43dbc-cf72-4d46-afcd-4514e4951029
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.8061520Z #1 [internal] booting buildkit
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:31.9567333Z #1 pulling image moby/buildkit:buildx-stable-1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.1706831Z #1 pulling image moby/buildkit:buildx-stable-1 0.4s done
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.3218254Z #1 creating container buildx_buildkit_builder-4cf43dbc-cf72-4d46-afcd-4514e49510290
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.4691256Z #1 creating container buildx_buildkit_builder-4cf43dbc-cf72-4d46-afcd-4514e49510290 0.3s done
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5120425Z #1 DONE 0.7s
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5761441Z Name:          builder-4cf43dbc-cf72-4d46-afcd-4514e4951029
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5762008Z Driver:        docker-container
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5769236Z Last Activity: 2026-11-30 19:26:31 +0000 UTC
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5769708Z 
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5769835Z Nodes:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5770108Z Name:                  builder-4cf43dbc-cf72-4d46-afcd-4514e49510290
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5770509Z Endpoint:              unix:///var/run/docker.sock
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5770860Z Status:                running
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5771404Z BuildKit daemon flags: --allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5772079Z BuildKit version:      v0.35.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5772600Z Platforms:             linux/amd64, linux/amd64/v2, linux/amd64/v3, linux/amd64/v4, linux/386
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5773021Z Labels:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5773267Z  org.mobyproject.buildkit.worker.executor:         oci
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5773648Z  org.mobyproject.buildkit.worker.hostname:         4f1248c34e70
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5774108Z  org.mobyproject.buildkit.worker.network:          host
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5774488Z  org.mobyproject.buildkit.worker.oci.process-mode: sandbox
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5774885Z  org.mobyproject.buildkit.worker.selinux.enabled:  false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5775293Z  org.mobyproject.buildkit.worker.snapshotter:      overlayfs
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5775586Z GC Policy rule#0:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5775765Z  All:            false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5776103Z  Filters:        type==source.local type==exec.cachemount type==source.git.checkout
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5776556Z  Keep Duration:  48h0m0s
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5776783Z  Max Used Space: 488.3MiB
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5777103Z GC Policy rule#1:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5777543Z  All:            false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5777884Z  Keep Duration:  1440h0m0s
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5778309Z  Reserved Space: 9.313GiB
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5778513Z  Max Used Space: 93.13GiB
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5778711Z  Min Free Space: 27.01GiB
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5779083Z GC Policy rule#2:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5779264Z  All:            false
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5779449Z  Reserved Space: 9.313GiB
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5779948Z  Max Used Space: 93.13GiB
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5780151Z  Min Free Space: 27.01GiB
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5780344Z GC Policy rule#3:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5780682Z  All:            true
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5780875Z  Reserved Space: 9.313GiB
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5781113Z  Max Used Space: 93.13GiB
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5781457Z  Min Free Space: 27.01GiB
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.5816094Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6705438Z ##[group]Inspect builder
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6754783Z {
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6755181Z   "nodes": [
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6755519Z     {
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6755823Z       "name": "builder-4cf43dbc-cf72-4d46-afcd-4514e49510290",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6756177Z       "endpoint": "unix:///var/run/docker.sock",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6756516Z       "status": "running",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6757206Z       "buildkitd-flags": "--allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6758033Z       "buildkit": "v0.35.1",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6758445Z       "platforms": "linux/amd64,linux/amd64/v2,linux/amd64/v3,linux/amd64/v4,linux/386",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6758764Z       "features": {
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6759133Z         "Automatically load images to the Docker Engine image store": true,
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6759466Z         "Cache export": true,
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6759677Z         "Direct push": true,
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6759882Z         "Docker exporter": true,
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6760097Z         "Multi-platform build": true,
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6760317Z         "OCI exporter": true
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6760507Z       },
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6760674Z       "labels": {
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6760903Z         "org.mobyproject.buildkit.worker.executor": "oci",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6761250Z         "org.mobyproject.buildkit.worker.hostname": "4f1248c34e70",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6761584Z         "org.mobyproject.buildkit.worker.network": "host",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6761921Z         "org.mobyproject.buildkit.worker.oci.process-mode": "sandbox",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6762319Z         "org.mobyproject.buildkit.worker.selinux.enabled": "false",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6762664Z         "org.mobyproject.buildkit.worker.snapshotter": "overlayfs"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6762972Z       },
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6763136Z       "gcPolicy": [
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6763306Z         {
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6763468Z           "all": false,
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6763693Z           "filter": [
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6763964Z             "type==source.local type==exec.cachemount type==source.git.checkout"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6764263Z           ],
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6764449Z           "keepDuration": "48h0m0s",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6764670Z           "maxUsedSpace": "488.3MiB"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6764909Z         },
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6765099Z         {
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6765298Z           "all": false,
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6765507Z           "keepDuration": "1440h0m0s",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6765724Z           "reservedSpace": "9.313GiB",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6765937Z           "maxUsedSpace": "93.13GiB",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6766152Z           "minFreeSpace": "27.01GiB"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6766349Z         },
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6766547Z         {
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6766735Z           "all": false,
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6766968Z           "reservedSpace": "9.313GiB",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6767225Z           "maxUsedSpace": "93.13GiB",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6767479Z           "minFreeSpace": "27.01GiB"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6767748Z         },
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6768063Z         {
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6768231Z           "all": true,
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6768684Z           "reservedSpace": "9.313GiB",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6768960Z           "maxUsedSpace": "93.13GiB",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6769229Z           "minFreeSpace": "27.01GiB"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6769494Z         }
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6769694Z       ]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6769853Z     }
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6770007Z   ],
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6770222Z   "name": "builder-4cf43dbc-cf72-4d46-afcd-4514e4951029",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6770535Z   "driver": "docker-container",
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6770875Z   "lastActivity": "2026-11-30T19:26:31.000Z"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6771146Z }
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6771651Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6772053Z ##[group]BuildKit version
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6772350Z builder-4cf43dbc-cf72-4d46-afcd-4514e49510290: v0.35.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6772819Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6859439Z ##[group]Run version="$(gh release list --repo "link-assistant/router" --limit 1000 \
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6859917Z ^[[36;1mversion="$(gh release list --repo "link-assistant/router" --limit 1000 \^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6860256Z ^[[36;1m  --json tagName --jq '.[].tagName' \^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6860511Z ^[[36;1m  | sed 's/^v//' | sort -V | tail -1)"^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6860757Z ^[[36;1mif [ -z "$version" ]; then^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6861005Z ^[[36;1m  echo "::error::no published releases found"^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6861251Z ^[[36;1m  exit 1^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6861429Z ^[[36;1mfi^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6861660Z ^[[36;1mecho "resolved v$version" >> "$GITHUB_STEP_SUMMARY"^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6861962Z ^[[36;1mecho "version=$version" >> "$GITHUB_OUTPUT"^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6886337Z shell: /usr/bin/bash -e {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6886582Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6886760Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6886968Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6887250Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6887459Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6887673Z   CARGO_INCREMENTAL: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6887862Z   CARGO_TERM_COLOR: always
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6890328Z   GH_TOKEN: ***
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:32.6890524Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5949732Z ##[group]Run mkdir -p published
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5949997Z ^[[36;1mmkdir -p published^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5950377Z ^[[36;1mgh release download "v${RELEASE_VERSION}" --repo "link-assistant/router" --dir published --clobber^[[0m
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5974495Z shell: /usr/bin/bash -e {0}
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5974738Z env:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5974917Z   GIT_CONFIG_COUNT: 1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5975144Z   GIT_CONFIG_KEY_0: ini…nch
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5975373Z   GIT_CONFIG_VALUE_0: main
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5975585Z   CARGO_HOME: /home/runner/.cargo
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5975796Z   CARGO_INCREMENTAL: 0
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5975983Z   CARGO_TERM_COLOR: always
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5977809Z   GH_TOKEN: ***
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5978167Z   RELEASE_VERSION: 1.26.8
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:34.5978380Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.0151530Z no assets to download
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.0186050Z ##[error]Process completed with exit code 1.
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.0267583Z Post job cleanup.
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.1740242Z ##[group]Removing builder
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.2869919Z [command]/usr/bin/docker buildx rm builder-4cf43dbc-cf72-4d46-afcd-4514e4951029
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.4172206Z builder-4cf43dbc-cf72-4d46-afcd-4514e4951029 removed
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.4205041Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.4206165Z ##[group]Cleaning up certificates
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.4207661Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.4208524Z ##[group]Post cache
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.4209752Z State not set
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.4210285Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.4316686Z Post job cleanup.
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.6044397Z ##[group]Logout from ghcr.io
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.6084973Z [command]/usr/bin/docker logout ghcr.io
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.6215841Z Removing login credentials for ghcr.io
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.6240869Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.6241549Z ##[group]Post cache
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.6241967Z State not set
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.6242568Z ##[endgroup]
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.6405379Z Post job cleanup.
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.7219933Z [command]/usr/bin/git version
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.7260769Z git version 2.56.1
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.7295079Z Temporarily overriding HOME='/home/runner/work/_temp/a697f782-9a93-4720-9e1d-24637df79413' before making global git config changes
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.7296037Z Adding repository directory to the temporary git global config as a safe directory
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.7300880Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/router/router
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.7328719Z Removing SSH command configuration
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.7337905Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.7369368Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.7682487Z Removing HTTP extra header
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.7686831Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.7713709Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.7994204Z Removing includeIf entries pointing to credentials config files
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.8001209Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.8031583Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Latest Release Matches Its Tag Commit	UNKNOWN STEP	2026-11-30T19:26:35.8443203Z Cleaning up orphan processes
