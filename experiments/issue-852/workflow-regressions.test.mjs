@@ -50,3 +50,19 @@ test('all mutable release defaults have serialized, version-aware writers', () =
   assert.ok(source.includes('--prerelease=false --latest=false'));
   assert.ok(source.includes('ref: ${{ github.sha }}\n          path: .router-ci-tools'));
 });
+
+
+test('release audit installs tools in the workflow checkout before reading a tag', () => {
+  const source = workflow('release.yml').split('\n  release-audit:\n')[1].split('\n  release-preflight:\n')[0];
+  const install = source.indexOf('name: Install audit tools before checking out the release source');
+  const checkout = source.indexOf('name: Check out the separately gated release source');
+  assert.ok(install > 0 && install < checkout);
+  assert.match(source.slice(install, checkout), /working-directory: \.router-ci-tools/);
+  assert.match(source.slice(checkout), /path: \.router-release-source/);
+  const audit = source.slice(source.indexOf("name: Audit the release's committed locks"));
+  assert.match(audit, /working-directory: \.router-release-source/);
+  for (const ecosystem of ['rust', 'npm', 'python']) {
+    assert.ok(audit.includes(`bash ../.router-ci-tools/scripts/audit-ci-lockfiles.sh ${ecosystem} || status=1`));
+  }
+  assert.doesNotMatch(audit, /cargo install|npm install|pip install/);
+});

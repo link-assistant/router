@@ -1392,15 +1392,6 @@ jobs:
         env:
           AUDIT_RESULT: ${{ needs.audit.result }}
         run: test "$AUDIT_RESULT" = success
-      - name: Check out the separately gated release source
-        if: env.RELEASE_SHA != github.sha
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ needs.resolve-release-source.outputs.sha }}
-          persist-credentials: false
-      - name: Verify the audited commit
-        if: env.RELEASE_SHA != github.sha
-        run: test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
       - name: Check out audited tooling from the workflow commit
         if: env.RELEASE_SHA != github.sha
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -1428,25 +1419,32 @@ jobs:
         if: env.RELEASE_SHA != github.sha
         with:
           python-version: '3.15.2'
-      - name: Audit the release's committed locks independently of the caller's locks # zizmor: ignore[adhoc-packages]
+      - name: Install audit tools before checking out the release source # zizmor: ignore[adhoc-packages]
         if: env.RELEASE_SHA != github.sha
+        working-directory: .router-ci-tools
+        run: |
+          bash scripts/install-ci-cargo-tool.sh cargo-audit
+          npm install --global npm@12.2.3 --ignore-scripts
+          python3 -m pip install uv==0.13.10
+      - name: Check out the separately gated release source
+        if: env.RELEASE_SHA != github.sha
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.resolve-release-source.outputs.sha }}
+          path: .router-release-source
+          persist-credentials: false
+      - name: Verify the audited commit
+        if: env.RELEASE_SHA != github.sha
+        working-directory: .router-release-source
+        run: test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+      - name: Audit the release's committed locks independently of the caller's locks
+        if: env.RELEASE_SHA != github.sha
+        working-directory: .router-release-source
         run: |
           status=0
-          if bash .router-ci-tools/scripts/install-ci-cargo-tool.sh cargo-audit; then
-            bash .router-ci-tools/scripts/audit-ci-lockfiles.sh rust || status=1
-          else
-            status=1
-          fi
-          if npm install --global npm@12.2.3 --ignore-scripts; then
-            bash .router-ci-tools/scripts/audit-ci-lockfiles.sh npm || status=1
-          else
-            status=1
-          fi
-          if python3 -m pip install uv==0.13.10; then
-            bash .router-ci-tools/scripts/audit-ci-lockfiles.sh python || status=1
-          else
-            status=1
-          fi
+          bash ../.router-ci-tools/scripts/audit-ci-lockfiles.sh rust || status=1
+          bash ../.router-ci-tools/scripts/audit-ci-lockfiles.sh npm || status=1
+          bash ../.router-ci-tools/scripts/audit-ci-lockfiles.sh python || status=1
           exit "$status"
 
   release-preflight:

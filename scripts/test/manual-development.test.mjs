@@ -254,7 +254,13 @@ test('release creation and tagged publishing require the dependency audit to pas
   assert.equal(releaseAudit.env.RELEASE_SHA, '${{ needs.resolve-release-source.outputs.sha }}');
   assert.equal(releaseAudit.steps[0].if, 'env.RELEASE_SHA == github.sha');
   assert.equal(releaseAudit.steps[0].run, 'test "$AUDIT_RESULT" = success');
-  assert.equal(releaseAudit.steps[1].with.ref, releaseAudit.env.RELEASE_SHA);
+  const releaseCheckout = releaseAudit.steps.find(step => step.name === 'Check out the separately gated release source');
+  const installTools = releaseAudit.steps.find(step => step.name === 'Install audit tools before checking out the release source');
+  assert.equal(releaseCheckout.with.ref, releaseAudit.env.RELEASE_SHA);
+  assert.equal(releaseCheckout.with.path, '.router-release-source');
+  assert.equal(installTools['working-directory'], '.router-ci-tools');
+  assert.ok(releaseAudit.steps.indexOf(installTools) < releaseAudit.steps.indexOf(releaseCheckout));
+  assert.equal(releaseAudit.steps.at(-1)['working-directory'], releaseCheckout.with.path);
   assert.equal(releaseAudit.steps.at(-1).if, 'env.RELEASE_SHA != github.sha');
   const preflight = workflow.jobs['release-preflight'];
   assert.ok(preflight.needs.includes('release-audit'));
