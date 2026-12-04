@@ -240,7 +240,10 @@ async fn http_cost_matches_the_stream_and_the_calling_tokens_budget() {
         })
     );
     let ledgers = budget(&state, &discounted_id);
-    assert_eq!((ledgers.spent_microusd, ledgers.actual_spent()), (1_640, 1_312));
+    assert_eq!(
+        (ledgers.spent_microusd, ledgers.actual_spent()),
+        (1_640, 1_312)
+    );
     let response = call("GET", "/api/usage/budget", Some(&other))
         .await
         .expect("other budget");

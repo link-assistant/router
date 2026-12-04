@@ -220,7 +220,8 @@ impl TokenBudget {
     /// Spent plus reserved.
     #[must_use]
     pub const fn committed(&self) -> u64 {
-        self.spent_for_basis().saturating_add(self.reserved_microusd)
+        self.spent_for_basis()
+            .saturating_add(self.reserved_microusd)
     }
 
     /// What is left for new requests, after spend and open reservations.

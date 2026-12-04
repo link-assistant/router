@@ -596,12 +596,10 @@ fn settle(
             );
             (result, cost.map(|_| basis.select(list, actual)))
         }
-        None if reserved_tokens > 0 || actual_tokens > 0 => {
-            (
-                manager.settle_token_usage(token_id, reserved_tokens, actual_tokens),
-                cost,
-            )
-        }
+        None if reserved_tokens > 0 || actual_tokens > 0 => (
+            manager.settle_token_usage(token_id, reserved_tokens, actual_tokens),
+            cost,
+        ),
         None => (Ok(()), cost),
     };
     if let Err(error) = result {
