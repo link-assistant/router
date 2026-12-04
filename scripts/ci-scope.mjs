@@ -10,14 +10,46 @@ const emptyBlob = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
 const generatedPlaceholder = /^# \.gitkeep file auto-generated at \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z for PR creation at branch issue-\d+-[a-f0-9]{12} for issue https:\/\/github\.com\/link-assistant\/router\/issues\/\d+\n?$/;
 const checkoutLimit = 8 * 1024 * 1024;
 
-const gateInputs = /^(?:\.github\/workflows\/(?:ci-scope|javascript-first|javascript-manual-development)\.yml$|scripts\/(?:ci\/|ci-scope(?:-policy)?\.mjs$|check-(?:js-first|manual-development)|manual-development-policy\.mjs$|sync-rust-assets\.mjs$|lint-js-first\.mjs$)|scripts\/test\/(?:ci-scope|manual-development)\.test\.mjs$)/;
+const gateInputs = /^(?:\.github\/workflows\/(?:ci-scope|javascript-first|javascript-manual-development)\.yml$|scripts\/(?:ci\/|check-(?:js-first|manual-development)))/;
+const gateTools = new Set([
+  'scripts/build-js-first-ui.mjs',
+  'scripts/check-native-profile-oracle-sources-20261101.mjs',
+  'scripts/check-native-typescript.mjs',
+  'scripts/ci-observer-jobs.mjs',
+  'scripts/ci-scope.mjs',
+  'scripts/ci-scope-policy.mjs',
+  'scripts/fixed-nine-draft-policy.mjs',
+  'scripts/lint-js-first.mjs',
+  'scripts/manual-development-policy.mjs',
+  'scripts/parity-check-budgets.mjs',
+  'scripts/run-node-tests.mjs',
+  'scripts/sync-rust-assets.mjs',
+  'scripts/test/check-native-profile-oracle-sources.test.mjs',
+  'scripts/test/ci-scope.test.mjs',
+  'scripts/test/manual-development.test.mjs',
+  'scripts/test/node-case-deadlines.test.mjs',
+  'tools/translation/test/matrix-trace-writer.test.mjs',
+]);
 const cargoInputs = /^(?:(?:rust\/)?Cargo\.(?:toml|lock)$|\.cargo\/|rust\/(?:build\.rs$|shared\/))/;
+const cargoInstallerConsumers = new Set(['benchmarks.yml', 'fuzz.yml', 'mutants.yml', 'workflows.yml']);
 const documentation = /\.(?:md|html)$/i;
 const docTools = /^(?:scripts\/(?:check-documentation\.sh|install-ci-lychee\.sh)$|experiments\/issue-827\/check-documentation-test\.sh$)/;
 const docsOnly = /^(?:docs\/(?!provider-evidence\/)|(?:README|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY|CHANGELOG|AGENTS)\.md$)/;
 const evidence = /^(?:docs\/case-studies\/|dev\/log\/)/;
 const fragments = /^changelog\.d\/[^/]+\.md$/;
 const broadInputs = /^(?:rust\/|js\/|ts\/|ui\/|packages\/|tools\/|scripts\/|experiments\/|examples\/|\.github\/|\.cargo\/|docker\/|nix\/|docs\/provider-evidence\/)/;
+const workflowTools = new Set([
+  'experiments/issue-715/test-release-retry.py',
+  'experiments/issue-760/report-scheduled-workflow.test.mjs',
+  'experiments/issue-805/test-registry-bootstrap.py',
+  'experiments/issue-827/extract-artifacts-test.py',
+  'experiments/issue-827/release-preflight.test.mjs',
+  'scripts/bootstrap-npm-package.sh',
+  'scripts/extract-artifacts.py',
+  'scripts/prepare-registry-retry.py',
+  'scripts/publish-crate.rs',
+  'scripts/registry-distributions.py',
+]);
 
 const matchers = {
   'release.yml': () => true,
@@ -25,7 +57,7 @@ const matchers = {
   'bindings.yml': () => true,
   'real-clients.yml': () => true,
   'benchmarks.yml': path => /^(?:rust\/(?:src|benches)\/|scripts\/compare-benchmarks\.rs$)/.test(path),
-  'docker-build.yml': path => /(?:\.rs$|^(?:Dockerfile$|\.dockerignore$|docker\/|rust\/|ui\/|docs\/provider-evidence\/|scripts\/docker-cache-targets\.py$|experiments\/issue-689\/test_docker_cache\.py$))/.test(path),
+  'docker-build.yml': path => /(?:\.rs$|^(?:Dockerfile$|\.dockerignore$|docker\/|rust\/|ui\/|docs\/provider-evidence\/|scripts\/docker-cache-targets\.py$|experiments\/(?:issue-689\/test_docker_cache|issue-715\/reproduce-dns)\.py$))/.test(path),
   'fuzz.yml': path => /^(?:rust\/(?:src|fuzz)\/)/.test(path),
   'macos-keychain.yml': path => /^rust\/(?:src\/(?:platform_keychain[^/]*\.rs$|subscription(?:\.rs$|\/)|deploy_local\/(?:claude_share|host_runtime|host_login_tests)\.rs$|auth_cli\.rs$)|tests\/macos_keychain_test\.rs$)/.test(path),
   'mutants.yml': path => /^rust\/src\/(?:token(?:_validate|_constant_time|_reservation|_secret)?|upstream_guard|auth|admin_auth|credential_acceptance|credential_store|usage|storage_budget|request_log\/redaction)\.rs$/.test(path),
@@ -35,7 +67,7 @@ const matchers = {
   'dependabot-health.yml': path => /^(?:\.github\/dependabot\.yml|scripts\/check-dependabot-health\.mjs|experiments\/issue-827\/dependabot-health\.test\.mjs)$/.test(path),
   'documentation.yml': path => documentation.test(path) && !evidence.test(path) || docTools.test(path),
   'links.yml': path => /^docs\//.test(path) && !evidence.test(path) || /^(?:(?:lychee\.toml|\.lycheeignore)$|scripts\/(?:install-ci-lychee\.sh|check-web-archive\.mjs|recheck-broken-links\.mjs|public-link-response\.mjs)$|experiments\/issue-760\/)/.test(path),
-  'workflows.yml': path => /^(?:\.github\/|scripts\/(?:ci|test)\/|scripts\/.*(?:workflow|ci-|release)|\.pre-commit-config\.yaml$)/.test(path),
+  'workflows.yml': path => workflowTools.has(path) || /^(?:\.github\/|scripts\/(?:ci|test)\/|scripts\/.*(?:workflow|ci-|release)|\.pre-commit-config\.yaml$)/.test(path),
 };
 
 export const scopedWorkflows = Object.freeze(Object.keys(matchers));
@@ -71,7 +103,8 @@ export function isRelevant(profile, changes, eventName) {
   if (!Object.hasOwn(matchers, profile)) throw new Error('unrecognized workflow profile');
   return changes.some(({ path, placeholder }) => {
     if (placeholder) return false;
-    if (path === `.github/workflows/${profile}` || gateInputs.test(path)) return true;
+    if (path === `.github/workflows/${profile}` || gateInputs.test(path) || gateTools.has(path)) return true;
+    if (path === 'scripts/install-ci-cargo-tool.sh' && cargoInstallerConsumers.has(profile)) return true;
     if (!sourceProfiles.has(profile)) return match(path);
     if (fragments.test(path)) return profile === 'release.yml' && eventName === 'push';
     if (docTools.test(path) || evidence.test(path) || (docsOnly.test(path) && documentation.test(path))) return false;

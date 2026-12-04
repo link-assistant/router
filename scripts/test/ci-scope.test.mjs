@@ -257,10 +257,32 @@ test('PRs that change Docker runtime inputs still select the native image build'
     ['Dockerfile', true],
     ['rust/benches/hot_paths.rs', true],
     ['scripts/docker-cache-targets.py', true],
+    ['experiments/issue-715/reproduce-dns.py', true],
     ['docs/reference.html', false],
   ]) {
     const input = pullRequest({ combined: record(path), action: 'opened' });
     assert.equal(selectWork({ ...input, profile: 'docker-build.yml' }).selected, selected, path);
+  }
+});
+
+test('changes to directly used verification tools select their consumers', () => {
+  for (const [profile, path, selected] of [
+    ['fuzz.yml', 'scripts/install-ci-cargo-tool.sh', true],
+    ['benchmarks.yml', 'scripts/install-ci-cargo-tool.sh', true],
+    ['mutants.yml', 'scripts/install-ci-cargo-tool.sh', true],
+    ['workflows.yml', 'scripts/install-ci-cargo-tool.sh', true],
+    ['documentation.yml', 'scripts/install-ci-cargo-tool.sh', false],
+    ['workflows.yml', 'scripts/extract-artifacts.py', true],
+    ['workflows.yml', 'scripts/registry-distributions.py', true],
+    ['workflows.yml', 'experiments/issue-827/release-preflight.test.mjs', true],
+    ['workflows.yml', 'experiments/issue-805/test-registry-bootstrap.py', true],
+    ['benchmarks.yml', 'scripts/run-node-tests.mjs', true],
+    ['docker-build.yml', 'scripts/fixed-nine-draft-policy.mjs', true],
+    ['fuzz.yml', 'scripts/check-native-typescript.mjs', true],
+    ['documentation.yml', 'scripts/test/node-case-deadlines.test.mjs', true],
+  ]) {
+    const input = pullRequest({ combined: record(path), action: 'opened' });
+    assert.equal(selectWork({ ...input, profile }).selected, selected, `${profile}: ${path}`);
   }
 });
 
