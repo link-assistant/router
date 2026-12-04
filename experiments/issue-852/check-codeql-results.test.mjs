@@ -31,6 +31,9 @@ test('successful empty SARIF cannot hide CLI interpretation warnings or path-exp
     for (const invalid of ['ERROR: While processing path-problem rule\n', 'WARNING: original CLI warning\n',
       '[2026-12-04 18:43:55] [ERROR] QLToAnalysis> Export failed in another interpreter logger.\n',
       '[2026-12-04 18:43:55] [ WARNING ] database interpret-results> Whitespace-padded severity.\n',
+      '[2026-12-04 18:43:55] [warning] database interpret-results> Unknown lowercase severity.\n',
+      '[2026-12-04 18:43:55] [] database interpret-results> Missing severity.\n',
+      '[2026-12-04 18:43:55] [ERROR 123] database interpret-results> Unknown severity spelling.\n',
       '[2026-12-04 18:43:55] ERROR: CLI warning without a level bracket\n',
       '[2026-12-04 18:43:55] Exception caught at top level: missing results\n']) {
       writeFileSync(file, clean + invalid);
