@@ -153,7 +153,9 @@ fn historical_orphan_tags_do_not_block_the_current_release() {
         "the prerelease should be created and checked before packaging"
     );
     assert_eq!(
-        prerelease.matches("scripts/check-github-releases.rs").count(),
+        prerelease
+            .matches("scripts/check-github-releases.rs")
+            .count(),
         1,
         "the prerelease should be checked once for both current and earlier releases"
     );
