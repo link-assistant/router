@@ -17,7 +17,7 @@ Keep blocked criteria open and never substitute a green subset for completion.
   retain full logs of non-passing runs, timestamps, SHAs and exact errors.
 - [x] Investigate false positives, false negatives, warnings and release blockers;
   finish all implementation and independent regression source before checks.
-- [ ] Run focused JavaScript/script and pre-commit-equivalent checks sequentially,
+- [x] Run focused JavaScript/script and pre-commit-equivalent checks sequentially,
   recording exact results. No local Rust tools or full builds.
 - [ ] Commit coherent changes, merge current main normally if needed, review the
   complete PR diff, update title/body and release changelog fragment, push only
@@ -43,3 +43,17 @@ Complete #852 implementation and independent regression source drafted before
 focused checks. Shared reports published; all new implementation still UNVERIFIED.
 Historical publication requires preserving latest channels; never dispatch an
 older immutable workflow that would roll those channels backward.
+
+First checkpoint: eaf2caae2240029606a63fbf3acad595004e53df. Complete failure
+inventory and repairs are maintained in docs/case-studies/issue-852/README.md.
+32 new focused cases pass sequentially; 15 existing issue-805 cases and 12
+scheduled/preflight cases pass. Hook equivalents pass before each commit;
+no hook is installed and none was bypassed. Main 14360b55 is merged normally.
+
+Release recovery: the immutable v1.28.1 tag has a truthful pending prerelease
+page, without artifacts or changed defaults. Main verification 47373812731
+passes all 217 tag-page checks and v1.30.0 provenance. Full historical v1.28.1
+publication is unfinished because its original workflow rolls channels backward
+and current artifact retries require already qualified tag-bound artifacts.
+Rust CodeQL completeness remains unfinished pending CI diagnostics; never
+accept an unlocated type-inference warning or exclude active scripts as a repair.

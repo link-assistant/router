@@ -13,7 +13,8 @@ split gzip parts, original Git blob verification and license/import ancestry.
 No peer application or workflow was executed by the source collectors.
 
 Local focused verification: Node 26.13.1, Python 3.15.2, system Ruby YAML parser.
-The 27 new tests pass; 12 existing scheduled-report/preflight cases pass.
+The 32 new tests pass sequentially; 12 existing scheduled-report/preflight cases
+and all 15 existing issue-805 cases pass.
 The existing manual-development test cannot import the absent lockfile-installed
 `yaml` dependency locally and is left to its unchanged CI installation/stage.
 All 22 workflow files parse and satisfy the numeric deadline policy with the
@@ -21,3 +22,10 @@ system parser. The configured hook equivalents pass for the source commit.
 No local Rust tools, compiler, full suite or translation qualification was run.
 No Git hook bypass was used: there is no installed pre-commit hook in this
 checkout, and the equivalent checks are run explicitly before each commit.
+
+The first checkpoint's failures and repairs are mapped in the audit. Its full
+raw logs and fingerprinted SARIF are compressed losslessly here. Main-branch
+release verification run 47373812731 passes, covering all 217 version-tag pages
+and current stable provenance; that does not qualify unfinished v1.28.1 artifacts.
+Dependabot review responses retain the five individually reviewed unused
+historical-snapshot dismissals and the subsequent empty open-alert inventory.

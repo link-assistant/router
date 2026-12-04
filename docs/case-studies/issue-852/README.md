@@ -114,6 +114,57 @@ identified in the complete file inventories rather than copied over Router.
   ancestry support review. They do not prove a receiving repository or translation
   compiler is qualified, and this PR does not certify translation or strict parity.
 
+## First checkpoint results and coordinated repairs
+
+The first published checkpoint is `eaf2caae2240029606a63fbf3acad595004e53df`.
+Its four manual JavaScript stages pass in every active caller. The following
+failures are retained as evidence, not silently replaced by local results:
+
+| Failure | Exact evidence | Repair / remaining boundary |
+| --- | --- | --- |
+| Workflow policy's existing tagged-crate regression rejects the later tools checkout | `workflow-policy-47372288876.log`, lines 4182–4198 | Assert immutable source on the first checkout; independently permit the isolated policy checkout after crate publication. All 15 existing issue-805 cases pass locally. |
+| Terminology scanner flags original upstream filenames in the complete template inventories | `lint-145181618058.log`, lines 1886–1899 | Allow only the three exact upstream filenames; retain all other terminology rejection and add native regression source. Native execution remains CI-only. |
+| JS CodeQL cannot parse the deployment verifier's substitution placeholder | `codeql-javascript-145180682309.log`, lines 31656 and 31691–31692 | Use a valid JavaScript identifier as the Rust substitution marker; independent regression parses static/rendered source and executes mocked removed-route probes. |
+| Rust CodeQL reports 112 incomplete-analysis diagnostics | `codeql-rust-145180682133.log`, lines 1663–1775; complete fingerprinted SARIF retained | 103 files are outside loaded manifests, six macro expansions fail, two sibling includes fail, and one type-inference diagnostic has no location. Load the existing sibling fixtures into the analyzer VFS and retain a bounded query locating the type warning. These changes remain unverified until fresh CI; do not suppress diagnostics or claim complete analysis. |
+| Coverage measures 86.54% against newer main's 86.59% floor | `coverage-145182895767.log`, lines 12785–12798 | The published source's floor was 86.535367; main advanced it to 86.586790 with new request-cost tests in #846. Merge main's tests and floor together; do not lower or exempt the ratchet. Fresh CI must verify the combined source. |
+| Compiler cache writes fail in an otherwise successful compile | `lint-145181618058.log`, lines 1920–1922 | Read-only compiler caches by default; only the first normal main-push test attempt writes. This narrows concurrent writers, but the original backend cause was not captured and is not claimed as proven. |
+
+Main `14360b554cfdb70a2e71e6b9a09c8d4176c0f61b` was merged normally.
+Seven accepted synthetic findings in three changed files were individually
+re-reviewed against that source; the underlying reported operations are
+unchanged. Six synthetic SSH-test findings were similarly re-reviewed after
+the deployment marker edit. Source hashes and pinned evidence were updated
+only after reading those changes.
+
+## Release recovery and dependency alerts
+
+The existing immutable `v1.28.1` tag now has a clearly marked
+[pending prerelease page](https://github.com/link-assistant/router/releases/tag/v1.28.1),
+following the repository's existing historical recovery convention. It has no
+artifacts and does not claim successful registry publication. Direct npm, PyPI
+and crates.io metadata requests returned 404 for that version. Its annotated
+tag still resolves to commit `62d22eebac5605faad80aec67d18f6c510685cb2`.
+
+The authorized main-branch
+[release verification run 47373812731](https://github.com/link-assistant/router/actions/runs/47373812731)
+passes completely: all **217** version tags have release pages (tag-job log,
+line 1075), and `v1.30.0`'s 17 assets plus both native Docker platforms retain
+the expected source-commit provenance (stable-job log, lines 1460–1483).
+The historical `v1.28.1` publication remains unfinished: its old immutable
+workflow would move newer default channels backward, while the current retry
+lane correctly requires already qualified artifacts and tag-bound provenance.
+No retagging, fabricated artifacts, provenance relaxation or old publishing
+workflow dispatch was used. The repaired channel policy protects future retries.
+
+All five open Dependabot alerts were confined to the preserved, unused
+DOMPurify manifest in
+`docs/case-studies/issue-759/raw/sources/formal-ai/files/package.json`.
+The active Router UI/JavaScript dependencies do not use that package. Each alert
+was individually reviewed and dismissed as `not_used`, with a comment requiring
+reopening if that snapshot becomes executable. A fresh API read reports zero
+open alerts. Original source ancestry is retained; no active vulnerability is
+exempted by this historical-snapshot decision.
+
 ## Shared defects reported upstream
 
 Source-only reports explicitly distinguish evidence from unexecuted peer tests:
@@ -140,14 +191,17 @@ original log and line numbering. Original tracked recovery logs are preserved.
 ## Verification record
 
 The complete implementation/regression draft preceded local checks. Under Node
-26.13.1, all **27 new focused tests pass**. The first run exposed a repository-name
+26.13.1, all **32 new focused tests pass**, run sequentially after the repair
+draft. The first run exposed a repository-name
 validator accepting `../router`; that defect was fixed before the passing rerun.
 Twelve existing scheduled-report/preflight cases also pass. The separate manual
 workflow regression cannot load because the lockfile-installed `yaml` dependency
 is absent locally; this is recorded as an environment failure, not a pass. CI
 installs the existing lock before running it. No new local dependency tree was
 created. All 22 workflow files parse with system Ruby YAML and pass the new
-numeric budget checker. The exact locked-JavaScript-parser CLI still needs CI.
+numeric budget checker, including after merging main. The exact locked parser
+and every active manual JavaScript stage passed in first-checkpoint CI; the
+repair head still requires its own complete CI evidence.
 
 No local Rust command, compilation, translation experiment or full suite was run.
 Configured hook equivalents and exact published-SHA CI/review evidence are
