@@ -493,6 +493,7 @@ test('parallel verification has a single writer for each dependency cache', () =
       assert.ok(setup >= 0 && setup < enable, name);
       assert.equal(job.steps[setup].with.disable_annotations, true);
       assert.equal(job.steps[enable].id, 'sccache');
+      assert.equal(job.steps[enable].shell, 'bash', name);
       assert.match(job.steps[enable].run, /SCCACHE_GHA_ENABLED=true/);
       assert.equal(report, job.steps.length - 1, name);
       assert.equal(job.steps[report].if, "${{ !cancelled() && steps.sccache.outcome == 'success' }}");

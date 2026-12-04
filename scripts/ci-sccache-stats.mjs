@@ -21,7 +21,8 @@ export function formatCompilerCacheStats(stats) {
 
 function main() {
   try {
-    const raw = execFileSync(process.env.SCCACHE_PATH, ['--show-stats', '--stats-format=json'], {
+    // The setup action puts the platform's executable on PATH.
+    const raw = execFileSync('sccache', ['--show-stats', '--stats-format=json'], {
       encoding: 'utf8',
       maxBuffer: 1024 * 1024,
       timeout: 10_000,

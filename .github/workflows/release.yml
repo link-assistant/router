@@ -248,6 +248,7 @@ jobs:
       # executable fails every cargo invocation outright.
       - name: Route compilation through sccache
         id: sccache
+        shell: bash
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
@@ -417,6 +418,7 @@ jobs:
       # executable fails every cargo invocation outright.
       - name: Route compilation through sccache
         id: sccache
+        shell: bash
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
@@ -531,6 +533,7 @@ jobs:
       # executable fails every cargo invocation outright.
       - name: Route compilation through sccache
         id: sccache
+        shell: bash
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
@@ -909,6 +912,7 @@ jobs:
       # executable fails every cargo invocation outright.
       - name: Route compilation through sccache
         id: sccache
+        shell: bash
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
