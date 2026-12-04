@@ -10,6 +10,7 @@ import { ResponsesStore, responseOwner, normalizeResponseInput } from './respons
 import { createNativeService,boundedBytes,isIngressNetworkHeader } from './native-service.mjs';
 import {estimateRequestBudget} from './token-reservation.mjs';
 import { routeSpending } from './route-spending.mjs';
+import { microusdToUsd } from './token-budget.mjs';
 import { spendingError } from './tokens.mjs';
 import {requestErrorAction,retryableStatus} from './accounts.mjs';
 import {managementOperation} from './http-management.mjs';
@@ -164,7 +165,7 @@ export function createNativeRouter(options = {}) {
     if (pin !== undefined && (typeof pin !== 'string' || !pin)) throw new ProtocolError('Configured service provider pin is invalid', 500);
     return { client, principalAccount: claims.account ?? undefined, provider: pin, service, path };
   }
-  const nativeService = createNativeService({core,authorize,routingContext,configuration,fetch:upstreamFetch,maxBodyBytes,maxResponseBytes,timeoutMs,affinities:options.affinities ?? core.affinities,identityResponse:privacy !== null});
+  const nativeService = createNativeService({core,authorize,routingContext,configuration,fetch:upstreamFetch,clock,maxBodyBytes,maxResponseBytes,timeoutMs,affinities:options.affinities ?? core.affinities,identityResponse:privacy !== null});
   async function models(request, claims) {
     if ((claims.sub ?? claims.id) && !claims.record && !(claims.label==='emergency-bypass' && claims.sub?.startsWith('emergency-bypass-'))) throw new ProtocolError('Durable model authority is unavailable', 403);
     const context = routingContext(request, claims);

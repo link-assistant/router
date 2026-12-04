@@ -283,7 +283,7 @@ function resourceFor(path, method, headers) {
 }
 
 /** Opaque vendor operations: preserve bytes and bind owner resources to an exact account. */
-export function createNativeService({core,authorize,routingContext,configuration=()=>core.config ?? {},fetch:upstreamFetch=globalThis.fetch,maxBodyBytes=4*1024*1024,maxResponseBytes=32*1024*1024,timeoutMs=120000,affinities=core.affinities ?? new NativeAffinityStore(),identityResponse=false}) {
+export function createNativeService({core,authorize,routingContext,configuration=()=>core.config ?? {},fetch:upstreamFetch=globalThis.fetch,clock=Date.now,maxBodyBytes=4*1024*1024,maxResponseBytes=32*1024*1024,timeoutMs=120000,affinities=core.affinities ?? new NativeAffinityStore(),identityResponse=false}) {
   async function select(request, claims, service, document, exact) {
     const pathModel = /\/publishers\/anthropic\/models\/([^/:]+)(?:\/count-tokens)?:(?:rawPredict|streamRawPredict)$/.exec(new URL(request.url).pathname)?.[1];
     const context = {...routingContext(request,claims),service,model:document?.model ?? (pathModel ? decodeURIComponent(pathModel) : undefined),protocol:['anthropic','bedrock','vertex'].includes(service) ? 'anthropic' : 'chat'};
@@ -426,7 +426,7 @@ export function createNativeService({core,authorize,routingContext,configuration
           throw error;
         }
       }
-      if (admission && admission.verdict !== 'admitted') throw spendingError(admission, model);
+      if (admission && admission.verdict !== 'admitted') throw spendingError(admission, model, Math.floor(clock() / 1000));
       let settlement;
       const receipt = spending && {
         priced,
