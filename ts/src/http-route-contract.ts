@@ -349,6 +349,8 @@ export const HTTP_ROUTES: any = [
     { "method": "POST", "path": "/api/services/vertex/v1/{path}" },
     { "method": "GET", "path": "/api/usage" },
     { "method": "HEAD", "path": "/api/usage" },
+    { "method": "GET", "path": "/api/usage/budget" },
+    { "method": "HEAD", "path": "/api/usage/budget" },
     { "method": "GET", "path": "/api/usage/{provider}" },
     { "method": "HEAD", "path": "/api/usage/{provider}" },
     { "method": "DELETE", "path": "/api/v3/{path}" },

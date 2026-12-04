@@ -11,6 +11,55 @@ use serde::Serialize;
 use crate::token::TokenManager;
 use crate::token_budget::{BudgetBasis, BudgetReset, TokenBudget, microusd_to_usd};
 
+/// Dollar figures visible to an authenticated token.
+#[derive(Debug, Default, PartialEq, Serialize, schemars::JsonSchema)]
+pub struct ClientBudgetUsage {
+    /// Spending limit, or null when the token has no dollar budget.
+    pub budget_usd: Option<f64>,
+    /// Settled cost during the current period on the enforced basis.
+    pub spent_usd: f64,
+    /// Cost reserved by requests still in flight.
+    pub reserved_usd: f64,
+    /// Amount still available to reserve, or null when there is no dollar budget.
+    pub remaining_usd: Option<f64>,
+    /// When the current period ends (RFC 3339), if it resets.
+    pub reset_at: Option<String>,
+}
+
+impl ClientBudgetUsage {
+    fn new(budget: &TokenBudget) -> Self {
+        Self {
+            budget_usd: Some(microusd_to_usd(budget.limit_microusd)),
+            spent_usd: microusd_to_usd(budget.spent_for_basis()),
+            reserved_usd: microusd_to_usd(budget.reserved_microusd),
+            remaining_usd: Some(microusd_to_usd(budget.remaining())),
+            reset_at: budget.reset_at().map(rfc3339),
+        }
+    }
+}
+
+/// Read only the active record identified by the authenticated subject.
+pub(crate) fn for_client(
+    manager: &TokenManager,
+    id: &str,
+) -> Result<Option<ClientBudgetUsage>, crate::storage::StorageError> {
+    let now = crate::operation_context::now().timestamp();
+    let Some(record) = manager
+        .store()
+        .get(id)?
+        .filter(|record| !record.revoked && record.expires_at > now)
+    else {
+        return Ok(None);
+    };
+    Ok(Some(record.budget.map_or_else(
+        ClientBudgetUsage::default,
+        |mut budget| {
+            budget.roll(now);
+            ClientBudgetUsage::new(&budget)
+        },
+    )))
+}
+
 /// One token's dollar budget as of the moment the snapshot was taken.
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 pub struct TokenBudgetUsage {

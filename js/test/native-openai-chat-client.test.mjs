@@ -64,8 +64,15 @@ test('a server application reaches an OpenAI-compatible provider on the OpenAI m
   const chat = { model: 'gpt-oss-120b', messages: [{ role: 'user', content: 'Score this resume.' }] };
   response = await call('/api/services/openai/v1/chat/completions', chat, issued.token);
   assert.equal(response.status, 200, await response.clone().text());
+  assert.equal(response.headers.get('x-router-cost-usd'), '0.000004');
   assert.equal((await response.json()).choices[0].message.content, 'scored');
   assert.equal(calls, 1);
+  response = await call('/api/usage/budget', undefined, issued.token, 'GET');
+  assert.equal(response.status, 200, await response.clone().text());
+  const clientBudget = await response.json();
+  assert.equal(clientBudget.budget_usd, 2.5);
+  assert.equal(clientBudget.spent_usd, 0.000004);
+
   response = await call('/api/management/usage', undefined, 'openai-chat-operator', 'GET');
   const usage = (await response.json()).token_budgets[issued.id];
   assert.equal(usage.budget_usd, 2.5);

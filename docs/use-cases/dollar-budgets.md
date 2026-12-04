@@ -174,7 +174,40 @@ fields in its error event.
 
 ## 5. Watch the spend
 
-`GET /api/management/usage` lists every live budgeted token under
+Clients can check their own budget using the same Router token they use for
+inference.
+
+```bash
+curl -s http://localhost:8080/api/usage/budget \
+  -H "Authorization: Bearer $ROUTER_TOKEN"
+```
+
+```json
+{
+  "budget_usd": 5.0,
+  "spent_usd": 4.9958,
+  "reserved_usd": 0.0,
+  "remaining_usd": 0.0042,
+  "reset_at": "2026-12-02T00:00:00+00:00"
+}
+```
+
+A lifetime budget has a null `reset_at`. An issued token without a dollar
+budget has null `budget_usd`, `remaining_usd` and `reset_at`, and zero
+budget spend and reservations. For capped tokens, `spent_usd` follows the
+token’s configured enforcement basis. The route looks up the authenticated token
+only, and responses use `Cache-Control: private, no-store`.
+
+A priced non-streaming response with reported usage includes an
+`x-router-cost-usd` header. Streaming responses include the same amount as
+`cost_usd` in the final usage payload. It appears in `usage` for Chat
+Completions and Messages, `response.usage` for Responses, and
+`usageMetadata` for Gemini. The amount uses the token’s budget basis: list
+price by default, or provider-adjusted cost on an actual-cost budget. A
+known zero is reported as zero. When the model price or final usage is
+unavailable, the field or header is omitted.
+
+Administrators can use `GET /api/management/usage` to list live budgeted tokens under
 `token_budgets`, keyed by token id:
 
 ```json

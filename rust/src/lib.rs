@@ -65,6 +65,7 @@ pub mod configure;
 pub mod contracts;
 pub mod conversation_record;
 pub mod conversations;
+mod cost_response;
 pub mod crater;
 pub mod credential_acceptance;
 pub mod credential_recovery_store;

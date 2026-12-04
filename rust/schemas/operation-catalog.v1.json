@@ -61870,6 +61870,18 @@
         "Combined",
         "InferenceOnly"
       ],
+      "method": "GET",
+      "name": "ClientBudgetUsage",
+      "path": "/api/usage/budget"
+    },
+    {
+      "auth": "Client",
+      "class": "Neutral",
+      "dialect": "Anthropic",
+      "listeners": [
+        "Combined",
+        "InferenceOnly"
+      ],
       "method": "POST",
       "name": "RunLease",
       "path": "/api/run-lease"

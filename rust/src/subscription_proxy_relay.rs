@@ -80,11 +80,12 @@ pub(super) async fn relay(
     if stream_requested || ((!codex || native_protocol) && is_event_stream(&content_type)) {
         // The Codex backend streams SSE but labels it `application/json`; re-label
         // so SSE-aware clients treat the body as the stream it is.
-        let stream_content_type = if codex && (!native_protocol || capped_native) {
-            HeaderValue::from_static("text/event-stream")
-        } else {
-            content_type
-        };
+        let stream_content_type =
+            if codex && (!native_protocol || capped_native || reservation.is_priced()) {
+                HeaderValue::from_static("text/event-stream")
+            } else {
+                content_type
+            };
         let requested_model = routing_body
             .get("model")
             .and_then(serde_json::Value::as_str)
@@ -95,7 +96,7 @@ pub(super) async fn relay(
             .unwrap_or(false);
         let stop_sequences = crate::stop_sequences::from_value(routing_body.get("stop"));
         let translator = crate::responses::ResponsesChatStreamTranslator::new(requested_model)
-            .with_include_usage(include_usage)
+            .with_include_usage(include_usage || reservation.is_priced())
             .with_stop_sequences(stop_sequences)
             .with_output_token_limit(emulated_output_limit);
         let rewriter = crate::output_limit::ResponsesStreamRewriter::new(
