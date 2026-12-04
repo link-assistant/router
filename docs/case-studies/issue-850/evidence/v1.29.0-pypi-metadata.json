@@ -1,0 +1,29 @@
+{
+  "info": {
+    "name": "link-assistant-router",
+    "version": "1.29.0",
+    "summary": "Official typed Router operations and testing helpers",
+    "description": "",
+    "description_content_type": null
+  },
+  "urls": [
+    {
+      "filename": "link_assistant_router-1.29.0-py3-none-any.whl",
+      "digests": {
+        "blake2b_256": "c65ece3e1c98452514e6bd4a9ab212c45d71de068afe21aef91ed5e89f57e6e6",
+        "md5": "a503fa8b740d08b2c9dff16d1a9c0192",
+        "sha256": "30462a5025eee0ab53868e5a37d661f8484fd584c4d166cd69518906737c6b54"
+      },
+      "upload_time_iso_8601": "2026-12-04T09:14:33.893168Z"
+    },
+    {
+      "filename": "link_assistant_router-1.29.0.tar.gz",
+      "digests": {
+        "blake2b_256": "9e091fc102cb6d9f613c8f34b73ca0d7b49132ce693dd922fef82d64d65a24ff",
+        "md5": "fb3d265fdf190fdfa0d5ddd01ce83bc0",
+        "sha256": "e795b3a7c595eeaf91fe92bd8b0636a67a00c514e39465dac1280cd586a24cfe"
+      },
+      "upload_time_iso_8601": "2026-12-04T09:14:35.132143Z"
+    }
+  ]
+}

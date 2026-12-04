@@ -30,6 +30,11 @@ def main():
                 f'link_assistant_router-{version}.tar.gz', f'router-contracts-{version}.tar.gz']
     for name in expected:
         if not (output/name).is_file(): raise SystemExit(f'Missing release distribution: {name}')
+    _, wheel, sdist, _ = expected
+    subprocess.run(
+        [sys.executable, str(ROOT/'scripts/check-python-distribution-metadata.py'), str(output/wheel), str(output/sdist)],
+        check=True,
+    )
     checksums = ''.join(hashlib.sha256((output/name).read_bytes()).hexdigest()+'  '+name+'\n' for name in sorted(expected))
     (output/f'router-integrations-{version}.sha256').write_text(checksums)
     print(f'Built and checksummed official integrations {version}')

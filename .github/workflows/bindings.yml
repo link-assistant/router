@@ -105,7 +105,9 @@ jobs:
       - name: Verify distributions
         run: |
           (cd js && npm pack --dry-run)
-          uv run --project packages/python --python "$(command -v python)" --locked python -m build packages/python
+          uv run --project packages/python --python "$(command -v python)" --locked python -m build --outdir "$RUNNER_TEMP/router-python-dist" packages/python
+          python scripts/check-python-distribution-metadata.py \
+            "$RUNNER_TEMP/router-python-dist/"*.whl "$RUNNER_TEMP/router-python-dist/"*.tar.gz
       - name: Save the npm cache on main
         if: github.ref == 'refs/heads/main' && matrix.node == '26.13.1' && steps.npm-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
