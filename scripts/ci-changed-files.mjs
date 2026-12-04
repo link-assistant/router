@@ -32,7 +32,9 @@ export function changedFiles(env, run = execFileSync, passed = previousCodeCheck
       if (!passed(env, before)) return tree();
       return diff(before, head);
     }
-    return diff('HEAD^', 'HEAD');
+    // Manual, scheduled and unknown events have no proven previous event head.
+    // A documentation-only final commit must not narrow their code checks.
+    return tree();
   } catch {
     // Missing history, force pushes and API uncertainty widen the check. A
     // failed tree listing still throws: unknown files must never mean no code.

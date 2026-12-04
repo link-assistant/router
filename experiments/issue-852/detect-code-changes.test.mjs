@@ -67,6 +67,19 @@ test('pushes include every commit in the event range after complete previous cod
   assert.equal(classifyChanges(docs.files)['any-code-changed'], false);
 });
 
+test('manual, scheduled and unknown events require the complete source tree', () => {
+  for (const event of ['workflow_dispatch', 'schedule', 'release', undefined]) {
+    const calls = [];
+    const output = changedFiles({ GITHUB_EVENT_NAME: event }, (command, args) => {
+      assert.equal(command, 'git');
+      calls.push(args);
+      return args[0] === 'ls-tree' ? 'Cargo.toml\0lib.rs\0README.md\0' : 'README.md\0';
+    });
+    assert.deepEqual(calls, [['ls-tree', '-r', '--name-only', '-z', 'HEAD']]);
+    assert.deepEqual(output, { files: ['Cargo.toml', 'lib.rs', 'README.md'], checkAll: true });
+  }
+});
+
 test('failed or unknown baseline, missing history and force pushes conservatively check everything', () => {
   for (const [env, run, passed] of [
     [push, runner(), () => false],
