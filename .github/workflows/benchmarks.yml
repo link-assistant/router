@@ -91,6 +91,8 @@ jobs:
     timeout-minutes: 60
     env:
       MEASURE_BASE_COVERAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.measure_base_coverage }}
+      # The long SSE cases need up to 5.5 seconds for 50 linear samples.
+      BENCHMARK_MEASUREMENT_SECONDS: '6'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -179,14 +181,14 @@ jobs:
           # One target directory, so Criterion keeps both baselines side by side.
           cd "$RUNNER_TEMP/base"
           if ! CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" \
-            cargo bench --locked --bench hot_paths -- --save-baseline pr-base; then
+            cargo bench --locked --bench hot_paths -- --measurement-time "$BENCHMARK_MEASUREMENT_SECONDS" --save-baseline pr-base; then
             echo "::error::Benchmark base $BASE_REF failed. Repair the base ref before rerunning the comparison."
             exit 1
           fi
 
       - name: Benchmark head
         if: ${{ !cancelled() && env.MEASURE_BASE_COVERAGE != 'true' && (success() || steps.base.outcome == 'failure') }}
-        run: cargo bench --locked --bench hot_paths -- --save-baseline pr-head
+        run: cargo bench --locked --bench hot_paths -- --measurement-time "$BENCHMARK_MEASUREMENT_SECONDS" --save-baseline pr-head
 
       - name: Compare
         if: steps.base.outputs.present == 'true'

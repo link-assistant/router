@@ -212,7 +212,10 @@ test('archived native profiles require explicit opt-in on supported runners', { 
   assert.equal(job.strategy['fail-fast'], false);
 });
 
-test('base coverage is an explicit manual diagnostic and requires the gated base', { timeout: 30_000 }, () => {
+test('benchmark measurements match across the gated revisions and coverage is opt-in', { timeout: 30_000 }, () => {
+  const { compare } = parse(sources['benchmarks.yml']).jobs;
+  assert.equal(compare.env.BENCHMARK_MEASUREMENT_SECONDS, '6');
+  assert.equal(compare.steps.filter(step => step.run?.includes('--measurement-time "$BENCHMARK_MEASUREMENT_SECONDS"')).length, 2);
   for (const change of [
     doc => { doc.on.workflow_dispatch.inputs.measure_base_coverage.default = true; },
     doc => { delete doc.on.workflow_dispatch.inputs.measure_base_coverage; },
