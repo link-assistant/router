@@ -1,0 +1,19 @@
+{
+  "id": 144789199594,
+  "name": "CodeQL",
+  "app": "github-advanced-security",
+  "head_sha": "ab6285f882595436e55bdf354fd957faec799799",
+  "status": "completed",
+  "conclusion": "success",
+  "started_at": "2026-12-04T03:15:00Z",
+  "completed_at": "2026-12-04T03:15:03Z",
+  "html_url": "https://github.com/link-assistant/router/runs/144789199594",
+  "output": {
+    "title": "No new alerts in code changed by this pull request",
+    "summary": "[View all branch alerts](/link-assistant/router/security/code-scanning?query=pr%3A851+tool%3ACodeQL+is%3Aopen).",
+    "text": null,
+    "annotations_count": 0,
+    "annotations_url": "https://api.github.com/repos/link-assistant/router/check-runs/144789199594/annotations"
+  },
+  "observed_at": "2026-12-04T03:47:00Z"
+}
