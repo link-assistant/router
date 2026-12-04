@@ -65,3 +65,12 @@ template gzip members into indexed TAR containers and rechunk logs at 480 KiB
 before the next push; preserve all bytes and history. The independent Python
 transport regression passes locally and is added to workflow policy. Publish
 this coherent follow-up only after collecting the entire second CI cycle.
+
+Second-cycle repair draft: release-audit installation precedes the isolated tag
+checkout; real original Rust-script packages replace unbound script analysis;
+translation VFS includes the complete sibling closure; the type-warning locator
+preserves counts before using the installed query and existing CI resources.
+The five-minute locator deadline is unchanged. Read-only sccache misses use a
+bounded writable disk front cache; real write errors remain fatal. All 38 new
+Node cases pass sequentially. Every repair still needs its own complete CI cycle.
+Actions graph-export errors and the remaining Rust diagnostics are unresolved.

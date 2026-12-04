@@ -142,6 +142,35 @@ unchanged. Six synthetic SSH-test findings were similarly re-reviewed after
 the deployment marker edit. Source hashes and pinned evidence were updated
 only after reading those changes.
 
+## Second checkpoint results and repair draft
+
+Checkpoint `9cb75e23aa367fe8f8db5ed62c0b2783f947b443` passes workflow policy,
+lint, coverage, Python and JavaScript CodeQL. The four manual JavaScript stages
+pass before every admitted native job. These are results for that checkpoint;
+they do not verify its later source repairs. Full security logs and the original
+Actions/Rust SARIF ZIP artifacts are retained beside the first-cycle evidence.
+The archived per-job logs preserve the line numbers below. Decompress
+`runs/second-checkpoint-job-logs.tar.gz` and read its named TAR members without
+extracting or executing them; the evidence index retains every member hash.
+The same archive records removal of 126,634,458 bytes of inactive temporary log
+duplicates after matching both raw and retained compressed evidence hashes.
+
+| Finding | Exact second-cycle evidence | Coordinated source repair / open limit |
+| --- | --- | --- |
+| Actions identifies tool installation after checking out a release tag | Actions job `145211998278`, log lines 1425–1427; fingerprint `360cb39c677bff1d:1` | Install audit tools in the isolated workflow checkout before checking out the tag to a separate directory. Audit all three committed lock ecosystems from that tag directory. This is a real ordering repair, without a new finding exemption. |
+| Actions SARIF export prints 32 graph errors | Same job, lines 1358–1389: `got end node that does not appear in graph: Run Step` | Preserve the original reports. SARIF records successful invocations without these errors, so upload success is insufficient evidence. The fresh run must establish whether the ordering repair also removes this query/export defect; it is not claimed resolved. |
+| Rust has 93 incomplete-analysis diagnostics, down from 112 | Rust job `145211998220`, line 1650 onward | Loading sibling fixtures removes both include failures, four macro failures and 13 unbound-source warnings. The remaining set is 90 unbound files, two macro warnings and one unlocated type warning. Broaden the existing VFS input to the complete translation source closure and expose all 28 real executable scripts through `rust-script --package` manifests pointing at original source. Shared `release-status.rs` retains its callers' actual imports. No local Rust invocation or invented source wrapper is used. |
+| The type-warning locator exceeds its fixed five-minute deadline | Same Rust job, lines 1769–1775: 52.1 seconds compiling a private query, then timeout | Decode the already computed diagnostic counts first; reuse the installed `TypeInferenceConsistency.ql` and CI's existing `CODEQL_RAM`/`CODEQL_THREADS` allocation. Decode every table and entity URL as JSON. Keep the original deadline and fatal result gate. Execution remains unverified. |
+| Two Rust macro warnings contradict valid native cases | `translation_active_conditional_source_draft.rs:25` and `translation_expression_block_scopes.rs:37`; Ubuntu native tests pass | The first deliberately disables `compile_error!` through `cfg(any())`; the second tests a const-block macro's explicit export. Preserve these regression cases and the warnings. No incomplete analysis is accepted as complete. |
+| Read-only compiler cache reports every miss as a failed write | Lint job `145214764310`, lines 2776 and 2787: 1,639 misses / 1,639 write errors | The pinned sccache v0.20.1 read-only backend intentionally rejects `put`. Use its documented `disk,gha` hierarchy with a 512 MiB writable ephemeral front cache. Read-only remote levels are skipped; `all` keeps real writable-backend errors fatal. The first normal main-push test attempt remains the only shared writer. Fresh CI must verify the statistics. |
+
+The sccache diagnosis is based on the pinned implementation's
+[`readonly.rs`](https://github.com/mozilla/sccache/blob/v0.20.1/src/cache/readonly.rs)
+and [`multilevel.rs`](https://github.com/mozilla/sccache/blob/v0.20.1/src/cache/multilevel.rs),
+plus its [configuration contract](https://github.com/mozilla/sccache/blob/v0.20.1/docs/Configuration.md).
+This explains the second-cycle read-only miss pattern; it does not retroactively
+prove the uncaptured first-cycle backend failure had that same cause.
+
 ## Release recovery and dependency alerts
 
 The existing immutable `v1.28.1` tag now has a clearly marked
@@ -200,17 +229,19 @@ transport only, without removing source, logs, licenses or import ancestry.
 ## Verification record
 
 The complete implementation/regression draft preceded local checks. Under Node
-26.13.1, all **33 new focused tests pass**, run sequentially after the repair
+26.13.1, all **38 new focused tests pass**, run sequentially after the repair
 draft. The first run exposed a repository-name
 validator accepting `../router`; that defect was fixed before the passing rerun.
-Twelve existing scheduled-report/preflight cases also pass. The separate manual
+Fifteen existing issue-805 cases and twelve scheduled-report/preflight cases also pass.
+The independent Python evidence-transport regression passes separately. The separate manual
 workflow regression cannot load because the lockfile-installed `yaml` dependency
 is absent locally; this is recorded as an environment failure, not a pass. CI
 installs the existing lock before running it. No new local dependency tree was
 created. All 22 workflow files parse with system Ruby YAML and pass the new
 numeric budget checker, including after merging main. The exact locked parser
 and every active manual JavaScript stage passed in first-checkpoint CI; the
-repair head still requires its own complete CI evidence.
+repair head still requires its own complete CI evidence. The second checkpoint
+also passes workflow policy, lint and coverage; its later repairs remain unverified.
 
 No local Rust command, compilation, translation experiment or full suite was run.
 Configured hook equivalents and exact published-SHA CI/review evidence are
