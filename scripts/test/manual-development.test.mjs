@@ -31,6 +31,13 @@ function mutation(file, change) {
   return auditManualDevelopment(next);
 }
 
+test('all CodeQL languages select full analysis at the compare API limit', () => {
+  const { codeql } = parse(sources['security.yml']).jobs;
+  assert.deepEqual(codeql.strategy.matrix.language, ['rust', 'python', 'javascript-typescript', 'actions']);
+  assert.equal(codeql.env.CODEQL_ACTION_DIFF_INFORMED_QUERIES,
+    "${{ github.event_name == 'pull_request' && github.event.pull_request.changed_files >= 300 && 'false' || '' }}");
+});
+
 test('documentation checks terminology through the same-commit gate', () => {
   const { documentation } = parse(sources['documentation.yml']).jobs;
   assert.deepEqual(documentation.needs, ['javascript']);

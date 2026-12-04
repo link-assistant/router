@@ -40,6 +40,10 @@ jobs:
     needs: [javascript]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # The compare API caps its response at 300 files. Select full analysis
+    # when the PR reaches that limit and let CodeQL handle smaller diffs.
+    env:
+      CODEQL_ACTION_DIFF_INFORMED_QUERIES: ${{ github.event_name == 'pull_request' && github.event.pull_request.changed_files >= 300 && 'false' || '' }}
     permissions:
       contents: read
       security-events: write
