@@ -13,7 +13,7 @@ split gzip parts, original Git blob verification and license/import ancestry.
 No peer application or workflow was executed by the source collectors.
 
 Local focused verification: Node 26.13.1, Python 3.15.2, system Ruby YAML parser.
-The 32 new tests pass sequentially; 12 existing scheduled-report/preflight cases
+The 33 new tests pass sequentially; 12 existing scheduled-report/preflight cases
 and all 15 existing issue-805 cases pass.
 The existing manual-development test cannot import the absent lockfile-installed
 `yaml` dependency locally and is left to its unchanged CI installation/stage.

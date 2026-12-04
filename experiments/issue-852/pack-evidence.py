@@ -23,7 +23,7 @@ def main():
         size = 0
         packed = path.with_suffix(path.suffix + '.gz')
         with path.open('rb') as source, packed.open('wb') as output:
-            with gzip.GzipFile(filename='', mode='wb', fileobj=output, mtime=0) as archive:
+            with gzip.GzipFile(filename='', mode='wb', fileobj=output, mtime=0, compresslevel=3) as archive:
                 for block in iter(lambda: source.read(64 * 1024), b''):
                     digest.update(block)
                     size += len(block)

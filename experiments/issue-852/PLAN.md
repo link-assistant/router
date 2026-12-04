@@ -46,7 +46,7 @@ older immutable workflow that would roll those channels backward.
 
 First checkpoint: eaf2caae2240029606a63fbf3acad595004e53df. Complete failure
 inventory and repairs are maintained in docs/case-studies/issue-852/README.md.
-32 new focused cases pass sequentially; 15 existing issue-805 cases and 12
+33 new focused cases pass sequentially; 15 existing issue-805 cases and 12
 scheduled/preflight cases pass. Hook equivalents pass before each commit;
 no hook is installed and none was bypassed. Main 14360b55 is merged normally.
 

@@ -68,7 +68,7 @@ identified in the complete file inventories rather than copied over Router.
 | --- | --- | --- |
 | Relevant changes and last green evidence | JS has careful Git path/placeholder handling; Rust uses successful-run metadata; Python/Go/PHP extension lists miss inputs; Java swallows comparison errors | Implement cumulative checked-merge detection and exact code-job receipts. Preserve Router's explicit docs/evidence exclusions. Any other input counts as code. Unknown history widens checks. Do not copy peer false-negative lists. |
 | Draft and ready checks | Templates split fast commit checks from ready gates; some cancel superseded PR work | Preserve Router's required same-SHA four-stage manual JavaScript lane and complete Rust suites. Add `ready_for_review` to the release caller; keep existing PR events and never cancel main/ready acceptance. Translation strict stages remain suspended and preserved. |
-| Status aggregation | JS checks aggregate coverage; Go/PHP status helpers distinguish infrastructure cancellation from failure | Router's `pipeline-status` and workflow-policy required job already reject unsuccessful prerequisites with explicit expected skips. Preserve same-SHA JavaScript aggregate; skipped code jobs are not previous-head evidence. |
+| Status aggregation | JS checks aggregate coverage; Go/PHP status helpers distinguish infrastructure cancellation from failure | Individual fatal checks and the workflow conclusion retain failed prerequisites; the pipeline summary explains them. The workflow-policy required job rejects unsuccessful prerequisites with explicit expected skips. Preserve same-SHA JavaScript aggregate; skipped code jobs are not previous-head evidence. |
 | Deadlines | Templates enforce 30-minute ordinary budgets with explicit bounded long-job exceptions and warning wrappers | Add structural numeric deadline enforcement for all 22 workflow files, including matrix rows and the suspended strict lane. Retain every original complete command, matrix member and deadline. |
 | Formatting, file size and hooks | Templates check full repository formatting/line limits and staged hooks | Retain Router `fmt --check`, Clippy, file-size/changelog checks in gated CI. New files stay below 1000 lines; archived/generated oversized files are not reformatted as a CI repair. Pre-commit-equivalent checks are recorded separately. |
 | Whole source, lock and compiler checks | Rust template uses locked tools and independent JavaScript provenance; Python avoids false-success Git failures; Java audits plugin closure | Router keeps exact source checkout, committed tool locks, strict TS/declaration checks and no local Rust tools. No dependency tree or compiler installation was added locally. |
@@ -117,7 +117,9 @@ identified in the complete file inventories rather than copied over Router.
 ## First checkpoint results and coordinated repairs
 
 The first published checkpoint is `eaf2caae2240029606a63fbf3acad595004e53df`.
-Its four manual JavaScript stages pass in every active caller. The following
+Its four manual JavaScript stages pass in every active caller; Linux, macOS
+and Windows tests also pass. All nine workflow runs are complete (three
+supplemental callers skip draft PRs). The following
 failures are retained as evidence, not silently replaced by local results:
 
 | Failure | Exact evidence | Repair / remaining boundary |
@@ -191,7 +193,7 @@ original log and line numbering. Original tracked recovery logs are preserved.
 ## Verification record
 
 The complete implementation/regression draft preceded local checks. Under Node
-26.13.1, all **32 new focused tests pass**, run sequentially after the repair
+26.13.1, all **33 new focused tests pass**, run sequentially after the repair
 draft. The first run exposed a repository-name
 validator accepting `../router`; that defect was fixed before the passing rerun.
 Twelve existing scheduled-report/preflight cases also pass. The separate manual
