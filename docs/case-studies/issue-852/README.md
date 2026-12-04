@@ -335,6 +335,44 @@ descriptions. None is a compiler warning. All sixteen summary rows account for
 the 566 tests as 507 caught plus 59 unviable. The complete log, exact line numbers,
 final job metadata and classification are retained in the fourth-cycle archive.
 
+## Fifth-cycle trigger policy repair
+
+At published head `9ef013f4bf48db4e41c07f965e7ae673023daba9`, the
+[explicit single-file mutation dispatch](https://github.com/link-assistant/router/actions/runs/47427743232)
+passes TypeScript, Bun and Node but fails manual lint. The retained readable
+lint log for job `145372596542`, lines 379–398, identifies the exact reviewed
+supplemental trigger policy: `mutants.yml` includes the new literal-file helper
+path, while its immutable policy predecessor does not. The aggregate correctly
+blocks native execution; this dispatch does not verify the mutation helper.
+
+Keep the archived predecessor immutable and extend only its expected mutation
+PR path list by the exact helper filename. An independent integrated regression
+checks the entire trigger object and refuses the old missing-helper trigger,
+an extra path, a glob, a changed schedule and a changed dispatch default. This
+repair is **UNVERIFIED**: the locked YAML dependency is absent locally, so the
+complete original manual regression requires receiving CI. No local dependency
+tree or Rust tool is used. Every workflow in the fifth cycle is now complete:
+all eight active runs pass TypeScript, Bun and Node, then fail on this same
+lint assertion. The aggregates correctly refuse native admission. Complete logs
+contain 22,236 lines and 57 diagnostic matches: 32 Git initialization notices,
+eight echoed tar warning flags, sixteen lint/aggregate failures and the workflow
+policy's required-status failure. No separate source failure was found. The
+fifth-cycle evidence archive retains all eight full logs and final job metadata
+before publishing this coordinated repair.
+
+The remaining Rust extractor boundary was also reviewed against the source of
+the latest published CLI, `2.27.6`, at immutable CodeQL commit
+`ddc0325ff08acb437bfaf503904ab96360fb169a`. Its
+[`should_be_excluded` implementation](https://github.com/github/codeql/blob/ddc0325ff08acb437bfaf503904ab96360fb169a/rust/extractor/src/translate/base.rs#L487-L519)
+handles direct `cfg` metadata, without recursively evaluating `cfg_attr`.
+That source review explains a likely cause of the deliberately inactive
+`compile_error!` warning. The
+[macro expansion path](https://github.com/github/codeql/blob/ddc0325ff08acb437bfaf503904ab96360fb169a/rust/extractor/src/translate/base.rs#L418-L480)
+delegates resolution of the const-block export to rust-analyzer. Its root-scope
+registration needs further investigation. These are source inferences, not an
+executed or qualified custom-extractor repair. Both original native oracles and
+the fatal completeness gate remain intact; neither warning is resolved.
+
 ## Release recovery and dependency alerts
 
 The existing immutable `v1.28.1` tag now has a clearly marked

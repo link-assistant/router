@@ -172,3 +172,14 @@ other supplemental callers and the same-SHA Rust guard. This source repair is
 UNVERIFIED; the lockfile-installed YAML package is absent locally, so the complete
 manual regression remains CI-only. Collect the entire fifth cycle before pushing
 the coordinated repair. No local Rust tool or dependency installation is used.
+
+The entire fifth CI cycle completes at 22:09:54 UTC. All eight active runs pass
+TypeScript, Bun and Node and fail the same exact trigger assertion; every native
+job remains blocked. Review all eight full logs (22,236 lines): 57 diagnostic
+matches contain only Git initialization advice, an echoed tar option, the lint
+assertion and its required aggregate/status consequences. Preserve every final
+run/job envelope and all original log bytes in the indexed fifth-cycle archive.
+The exact-path repair in 46c6610f2 remains UNVERIFIED until its own receiving CI.
+Main is still 14360b554 and already merged. The complete fifteen-minute feedback
+window yields no inline comment or review. Publish the coherent sixth batch,
+then collect its whole cycle and review window before further repairs.
