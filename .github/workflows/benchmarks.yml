@@ -103,15 +103,15 @@ jobs:
           toolchain: 1.100.1
           components: ${{ env.MEASURE_BASE_COVERAGE == 'true' && 'llvm-tools-preview' || '' }}
 
-      - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore the cache shared with Rust tests
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-          key: ${{ runner.os }}-bench-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-test-dependencies-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-bench-cargo-
+            ${{ runner.os }}-cargo-test-dependencies-
 
       - name: Install rust-script
         if: env.MEASURE_BASE_COVERAGE != 'true'

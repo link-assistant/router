@@ -301,10 +301,22 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26.13.1'
-          cache: npm
-          cache-dependency-path: |
-            ui/package-lock.json
-            experiments/issue-781/package-lock.json
+          package-manager-cache: false
+      - name: Locate the npm cache
+        if: ${{ !cancelled() && steps.privacy-node.outcome == 'success' }}
+        id: npm-cache-path
+        shell: bash
+        run: |
+          cache_path=$(npm config get cache)
+          cache_arch=$(node -p 'process.arch')
+          printf 'path=%s\narch=%s\n' "$cache_path" "$cache_arch" >> "$GITHUB_OUTPUT"
+      - name: Restore the shared npm cache
+        if: ${{ !cancelled() && steps.npm-cache-path.outcome == 'success' }}
+        id: npm-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-cache-path.outputs.path }}
+          key: node-cache-${{ runner.os }}-${{ steps.npm-cache-path.outputs.arch }}-npm-${{ hashFiles('ui/package-lock.json', 'experiments/issue-781/package-lock.json') }}
       - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
         if: ${{ !cancelled() && steps.privacy-node.outcome == 'success' }}
 
@@ -383,6 +395,13 @@ jobs:
         run: |
           rust-script --test scripts/check-workflow-tools.rs
           rust-script scripts/check-workflow-tools.rs
+
+      - name: Save the npm cache on main
+        if: github.ref == 'refs/heads/main' && steps.npm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-cache-path.outputs.path }}
+          key: ${{ steps.npm-cache.outputs.cache-primary-key }}
 
       - name: Report compiler cache statistics
         if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}

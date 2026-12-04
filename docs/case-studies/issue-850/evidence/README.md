@@ -23,3 +23,5 @@ The managed Dependabot uv update records include the failed job's annotations an
 `github-status-ty2lj8g7ps5q.json` retains the GitHub Status incident updates and times that overlap the cancelled v1.28.1 source resolver.
 
 The upgrade and Docker workflow job receipts for `ab6285f88` show the skipped PR cache save after binary upload, the three passing upgrade cases, and the passing complete runtime build and smoke tests.
+
+`npm-cache-144766998850-annotations.json` retains the rate-limit warning from the otherwise successful bindings job. Its raw log and the successful Release dependency audit are in the archive.

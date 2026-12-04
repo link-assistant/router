@@ -64,7 +64,8 @@ jobs:
           load: true
           tags: router:pr-test
           cache-from: type=gha,scope=pr-runtime-amd64
-          cache-to: type=gha,mode=max,scope=pr-runtime-amd64
+          # A manual build on main can populate the cache shared with PRs.
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max,scope=pr-runtime-amd64' || '' }}
       - name: Check all shipped commands
         run: |
           docker run --rm router:pr-test --version

@@ -463,17 +463,19 @@ test('parallel verification has a single writer for each dependency cache', () =
   assert.ok(mutation(MANUAL_WORKFLOW, doc => { delete bunSetup(doc.jobs.lint.steps).with['no-cache']; }).length);
 
   const cacheSteps = job => job.steps.filter(step => step.uses?.startsWith('actions/cache'));
+  const cargoCaches = job => cacheSteps(job).filter(step => step.with.path.includes('~/.cargo/registry'));
   const release = parse(sources['release.yml']).jobs;
-  const [lint, ...otherLintCaches] = cacheSteps(release.lint);
+  const [lint, ...otherLintCaches] = cargoCaches(release.lint);
   assert.equal(otherLintCaches.length, 0);
   assert.match(lint.uses, /^actions\/cache\/restore@/);
-  assert.equal(lint.with.key, cacheSteps(release.test)[0].with.key);
+  const [nativeTestCache] = cargoCaches(release.test);
+  assert.equal(lint.with.key, nativeTestCache.with.key);
   assert.match(lint.with.key, /-cargo-test-dependencies-/);
   assert.doesNotMatch(lint.with.path, /^target$/m);
-  assert.doesNotMatch(cacheSteps(release.test)[0].with.path, /^target$/m);
+  assert.doesNotMatch(nativeTestCache.with.path, /^target$/m);
 
-  const checkCache = (job, condition) => {
-    const [restore, save, ...extra] = cacheSteps(job);
+  const checkCache = (steps, condition) => {
+    const [restore, save, ...extra] = steps;
     assert.equal(extra.length, 0);
     assert.match(restore.uses, /^actions\/cache\/restore@/);
     assert.match(save.uses, /^actions\/cache\/save@/);
@@ -482,11 +484,20 @@ test('parallel verification has a single writer for each dependency cache', () =
     assert.equal(save.with.key, `\${{ steps.${restore.id}.outputs.cache-primary-key }}`);
   };
   for (const job of [release.audit, release.test, release.coverage, release.build]) {
-    checkCache(job, "github.event_name == 'push' && github.ref == 'refs/heads/main'");
+    checkCache(cargoCaches(job), "github.event_name == 'push' && github.ref == 'refs/heads/main'");
   }
-  const upgrade = parse(sources['upgrade-matrix.yml']).jobs;
-  checkCache(upgrade.build, "github.ref == 'refs/heads/main'");
-  assert.ok(upgrade.build.steps.find(step => step.with?.name === 'router-under-test'));
+  const mainOnly = "github.ref == 'refs/heads/main'";
+  const upgrade = parse(sources['upgrade-matrix.yml']).jobs.build;
+  const keychain = parse(sources['macos-keychain.yml']).jobs.keychain;
+  const mutants = parse(sources['mutants.yml']).jobs.mutants;
+  checkCache(cargoCaches(upgrade), mainOnly);
+  checkCache(cargoCaches(keychain), mainOnly);
+  checkCache(cargoCaches(mutants), `${mainOnly} && matrix.shard == 0`);
+  assert.ok(upgrade.steps.some(step => step.with?.name === 'router-under-test'));
+  const [benchmarkCache, ...otherBenchmarkCaches] = cacheSteps(parse(sources['benchmarks.yml']).jobs.compare);
+  assert.equal(otherBenchmarkCaches.length, 0);
+  assert.match(benchmarkCache.uses, /^actions\/cache\/restore@/);
+  assert.deepEqual(benchmarkCache.with, nativeTestCache.with);
   const compilationCacheJobs = ['lint', 'audit', 'test', 'build'];
   for (const [name, job] of Object.entries(release)) {
     const setup = job.steps?.findIndex(step => step.uses?.startsWith('mozilla-actions/sccache-action@')) ?? -1;
@@ -519,7 +530,50 @@ test('parallel verification has a single writer for each dependency cache', () =
       assert.equal(report, -1, name);
     }
   }
-  checkCache(parse(sources['mutants.yml']).jobs.mutants, 'matrix.shard == 0');
+});
+
+test('npm checks restore existing caches but save only on main after a miss', () => {
+  const bindings = parse(sources['bindings.yml']).jobs.bindings;
+  const lint = parse(sources['release.yml']).jobs.lint;
+  const latestNode = "matrix.node == '26.13.1'";
+  for (const [job, lockFiles, saveCondition] of [
+    [bindings, "'js/package-lock.json'", `github.ref == 'refs/heads/main' && ${latestNode}`],
+    [lint, "'ui/package-lock.json', 'experiments/issue-781/package-lock.json'", "github.ref == 'refs/heads/main'"],
+  ]) {
+    const node = job.steps.find(step => step.uses?.startsWith('actions/setup-node@'));
+    assert.equal(node.with['package-manager-cache'], false);
+    assert.equal(node.with.cache, undefined);
+    const lookup = job.steps.find(step => step.id === 'npm-cache-path');
+    assert.match(lookup.run, /npm config get cache/);
+    assert.match(lookup.run, /node -p 'process\.arch'/);
+    const [restore, save, ...otherCaches] = job.steps.filter(step => step.with?.path === '${{ steps.npm-cache-path.outputs.path }}');
+    assert.equal(otherCaches.length, 0);
+    assert.match(restore.uses, /^actions\/cache\/restore@/);
+    const prefix = 'node-cache-${{ runner.os }}-${{ steps.npm-cache-path.outputs.arch }}-npm-';
+    assert.equal(restore.with.key, prefix + `\${{ hashFiles(${lockFiles}) }}`);
+    assert.match(save.uses, /^actions\/cache\/save@/);
+    assert.equal(save.if, `${saveCondition} && steps.npm-cache.outputs.cache-hit != 'true'`);
+    assert.equal(save.with.key, '${{ steps.npm-cache.outputs.cache-primary-key }}');
+    assert.ok(job.steps.indexOf(node) < job.steps.indexOf(lookup));
+    assert.ok(job.steps.indexOf(lookup) < job.steps.indexOf(restore));
+    const installs = job.steps.filter(step => /^npm ci\b/m.test(step.run ?? ''));
+    assert.ok(installs.length > 0);
+    for (const install of installs) {
+      assert.ok(job.steps.indexOf(restore) < job.steps.indexOf(install));
+      assert.ok(job.steps.indexOf(install) < job.steps.indexOf(save));
+    }
+    if (job === bindings) assert.equal(restore.if, latestNode);
+  }
+});
+
+test('Docker runtime verification reads the shared cache and exports only on main', () => {
+  const { runtime } = parse(sources['docker-build.yml']).jobs;
+  const build = runtime.steps.find(step => step.uses?.startsWith('docker/build-push-action@'));
+  const cache = 'type=gha,scope=pr-runtime-amd64';
+  assert.equal(build.with['cache-from'], cache);
+  assert.equal(build.with['cache-to'], "${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max,scope=pr-runtime-amd64' || '' }}");
+  assert.equal(build.with.push, false);
+  assert.equal(build.with.load, true);
 });
 
 test('compiler cache notices distinguish storage errors from failed requests', () => {

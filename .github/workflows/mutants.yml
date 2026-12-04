@@ -118,8 +118,8 @@ jobs:
           path: mutants.out/
           if-no-files-found: ignore
 
-      - name: Save the shared cargo cache from shard zero
-        if: matrix.shard == 0 && steps.cargo-cache.outputs.cache-hit != 'true'
+      - name: Save the shared cargo cache from shard zero on main
+        if: github.ref == 'refs/heads/main' && matrix.shard == 0 && steps.cargo-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
