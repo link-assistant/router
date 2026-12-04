@@ -1,0 +1,32 @@
+[
+  {
+    "id": 144659857244,
+    "name": "Test (macos-26)",
+    "head_sha": "e6725c585a5259305a31fd3bebf69c32614e772f",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "started_at": "2026-12-03T22:42:13Z",
+    "completed_at": "2026-12-03T23:18:51Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47219265822/job/144659857244"
+  },
+  {
+    "id": 144680839166,
+    "name": "Build Package",
+    "head_sha": "e6725c585a5259305a31fd3bebf69c32614e772f",
+    "status": "completed",
+    "conclusion": "skipped",
+    "started_at": "2026-12-03T23:18:52Z",
+    "completed_at": "2026-12-03T23:18:52Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47219265822/job/144680839166"
+  },
+  {
+    "id": 144696083015,
+    "name": "Audit exact release source",
+    "head_sha": "e6725c585a5259305a31fd3bebf69c32614e772f",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-03T23:51:45Z",
+    "completed_at": "2026-12-03T23:51:49Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47219265822/job/144696083015"
+  }
+]

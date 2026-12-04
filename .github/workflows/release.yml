@@ -1475,8 +1475,10 @@ jobs:
 
   create-github-release:
     name: Prepare GitHub Prerelease
-    needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, auto-release, manual-release]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v') && needs.release-preflight.result == 'success')))))
+    # A tagged dispatch must finish its native matrix, lint and coverage
+    # before publication. Build Package already requires those results.
+    needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, build, auto-release, manual-release]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && needs.build.result == 'success' && ((needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v') && needs.release-preflight.result == 'success')))))
     outputs:
       release-version: ${{ steps.tag-commit.outputs.version }}
       release-commit: ${{ steps.tag-commit.outputs.commit }}

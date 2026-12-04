@@ -275,8 +275,15 @@ test('release creation and tagged publishing require the dependency audit to pas
   const preflight = workflow.jobs['release-preflight'];
   assert.ok(preflight.needs.includes('release-audit'));
   assert.match(preflight.if, /needs\.release-audit\.result == 'success' && github\.event_name == 'workflow_dispatch'/);
-  assert.ok(workflow.jobs['create-github-release'].needs.includes('release-preflight'));
-  assert.match(workflow.jobs['create-github-release'].if, /startsWith\(github\.ref, 'refs\/tags\/v'\) && needs\.release-preflight\.result == 'success'/);
+  const prerelease = workflow.jobs['create-github-release'];
+  assert.ok(prerelease.needs.includes('release-preflight'));
+  assert.ok(prerelease.needs.includes('build'));
+  assert.match(prerelease.if, /needs\.release-audit\.result == 'success' && needs\.build\.result == 'success' && \(\(/);
+  assert.match(prerelease.if, /startsWith\(github\.ref, 'refs\/tags\/v'\) && needs\.release-preflight\.result == 'success'/);
+  for (const id of ['lint', 'test', 'coverage']) {
+    assert.ok(build.needs.includes(id));
+    assert.ok(build.if.includes(`needs.${id}.result == 'success'`));
+  }
   for (const ecosystem of ['rust', 'npm', 'python']) {
     assert.ok(releaseAudit.steps.at(-1).run.includes(`audit-ci-lockfiles.sh ${ecosystem} || status=1`));
   }
