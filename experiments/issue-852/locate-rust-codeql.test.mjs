@@ -9,7 +9,8 @@ test('type-warning diagnostics reuse the installed pack and finalized database',
   const root = mkdtempSync(join(tmpdir(), 'router-codeql-'));
   const calls = [];
   try {
-    locateRustTypeWarnings({ temporaryDirectory: root, execute(command, args) {
+    locateRustTypeWarnings({ temporaryDirectory: root, codeqlBinary: '/installed/codeql', execute(command, args) {
+      assert.equal(command, '/installed/codeql');
       calls.push([command, args]);
       if (args[0] === 'resolve') return JSON.stringify({ 'codeql/rust-queries': [root] });
       if (args[0] === 'query') {

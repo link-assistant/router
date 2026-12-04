@@ -6,6 +6,7 @@
  */
 
 import rust
+import codeql.rust.internal.typeinference.TypeMention
 import codeql.rust.internal.typeinference.TypeInferenceConsistency
 
 from TypeMention mention

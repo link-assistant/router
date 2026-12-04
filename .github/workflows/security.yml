@@ -47,6 +47,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        id: codeql-init
         with:
           languages: ${{ matrix.language }}
           # No immutable same-SHA TRAP cache writes on scheduled/repeated runs.
@@ -65,6 +66,8 @@ jobs:
       - name: Locate Rust analyzer type warnings
         if: ${{ !cancelled() && matrix.language == 'rust' && steps.result-gate.outcome == 'failure' }}
         timeout-minutes: 5
+        env:
+          CODEQL_BINARY: ${{ steps.codeql-init.outputs.codeql-path }}
         run: node experiments/issue-852/locate-rust-codeql.mjs
       - name: Retain CodeQL evidence
         if: ${{ !cancelled() }}
