@@ -586,6 +586,7 @@ async fn zai_usage_obeys_supported_clients_before_any_vendor_probe() {
             encrypted_api_key: None,
             enabled: Some(true),
             subscriber_id: Some("primary".into()),
+            cost_multiplier: None,
             acknowledge_intermediary_risk: Some(true),
             acknowledge_unsupported_clients: Some(Vec::new()),
             if_absent: false,

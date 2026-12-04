@@ -91,6 +91,7 @@ fn seed_stored_provider(data: &std::path::Path, base_url: &str) {
             encrypted_api_key: None,
             enabled: Some(true),
             subscriber_id: None,
+            cost_multiplier: None,
             acknowledge_intermediary_risk: None,
             acknowledge_unsupported_clients: None,
             if_absent: false,
@@ -240,6 +241,7 @@ async fn assert_server_application_reaches_the_provider(
     assert_eq!(budgeted["client_kind"], "openai-chat", "{budgeted}");
     assert_eq!(budgeted["budget_usd"], 2.5, "{budgeted}");
     assert_eq!(budgeted["budget_reset"], "daily", "{budgeted}");
+    assert_eq!(budgeted["budget_basis"], "list", "{budgeted}");
 
     let issued = issue(
         client,

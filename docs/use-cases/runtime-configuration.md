@@ -122,6 +122,19 @@ Edit it at run time like any other section, for example
 `{"pricing":{"model":[{"name":"gpt-4o-mini","input-per-mtok":0.15,"output-per-mtok":0.6}]}}`.
 The new prices apply to the next admitted request.
 
+Set an actual-cost multiplier for a named provider in the same section.
+
+```toml
+[[pricing.provider]]
+name = "reseller"
+cost-multiplier = 0.8
+```
+
+The name is exact and can appear once. The multiplier is a finite,
+non-negative number that overrides the provider record's `cost_multiplier`.
+It applies to the reported actual cost and to enforcement for tokens that
+choose `budget_basis: "actual"`.
+
 ## Payload rules
 
 The final stage sees the request after translation and provider-specific

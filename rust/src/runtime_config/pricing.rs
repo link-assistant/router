@@ -21,13 +21,22 @@ use std::collections::HashMap;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::token_budget::ModelPrice;
+use crate::token_budget::{CostMultiplier, ModelPrice};
 
 #[derive(Debug, Default, Deserialize, JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub(super) struct Pricing {
     /// Per-model prices in US dollars per million tokens.
     model: Vec<Price>,
+    /// Actual-cost multipliers by exact provider name.
+    provider: Vec<ProviderPrice>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+struct ProviderPrice {
+    name: String,
+    cost_multiplier: CostMultiplier,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -51,6 +60,7 @@ pub struct Prices {
     exact: HashMap<String, ModelPrice>,
     /// Prefix overrides, longest first.
     prefixes: Vec<(String, ModelPrice)>,
+    providers: HashMap<String, CostMultiplier>,
 }
 
 impl Pricing {
@@ -84,11 +94,28 @@ impl Pricing {
         prices
             .prefixes
             .sort_by_key(|(prefix, _)| std::cmp::Reverse(prefix.len()));
+        for provider in self.provider {
+            let name = provider.name.trim();
+            if name.is_empty() {
+                return Err("pricing provider name must name a provider");
+            }
+            if prices
+                .providers
+                .insert(name.to_owned(), provider.cost_multiplier)
+                .is_some()
+            {
+                return Err("pricing lists a provider more than once");
+            }
+        }
         Ok(prices)
     }
 }
 
 impl Prices {
+    pub(super) fn provider_multiplier(&self, name: &str) -> Option<CostMultiplier> {
+        self.providers.get(name).copied()
+    }
+
     /// The override for `model`, if one applies.
     pub fn get(&self, model: &str) -> Option<ModelPrice> {
         self.exact.get(model).copied().or_else(|| {

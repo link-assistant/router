@@ -448,11 +448,17 @@ pub(crate) async fn forward_openai(
         .filter(|model| !model.is_empty())
         .unwrap_or(&gonka.model)
         .to_string();
-    let mut reservation =
-        match crate::spend_admission::admit(state, &claims.sub, &body, Some(&priced_model)) {
-            Ok(reservation) => reservation,
-            Err(e) => return crate::token_http::budget_error_response(&e),
-        };
+    let mut reservation = match crate::spend_admission::admit_on_route(
+        state,
+        &claims.sub,
+        &body,
+        Some(&priced_model),
+        crate::spend_admission::ProviderCost::upstream(crate::config::UpstreamProvider::Gonka),
+        || None,
+    ) {
+        Ok(reservation) => reservation,
+        Err(e) => return crate::token_http::budget_error_response(&e),
+    };
     crate::audit::record_authorised_request(state, &claims, surface, path, Some(&body));
 
     let body = with_default_model(body, &gonka.model);

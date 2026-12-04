@@ -19,6 +19,7 @@ use axum::response::IntoResponse;
 use crate::model_contract::ModelAccessPolicy;
 use crate::proxy::{AppState, error_response, extract_admin_bearer, is_admin_authorised};
 use crate::token::{ADMIN_SCOPE, IssueRequest, TokenError};
+use crate::token_budget::{BudgetBasis, BudgetReset, TokenBudget, limit_from_usd, microusd_to_usd};
 
 /// Token issuance endpoint.
 ///
@@ -54,7 +55,7 @@ pub async fn issue_token(
         );
     }
 
-    let budget = match requested_budget(req.budget_usd, req.budget_reset) {
+    let budget = match requested_budget(req.budget_usd, req.budget_reset, req.budget_basis) {
         Ok(budget) => budget,
         Err(message) => {
             return error_response(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
@@ -75,7 +76,7 @@ pub async fn issue_token(
             .then(|| ttl.saturating_mul(3_600)),
         client_kind: None,
         principal_id: None,
-        budget: budget.clone(),
+        budget,
     };
     // One shared rule set across HTTP, CLI and chat (issue #194), so the same
     // request cannot be accepted on one surface and refused on another.
@@ -97,7 +98,7 @@ pub async fn issue_token(
     {
         Ok(token) => {
             state.metrics.record_token_issued();
-            let (budget_usd, budget_reset) = budget_fields(budget.as_ref());
+            let (budget_usd, budget_reset, budget_basis) = budget_fields(request.budget.as_ref());
             (
                 StatusCode::OK,
                 axum::Json(serde_json::json!({
@@ -111,6 +112,7 @@ pub async fn issue_token(
                     "scope": scope,
                     "budget_usd": budget_usd,
                     "budget_reset": budget_reset,
+                    "budget_basis": budget_basis,
                 })),
             )
                 .into_response()
@@ -129,30 +131,37 @@ pub async fn issue_token(
 /// bound to `openai-chat` holds one budgeted token like any other (#840).
 fn requested_budget(
     budget_usd: Option<f64>,
-    budget_reset: Option<crate::token_budget::BudgetReset>,
-) -> Result<Option<crate::token_budget::TokenBudget>, String> {
+    budget_reset: Option<BudgetReset>,
+    budget_basis: Option<BudgetBasis>,
+) -> Result<Option<TokenBudget>, String> {
     let Some(budget_usd) = budget_usd else {
         return if budget_reset.is_some() {
             Err("budget_reset needs budget_usd".to_string())
+        } else if budget_basis.is_some() {
+            Err("budget_basis needs budget_usd".to_string())
         } else {
             Ok(None)
         };
     };
-    let limit = crate::token_budget::limit_from_usd(budget_usd)?;
-    Ok(Some(crate::token_budget::TokenBudget::new(
-        limit,
-        budget_reset.unwrap_or_default(),
-        crate::operation_context::now().timestamp(),
-    )))
+    let limit = limit_from_usd(budget_usd)?;
+    Ok(Some(
+        TokenBudget::new(
+            limit,
+            budget_reset.unwrap_or_default(),
+            crate::operation_context::now().timestamp(),
+        )
+        .with_basis(budget_basis.unwrap_or_default()),
+    ))
 }
 
 /// The dollar budget fields every issuance response reports.
 fn budget_fields(
-    budget: Option<&crate::token_budget::TokenBudget>,
-) -> (Option<f64>, Option<&'static str>) {
+    budget: Option<&TokenBudget>,
+) -> (Option<f64>, Option<&'static str>, Option<&'static str>) {
     (
-        budget.map(|budget| crate::token_budget::microusd_to_usd(budget.limit_microusd)),
+        budget.map(|budget| microusd_to_usd(budget.limit_microusd)),
         budget.map(|budget| budget.reset.as_str()),
+        budget.map(|budget| budget.basis.as_str()),
     )
 }
 
@@ -186,7 +195,7 @@ pub async fn issue_client_token(
             "Cursor has no native Router adapter and cannot receive a bound token",
         );
     }
-    let budget = match requested_budget(req.budget_usd, req.budget_reset) {
+    let budget = match requested_budget(req.budget_usd, req.budget_reset, req.budget_basis) {
         Ok(budget) => budget,
         Err(message) => {
             return error_response(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
@@ -250,7 +259,7 @@ pub async fn issue_client_token(
     } {
         Ok(token) => {
             state.metrics.record_token_issued();
-            let (budget_usd, budget_reset) = budget_fields(request.budget.as_ref());
+            let (budget_usd, budget_reset, budget_basis) = budget_fields(request.budget.as_ref());
             (
                 StatusCode::OK,
                 axum::Json(serde_json::json!({
@@ -262,6 +271,7 @@ pub async fn issue_client_token(
                     "model_policy": model_policy,
                     "budget_usd": budget_usd,
                     "budget_reset": budget_reset,
+                    "budget_basis": budget_basis,
                 })),
             )
                 .into_response()
@@ -479,6 +489,7 @@ pub async fn rotate_client_token(
         account: req.account.as_deref(),
         budget_limit_microusd,
         budget_reset: req.budget_reset,
+        budget_basis: req.budget_basis,
     };
     match state.token_manager.rotate_token_with(&req.id, &overrides) {
         Ok(token) => {
@@ -527,6 +538,8 @@ pub struct RotateClientTokenRequest {
     pub budget_usd: Option<f64>,
     /// Replacement dollar-budget reset.
     pub budget_reset: Option<crate::token_budget::BudgetReset>,
+    /// Ledger used to enforce the dollar limit (defaults to list).
+    pub budget_basis: Option<crate::token_budget::BudgetBasis>,
 }
 
 /// Request body for the token issuance endpoint.
@@ -568,6 +581,8 @@ pub struct IssueTokenRequest {
     /// (the default) for a lifetime total. Needs `budget_usd`.
     #[serde(default)]
     pub budget_reset: Option<crate::token_budget::BudgetReset>,
+    /// Ledger used to enforce the dollar limit (defaults to list).
+    pub budget_basis: Option<crate::token_budget::BudgetBasis>,
 }
 
 /// Request body for the managed client-token issuance endpoint.
@@ -607,6 +622,8 @@ pub struct IssueClientTokenRequest {
     /// (the default) for a lifetime total. Needs `budget_usd`.
     #[serde(default)]
     pub budget_reset: Option<crate::token_budget::BudgetReset>,
+    /// Ledger used to enforce the dollar limit (defaults to list).
+    pub budget_basis: Option<crate::token_budget::BudgetBasis>,
 }
 
 /// Request body for the admin rotation endpoint. All fields are optional.

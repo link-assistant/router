@@ -175,6 +175,8 @@ pub struct RotateOverrides<'a> {
     pub budget_limit_microusd: Option<u64>,
     /// Replacement dollar-budget reset.
     pub budget_reset: Option<crate::token_budget::BudgetReset>,
+    /// Ledger used to enforce the dollar limit (defaults to list).
+    pub budget_basis: Option<crate::token_budget::BudgetBasis>,
 }
 
 /// Largest TTL an issued token may carry, in hours (about ten years).

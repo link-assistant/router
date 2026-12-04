@@ -130,7 +130,7 @@ pub(super) async fn run(
         }
     };
     let first_bytes = serde_json::to_vec(&first_event).expect("JSON values always serialize");
-    let first_tracker = match reserve_turn(&state, &claims, &first_event) {
+    let first_tracker = match reserve_turn(&state, &claims, &first_event, &target) {
         Ok(tracker) => tracker,
         Err(error) => {
             fail_and_close(&mut downstream, error, 1008).await;

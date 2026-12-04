@@ -55,6 +55,7 @@ async fn exact_visible_model_uses_native_path_and_unknown_ids_do_not_probe() {
             encrypted_api_key: None,
             enabled: Some(true),
             subscriber_id: None,
+            cost_multiplier: None,
             acknowledge_intermediary_risk: None,
             acknowledge_unsupported_clients: None,
             if_absent: false,

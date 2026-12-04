@@ -175,6 +175,7 @@ fn a_stored_provider_lists_openai_chat_in_supported_clients() {
             encrypted_api_key: None,
             enabled: Some(true),
             subscriber_id: None,
+            cost_multiplier: None,
             acknowledge_intermediary_risk: None,
             acknowledge_unsupported_clients: None,
             if_absent: false,

@@ -64,6 +64,9 @@ test('pricing overrides prefer an exact name over the longest prefix and reject 
   assert.equal(price('claude-opus-4-6').input, 5_000_000);
   assert.equal(price('claude-sonnet').input, 1_000_000);
   assert.equal(price('gpt-5'), null);
+  const providerName = 'other-gateway';
+  assert.equal(compilePrices({ provider: [{ name: providerName, 'cost-multiplier': 0 }] }).providerMultiplier(providerName), 0);
+  assert.throws(() => compilePrices({ provider: [{ name: providerName, 'cost-multiplier': -0.5 }] }), /finite, non-negative/);
   assert.throws(() => compilePrices({ model: [{ name: '*', 'input-per-mtok': 1, 'output-per-mtok': 1 }] }), /model or a model prefix/);
   assert.throws(() => compilePrices({ model: [{ name: 'm', 'input-per-mtok': -1, 'output-per-mtok': 1 }] }), /non-negative/);
   assert.throws(() => compilePrices({ model: [{ name: 'm', 'input-per-mtok': 1, 'output-per-mtok': 1 }, { name: 'm', 'input-per-mtok': 2, 'output-per-mtok': 2 }] }), /more than once/);
@@ -84,7 +87,7 @@ test('concurrent admissions reserve their worst case, so together they cannot ov
   let now = 20_000 * DAY + 100;
   const tokens = new TokenManager({ secret, store: new MemoryTokenStore(), clock: () => now });
   const { id, record } = await tokens.issue({ budget_usd: 0.01, budget_reset: 'daily' });
-  assert.deepEqual(record.budget, { limit_microusd: 10_000, reset: 'daily', spent_microusd: 0, reserved_microusd: 0, period_started_at: 20_000 * DAY });
+  assert.deepEqual(record.budget, { limit_microusd: 10_000, reset: 'daily', basis: 'list', spent_microusd: 0, spent_actual_microusd: 0, reserved_microusd: 0, period_started_at: 20_000 * DAY });
   // Each request is quoted at $0.003: three fit beside each other, the fourth does not.
   const admissions = await Promise.all(Array.from({ length: 5 }, () => tokens.admitSpending(id, 10, () => 3_000)));
   assert.deepEqual(admissions.map(admission => admission.verdict), ['admitted', 'admitted', 'admitted', 'budget_exceeded', 'budget_exceeded']);
@@ -92,7 +95,7 @@ test('concurrent admissions reserve their worst case, so together they cannot ov
   // A refused request takes no request slot.
   assert.equal((await tokens.get(id)).used_requests, 3);
   for (let index = 0; index < 3; index++) await tokens.settle(id, 10, 5, { budgeted: true, reserved_microusd: 3_000, actual_microusd: 1_000 });
-  assert.deepEqual((await tokens.get(id)).budget, { limit_microusd: 10_000, reset: 'daily', spent_microusd: 3_000, reserved_microusd: 0, period_started_at: 20_000 * DAY });
+  assert.deepEqual((await tokens.get(id)).budget, { limit_microusd: 10_000, reset: 'daily', basis: 'list', spent_microusd: 3_000, spent_actual_microusd: 3_000, reserved_microusd: 0, period_started_at: 20_000 * DAY });
   // The client-facing error carries the stable fields and Retry-After.
   await assert.rejects(tokens.enforceRequestBudget(id, 0, () => 8_000, 'm'), error => {
     assert.equal(error.status, 429);
@@ -123,9 +126,9 @@ test('issue validates the budget fields and rotation carries the period spend to
   await tokens.admitSpending(held.id, 0, () => 400_000);
   await tokens.settle(held.id, 0, 0, { budgeted: true, reserved_microusd: 400_000, actual_microusd: 250_000 });
   const rotated = await tokens.rotate(held.id);
-  assert.deepEqual(rotated.record.budget, { limit_microusd: 1_000_000, reset: 'none', spent_microusd: 250_000, reserved_microusd: 0, period_started_at: now });
+  assert.deepEqual(rotated.record.budget, { limit_microusd: 1_000_000, reset: 'none', basis: 'list', spent_microusd: 250_000, spent_actual_microusd: 250_000, reserved_microusd: 0, period_started_at: now });
   const raised = await tokens.rotate(rotated.id, { budget_usd: 2, budget_reset: 'daily' });
-  assert.deepEqual(raised.record.budget, { limit_microusd: 2_000_000, reset: 'daily', spent_microusd: 250_000, reserved_microusd: 0, period_started_at: 20_000 * DAY });
+  assert.deepEqual(raised.record.budget, { limit_microusd: 2_000_000, reset: 'daily', basis: 'list', spent_microusd: 250_000, spent_actual_microusd: 250_000, reserved_microusd: 0, period_started_at: 20_000 * DAY });
   const plain = await tokens.issue({});
   await assert.rejects(tokens.rotate(plain.id, { budget_reset: 'daily' }), /budget_reset needs budget_usd on a token without a dollar budget/);
   assert.equal((await tokens.rotate(plain.id, { budget_usd: 3 })).record.budget.limit_microusd, 3_000_000);
@@ -155,7 +158,7 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
   t.after(() => new Promise(resolve => { upstream.close(resolve); upstream.closeAllConnections(); }));
   const config = {
     token_secret: secret, token_admin_key: 'budget-operator', storage_policy: 'memory', data_dir: dir,
-    providers: [{ name: 'fixture', kind: 'openai-compatible', base_url: `http://127.0.0.1:${upstream.address().port}/v1`, api_key: 'upstream-key', models: ['priced', 'unpriced'] }],
+    providers: [{ name: 'fixture', kind: 'openai-compatible', base_url: `http://127.0.0.1:${upstream.address().port}/v1`, api_key: 'upstream-key', cost_multiplier: 0.8, models: ['priced', 'unpriced'] }],
     accounts: [{ name: 'primary', provider: 'fixture' }],
     // $10 / $20 per million: the first call costs 1000*10 + 500*20 = 20000 micro-USD.
     pricing: { model: [{ name: 'priced', 'input-per-mtok': 10, 'output-per-mtok': 20 }] },
@@ -168,8 +171,9 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
   const issued = await response.json();
   assert.equal(issued.budget_usd, 0.025);
   assert.equal(issued.budget_reset, 'daily');
+  assert.equal(issued.budget_basis, 'list');
 
-  const chat = model => call('/v1/chat/completions', 'POST', { model, max_tokens: 1_000, messages: [{ role: 'user', content: 'x'.repeat(40) }] }, issued.token);
+  const chat = (model, token = issued.token) => call('/v1/chat/completions', 'POST', { model, max_tokens: 1_000, messages: [{ role: 'user', content: 'x'.repeat(40) }] }, token);
   response = await chat('priced');
   assert.equal(response.status, 200, await response.clone().text());
   await response.text();
@@ -181,6 +185,9 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
   assert.equal(usage.label, 'budgeted');
   assert.equal(usage.budget_usd, 0.025);
   assert.equal(usage.spent_usd, 0.02);
+  assert.equal(usage.spent_list_usd, 0.02);
+  assert.equal(usage.spent_actual_usd, 0.016);
+  assert.equal(usage.budget_basis, 'list');
   assert.equal(usage.reserved_usd, 0);
   assert.equal(usage.remaining_usd, 0.005);
   assert.match(usage.reset_at, /^\d{4}-\d{2}-\d{2}T00:00:00\+00:00$/);
@@ -218,4 +225,151 @@ test('the HTTP router refuses an exhausted token with 429 before any upstream ca
   assert.equal(response.status, 200);
   await response.text();
   assert.equal(calls, 3);
+
+  response = await call('/api/management/tokens', 'POST', { label: 'discounted', budget_usd: 0.018, budget_basis: 'actual' }, 'budget-operator');
+  assert.equal(response.status, 200, await response.clone().text());
+  const discounted = await response.json();
+  assert.equal(discounted.budget_basis, 'actual');
+
+  response = await chat('priced', discounted.token);
+  assert.equal(response.status, 200, await response.clone().text());
+  await response.text();
+  response = await call('/api/management/usage', 'GET', undefined, 'budget-operator');
+  const actual = Object.values((await response.json()).token_budgets).find(row => row.label === 'discounted');
+  assert.equal(actual.budget_basis, 'actual');
+  assert.equal(actual.spent_list_usd, 0.02);
+  assert.equal(actual.spent_actual_usd, 0.016);
+  assert.equal(actual.remaining_usd, 0.002);
+
+  response = await chat('priced', discounted.token);
+  assert.equal(response.status, 429);
+  assert.equal((await response.json()).error.remaining_usd, 0.002);
+  assert.equal(calls, 4);
+});
+
+test('legacy list spend survives rotation to actual basis and both ledgers reset together', async () => {
+  const dayStart = 20_000 * DAY;
+  let now = dayStart + 100;
+  const store = new MemoryTokenStore();
+  const tokens = new TokenManager({ secret, store, clock: () => now });
+  await assert.rejects(tokens.issue({ budget_basis: 'actual' }), /budget_basis needs budget_usd/);
+  await assert.rejects(tokens.issue({ budget_basis: 'other', budget_usd: 1 }), /budget_basis must be/);
+  const { id } = await tokens.issue({ budget_usd: 0.001, budget_reset: 'daily' });
+  await store.transaction(records => {
+    const budget = records.get(id).budget;
+    delete budget.basis;
+    delete budget.spent_actual_microusd;
+    budget.spent_microusd = 700;
+  });
+
+  const replacement = await tokens.rotate(id, { budget_basis: 'actual' });
+  const held = await tokens.admitSpending(replacement.id, 0, () => ({ list: 500, actual: 200 }));
+  assert.equal(held.reserved_microusd, 200);
+  await tokens.settle(replacement.id, 0, 0, {
+    budgeted: true, reserved_microusd: 200, list_microusd: 500, actual_microusd: 200,
+  });
+  const usage = (await tokens.budgetUsages())[replacement.id];
+  assert.deepEqual([usage.spent_list_usd, usage.spent_actual_usd, usage.remaining_usd], [0.0012, 0.0009, 0.0001]);
+
+  now = dayStart + DAY;
+  const reset = (await tokens.budgetUsages())[replacement.id];
+  assert.deepEqual([reset.spent_list_usd, reset.spent_actual_usd, reset.remaining_usd], [0, 0, 0.001]);
+});
+
+test('failover reprices a dollar reservation before forwarding to a second provider', { timeout: 10_000 }, async () => {
+  const tokens = new TokenManager({ secret, store: new MemoryTokenStore() });
+  const { token, id } = await tokens.issue({ budget_usd: 0.001, budget_basis: 'actual' });
+  const core = {
+    tokens,
+    config: {
+      account_failover: true,
+      pricing: { model: [{ name: 'shared', 'input-per-mtok': 10, 'output-per-mtok': 20 }] },
+    },
+    candidates: async () => [
+      { provider: 'flat', account: 'flat', kind: 'openai-compatible', protocol: 'chat', model: 'shared', base_url: 'https://flat.example/v1', cost_multiplier: 0 },
+      { provider: 'metered', account: 'metered', kind: 'openai-compatible', protocol: 'chat', model: 'shared', base_url: 'https://metered.example/v1' },
+    ],
+  };
+  const attempts = [];
+  const router = createNativeRouter({ core, fetch: async url => {
+    attempts.push(url.hostname);
+    return new Response('unavailable', { status: 503 });
+  } });
+  const response = await router.fetch(new Request('http://router/v1/chat/completions', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'shared', max_tokens: 100, messages: [{ role: 'user', content: 'hi' }] }),
+  }));
+  assert.equal(response.status, 429, await response.clone().text());
+  assert.equal((await response.json()).error.code, 'budget_exceeded');
+  assert.deepEqual(attempts, ['flat.example']);
+  const record = await tokens.get(id);
+  assert.equal(record.used_requests, 1);
+  assert.equal(record.budget.reserved_microusd, 0);
+});
+
+test('failover refuses a dollar reservation whose token was revoked or removed', async () => {
+  const tokens = new TokenManager({ secret, store: new MemoryTokenStore() });
+  for (const ephemeral of [false, true]) {
+    const { id } = await tokens.issue({ budget_usd: 0.001, budget_basis: 'actual', ephemeral });
+    const held = await tokens.admitSpending(id, 10, () => ({ list: 500, actual: 200 }));
+    assert.equal(held.reserved_microusd, 200);
+    await tokens.revoke(id);
+    if (ephemeral) await tokens.issue({});
+    await assert.rejects(
+      tokens.replaceSpending(id, held.reserved_microusd, () => assert.fail('an inactive token reached price lookup')),
+      { code: 'revoked', status: 401 },
+    );
+    await tokens.settle(id, 10, 0, { budgeted: true, reserved_microusd: held.reserved_microusd });
+    if (!ephemeral) assert.equal((await tokens.get(id)).budget.reserved_microusd, 0);
+  }
+});
+
+test('a custom list-only token manager receives numeric quotes across failover', { timeout: 10_000 }, async () => {
+  const tokens = new TokenManager({ secret, store: new MemoryTokenStore() });
+  const { token, id } = await tokens.issue({ budget_usd: 0.01 });
+  let listQuote, settlement;
+  const core = {
+    tokens: {
+      validate: tokens.validate.bind(tokens),
+      async admitSpending(tokenId, reserve, quoteList) {
+        const { verdict, budgeted } = await tokens.admitSpending(tokenId, reserve, () => {
+          listQuote = quoteList();
+          assert.equal(typeof listQuote, 'number');
+          return listQuote;
+        });
+        return { verdict, budgeted };
+      },
+      settle(tokenId, reserve, usage, money) {
+        settlement = money;
+        return tokens.settle(tokenId, reserve, usage, money);
+      },
+    },
+    config: {
+      account_failover: true,
+      pricing: { model: [{ name: 'shared', 'input-per-mtok': 10, 'output-per-mtok': 20 }] },
+    },
+    candidates: async () => [
+      { provider: 'unavailable', account: 'unavailable', kind: 'openai-compatible', protocol: 'chat', model: 'shared', base_url: 'https://unavailable.example/v1' },
+      { provider: 'discounted', account: 'discounted', kind: 'openai-compatible', protocol: 'chat', model: 'shared', base_url: 'https://discounted.example/v1', cost_multiplier: 0.8 },
+    ],
+  };
+  const attempts = [];
+  const router = createNativeRouter({ core, fetch: async url => {
+    attempts.push(url.hostname);
+    if (url.hostname === 'unavailable.example') return new Response('unavailable', { status: 503 });
+    return Response.json({ id: 'chatcmpl-legacy', model: 'shared', choices: [{ index: 0, message: { role: 'assistant', content: 'hi' }, finish_reason: 'stop' }], usage: { prompt_tokens: 60, completion_tokens: 40, total_tokens: 100 } });
+  } });
+  const response = await router.fetch(new Request('http://router/v1/chat/completions', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'shared', max_tokens: 100, messages: [{ role: 'user', content: 'hi' }] }),
+  }));
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.deepEqual(attempts, ['unavailable.example', 'discounted.example']);
+  assert.ok(listQuote > 0);
+  assert.deepEqual(settlement, { budgeted: true, reserved_microusd: listQuote, actual_microusd: 1_400 });
+  const record = await tokens.get(id);
+  assert.equal(record.used_requests, 1);
+  assert.equal(record.budget.reserved_microusd, 0);
 });

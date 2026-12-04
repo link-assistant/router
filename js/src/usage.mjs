@@ -1,4 +1,6 @@
 /** Vendor usage extraction and partial-stream output estimation from src/usage.rs. */
+import { normalizeUsage } from './protocols.mjs';
+
 const integer = value => Number.isSafeInteger(value) && value >= 0 ? value : undefined;
 const first = (value,keys) => keys.map(key=>integer(value?.[key])).find(value=>value !== undefined);
 function parts(value) {
@@ -30,11 +32,20 @@ function finalUsage(value) {
   const native=value.response ?? value;return native.usageMetadata && native.candidates?.some(c=>c.finishReason);
 }
 export class UsageTracker {
-  constructor({maxBytes=32*1024*1024} = {}) {this.maxBytes=maxBytes;this.buffer=Buffer.alloc(0);this.json=[];this.jsonBytes=0;this.sse=false;this.total=0;this.input=0;this.output=0;this.streamedChars=0;this.final=false;this.finished=false;}
+  constructor({maxBytes=32*1024*1024,priceProtocol} = {}) {this.maxBytes=maxBytes;this.buffer=Buffer.alloc(0);this.json=[];this.jsonBytes=0;this.sse=false;this.total=0;this.input=0;this.output=0;this.streamedChars=0;this.final=false;this.finished=false;this.priceProtocol=priceProtocol;this.priced={input:0,output:0,cached:0,total:0};}
   add(raw) {
     let value;try{value=JSON.parse(Buffer.from(raw).toString('utf8'));}catch{return;}
     if(this.sse){this.streamedChars+=outputChars(value);this.final ||= Boolean(finalUsage(value));}else this.final=true;
     const usage=parts(value);if(usage){this.total=Math.max(this.total,usage.total ?? 0);this.input=Math.max(this.input,usage.input ?? 0);this.output=Math.max(this.output,usage.output ?? 0);}
+    if (this.priceProtocol) {
+      const source = value.usage ?? value.response?.usage ?? value.message?.usage;
+      if (source && typeof source === 'object') {
+        try {
+          const normalized = normalizeUsage(source, this.priceProtocol);
+          for (const key of Object.keys(this.priced)) this.priced[key] = Math.max(this.priced[key], normalized[key]);
+        } catch { /* The passthrough tracker tolerates malformed vendor metadata. */ }
+      }
+    }
   }
   feed(bytes) {
     if(this.finished)return;
@@ -50,5 +61,10 @@ export class UsageTracker {
   finish() {
     if(!this.finished){if(!this.sse)this.add(Buffer.concat(this.json,this.jsonBytes));else if(this.buffer.toString('utf8').startsWith('data: '))this.add(this.buffer.subarray(6));this.finished=true;this.json=[];this.buffer=Buffer.alloc(0);}
     return this.settlement();
+  }
+  pricedUsage() {
+    const { tokens, estimated } = this.finish();
+    const { input, output, cached, total } = this.priced;
+    return { input, output: estimated ? Math.max(output, Math.ceil(this.streamedChars / 4)) : output, cached, total: Math.max(total, tokens) };
   }
 }
