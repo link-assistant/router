@@ -413,9 +413,8 @@ export function createNativeService({core,authorize,routingContext,configuration
         return Response.json(body);
       }
       const model = document?.model ?? candidate.model ?? resourceRecord?.model ?? candidate.default_model;
-      const estimate = tracksUsage && estimateRequestBudget({ ...document, model });
+      const estimate = tracksUsage ? estimateRequestBudget({ ...document, model }) : undefined;
       const spending = estimate && routeSpending(core, configuration().pricing, model, candidate, estimate);
-      const priced = spending && spending.priced;
       const reserve = tracksUsage && typeof model === 'string' && model.trim() ? estimate.total : 0;
       const admission = admitsSpending && await core.tokens.admitSpending(tokenId, reserve, spending.quoteList, spending.quote);
       if (tracksUsage && !admitsSpending && tokenId && core.tokens?.admit) {
@@ -429,7 +428,7 @@ export function createNativeService({core,authorize,routingContext,configuration
       if (admission && admission.verdict !== 'admitted') throw spendingError(admission, model, Math.floor(clock() / 1000));
       let settlement;
       const receipt = spending && {
-        priced,
+        priced: spending.priced,
         settle: usage => settlement ??= (async () => {
           const money = admission?.budgeted ? spending.settlement(admission.reserved_microusd, usage) : undefined;
           if (tokenId) await core.tokens?.settle?.(tokenId, reserve, usage?.total ?? 0, money);
