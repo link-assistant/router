@@ -164,31 +164,39 @@ export function releaseInputs(eventName, event, sha, git) {
   };
 }
 
-function readPreviousRun(gh, repository, profile, eventName, previous, branch, headRepoId) {
+function readWorkflowRun(gh, repository, profile, eventName, previous, branch, headRepoId) {
   if (!Number.isSafeInteger(headRepoId) || typeof branch !== 'string') return undefined;
   const runs = gh(`repos/${repository}/actions/workflows/${profile}/runs?event=${eventName}&head_sha=${previous}&per_page=20`);
-  const run = runs.workflow_runs.find(candidate =>
+  if (runs.total_count === 0 && runs.workflow_runs.length === 0) return null;
+  return runs.workflow_runs.find(candidate =>
     candidate.head_sha === previous && candidate.head_branch === branch &&
     candidate.head_repository?.id === headRepoId && candidate.path === `.github/workflows/${profile}` &&
     candidate.event === eventName);
-  return run?.status === 'completed' && run.conclusion === 'success' ? run : undefined;
+}
+
+function completedSuccessfully(run) {
+  return run?.status === 'completed' && run.conclusion === 'success';
 }
 
 function previousTestedRun({ git, gh, repository, profile, eventName, headRef, previous, head }) {
   let candidate = previous;
   for (let checked = 0; checked < previousHeadLimit; checked += 1) {
-    const run = readPreviousRun(gh, repository, profile, eventName, candidate, headRef.ref, headRef.repo?.id);
-    if (!run) return undefined;
-    const pages = gh(`repos/${repository}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=20`, true);
-    const jobs = pages.flatMap(page => page.jobs);
-    if (jobs.some(job => job.name === 'JavaScript first (same commit) / JavaScript fully green' && job.conclusion === 'success')) {
-      return { run, head: candidate };
+    const run = readWorkflowRun(gh, repository, profile, eventName, candidate, headRef.ref, headRef.repo?.id);
+    // The exact previous push must have succeeded. Earlier first-parent commits
+    // can have no run when GitHub received them as part of a multi-commit push.
+    if (checked === 0 || run !== null) {
+      if (!completedSuccessfully(run)) return undefined;
+      const pages = gh(`repos/${repository}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=20`, true);
+      const jobs = pages.flatMap(page => page.jobs);
+      if (jobs.some(job => job.name === 'JavaScript first (same commit) / JavaScript fully green' && job.conclusion === 'success')) {
+        return { run, head: candidate };
+      }
+      const scoped = jobs.some(job => job.name === 'scope / Select checks from the event diff' && job.conclusion === 'success');
+      const skipped = jobs.some(job => job.name === 'JavaScript first (same commit)' && job.conclusion === 'skipped');
+      if (!scoped || !skipped) return undefined;
     }
-    const scoped = jobs.some(job => job.name === 'scope / Select checks from the event diff' && job.conclusion === 'success');
-    const skipped = jobs.some(job => job.name === 'JavaScript first (same commit)' && job.conclusion === 'skipped');
-    if (!scoped || !skipped || checked + 1 === previousHeadLimit) return undefined;
-    // A successful scope-only run can follow a tested run. Recover its evidence
-    // through the first parent without crossing changed or unverified inputs.
+    if (checked + 1 === previousHeadLimit) return undefined;
+    // Check the inputs at each candidate before consulting its workflow history.
     candidate = requireSha(git(['rev-parse', '--verify', `${candidate}^1`]).trim());
     if (isRelevant(profile, changedFiles(git, candidate, head), eventName)) return undefined;
   }
@@ -228,7 +236,7 @@ export function selectWork({ profile, eventName, event, sha, repository, git, gh
       checking = 'push range and previous workflow';
       const before = requireSha(event.before);
       if (event.after !== sha || !event.ref?.startsWith('refs/heads/')) throw new Error('unexpected push payload');
-      if (!readPreviousRun(gh, repository, profile, eventName, before, event.ref.slice(11), event.repository?.id)) {
+      if (!completedSuccessfully(readWorkflowRun(gh, repository, profile, eventName, before, event.ref.slice(11), event.repository?.id))) {
         return full('the previous push has no completed successful run of this workflow');
       }
       git(['merge-base', '--is-ancestor', before, sha]);

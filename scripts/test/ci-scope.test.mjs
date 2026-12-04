@@ -31,6 +31,7 @@ function pullRequest({
   baseDelta = '',
   firstParent,
   earlierDelta = verifiedDelta,
+  parentChain = [[previous, firstParent, earlierDelta]],
   parents = `${base} ${head}`,
   action = 'synchronize',
 } = {}) {
@@ -47,8 +48,7 @@ function pullRequest({
       switch (args[0]) {
         case 'rev-parse':
           if (args[1] !== '--verify') return merge;
-          assert.equal(args[2], `${previous}^1`);
-          return firstParent;
+          return parentChain.find(([child]) => args[2] === `${child}^1`)[1];
         case 'show': return args.at(-1) === tested ? `${previousBase} ${verifiedParent}` : parents;
         case 'diff':
           assert.ok(args.includes('--no-renames'));
@@ -56,7 +56,10 @@ function pullRequest({
           assert.equal(args.at(-1), '--');
           if (args.at(-3) === base && args.at(-2) === merge) return combined;
           if (args.at(-3) === previous && args.at(-2) === head) return delta;
-          if (args.at(-3) === firstParent && args.at(-2) === head) return earlierDelta;
+          if (args.at(-2) === head) {
+            const ancestor = parentChain.find(([, parent]) => args.at(-3) === parent);
+            if (ancestor) return ancestor[2];
+          }
           if (args.at(-3) === tested && args.at(-2) === merge) return verifiedDelta;
           if (args.at(-3) === previousBase && args.at(-2) === base) return baseDelta;
           throw new Error('unexpected diff range');
@@ -208,6 +211,54 @@ test('a placeholder cleanup recovers a checked result after a successful scope-o
     { earlierDelta: docs, verifiedDelta: record('rust/src/proxy.rs') },
     { verifiedParent: previous },
   ]) assert.equal(selectWork(afterScopeOnlyPush(latestRun({}), changes)).selected, true);
+});
+
+test('PR reuse crosses unpublished commits within a successful scope-only push', () => {
+  const unpublished = '6'.repeat(40);
+  const testedHead = '7'.repeat(40);
+  const extra = ['8'.repeat(40), '9'.repeat(40)];
+  const docs = record('docs/guide.md');
+  const noRun = { total_count: 0, workflow_runs: [] };
+  const scopeOnly = successfulHistory({ jobs: [
+    { name: 'scope / Select checks from the event diff', conclusion: 'success' },
+    { name: 'JavaScript first (same commit)', conclusion: 'skipped' },
+  ] });
+  const testedRun = successfulHistory({ sha: testedHead, id: 355 });
+  const input = ({
+    latest = scopeOnly, intermediate = () => noRun, intermediateDelta = docs, older = [],
+  } = {}) => {
+    const parents = [unpublished, ...older, testedHead];
+    return {
+      ...pullRequest({
+        parentChain: parents.map((parent, index) => [
+          index === 0 ? previous : parents[index - 1], parent, index === 0 ? intermediateDelta : docs,
+        ]),
+        verifiedParent: testedHead,
+        verifiedDelta: docs + solverCleanup,
+      }),
+      gh(route, paginate) {
+        if (route.includes(`head_sha=${testedHead}`) || route.includes('/runs/355/')) return testedRun(route, paginate);
+        if ([unpublished, ...older].some(sha => route.includes(`head_sha=${sha}`))) return intermediate(route);
+        return latest(route, paginate);
+      },
+    };
+  };
+  const expected = {
+    selected: false, reason: 'placeholder cleanup after a verified equivalent tree',
+    compared: tested, previousRun: 355, files: 2,
+  };
+  assert.deepEqual(selectWork(input()), expected);
+  assert.deepEqual(selectWork(input({ older: extra.slice(0, 1) })), expected);
+  for (const options of [
+    { latest: () => noRun },
+    { intermediateDelta: record('rust/src/proxy.rs') },
+    { intermediate: successfulHistory({ sha: unpublished, run: { conclusion: 'failure' } }) },
+    { intermediate: successfulHistory({ sha: unpublished, run: { status: 'in_progress' } }) },
+    { intermediate: successfulHistory({ sha: unpublished, run: { head_branch: 'other' } }) },
+    { intermediate: () => ({ total_count: 1, workflow_runs: [] }) },
+    { intermediate: () => { throw new Error('API unavailable'); } },
+    { older: extra },
+  ]) assert.equal(selectWork(input(options)).selected, true);
 });
 
 test('benchmark reuse verifies that its two receipts name the previous tested merge and its base', () => {
