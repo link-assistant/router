@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { githubIdentity, ProbeFailure, requireToken } from './registry-access.mjs';
@@ -35,19 +34,10 @@ export async function selectPyPICredential(env, fetchImpl = globalThis.fetch) {
   return { token, method: 'token fallback', authenticated: 'unverified', failure };
 }
 
-export function writePyPIOutputs(selected, env) {
-  console.log(`::add-mask::${selected.token.replaceAll('%', '%25')}`);
-  if (!env.GITHUB_OUTPUT) throw new Error('GitHub output file is required');
-  fs.appendFileSync(env.GITHUB_OUTPUT, `password=${selected.token}\nmethod=${selected.method}\n`);
-  console.log(selected.authenticated === true
-    ? 'PyPI trusted exchange authenticated; actual upload must authorize the package.'
-    : 'PyPI fallback supplied; validity and package authorization must be enforced by the fatal upload.');
-}
-
-export function uploadWithSelectedCredential(selected, python, files, run = spawnSync) {
+export function uploadWithSelectedCredential(selected, python, files, run = spawnSync, env = process.env) {
   if (!python || files.length === 0) throw new Error('Python and distributions are required');
   const result = run(python, ['-m', 'twine', 'upload', '--skip-existing', ...files], {
-    stdio: 'inherit', env: { ...process.env, TWINE_USERNAME: '__token__',
+    stdio: 'inherit', env: { ...env, TWINE_USERNAME: '__token__',
       TWINE_PASSWORD: selected.token, TWINE_NON_INTERACTIVE: '1' },
   });
   if (result.error || result.signal || result.status !== 0) {
@@ -55,22 +45,27 @@ export function uploadWithSelectedCredential(selected, python, files, run = spaw
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+export async function runPyPICommand(args, env, { fetchImpl = globalThis.fetch, run = spawnSync, logger = console } = {}) {
   try {
-    const selected = await selectPyPICredential(process.env);
-    if (process.argv[2] === '--twine') {
-      if (process.env.GITHUB_ACTIONS === 'true') {
-        console.log(`::add-mask::${selected.token.replaceAll('%', '%25')}`);
-      }
-      uploadWithSelectedCredential(selected, process.argv[3], process.argv.slice(4));
-    } else if (process.argv.includes('--preflight')) {
-      console.log(selected.authenticated === true
+    if (args[0] !== '--twine' && !(args.length === 1 && args[0] === '--preflight')) {
+      throw new Error('Use --twine or --preflight; credential outputs are not supported');
+    }
+    const selected = await selectPyPICredential(env, fetchImpl);
+    if (args[0] === '--twine') {
+      uploadWithSelectedCredential(selected, args[1], args.slice(2), run, env);
+      return 0;
+    } else {
+      logger.log(selected.authenticated === true
         ? 'PyPI minted a short-lived trusted publishing token'
         : 'PyPI fallback supplied; authentication remains unverified until the real upload');
-      process.exitCode = selected.authenticated === true ? 0 : 2;
-    } else writePyPIOutputs(selected, process.env);
+      return selected.authenticated === true ? 0 : 2;
+    }
   } catch (error) {
-    console.error(error instanceof ProbeFailure ? error.message : 'PyPI authentication unavailable');
-    process.exitCode = 1;
+    logger.error(error instanceof ProbeFailure ? error.message : 'PyPI authentication unavailable');
+    return 1;
   }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = await runPyPICommand(process.argv.slice(2), process.env);
 }

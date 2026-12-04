@@ -30,6 +30,25 @@ registry, or starts verification. Router's two Docker modules and its independen
 authentication regression file are copied as one closure. New registry-specific
 source is retained under `experiments/issue-848/template-sources/`.
 
+For subsequent source edits, `--from-snapshots` uses the complete retained
+originals instead of downloading them again. It constructs proposals only;
+application and validation remain separate. Unchanged snapshots retain their
+original compressed bytes across Python versions.
+
+The NuGet proposal runs preflight and publication through the credential helper.
+The selected key reaches only the child process environment, never a helper
+log command, argument or runner output file. Router's Workflow policy schedules
+the independent mocked Python cases and JavaScript caller/snapshot checks;
+the receiving template's complete `scripts/tests` suite also discovers the cases.
+
+PyPI workflow publication retains the official action's trusted exchange and
+attestations. Only a failed trusted attempt with an available fallback secret
+reaches a second action; a mandatory outcome check fails if neither succeeded.
+The standalone Twine helper passes its selected token only in the child
+environment. `template-registry.test.mjs` schedules the bundled JavaScript,
+Rust-template JavaScript and Python-template JavaScript mock cases in Router CI;
+this focused exercise cannot replace complete receiving or live checks.
+
 Adoption requires a receiving change based on the recorded pin, review of its
 complete diff and all original tests, then independent regression cases and the
 receiving repository's full required checks on its candidate SHA. Rebase against

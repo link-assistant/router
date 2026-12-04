@@ -1,9 +1,12 @@
 --- /dev/null
 +++ b/experiments/issue-848/pypi-auth.test.mjs
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,102 @@
 +import assert from 'node:assert/strict';
 +import test from 'node:test';
-+import { selectPyPICredential, uploadWithSelectedCredential } from '../../scripts/pypi-auth.mjs';
++import fs from 'node:fs';
++import os from 'node:os';
++import path from 'node:path';
++import { selectPyPICredential, uploadWithSelectedCredential, runPyPICommand } from '../../scripts/pypi-auth.mjs';
 +
 +const env = {
 +  ACTIONS_ID_TOKEN_REQUEST_URL: 'https://runner.invalid/identity?audience=old',
@@ -66,5 +69,37 @@
 +    assert.throws(() => uploadWithSelectedCredential(selected, '/python', ['dist/pkg.whl'], (...args) => {
 +      inspect(...args); return result;
 +    }), /PyPI upload failed/);
++  }
++});
++
++test('CLI never logs or persists either credential and preserves upload failure', { timeout: 5000 }, async () => {
++  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'pypi-credential-'));
++  try {
++    const output = path.join(directory, 'github-output');
++    fs.writeFileSync(output, 'preserved\n');
++    for (const trusted of [true, false]) {
++      for (const status of [0, 1]) {
++        const messages = [];
++        const logger = { log: value => messages.push(value), error: value => messages.push(value) };
++        const local = { ...env, GITHUB_ACTIONS: 'true', GITHUB_OUTPUT: output, GITHUB_ENV: output };
++        const fetchImpl = async url => String(url).includes('runner.invalid')
++          ? reply(200, { value: 'identity' })
++          : reply(trusted ? 200 : 403, { token: 'ephemeral-secret' });
++        const run = (python, args, options) => {
++          assert.equal(python, '/python');
++          assert.deepEqual(args, ['-m', 'twine', 'upload', '--skip-existing', 'dist/pkg.whl']);
++          assert.equal(options.env.TWINE_PASSWORD, trusted ? 'ephemeral-secret' : env.PYPI_API_TOKEN);
++          return { status };
++        };
++        assert.equal(await runPyPICommand(['--twine', '/python', 'dist/pkg.whl'], local,
++          { fetchImpl, run, logger }), status);
++        assert.doesNotMatch(messages.join('\n'), /ephemeral-secret|unused-invalid-token|::add-mask::/);
++        assert.equal(fs.readFileSync(output, 'utf8'), 'preserved\n');
++      }
++    }
++    assert.equal(await runPyPICommand([], env, { fetchImpl: () => assert.fail('No credential export'),
++      logger: { error() {} } }), 1);
++  } finally {
++    fs.rmSync(directory, { recursive: true, force: true });
 +  }
 +});

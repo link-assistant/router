@@ -1,9 +1,10 @@
-"""Select NuGet credentials; keep package authorization in preflight and push."""
+"""Run preflight/publish with a NuGet credential held only in process memory."""
 
 import json
 import os
 import re
-from pathlib import Path
+import subprocess
+import sys
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
@@ -40,17 +41,41 @@ def resolve_credential(env, request=verification_request):
     return key, "validated token fallback"
 
 
-def main():
+def run_with_credential(env, command, *, preflight=False):
+    child_env = dict(env)
+    for name in ("NUGET_OIDC_KEY", "NUGET_OIDC_OUTCOME", "NUGET_AUTH_REQUIRED", "NUGET_API_KEY"):
+        child_env.pop(name, None)
+    required = env.get("NUGET_AUTH_REQUIRED", "true")
+    if required not in ("true", "false"):
+        raise ValueError("Invalid NuGet credential selection policy")
+    failed = False
+    if required == "true":
+        try:
+            key, _ = resolve_credential(env)
+            child_env["NUGET_API_KEY"] = key
+            print("NuGet: publishing credential selected; package authorization remains required.", flush=True)
+        except Exception:
+            if not preflight:
+                raise
+            # Collect every original registry probe, but never let selection
+            # failure become a successful preflight or pass an unproved key.
+            failed = True
+            print("::error::NuGet credential selection failed; publication is blocked", flush=True)
+    # Never put the key in argv, runner command files or log commands. GitHub
+    # already masks its secret input and NuGet/login masks its OIDC output.
+    result = subprocess.run(command, env=child_env, check=False)
+    return 1 if failed else (result.returncode if result.returncode >= 0 else 128 - result.returncode)
+
+
+def main(argv=None):
     try:
-        key, method = resolve_credential(os.environ)
-        output = os.environ.get("GITHUB_OUTPUT")
-        if not output:
-            raise ValueError("GitHub output file is required")
-        print("::add-mask::" + key.replace("%", "%25"), flush=True)
-        with Path(output).open("a", encoding="utf-8") as stream:
-            stream.write(f"key={key}\nmethod={method}\n")
-        print(f"NuGet: {method}; exact original-key package scope must still pass preflight or the fatal upload.")
-        return 0
+        args = list(sys.argv[1:] if argv is None else argv)
+        preflight = bool(args and args[0] == "--preflight")
+        if preflight:
+            args.pop(0)
+        if len(args) < 2 or args[0] != "--":
+            raise ValueError("A child command after -- is required")
+        return run_with_credential(os.environ, args[1:], preflight=preflight)
     except Exception:
         # Never print remote bodies, warning headers, filesystem paths or keys.
         print("::error::NuGet credential selection failed; publication is blocked")

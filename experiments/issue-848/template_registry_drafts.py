@@ -159,19 +159,43 @@ check_pypi() {
             "          DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}\n"))
         def pypi_publish(body):
             marker = "      - name: Publish to PyPI\n"
-            body = replace_once(body, marker, '''      - name: Select PyPI trusted publishing or supplied fallback
-        id: pypi-auth
+            start = body.index(marker)
+            end = body.index("      - name: Wait for PyPI\n", start)
+            original = body[start:end]
+            trusted = replace_once(original, marker,
+                marker + "        id: pypi-trusted\n        continue-on-error: true\n")
+            fallback = original.replace(marker, "      - name: Publish to PyPI with supplied fallback\n        id: pypi-fallback\n")
+            fallback = replace_once(fallback,
+                "        if: steps.version_check.outputs.should_release == 'true'\n",
+                "        if: steps.version_check.outputs.should_release == 'true' && steps.pypi-trusted.outcome == 'failure' && steps.pypi-fallback-config.outputs.available == 'true'\n")
+            fallback = replace_once(fallback, "        with:\n",
+                "        with:\n          user: __token__\n          password: ${{ secrets.PYPI_API_TOKEN }}\n")
+            config = '''      - name: Detect supplied PyPI fallback
+        id: pypi-fallback-config
         if: steps.version_check.outputs.should_release == 'true'
-        run: node scripts/pypi-auth.mjs
         env:
           PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          if [ -n "$PYPI_API_TOKEN" ]; then
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+          fi
 
-''' + marker)
-            return replace_once(body, "        with:\n          " + (
-                "packages-dir:" if "          packages-dir:" in body[body.index(marker):] else "skip-existing:"),
-                "        with:\n          user: __token__\n"
-                "          password: ${{ steps.pypi-auth.outputs.password }}\n          " + (
-                    "packages-dir:" if "          packages-dir:" in body[body.index(marker):] else "skip-existing:"))
+'''
+            required = '''      - name: Require successful PyPI publication
+        if: ${{ !cancelled() && steps.version_check.outputs.should_release == 'true' }}
+        env:
+          TRUSTED_OUTCOME: ${{ steps.pypi-trusted.outcome }}
+          FALLBACK_OUTCOME: ${{ steps.pypi-fallback.outcome }}
+        run: |
+          if [ "$TRUSTED_OUTCOME" != 'success' ] && [ "$FALLBACK_OUTCOME" != 'success' ]; then
+            echo '::error::PyPI publication failed; no trusted or supplied fallback credential succeeded'
+            exit 1
+          fi
+
+'''
+            return body[:start] + config + trusted + fallback + required + body[end:]
         for name in ["auto-release", "manual-release"]:
             workflow = job(workflow, name, pypi_publish)
         for name in ["scripts/pypi-auth.mjs", "experiments/issue-848/pypi-auth.test.mjs"]:
@@ -205,18 +229,11 @@ check_pypi() {
 
 def cpp_drafts(upstream, root, job, oidc_permissions, replace_once):
     workflow = upstream[".github/workflows/release.yml"]
-    def selection(condition):
-        return '''      - name: Select and validate NuGet publishing credential
-        id: nuget-credential
-        if: ''' + condition + '''
-        run: python3 scripts/nuget_credential.py
-        env:
-          NUGET_OIDC_OUTCOME: ${{ steps.nuget-login.outcome }}
-          NUGET_OIDC_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-          NUGET_PACKAGE_ID: ${{ vars.NUGET_PACKAGE_ID }}
-
-'''
+    def credential_environment(condition):
+        return ("          NUGET_AUTH_REQUIRED: ${{ " + condition + " }}\n"
+                "          NUGET_OIDC_OUTCOME: ${{ steps.nuget-login.outcome }}\n"
+                "          NUGET_OIDC_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}\n"
+                "          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}\n")
     workflow = workflow.replace(
         "        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0\n",
         "        continue-on-error: true\n"
@@ -233,23 +250,24 @@ def cpp_drafts(upstream, root, job, oidc_permissions, replace_once):
 
 '''
         body = replace_once(body, "      - name: Probe every release credential\n",
-            exchange + selection("github.event_name != 'pull_request' && vars.NUGET_PUBLISH == 'true'")
-            + "      - name: Probe every release credential\n        if: ${{ !cancelled() }}\n")
+            exchange + "      - name: Probe every release credential\n")
         body = body.replace("          NUGET_USER: ${{ vars.NUGET_USER }}\n", "          NUGET_USER: '' # Exchange already attempted; retain the original-key scope probe.\n")
-        # Replace only the probe's environment, not the selection step's input.
-        marker = "      - name: Probe every release credential\n"
-        start = body.index(marker)
-        return body[:start] + body[start:].replace("          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}\n",
-            "          NUGET_API_KEY: ${{ steps.nuget-credential.outputs.key }}\n")
+        body = replace_once(body, "          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}\n",
+            credential_environment("github.event_name != 'pull_request' && vars.NUGET_PUBLISH == 'true'"))
+        return replace_once(body, "        run: bash scripts/preflight-credentials.sh\n",
+            "        run: python3 scripts/nuget_credential.py --preflight -- bash scripts/preflight-credentials.sh\n")
     workflow = job(workflow, "release-preflight", preflight)
     for name, condition in [
-        ("auto-release", "steps.check.outputs.should_release == 'true' && steps.check.outputs.nuget_published != 'true' && vars.NUGET_PUBLISH == 'true'"),
-        ("manual-release", "(steps.version.outputs.version_committed == 'true' || steps.version.outputs.already_released == 'true') && vars.NUGET_PUBLISH == 'true'"),
+        ("auto-release", "steps.check.outputs.nuget_published != 'true' && vars.NUGET_PUBLISH == 'true'"),
+        ("manual-release", "vars.NUGET_PUBLISH == 'true'"),
     ]:
-        workflow = job(workflow, name, lambda body: replace_once(body, "      - name: Publish the release\n",
-            selection(condition) + "      - name: Publish the release\n").replace(
-                "${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.NUGET_API_KEY }}",
-                "${{ steps.nuget-credential.outputs.key }}"))
+        def publisher(body):
+            body = replace_once(body,
+                "          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.NUGET_API_KEY }}\n",
+                credential_environment(condition))
+            return replace_once(body, "        run: bash scripts/publish-release.sh\n",
+                "        run: python3 scripts/nuget_credential.py -- bash scripts/publish-release.sh\n")
+        workflow = job(workflow, name, publisher)
     result = {".github/workflows/release.yml": workflow}
     for name in ["scripts/nuget_credential.py", "scripts/tests/test_nuget_credential.py"]:
         result[name] = (root / "experiments/issue-848/template-sources/cpp" / name).read_text()

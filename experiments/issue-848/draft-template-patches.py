@@ -8,6 +8,7 @@ JavaScript, runs checks, authenticates to registries or publishes anything.
 
 import difflib
 import gzip
+import io
 import json
 from pathlib import Path
 import re
@@ -24,6 +25,18 @@ PINS = {
     "cpp": "ea8492c7c03496e1aee173b22a756ec48ed0a57a",
 }
 LOGIN = "docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0"
+
+
+def write_snapshot(target, contents):
+    data = contents.encode()
+    if target.exists() and gzip.decompress(target.read_bytes()) == data:
+        return
+    # GzipFile keeps the OS header neutral across Python versions, unlike
+    # gzip.compress(..., mtime=0) on Python 3.11/3.12.
+    buffer = io.BytesIO()
+    with gzip.GzipFile(fileobj=buffer, mode="wb", compresslevel=1, mtime=0) as stream:
+        stream.write(data)
+    target.write_bytes(buffer.getvalue())
 
 
 def replace_once(source, before, after):
@@ -261,8 +274,11 @@ prerequisites remain required on the same SHA before any Rust execution.
 ## PyPI
 
 Configure PyPI's trusted publisher for this repository and release.yml. Both
-automatic and manual publication select OIDC first. PYPI_API_TOKEN is the
-optional fallback secret. PyPI has no safe public non-mutating upload-token
+automatic and manual publication first use the official PyPI action's trusted
+exchange and attested upload. Only a failed attempt with a supplied
+PYPI_API_TOKEN reaches token publication; a final mandatory outcome gate fails
+if neither upload succeeded. No helper exports or logs a selected password.
+PyPI has no safe public non-mutating upload-token
 validation API: preflight reports a supplied fallback as unknown, and the real
 PyPI action or Twine upload must authenticate it and fail fatally if rejected.
 An invalid unused secret cannot override a successful trusted exchange.
@@ -278,7 +294,11 @@ NuGet trusted-publisher policy. The official NuGet/login exchange is preferred.
 A supplied NUGET_API_KEY is checked using NuGet's verification-key endpoint if
 the exchange is unavailable/rejected. A derived key proves validity, not the
 original package glob: keep the original-key version verification probe and
-fatal push. The selected original key is used for publication. Conan's configured
+fatal push. The helper launches preflight/publish with the selected original
+key only in its child environment; it never logs the key or writes it to a
+GitHub command file. Disabled targets and pull-request reports bypass selection;
+preflight still collects every probe when selection fails and returns failure.
+Conan's configured
 remote retains its existing authentication and fatal upload requirements.
 
 Run python3 -m unittest discover -s scripts/tests -p test_nuget_credential.py,
@@ -288,10 +308,13 @@ then the existing complete script and workflow checks in the receiving repo.
 
 
 def main():
-    source = Path(sys.argv[1])
+    # Snapshot mode constructs source proposals from the retained original
+    # files; it does not apply or validate the implementation being drafted.
+    source = None if sys.argv[1] == "--from-snapshots" else Path(sys.argv[1])
     for language, pin in PINS.items():
-        paths = [".github/workflows/release.yml", ".github/workflows/workflows.yml",
-                 "scripts/preflight-credentials.sh"]
+        paths = [".github/workflows/release.yml"]
+        if language != "cpp":
+            paths += [".github/workflows/workflows.yml", "scripts/preflight-credentials.sh"]
         if language == "js":
             paths += ["scripts/check-docker-publish.mjs", ".github/actions/publish-dockerhub/action.yml",
                       "tests/docker-publish.test.js", "tests/release-preflight.test.js"]
@@ -299,7 +322,12 @@ def main():
             paths += ["scripts/crates-publish-preflight.mjs"]
         elif language == "python":
             paths += ["scripts/publish_to_pypi.py"]
-        upstream = {name: (source / language / name).read_text() for name in paths}
+        directory = DESTINATION / language
+        upstream = {
+            name: ((source / language / name).read_text() if source is not None else
+                   gzip.decompress((directory / "before" / (name + ".gz")).read_bytes()).decode())
+            for name in paths
+        }
         if language == "cpp":
             projected = cpp_drafts(upstream, ROOT, job, oidc_permissions, replace_once)
         else:
@@ -315,16 +343,16 @@ def main():
                 ('---\nbump: patch\n---\n\n' if language == "cpp" else '')
                 + '### Fixed\n\n- Prefer trusted publishing and keep supplied fallback authentication and uploads fatal.\n')
         projected["docs/trusted-publishing-issue-848.md"] = receiving_notes(language)
-        directory = DESTINATION / language
         directory.mkdir(parents=True, exist_ok=True)
-        (directory / "LICENSE").write_bytes((source / language / "LICENSE").read_bytes())
+        if source is not None:
+            (directory / "LICENSE").write_bytes((source / language / "LICENSE").read_bytes())
         records = []
         for name, after in projected.items():
             before = upstream.get(name, "")
             for kind, contents in [("before", before), ("after", after)]:
                 target = directory / kind / (name + ".gz")
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(gzip.compress(contents.encode(), compresslevel=1, mtime=0))
+                write_snapshot(target, contents)
             patch = "".join(difflib.unified_diff(before.splitlines(keepends=True), after.splitlines(keepends=True),
                          fromfile="a/" + name if name in upstream else "/dev/null", tofile="b/" + name))
             target = directory / "patches" / (name + ".patch")

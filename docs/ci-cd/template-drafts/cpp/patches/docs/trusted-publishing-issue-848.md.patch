@@ -1,6 +1,6 @@
 --- /dev/null
 +++ b/docs/trusted-publishing-issue-848.md
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,28 @@
 +# Trusted publishing credential policy (unverified draft)
 +
 +Prefer the registry's supported trusted exchange. A successful exchange takes
@@ -20,7 +20,11 @@
 +A supplied NUGET_API_KEY is checked using NuGet's verification-key endpoint if
 +the exchange is unavailable/rejected. A derived key proves validity, not the
 +original package glob: keep the original-key version verification probe and
-+fatal push. The selected original key is used for publication. Conan's configured
++fatal push. The helper launches preflight/publish with the selected original
++key only in its child environment; it never logs the key or writes it to a
++GitHub command file. Disabled targets and pull-request reports bypass selection;
++preflight still collects every probe when selection fails and returns failure.
++Conan's configured
 +remote retains its existing authentication and fatal upload requirements.
 +
 +Run python3 -m unittest discover -s scripts/tests -p test_nuget_credential.py,

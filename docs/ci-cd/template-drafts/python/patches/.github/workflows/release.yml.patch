@@ -11,47 +11,101 @@
            DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
          run: bash scripts/preflight-credentials.sh
  
-@@ -681,10 +683,19 @@
+@@ -681,11 +683,45 @@
          if: steps.version_check.outputs.should_release == 'true'
          run: python "$PYTHON_ROOT/scripts/check_dist_size.py" --dist-dir dist
  
-+      - name: Select PyPI trusted publishing or supplied fallback
-+        id: pypi-auth
++      - name: Detect supplied PyPI fallback
++        id: pypi-fallback-config
 +        if: steps.version_check.outputs.should_release == 'true'
-+        run: node scripts/pypi-auth.mjs
 +        env:
 +          PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
++        run: |
++          if [ -n "$PYPI_API_TOKEN" ]; then
++            echo 'available=true' >> "$GITHUB_OUTPUT"
++          else
++            echo 'available=false' >> "$GITHUB_OUTPUT"
++          fi
 +
        - name: Publish to PyPI
++        id: pypi-trusted
++        continue-on-error: true
          if: steps.version_check.outputs.should_release == 'true'
          uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3 @ 2026-10-20
          with:
-+          user: __token__
-+          password: ${{ steps.pypi-auth.outputs.password }}
            skip-existing: true
++
++      - name: Publish to PyPI with supplied fallback
++        id: pypi-fallback
++        if: steps.version_check.outputs.should_release == 'true' && steps.pypi-trusted.outcome == 'failure' && steps.pypi-fallback-config.outputs.available == 'true'
++        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3 @ 2026-10-20
++        with:
++          user: __token__
++          password: ${{ secrets.PYPI_API_TOKEN }}
++          skip-existing: true
++
++      - name: Require successful PyPI publication
++        if: ${{ !cancelled() && steps.version_check.outputs.should_release == 'true' }}
++        env:
++          TRUSTED_OUTCOME: ${{ steps.pypi-trusted.outcome }}
++          FALLBACK_OUTCOME: ${{ steps.pypi-fallback.outcome }}
++        run: |
++          if [ "$TRUSTED_OUTCOME" != 'success' ] && [ "$FALLBACK_OUTCOME" != 'success' ]; then
++            echo '::error::PyPI publication failed; no trusted or supplied fallback credential succeeded'
++            exit 1
++          fi
  
        - name: Wait for PyPI
-@@ -838,10 +849,19 @@
+         if: steps.version_check.outputs.should_release == 'true'
+@@ -838,12 +874,47 @@
            twine check dist/*
            python scripts/check_dist_size.py
  
-+      - name: Select PyPI trusted publishing or supplied fallback
-+        id: pypi-auth
++      - name: Detect supplied PyPI fallback
++        id: pypi-fallback-config
 +        if: steps.version_check.outputs.should_release == 'true'
-+        run: node scripts/pypi-auth.mjs
 +        env:
 +          PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
++        run: |
++          if [ -n "$PYPI_API_TOKEN" ]; then
++            echo 'available=true' >> "$GITHUB_OUTPUT"
++          else
++            echo 'available=false' >> "$GITHUB_OUTPUT"
++          fi
 +
        - name: Publish to PyPI
++        id: pypi-trusted
++        continue-on-error: true
          if: steps.version_check.outputs.should_release == 'true'
          uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3 @ 2026-10-20
          with:
-+          user: __token__
-+          password: ${{ steps.pypi-auth.outputs.password }}
            packages-dir: ${{ steps.python_layout.outputs.dist_dir }}
            skip-existing: true
++
++      - name: Publish to PyPI with supplied fallback
++        id: pypi-fallback
++        if: steps.version_check.outputs.should_release == 'true' && steps.pypi-trusted.outcome == 'failure' && steps.pypi-fallback-config.outputs.available == 'true'
++        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3 @ 2026-10-20
++        with:
++          user: __token__
++          password: ${{ secrets.PYPI_API_TOKEN }}
++          packages-dir: ${{ steps.python_layout.outputs.dist_dir }}
++          skip-existing: true
++
++      - name: Require successful PyPI publication
++        if: ${{ !cancelled() && steps.version_check.outputs.should_release == 'true' }}
++        env:
++          TRUSTED_OUTCOME: ${{ steps.pypi-trusted.outcome }}
++          FALLBACK_OUTCOME: ${{ steps.pypi-fallback.outcome }}
++        run: |
++          if [ "$TRUSTED_OUTCOME" != 'success' ] && [ "$FALLBACK_OUTCOME" != 'success' ]; then
++            echo '::error::PyPI publication failed; no trusted or supplied fallback credential succeeded'
++            exit 1
++          fi
  
-@@ -903,6 +923,7 @@
+       - name: Wait for PyPI
+         if: steps.version_check.outputs.should_release == 'true'
+@@ -903,6 +974,7 @@
      env:
        DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
        DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
@@ -59,7 +113,7 @@
        DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
        RELEASE_VERSION: ${{ needs.auto-release.outputs.version || needs.manual-release.outputs.version }}
      steps:
-@@ -916,9 +937,11 @@
+@@ -916,9 +988,11 @@
            if [ ! -f Dockerfile ]; then
              echo "::notice::Skipping Docker publish because no Dockerfile is present"
              echo "enabled=false" >> "$GITHUB_OUTPUT"
@@ -73,7 +127,7 @@
            else
              {
                echo "enabled=true"
-@@ -952,6 +975,7 @@
+@@ -952,6 +1026,7 @@
              runner: ubuntu-26.04-arm
      runs-on: ${{ matrix.runner }}
      permissions:
@@ -81,7 +135,7 @@
        contents: read
      steps:
        - uses: actions/checkout@v7.0.1
-@@ -961,11 +985,21 @@
+@@ -961,11 +1036,21 @@
        - name: Set up Docker Buildx
          uses: docker/setup-buildx-action@v4.4.1
  
@@ -107,7 +161,7 @@
  
        - name: Build and push platform image by digest
          id: docker_build
-@@ -1007,16 +1041,31 @@
+@@ -1007,16 +1092,31 @@
      runs-on: ubuntu-26.04
      timeout-minutes: 15
      permissions:

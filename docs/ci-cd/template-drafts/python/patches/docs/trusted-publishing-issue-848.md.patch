@@ -1,6 +1,6 @@
 --- /dev/null
 +++ b/docs/trusted-publishing-issue-848.md
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,43 @@
 +# Trusted publishing credential policy (unverified draft)
 +
 +Prefer the registry's supported trusted exchange. A successful exchange takes
@@ -34,8 +34,11 @@
 +## PyPI
 +
 +Configure PyPI's trusted publisher for this repository and release.yml. Both
-+automatic and manual publication select OIDC first. PYPI_API_TOKEN is the
-+optional fallback secret. PyPI has no safe public non-mutating upload-token
++automatic and manual publication first use the official PyPI action's trusted
++exchange and attested upload. Only a failed attempt with a supplied
++PYPI_API_TOKEN reaches token publication; a final mandatory outcome gate fails
++if neither upload succeeded. No helper exports or logs a selected password.
++PyPI has no safe public non-mutating upload-token
 +validation API: preflight reports a supplied fallback as unknown, and the real
 +PyPI action or Twine upload must authenticate it and fail fatally if rejected.
 +An invalid unused secret cannot override a successful trusted exchange.

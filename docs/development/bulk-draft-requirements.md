@@ -3,6 +3,9 @@
 Use the [70-item source-draft checklist](issue-759-draft-checklist.md) for
 countable closure tracking and source evidence. The separate [issue #848 ledger](issue-848-requirements.md) records unverified release work. This ledger retains the full
 historical obligations; narrative source batches do not close checklist rows.
+Issue #848's requested security repair and hosted review/CI inspection are
+tracked in that separate ledger. Local execution remains unrun; inspecting its
+hosted results does not qualify or close the independent #759/#772 draft.
 
 The user requires all remaining implementation work to be drafted before any
 further tests or experiments. Source review and source editing continue; all
