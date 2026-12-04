@@ -751,6 +751,39 @@ test('the first failed Rust lock audit preserves a failing exit and still audits
   }
 });
 
+test('the Python audit syncs locked dependencies without installing the project', { timeout: 10_000 }, () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-python-audit-'));
+  try {
+    const bin = path.join(directory, 'bin');
+    const calls = path.join(directory, 'calls');
+    const python = path.join(bin, 'python3');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(python, '#!/bin/bash\nexit 1\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, 'uv'), `#!/bin/bash
+printf '%s\\t%s\\n' "$UV_PROJECT_ENVIRONMENT" "$*" >> calls
+[[ "$1" != "$UV_TEST_FAILURE" ]]
+`, { mode: 0o755 });
+    const sync = `sync --project packages/python --python ${python} --locked --no-install-project`;
+    const run = `run --project packages/python --python ${python} --no-sync python3 -m pip_audit --skip-editable`;
+    for (const [failure, status, expected] of [['', 0, [sync, run]], ['sync', 1, [sync]], ['run', 1, [sync, run]]]) {
+      fs.writeFileSync(calls, '');
+      const result = spawnSync('bash', [path.resolve('scripts/audit-ci-lockfiles.sh'), 'python'], {
+        cwd: directory, encoding: 'utf8',
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, ROUTER_AUDIT_INPUTS: directory, UV_TEST_FAILURE: failure },
+      });
+      assert.equal(result.status, status, result.stderr);
+      const rows = fs.readFileSync(calls, 'utf8').trimEnd().split('\n').map(line => line.split('\t'));
+      assert.deepEqual(rows.map(([, invocation]) => invocation), expected);
+      const [[venv]] = rows;
+      assert.ok(venv.endsWith(`${path.sep}venv`));
+      assert.ok(rows.every(([runtime]) => runtime === venv));
+      assert.equal(fs.existsSync(path.dirname(venv)), false);
+    }
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test('release audits stage the exact committed inputs without materializing package code or symlinks', { timeout: 10_000 }, () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-locks-'));
   try {

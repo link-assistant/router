@@ -72,7 +72,13 @@ case "${1:-}" in
     done
     ;;
   python)
-    uv run --project packages/python --python "$(command -v python3)" --locked --no-install-project python3 -m pip_audit --skip-editable || status=1
+    audit_environment=$(mktemp -d)
+    trap 'rm -rf -- "$audit_environment"' EXIT
+    export UV_PROJECT_ENVIRONMENT="$audit_environment/venv"
+    audit_python=$(command -v python3)
+    # The pinned uv accepts --no-install-project on sync, and run must not sync again.
+    uv sync --project packages/python --python "$audit_python" --locked --no-install-project &&
+      uv run --project packages/python --python "$audit_python" --no-sync python3 -m pip_audit --skip-editable || status=1
     ;;
   *)
     printf 'Usage: bash scripts/audit-ci-lockfiles.sh {rust|npm|python|snapshot <commit> <directory>}\n' >&2
