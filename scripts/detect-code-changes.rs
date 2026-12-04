@@ -8,6 +8,7 @@
 //! - For PRs: compares PR head against base branch
 //! - For pushes: compares HEAD against HEAD^
 //! - Excludes certain folders and file types from "code changes" detection
+//! - Workflow result reuse is handled by scripts/ci-scope.mjs
 //!
 //! Excluded from code changes (don't require changelog fragments):
 //! - Markdown files (*.md) in any folder
@@ -22,8 +23,6 @@
 //!   - GITHUB_EVENT_NAME: 'pull_request' or 'push'
 //!   - GITHUB_BASE_SHA: Base commit SHA for PR
 //!   - GITHUB_HEAD_SHA: Head commit SHA for PR
-//!   - GITHUB_EVENT_ACTION / GITHUB_BEFORE_SHA: on `synchronize`, a push whose
-//!     own delta touches only non-build files skips code checks
 //!
 //! Outputs (written to GITHUB_OUTPUT):
 //!   - rs-changed: 'true' if any .rs files changed
@@ -39,20 +38,20 @@ use std::fs;
 use std::io::Write;
 use std::process::Command;
 
-fn exec(command: &str, args: &[&str]) -> String {
-    match Command::new(command).args(args).output() {
+fn git(args: &[&str]) -> Option<String> {
+    match Command::new("git").args(args).output() {
         Ok(output) => {
             if output.status.success() {
-                String::from_utf8_lossy(&output.stdout).trim().to_string()
+                Some(String::from_utf8_lossy(&output.stdout).into_owned())
             } else {
-                eprintln!("Error executing {} {:?}", command, args);
+                eprintln!("Error executing git {:?}", args);
                 eprintln!("{}", String::from_utf8_lossy(&output.stderr));
-                String::new()
+                None
             }
         }
         Err(e) => {
-            eprintln!("Failed to execute {} {:?}: {}", command, args, e);
-            String::new()
+            eprintln!("Failed to execute git {:?}: {}", args, e);
+            None
         }
     }
 }
@@ -74,88 +73,30 @@ fn set_output(name: &str, value: &str) {
     println!("{}={}", name, value);
 }
 
-fn get_changed_files() -> Vec<String> {
-    let event_name = env::var("GITHUB_EVENT_NAME").unwrap_or_else(|_| "local".to_string());
-
-    if event_name == "pull_request" {
-        let base_sha = env::var("GITHUB_BASE_SHA").ok();
-        let head_sha = env::var("GITHUB_HEAD_SHA").ok();
-
-        if let (Some(base), Some(head)) = (base_sha, head_sha) {
-            println!("Comparing PR: {}...{}", base, head);
-
-            // Ensure we have the base commit
-            exec_silent("git", &["fetch", "origin", &base]);
-
-            let output = exec("git", &["diff", "--name-only", &base, &head]);
-            if !output.is_empty() {
-                let pr_files: Vec<String> =
-                    output.lines().filter(|s| !s.is_empty()).map(String::from).collect();
-                if let Some(pushed) = incremental_push_files(&head) {
-                    if !pushed.iter().any(|f| !is_excluded_from_code_changes(f)) {
-                        println!(
-                            "This push only changes non-build files; the previous head was \
-                             already checked, so code checks are skipped for it."
-                        );
-                        return pushed;
-                    }
-                }
-                return pr_files;
-            }
-        }
-    }
-
-    // For push events or fallback
-    println!("Comparing HEAD^ to HEAD");
-    let output = exec("git", &["diff", "--name-only", "HEAD^", "HEAD"]);
-
-    if output.is_empty() {
-        // If HEAD^ doesn't exist (first commit), list all files in HEAD
-        println!("HEAD^ not available, listing all files in HEAD");
-        let output = exec("git", &["ls-tree", "--name-only", "-r", "HEAD"]);
-        return output.lines().filter(|s| !s.is_empty()).map(String::from).collect();
-    }
-
-    output.lines().filter(|s| !s.is_empty()).map(String::from).collect()
-}
-
-/// Files changed by this push alone (`synchronize` only), or `None` when the
-/// previous head is unknown or unreachable (force push, first push, ...).
-/// A push such as reverting a task-details `.gitkeep` commit must not rerun
-/// the whole pipeline just because the cumulative PR diff contains code.
-fn incremental_push_files(head: &str) -> Option<Vec<String>> {
-    if env::var("GITHUB_EVENT_ACTION").ok().as_deref() != Some("synchronize") {
-        return None;
-    }
-    let before = env::var("GITHUB_BEFORE_SHA").ok().filter(|s| !s.is_empty())?;
-    if before.chars().all(|c| c == '0') {
-        return None;
-    }
-    exec_silent("git", &["fetch", "origin", &before]);
-    // Only trust the delta when the old head is an ancestor (no force push).
-    let ancestor = Command::new("git")
-        .args(["merge-base", "--is-ancestor", &before, head])
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false);
-    if !ancestor {
-        return None;
-    }
-    let output = Command::new("git")
-        .args(["diff", "--name-only", &before, head])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())?;
-    let files: Vec<String> = String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .filter(|s| !s.is_empty())
-        .map(String::from)
-        .collect();
-    if files.is_empty() {
-        return None;
-    }
-    println!("Comparing push: {}..{}", before, head);
-    Some(files)
+fn get_changed_files(
+    pr_range: Option<(&str, &str)>,
+    run_git: impl Fn(&[&str]) -> Option<String>,
+) -> Option<Vec<String>> {
+    let output = if let Some((base, head)) = pr_range {
+        println!("Comparing PR: {}...{}", base, head);
+        run_git(&["diff", "--name-only", "--no-renames", "-z", base, head, "--"])
+    } else {
+        println!("Comparing HEAD^ to HEAD");
+        run_git(&[
+            "diff", "--name-only", "--no-renames", "-z", "HEAD^", "HEAD", "--",
+        ])
+        .or_else(|| {
+            println!("Comparison unavailable, listing all files in HEAD");
+            run_git(&["ls-tree", "--name-only", "-r", "-z", "HEAD"])
+        })
+    };
+    output.map(|paths| {
+        paths
+            .split_terminator('\0')
+            .filter(|path| !path.is_empty())
+            .map(String::from)
+            .collect()
+    })
 }
 
 fn is_excluded_from_code_changes(file_path: &str) -> bool {
@@ -242,14 +183,30 @@ fn classify_changes(changed_files: &[String]) -> ChangeKinds {
 fn main() {
     println!("Detecting file changes for CI/CD...\n");
 
-    let changed_files = get_changed_files();
+    let pr_range = if matches!(env::var("GITHUB_EVENT_NAME").as_deref(), Ok("pull_request")) {
+        let (Ok(base), Ok(head)) = (env::var("GITHUB_BASE_SHA"), env::var("GITHUB_HEAD_SHA")) else {
+            eprintln!("Cannot establish changed files without the PR base and head");
+            std::process::exit(1);
+        };
+        exec_silent("git", &["fetch", "origin", &base]);
+        Some((base, head))
+    } else {
+        None
+    };
+    let range = pr_range
+        .as_ref()
+        .map(|(base, head)| (base.as_str(), head.as_str()));
+    let Some(changed_files) = get_changed_files(range, git) else {
+        eprintln!("Cannot establish changed files");
+        std::process::exit(1);
+    };
 
     println!("Changed files:");
     if changed_files.is_empty() {
         println!("  (none)");
     } else {
         for file in &changed_files {
-            println!("  {}", file);
+            println!("  {}", file.escape_debug());
         }
     }
     println!();
@@ -279,7 +236,7 @@ fn main() {
         println!("  (none)");
     } else {
         for file in &code_changed_files {
-            println!("  {}", file);
+            println!("  {}", file.escape_debug());
         }
     }
     println!();
@@ -298,6 +255,22 @@ mod tests {
 
     fn paths(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| (*value).to_string()).collect()
+    }
+
+    #[test]
+    fn compares_the_complete_pull_request_and_keeps_empty_diffs() {
+        for (diff, expected) in [("rust/src/lib.rs\0.gitkeep\0", true), ("", false)] {
+            let files = get_changed_files(Some(("base", "head")), |args| {
+                assert_eq!(
+                    args,
+                    &["diff", "--name-only", "--no-renames", "-z", "base", "head", "--"]
+                );
+                Some(diff.to_string())
+            })
+            .unwrap();
+            assert_eq!(classify_changes(&files).any_code, expected);
+        }
+        assert!(get_changed_files(Some(("base", "head")), |_| None).is_none());
     }
 
     #[test]
