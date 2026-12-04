@@ -72,14 +72,20 @@ function pullRequest({
 function successfulHistory({
   run = {},
   jobs = [{ name: 'JavaScript first (same commit) / JavaScript fully green', conclusion: 'success' }],
+  laterJobs = [],
   artifacts = [{ name: `node-case-deadlines-typescript-${tested}`, expired: false }],
+  laterArtifacts = [],
 } = {}) {
-  return route => {
+  return (route, paginate = false) => {
     if (route.includes('/attempts/')) {
       assert.match(route, /runs\/357\/attempts\/1\/jobs/);
-      return { jobs };
+      assert.equal(paginate, true);
+      return [{ jobs }, { jobs: laterJobs }];
     }
-    if (route.includes('/artifacts?')) return { artifacts };
+    if (route.includes('/artifacts?')) {
+      assert.equal(paginate, true);
+      return [{ artifacts }, { artifacts: laterArtifacts }];
+    }
     assert.ok(route.includes(`head_sha=${previous}`));
     return {
       workflow_runs: [{
@@ -147,8 +153,22 @@ test('a late issue-solver placeholder cleanup reuses a completed successful work
     { run: { head_repository: { id: 22 } } }, { run: { path: '.github/workflows/fuzz.yml' } },
     { run: { head_branch: 'other' } }, { artifacts: [] },
     { artifacts: [{ name: `node-case-deadlines-typescript-${tested}`, expired: true }] }, { jobs: [] }, { jobs: [{ name: 'other', conclusion: 'success' }] },
+    { laterArtifacts: [{ name: `node-case-deadlines-typescript-${tested}`, expired: false }] },
   ]) assert.equal(selectWork({ ...pullRequest(), gh: successfulHistory(result) }).selected, true);
   assert.equal(selectWork({ ...pullRequest(), gh: () => { throw new Error('API unavailable'); } }).selected, true);
+});
+
+test('PR reuse finds the successful gate and its receipt beyond the first page', () => {
+  const gh = successfulHistory({
+    jobs: [],
+    laterJobs: [{ name: 'JavaScript first (same commit) / JavaScript fully green', conclusion: 'success' }],
+    artifacts: [],
+    laterArtifacts: [{ name: `node-case-deadlines-typescript-${tested}`, expired: false }],
+  });
+  assert.deepEqual(selectWork({ ...pullRequest(), gh }), {
+    selected: false, reason: 'placeholder cleanup after a verified equivalent tree',
+    compared: tested, previousRun: 357, files: 1,
+  });
 });
 
 test('benchmark reuse verifies that its two receipts name the previous tested merge and its base', () => {

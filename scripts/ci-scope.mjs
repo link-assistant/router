@@ -193,15 +193,17 @@ export function selectWork({ profile, eventName, event, sha, repository, git, gh
         }
         proving = 'previous workflow conclusion and JavaScript aggregate';
         const run = readPreviousRun(gh, repository, profile, eventName, previous, event.pull_request.head.ref, event.pull_request.head.repo?.id);
-        const jobs = run && gh(`repos/${repository}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`);
-        if (!jobs?.jobs.some(job => job.name === 'JavaScript first (same commit) / JavaScript fully green' && job.conclusion === 'success')) {
+        const jobPages = run && gh(`repos/${repository}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=20`, true);
+        if (!jobPages?.some(page => page.jobs.some(job =>
+          job.name === 'JavaScript first (same commit) / JavaScript fully green' && job.conclusion === 'success'))) {
           trace(proving);
           return complete;
         }
         // TypeScript evidence names the tested commits. The benchmark workflow
         // tests both the PR merge and its first parent, the comparison base.
         proving = 'TypeScript evidence artifact';
-        const artifacts = gh(`repos/${repository}/actions/runs/${run.id}/artifacts?per_page=100`).artifacts;
+        const artifactPages = gh(`repos/${repository}/actions/runs/${run.id}/artifacts?per_page=20`, true);
+        const artifacts = artifactPages.flatMap(page => page.artifacts);
         const receipts = artifacts.filter(artifact => !artifact.expired && /^node-case-deadlines-typescript-[0-9a-f]{40}$/.test(artifact.name));
         proving = 'previous tested merge commit and exact tree diff';
         const hasBenchmarkBase = profile === 'benchmarks.yml';
@@ -252,7 +254,11 @@ function main(env) {
     trace: phase => {
       if (env.CI_SCOPE_TRACE === '1') console.log(`CI scope fell back at: ${phase}`);
     },
-    gh: route => JSON.parse(execFileSync('gh', ['api', route], { encoding: 'utf8', maxBuffer: checkoutLimit, stdio: ['ignore', 'pipe', 'pipe'] })),
+    gh: (route, paginate = false) => {
+      const args = ['api', route];
+      if (paginate) args.push('--paginate', '--slurp');
+      return JSON.parse(execFileSync('gh', args, { encoding: 'utf8', maxBuffer: checkoutLimit, stdio: ['ignore', 'pipe', 'pipe'] }));
+    },
   });
   const receipt = JSON.stringify({ workflow: env.CI_SCOPE, event: eventName, sha, ...result });
   console.log(receipt);
