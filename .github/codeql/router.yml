@@ -4,3 +4,7 @@ paths-ignore:
   # These files are frozen source captures from other projects.
   - docs/case-studies/**
   - tools/upstream-translation-candidates/**
+  # Exact frozen third-party crate captures retained as issue #184 evidence.
+  # Active experiments, production code and regression fixtures remain scanned.
+  - dev/log/issues/184/pulls/185/cargo-cyclonedx-0.5.9-cli-test.rs
+  - dev/log/issues/184/pulls/185/cargo-cyclonedx-0.5.9-generator.rs

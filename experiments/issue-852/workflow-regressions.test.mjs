@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
 
 const workflow = file => readFileSync(new URL(`../../.github/workflows/${file}`, import.meta.url), 'utf8');
 
@@ -69,4 +70,30 @@ test('release audit installs tools in the workflow checkout before reading a tag
     assert.ok(audit.includes(`bash ../.router-ci-tools/scripts/audit-ci-lockfiles.sh ${ecosystem} || status=1`));
   }
   assert.doesNotMatch(audit, /cargo install|npm install|pip install/);
+});
+
+test('Cargo tool installation preserves checksum and lock refusals with an explicit toolchain', () => {
+  // The existing harness replaces Cargo and curl with local stand-ins; no
+  // compiler, package installation or network operation runs in this check.
+  const result = spawnSync('bash', ['experiments/issue-810/check-cargo-tool-install.sh'], {
+    cwd: new URL('../..', import.meta.url), encoding: 'utf8', timeout: 10000,
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(workflow('fuzz.yml'), /ROUTER_CARGO_TOOLCHAIN=1\.100\.1 bash scripts\/install-ci-cargo-tool\.sh cargo-fuzz/);
+});
+
+test('the fuzz-only license exception cannot become a root-wide license allowance', () => {
+  const result = spawnSync('python3', ['-c', `
+import json, tomllib
+from pathlib import Path
+print(json.dumps([tomllib.loads(Path(p).read_text()) for p in ['deny.toml', 'rust/fuzz/deny.toml']]))
+`], { cwd: new URL('../..', import.meta.url), encoding: 'utf8', timeout: 5000 });
+  assert.equal(result.status, 0, result.stderr);
+  const [root, fuzz] = JSON.parse(result.stdout);
+  const special = { crate: 'libfuzzer-sys', allow: ['NCSA'] };
+  assert.equal(root.licenses.exceptions.some(row => row.crate === special.crate), false);
+  assert.deepEqual(fuzz.licenses.exceptions.filter(row => row.crate === special.crate), [special]);
+  fuzz.licenses.exceptions = fuzz.licenses.exceptions.filter(row => row.crate !== special.crate);
+  assert.deepEqual(root, fuzz, 'all other license and source restrictions remain identical');
+  assert.match(workflow('security.yml'), /manifest: rust\/fuzz\/Cargo\.toml\n\s+config: rust\/fuzz\/deny\.toml/);
 });

@@ -1,6 +1,15 @@
 use super::*;
 
 #[test]
+fn native_forwarders_remain_send_axum_handlers() {
+    // Both handlers must retain Axum's Send future contract. The explicit
+    // boxed boundary in native routing bounds recursive auto-trait inference.
+    let _: axum::Router<AppState> = axum::Router::new()
+        .route("/gemini/{*path}", axum::routing::post(forward_native_gemini))
+        .route("/vertex/{*path}", axum::routing::post(forward_native_vertex));
+}
+
+#[test]
 fn translates_chat_to_gemini_contents_and_system() {
     let body = json!({
         "model": "gemini-2.5-pro",

@@ -1006,3 +1006,9 @@ The issue's current user explicitly requests focused CI/CD verification; this
 does not authorize local Rust tools or resume the suspended translation lane.
 All #759/#772 translation, receiving, freshness and parity obligations above
 remain OPEN and UNRUN; no CI repair certifies those requirements.
+
+The #852 full-log audit additionally drafts an explicit boxed Send boundary in
+native Gemini forwarding, its independent Axum handler oracle, and the original
+standalone experiment analysis contexts. These Rust changes are UNVERIFIED;
+no local Rust invocation or translation generation is authorized or performed.
+They do not close any translation, freshness, parity or receiving obligation.

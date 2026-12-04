@@ -80,6 +80,13 @@ jobs:
         env:
           CODEQL_BINARY: ${{ steps.codeql-init.outputs.codeql-path }}
         run: node experiments/issue-852/locate-rust-codeql.mjs
+      - name: Retain original Actions result tables
+        if: ${{ !cancelled() && matrix.language == 'actions' }}
+        timeout-minutes: 5
+        env:
+          CODEQL_BINARY: ${{ steps.codeql-init.outputs.codeql-path }}
+          CODEQL_LANGUAGE: actions
+        run: node experiments/issue-852/locate-rust-codeql.mjs
       - name: Retain CodeQL evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -129,7 +136,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        manifest: [Cargo.toml, rust/fuzz/Cargo.toml]
+        include:
+          - manifest: Cargo.toml
+            config: deny.toml
+          - manifest: rust/fuzz/Cargo.toml
+            config: rust/fuzz/deny.toml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -138,5 +149,5 @@ jobs:
         with:
           rust-version: '1.100.1'
           manifest-path: ${{ matrix.manifest }}
-          arguments: --all-features --locked --config deny.toml
+          arguments: --all-features --locked --config ${{ matrix.config }}
           command-arguments: licenses sources

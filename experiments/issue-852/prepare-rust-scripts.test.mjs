@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
-import { prepareRustScriptProjects } from '../../scripts/prepare-codeql-rust-scripts.mjs';
+import { experimentTargets, prepareExperimentProjects, prepareRustScriptProjects } from '../../scripts/prepare-codeql-rust-scripts.mjs';
 
 function fixture(t, files) {
   const root = mkdtempSync(join(tmpdir(), 'router-codeql-scripts-'));
@@ -60,4 +60,48 @@ test('joining script projects refuses custom profiles instead of dropping their 
     }), /Unreviewed/);
     assert.equal(existsSync(join(root, 'scripts/Cargo.toml')), false);
   }
+});
+
+function experimentFixture(t) {
+  const root = fixture(t, {});
+  mkdirSync(join(root, 'rust'));
+  writeFileSync(join(root, 'rust/Cargo.toml'), '[dependencies]\nclap = { version = "9", features = ["derive"] }\n' +
+    'tempfile = "8"\nfs2 = "7"\ntracing-subscriber = { version = "6", features = ["json"] }\nurl = "5"\naxum = "4"\nserde_json = "3"\n');
+  for (const [file, kind] of [...experimentTargets, ...['issue-703/shard-unit-tests.rs',
+    'issue-709/sweep-fixture-race.rs', 'issue-709/sweep-regression.rs'].map(file => [file, 'script'])]) {
+    const path = join(root, 'experiments', file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, kind === 'script' ? '#!/usr/bin/env rust-script\nfn main() {}\n' :
+      kind === 'bin' ? 'fn main() {}\n' : '// Original non-binary target.\n');
+  }
+  return root;
+}
+
+test('experiment analysis preserves real test targets, dependency bindings and original sources', t => {
+  const root = experimentFixture(t);
+  const calls = [];
+  assert.equal(prepareExperimentProjects(root, (binary, args) => {
+    calls.push([binary, ...args]);
+    writeFileSync(join(args[2], 'Cargo.toml'), '[dependencies]\noriginal = "1"\n\n[profile.release]\nstrip = true\n');
+  }), 12);
+  assert.equal(calls.length, 3);
+  assert.ok(calls.every(call => call[0] === 'rust-script' && call[1] === '--package'));
+  const member = name => readFileSync(join(root, 'experiments/.router-codeql-manifests', name, 'Cargo.toml'), 'utf8');
+  const preflight = member('issue-697-preflight_unit_tests');
+  assert.match(preflight, /\[\[test\]\]/);
+  assert.ok(preflight.includes(JSON.stringify(join(root, 'experiments/issue-697/preflight_unit_tests.rs'))));
+  assert.ok(preflight.includes(`link-assistant-router = { path = ${JSON.stringify(join(root, 'rust'))} }`));
+  assert.match(member('issue-689-port_defaults'), /clap = \{ version = "9", features = \["derive"\] \}/);
+  assert.match(member('issue-35-test_read'), /\[lib\]/);
+  assert.equal(readFileSync(join(root, 'experiments/issue-697/preflight_unit_tests.rs'), 'utf8'), '// Original non-binary target.\n');
+  assert.doesNotMatch(member('issue-709-sweep-regression'), /\[profile/);
+  assert.match(readFileSync(join(root, 'experiments/Cargo.toml'), 'utf8'), /\[profile.release\]\nstrip = true/);
+  assert.throws(() => prepareExperimentProjects(root), /overwrite/);
+});
+
+test('experiment analysis refuses a missing original dependency without publishing a partial workspace', t => {
+  const root = experimentFixture(t);
+  writeFileSync(join(root, 'rust/Cargo.toml'), '[dependencies]\n');
+  assert.throws(() => prepareExperimentProjects(root, () => assert.fail('must refuse before generation')), /Missing or ambiguous/);
+  assert.equal(existsSync(join(root, 'experiments/Cargo.toml')), false);
 });

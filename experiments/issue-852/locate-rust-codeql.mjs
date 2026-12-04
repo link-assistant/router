@@ -1,9 +1,22 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Diagnostic only: reuse CI's finalized database, installed query and resource
+// Preserve the original select, edge and node tables even when the CLI's
+// path exporter omits results. Decoding evaluates no new query and supplies
+// evidence only; it does not qualify the analysis or waive the result gate.
+export function retainActionsPathResults({ temporaryDirectory, codeqlBinary = 'codeql', execute = execFileSync }) {
+  if (!temporaryDirectory) throw new Error('RUNNER_TEMP is required');
+  const input = join(temporaryDirectory, 'codeql_databases/actions/results/codeql/actions-queries/Security/CWE-349/CachePoisoningViaPoisonableStep.bqrs');
+  if (!existsSync(input)) throw new Error('The original Actions cache-poisoning result is missing');
+  const output = join(temporaryDirectory, 'router-codeql-diagnostics');
+  mkdirSync(output, { recursive: true });
+  execute(codeqlBinary, ['bqrs', 'decode', '--format=json', '--entities=all',
+    `--output=${join(output, 'actions-cache-poisoning-tables.json')}`, input], { stdio: 'inherit' });
+}
+
+// Diagnostic only: reuse CI's finalized database, installed pack and resource
 // allocation. Never download an analyzer or alter the fatal result gate.
 export function locateRustTypeWarnings({ temporaryDirectory, codeqlBinary = 'codeql',
   ram = process.env.CODEQL_RAM || '4096', threads = process.env.CODEQL_THREADS || '2', execute = execFileSync }) {
@@ -28,14 +41,24 @@ export function locateRustTypeWarnings({ temporaryDirectory, codeqlBinary = 'cod
   if (!Array.isArray(candidates) || candidates.length !== 1 || typeof candidates[0] !== 'string') {
     throw new Error('Expected exactly one installed codeql/rust-queries pack');
   }
-  const query = join(candidates[0], 'queries', 'diagnostics', 'TypeInferenceConsistency.ql');
-  if (!existsSync(query)) throw new Error('The installed Rust type diagnostic query is missing');
-  const bqrs = join(output, 'rust-type-mentions.bqrs');
-  execute(codeqlBinary, ['query', 'run', `--threads=${threads}`, `--ram=${ram}`,
-    `--database=${database}`, `--output=${bqrs}`, query], { stdio: 'inherit' });
-  decode(bqrs, 'rust-type-mentions.json');
+  // The aggregate query references an internal individual-results query that
+  // is absent from the published 2.27.6 pack. Use the original focused locator
+  // against the same installed library, with CI's actual resource allocation.
+  const directory = mkdtempSync(join(candidates[0], '.router-diagnostics-'));
+  try {
+    const query = join(directory, 'TypeMentions.ql');
+    copyFileSync(new URL('./rust-type-mentions.ql', import.meta.url), query);
+    const bqrs = join(output, 'rust-type-mentions.bqrs');
+    execute(codeqlBinary, ['query', 'run', `--threads=${threads}`, `--ram=${ram}`,
+      `--database=${database}`, `--output=${bqrs}`, query], { stdio: 'inherit' });
+    decode(bqrs, 'rust-type-mentions.json');
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  locateRustTypeWarnings({ temporaryDirectory: process.env.RUNNER_TEMP, codeqlBinary: process.env.CODEQL_BINARY });
+  const options = { temporaryDirectory: process.env.RUNNER_TEMP, codeqlBinary: process.env.CODEQL_BINARY };
+  if (process.env.CODEQL_LANGUAGE === 'actions') retainActionsPathResults(options);
+  else locateRustTypeWarnings(options);
 }
