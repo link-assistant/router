@@ -38,7 +38,7 @@ test('opaque relay forwards actual multipart bytes/query and application headers
   const upstream = createServer(async (incoming,outgoing) => {
     const parts=[];for await (const chunk of incoming)parts.push(chunk);
     observed={method:incoming.method,url:incoming.url,headers:incoming.headers,body:Buffer.concat(parts).toString()};
-    outgoing.writeHead(202,{'content-type':'application/octet-stream','x-vendor-info':'kept','set-cookie':'upstream-secret','connection':'x-private','x-private':'drop'});outgoing.end('binary\x00response');
+    outgoing.writeHead(202,{'content-type':'application/octet-stream','x-vendor-info':'kept','set-cookie':'fixture-session=upstream-secret; HttpOnly; Secure','connection':'x-private','x-private':'drop'});outgoing.end('binary\x00response');
   });
   await new Promise(resolve => upstream.listen(0,'127.0.0.1',resolve));
   t.after(() => new Promise(resolve => {upstream.close(resolve);upstream.closeIdleConnections();}));
