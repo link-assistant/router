@@ -16,4 +16,6 @@ Compare the digest to `archives/uncompressed.sha256`. The case-study line number
 
 The managed Dependabot uv update records include the failed job's annotations and exact-head run receipt. The two raw job logs compare its failed update-job authorization with the successful response on the previous version commit using the same updater image.
 
+`default-open-dependabot-alerts.jsonl` and `default-open-dependabot-alerts-2026-12-04.json` retain the open default-branch alerts reported by two pushes. All point to the same captured `formal-ai` manifest.
+
 `github-status-ty2lj8g7ps5q.json` retains the GitHub Status incident updates and times that overlap the cancelled v1.28.1 source resolver.
