@@ -52,6 +52,8 @@ The v1.29.0 tagged JavaScript log records the active gate on the independent pub
 
 `runs-d1977dd29-final.json` and `jobs-47267612690.json` record the terminal candidate and all Release jobs. `run-47267612690.log` combines all seventeen job logs from the first-attempt ZIP. The four passing prerelease assertions occur at combined lines 9330, 24066, 80606 and 270675. The Windows request summary appears at line 261413 and the single Release formatter failure at lines 277524–277536. Each job log begins on the line after its `===== ... =====` heading. The headings for Linux, coverage, Windows and macOS are at combined lines 138, 15261, 28124 and 261435.
 
+`run-47284573861-receipt.json` and `jobs-47284573861.json` record the terminal v1.29.0 tagged run on `89e22fd3`. Its first-attempt ZIP supplied all 36 job logs with steps. `run-47284573861.log` preserves those job logs in the ZIP's numeric order, with a heading before each job. Seven other jobs skipped. The direct stable job log records publication to crates.io at raw lines 1197–1199, version visibility at 1218–1219, GitHub promotion at 1243, and the historical orphan warning at 1255–1260. `v1.29.0-stable-release.json` preserves the API asset inventory after the release became stable. The earlier macOS lifecycle step receipt still records a skipped SSH exercise on that tag.
+
 `original-cleanup-jobs-terminal.jsonl` captures each job in the terminal attempt of the original PR #844 cleanup. Count jobs that acquired a runner using `has_steps` and sum the intervals from each job's start to completion. The workflow elapsed interval is measured separately and includes queue time. From the evidence directory, run the following to obtain the counts and both timings in seconds.
 
 ```bash
