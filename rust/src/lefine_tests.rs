@@ -10,6 +10,7 @@ fn provider(models: &[&str]) -> ResolvedProvider {
         supported_clients: COMPATIBLE_CLIENTS.into_iter().map(str::to_string).collect(),
         api_key: Some("secret".into()),
         subscriber_id: None,
+        cost_multiplier: None,
         intermediary_risk_acknowledged: false,
         unsupported_clients: Vec::new(),
     }

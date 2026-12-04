@@ -50,7 +50,7 @@ pub(super) fn run_tokens(config: &Config, op: &TokenOp) -> ExitCode {
             budget_reset,
             ..
         } => {
-            let budget = match requested_budget(*budget_usd, *budget_reset) {
+            let budget = match requested_budget(*budget_usd, *budget_reset, None) {
                 Ok(budget) => budget,
                 Err(message) => {
                     eprintln!("error: {message}");
@@ -121,6 +121,7 @@ pub(super) fn run_tokens(config: &Config, op: &TokenOp) -> ExitCode {
                 account: account.as_deref(),
                 budget_limit_microusd: None,
                 budget_reset: None,
+                budget_basis: None,
             },
         ) {
             Ok(t) => {

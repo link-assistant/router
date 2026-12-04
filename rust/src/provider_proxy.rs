@@ -365,11 +365,12 @@ pub(crate) async fn forward_provider_at_routed(
     } else {
         requested_model.clone()
     };
-    let mut reservation = match crate::spend_admission::admit_priced(
+    let mut reservation = match crate::spend_admission::admit_on_route(
         state,
         &claims.sub,
         &body,
         Some(&priced_model),
+        crate::spend_admission::ProviderCost::resolved(&provider),
         || listed_price,
     ) {
         Ok(reservation) => reservation,

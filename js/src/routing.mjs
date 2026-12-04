@@ -17,7 +17,8 @@ export function modelCandidates(providers, accounts, context = {}) {
         candidates.push({ provider:provider.name, kind:provider.kind, model:visible.model, requested_model:requested,
           selector:visible.selector, account:account.name, base_url:provider.base_url,baseUrl:provider.base_url,
           api_key:account.api_key ?? provider.api_key,apiKey:account.api_key ?? provider.api_key,protocol:provider.protocol,
-          headers, supported_clients:provider.supported_clients, default_model:provider.default_model });
+          headers, supported_clients:provider.supported_clients, default_model:provider.default_model,
+          cost_multiplier:provider.cost_multiplier });
       }
     }
   }

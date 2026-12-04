@@ -58,6 +58,80 @@ impl BudgetReset {
     }
 }
 
+/// Which ledger a dollar limit enforces.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum BudgetBasis {
+    /// Enforce the model's list price.
+    #[default]
+    List,
+    /// Enforce the price after applying the selected provider's multiplier.
+    Actual,
+}
+
+impl BudgetBasis {
+    /// The wire spelling.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::List => "list",
+            Self::Actual => "actual",
+        }
+    }
+
+    pub(crate) const fn select<T: Copy>(self, list: T, actual: T) -> T {
+        match self {
+            Self::List => list,
+            Self::Actual => actual,
+        }
+    }
+}
+
+/// A finite, non-negative multiplier applied to a provider's list cost.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(try_from = "f64", into = "f64")]
+pub struct CostMultiplier(f64);
+
+// The private field and checked deserialization exclude NaN.
+impl Eq for CostMultiplier {}
+
+impl TryFrom<f64> for CostMultiplier {
+    type Error = &'static str;
+
+    fn try_from(value: f64) -> Result<Self, Self::Error> {
+        if value.is_finite() && value >= 0.0 {
+            Ok(Self(value))
+        } else {
+            Err("cost_multiplier must be finite and non-negative")
+        }
+    }
+}
+
+impl From<CostMultiplier> for f64 {
+    fn from(value: CostMultiplier) -> Self {
+        value.0
+    }
+}
+
+impl CostMultiplier {
+    pub(crate) const FREE: Self = Self(0.0);
+    pub(crate) const LIST: Self = Self(1.0);
+
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_precision_loss,
+        clippy::cast_sign_loss
+    )]
+    pub(crate) fn apply(self, list: u64) -> u64 {
+        if self == Self::LIST {
+            return list;
+        }
+        (list as f64 * self.0).round() as u64
+    }
+}
+
 /// A token's dollar limit and what the current period has spent against it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct TokenBudget {
@@ -66,10 +140,16 @@ pub struct TokenBudget {
     /// When the spent amount resets.
     #[serde(default)]
     pub reset: BudgetReset,
-    /// Cost settled during the current period, in micro-USD.
+    /// Which ledger is enforced by the limit.
+    #[serde(default)]
+    pub basis: BudgetBasis,
+    /// List cost settled during the current period, in micro-USD.
     #[serde(default)]
     pub spent_microusd: u64,
-    /// Cost reserved by admitted requests that have not settled yet.
+    /// Actual cost in micro-USD. Old records use their historical list spend.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spent_actual_microusd: Option<u64>,
+    /// Cost reserved on the selected basis by requests that have yet to settle.
     #[serde(default)]
     pub reserved_microusd: u64,
     /// Unix time the current period began (00:00 UTC for a daily budget).
@@ -84,9 +164,27 @@ impl TokenBudget {
         Self {
             limit_microusd,
             reset,
+            basis: BudgetBasis::List,
             spent_microusd: 0,
+            spent_actual_microusd: Some(0),
             reserved_microusd: 0,
             period_started_at: period_start(reset, now),
+        }
+    }
+
+    /// Select which ledger the limit enforces.
+    #[must_use]
+    pub const fn with_basis(mut self, basis: BudgetBasis) -> Self {
+        self.basis = basis;
+        self
+    }
+
+    /// Actual spend, using the previous ledger for records written before dual accounting.
+    #[must_use]
+    pub const fn actual_spent(&self) -> u64 {
+        match self.spent_actual_microusd {
+            Some(spent) => spent,
+            None => self.spent_microusd,
         }
     }
 
@@ -99,6 +197,7 @@ impl TokenBudget {
             && now >= reset_at
         {
             self.spent_microusd = 0;
+            self.spent_actual_microusd = Some(0);
             self.period_started_at = period_start(self.reset, now);
         }
     }
@@ -115,7 +214,9 @@ impl TokenBudget {
     /// Spent plus reserved.
     #[must_use]
     pub const fn committed(&self) -> u64 {
-        self.spent_microusd.saturating_add(self.reserved_microusd)
+        self.basis
+            .select(self.spent_microusd, self.actual_spent())
+            .saturating_add(self.reserved_microusd)
     }
 
     /// What is left for new requests, after spend and open reservations.
@@ -131,7 +232,7 @@ impl TokenBudget {
     #[must_use]
     pub const fn fits(&self, quote: u64) -> bool {
         let committed = self.committed();
-        committed < self.limit_microusd && committed.saturating_add(quote) <= self.limit_microusd
+        committed < self.limit_microusd && quote <= self.limit_microusd - committed
     }
 
     /// Reserve `quote` for an admitted request.
@@ -141,9 +242,15 @@ impl TokenBudget {
 
     /// Release `reserved` and record `actual` against the current period.
     pub const fn settle(&mut self, now: i64, reserved: u64, actual: u64) {
+        self.settle_both(now, reserved, actual, actual);
+    }
+
+    /// Release the selected reservation and record both costs.
+    pub(crate) const fn settle_both(&mut self, now: i64, reserved: u64, list: u64, actual: u64) {
         self.roll(now);
         self.reserved_microusd = self.reserved_microusd.saturating_sub(reserved);
-        self.spent_microusd = self.spent_microusd.saturating_add(actual);
+        self.spent_actual_microusd = Some(self.actual_spent().saturating_add(actual));
+        self.spent_microusd = self.spent_microusd.saturating_add(list);
     }
 
     /// The budget a replacement credential inherits on rotation.
@@ -179,7 +286,9 @@ impl TokenBudget {
         if other.period_started_at > self.period_started_at {
             self.period_started_at = other.period_started_at;
             self.spent_microusd = other.spent_microusd;
+            self.spent_actual_microusd = other.spent_actual_microusd;
         } else if other.period_started_at == self.period_started_at {
+            self.spent_actual_microusd = Some(self.actual_spent().max(other.actual_spent()));
             self.spent_microusd = self.spent_microusd.max(other.spent_microusd);
         }
         self.reserved_microusd = self.reserved_microusd.max(other.reserved_microusd);
@@ -234,20 +343,25 @@ pub fn limit_from_usd(usd: f64) -> Result<u64, String> {
 pub(crate) fn requested_budget(
     usd: Option<f64>,
     reset: Option<BudgetReset>,
+    basis: Option<BudgetBasis>,
 ) -> Result<Option<TokenBudget>, String> {
     match usd {
-        Some(usd) => Ok(Some(TokenBudget::new(
-            limit_from_usd(usd)?,
-            reset.unwrap_or_default(),
-            crate::operation_context::now().timestamp(),
-        ))),
+        Some(usd) => Ok(Some(
+            TokenBudget::new(
+                limit_from_usd(usd)?,
+                reset.unwrap_or_default(),
+                crate::operation_context::now().timestamp(),
+            )
+            .with_basis(basis.unwrap_or_default()),
+        )),
         None if reset.is_some() => Err("budget_reset needs budget_usd".to_string()),
+        None if basis.is_some() => Err("budget_basis needs budget_usd".to_string()),
         None => Ok(None),
     }
 }
 
 /// A model's prices, in micro-USD per million tokens.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ModelPrice {
     /// Uncached prompt tokens (and cache writes).
     pub input: u64,

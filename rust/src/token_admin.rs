@@ -56,7 +56,7 @@ pub async fn issue_token(
         );
     }
 
-    let budget = match requested_budget(req.budget_usd, req.budget_reset) {
+    let budget = match requested_budget(req.budget_usd, req.budget_reset, req.budget_basis) {
         Ok(budget) => budget,
         Err(message) => {
             return error_response(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
@@ -99,7 +99,7 @@ pub async fn issue_token(
     {
         Ok(token) => {
             state.metrics.record_token_issued();
-            let (budget_usd, budget_reset) = budget_fields(request.budget.as_ref());
+            let (budget_usd, budget_reset, budget_basis) = budget_fields(request.budget.as_ref());
             (
                 StatusCode::OK,
                 axum::Json(serde_json::json!({
@@ -113,6 +113,7 @@ pub async fn issue_token(
                     "scope": scope,
                     "budget_usd": budget_usd,
                     "budget_reset": budget_reset,
+                    "budget_basis": budget_basis,
                 })),
             )
                 .into_response()
@@ -136,10 +137,13 @@ pub(crate) fn bound_token_client(value: &str) -> Result<ClientKind, String> {
 }
 
 /// The dollar budget fields every issuance response reports.
-fn budget_fields(budget: Option<&TokenBudget>) -> (Option<f64>, Option<&'static str>) {
+fn budget_fields(
+    budget: Option<&TokenBudget>,
+) -> (Option<f64>, Option<&'static str>, Option<&'static str>) {
     (
         budget.map(|budget| microusd_to_usd(budget.limit_microusd)),
         budget.map(|budget| budget.reset.as_str()),
+        budget.map(|budget| budget.basis.as_str()),
     )
 }
 
@@ -165,7 +169,7 @@ pub async fn issue_client_token(
             return error_response(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
         }
     };
-    let budget = match requested_budget(req.budget_usd, req.budget_reset) {
+    let budget = match requested_budget(req.budget_usd, req.budget_reset, req.budget_basis) {
         Ok(budget) => budget,
         Err(message) => {
             return error_response(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
@@ -222,7 +226,7 @@ pub async fn issue_client_token(
     ) {
         Ok((token, id)) => {
             state.metrics.record_token_issued();
-            let (budget_usd, budget_reset) = budget_fields(request.budget.as_ref());
+            let (budget_usd, budget_reset, budget_basis) = budget_fields(request.budget.as_ref());
             (
                 StatusCode::OK,
                 axum::Json(serde_json::json!({
@@ -235,6 +239,7 @@ pub async fn issue_client_token(
                     "model_policy": model_policy,
                     "budget_usd": budget_usd,
                     "budget_reset": budget_reset,
+                    "budget_basis": budget_basis,
                 })),
             )
                 .into_response()
@@ -452,6 +457,7 @@ pub async fn rotate_client_token(
         account: req.account.as_deref(),
         budget_limit_microusd,
         budget_reset: req.budget_reset,
+        budget_basis: req.budget_basis,
     };
     match state.token_manager.rotate_token_with(&req.id, &overrides) {
         Ok(token) => {
@@ -500,6 +506,8 @@ pub struct RotateClientTokenRequest {
     pub budget_usd: Option<f64>,
     /// Replacement dollar-budget reset.
     pub budget_reset: Option<crate::token_budget::BudgetReset>,
+    /// Ledger used to enforce the dollar limit (defaults to list).
+    pub budget_basis: Option<crate::token_budget::BudgetBasis>,
 }
 
 /// Request body for the token issuance endpoint.
@@ -541,6 +549,8 @@ pub struct IssueTokenRequest {
     /// (the default) for a lifetime total. Needs `budget_usd`.
     #[serde(default)]
     pub budget_reset: Option<crate::token_budget::BudgetReset>,
+    /// Ledger used to enforce the dollar limit (defaults to list).
+    pub budget_basis: Option<crate::token_budget::BudgetBasis>,
 }
 
 /// Request body for the managed client-token issuance endpoint.
@@ -580,6 +590,8 @@ pub struct IssueClientTokenRequest {
     /// (the default) for a lifetime total. Needs `budget_usd`.
     #[serde(default)]
     pub budget_reset: Option<crate::token_budget::BudgetReset>,
+    /// Ledger used to enforce the dollar limit (defaults to list).
+    pub budget_basis: Option<crate::token_budget::BudgetBasis>,
 }
 
 /// Request body for the admin rotation endpoint. All fields are optional.

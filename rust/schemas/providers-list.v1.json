@@ -13,6 +13,14 @@
         "base_url": {
           "type": "string"
         },
+        "cost_multiplier": {
+          "description": "Factor used to calculate actual inference cost from list price.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "default_model": {
           "type": [
             "string",

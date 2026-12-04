@@ -19,7 +19,10 @@
 use serde_json::Value;
 
 use crate::token::TokenManager;
+use crate::token_budget::CostMultiplier;
 use crate::usage_cost::{CostParts, MoneyReservation};
+
+type PricedReservation = (MoneyReservation, CostMultiplier);
 
 /// Extract input plus output tokens from one vendor JSON payload.
 #[must_use]
@@ -226,7 +229,7 @@ pub struct UsageTracker {
     /// Usage split by price class, for a dollar budget (issue #835).
     cost: CostParts,
     /// The dollar reservation, when the token has a dollar budget.
-    money: Option<MoneyReservation>,
+    money: Option<PricedReservation>,
 }
 
 impl UsageTracker {
@@ -266,7 +269,10 @@ impl UsageTracker {
     /// Settle a dollar reservation along with the token one (issue #835).
     #[must_use]
     pub const fn with_money(mut self, money: Option<MoneyReservation>) -> Self {
-        self.money = money;
+        self.money = match money {
+            Some(money) => Some((money, CostMultiplier::LIST)),
+            None => None,
+        };
         self
     }
 
@@ -358,7 +364,7 @@ pub struct ReservationGuard {
     manager: TokenManager,
     token_id: String,
     reserved_tokens: u64,
-    money: Option<MoneyReservation>,
+    money: Option<PricedReservation>,
 }
 
 impl ReservationGuard {
@@ -375,6 +381,14 @@ impl ReservationGuard {
     /// Hold a dollar reservation too (issue #835).
     #[must_use]
     pub const fn with_money(mut self, money: Option<MoneyReservation>) -> Self {
+        self.money = match money {
+            Some(money) => Some((money, CostMultiplier::LIST)),
+            None => None,
+        };
+        self
+    }
+
+    pub(crate) const fn with_priced_money(mut self, money: Option<PricedReservation>) -> Self {
         self.money = money;
         self
     }
@@ -390,8 +404,10 @@ impl ReservationGuard {
     #[must_use]
     pub fn into_tracker(mut self) -> UsageTracker {
         let reserved = std::mem::take(&mut self.reserved_tokens);
-        UsageTracker::with_reservation(self.manager.clone(), self.token_id.clone(), reserved)
-            .with_money(self.money.take())
+        let mut tracker =
+            UsageTracker::with_reservation(self.manager.clone(), self.token_id.clone(), reserved);
+        tracker.money = self.money.take();
+        tracker
     }
 
     /// Detach the reservation, leaving this guard with nothing left to release.
@@ -458,19 +474,22 @@ fn settle(
     token_id: &str,
     reserved_tokens: u64,
     actual_tokens: u64,
-    money: Option<(MoneyReservation, &crate::token_budget::PricedUsage)>,
+    money: Option<(PricedReservation, &crate::token_budget::PricedUsage)>,
 ) {
     let result = match money {
-        Some((money, priced)) => manager.settle_spending(
-            token_id,
-            crate::storage::Spend {
-                reserved_tokens,
-                actual_tokens,
-                reserved_microusd: money.reserved_microusd,
-                actual_microusd: money.price.cost(priced),
-            },
-            true,
-        ),
+        Some(((money, multiplier), priced)) => {
+            let list = money.price.cost(priced);
+            manager.settle_priced_spending(
+                token_id,
+                crate::storage::Spend {
+                    reserved_tokens,
+                    actual_tokens,
+                    reserved_microusd: money.reserved_microusd,
+                    actual_microusd: multiplier.apply(list),
+                },
+                list,
+            )
+        }
         None if reserved_tokens > 0 || actual_tokens > 0 => {
             manager.settle_token_usage(token_id, reserved_tokens, actual_tokens)
         }

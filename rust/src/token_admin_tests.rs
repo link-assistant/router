@@ -14,6 +14,7 @@ use crate::token_admin::{
     IssueClientTokenRequest, RotateClientTokenRequest, RotateTokenRequest, issue_client_token,
     rotate_admin_token, rotate_client_token,
 };
+use crate::token_budget::{BudgetBasis, BudgetReset};
 
 fn state() -> (AppState, tempfile::TempDir) {
     let data = tempfile::tempdir().expect("temporary state directory");
@@ -36,6 +37,7 @@ fn client_request(client_kind: &str) -> IssueClientTokenRequest {
         allow_model_substitution: false,
         budget_usd: None,
         budget_reset: None,
+        budget_basis: None,
     }
 }
 
@@ -285,6 +287,7 @@ fn rotate_request(id: String) -> RotateClientTokenRequest {
         account: None,
         budget_usd: None,
         budget_reset: None,
+        budget_basis: None,
     }
 }
 
@@ -414,6 +417,7 @@ async fn issue_and_rotation_set_a_validated_dollar_budget() {
         serde_json::json!({"budget_usd": 0.0}),
         serde_json::json!({"budget_usd": -1.0}),
         serde_json::json!({"budget_reset": "daily"}),
+        serde_json::json!({"budget_basis": "actual"}),
     ] {
         let response = issue(invalid.clone()).await;
         assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{invalid}");
@@ -424,6 +428,7 @@ async fn issue_and_rotation_set_a_validated_dollar_budget() {
     let body = json(response).await;
     assert_eq!(body["budget_usd"], 2.5);
     assert_eq!(body["budget_reset"], "daily");
+    assert_eq!(body["budget_basis"], "list");
     let token = body["token"].as_str().expect("token");
     let id = state
         .token_manager
@@ -449,7 +454,19 @@ async fn issue_and_rotation_set_a_validated_dollar_budget() {
             .expect("still valid")
             .sub,
     );
+    state
+        .token_manager
+        .settle_priced_spending(
+            &rotation.id,
+            crate::storage::Spend {
+                actual_microusd: 400_000,
+                ..crate::storage::Spend::default()
+            },
+            500_000,
+        )
+        .expect("record both ledgers");
     rotation.budget_usd = Some(4.0);
+    rotation.budget_basis = Some(crate::token_budget::BudgetBasis::Actual);
     let response = rotate_client_token(State(state.clone()), HeaderMap::new(), Json(rotation))
         .await
         .into_response();
@@ -465,6 +482,10 @@ async fn issue_and_rotation_set_a_validated_dollar_budget() {
         (budget.limit_microusd, budget.reset),
         (4_000_000, crate::token_budget::BudgetReset::Daily)
     );
+    assert_eq!(budget.basis, crate::token_budget::BudgetBasis::Actual);
+    assert_eq!(budget.spent_microusd, 500_000);
+    assert_eq!(budget.actual_spent(), 400_000);
+    assert_eq!(budget.remaining(), 3_600_000);
 }
 
 /// A server application is issued an `openai-chat` token with a dollar budget
@@ -472,20 +493,23 @@ async fn issue_and_rotation_set_a_validated_dollar_budget() {
 #[tokio::test]
 async fn openai_chat_client_token_carries_a_validated_dollar_budget() {
     let (state, _data) = state();
-    for (budget_usd, budget_reset) in [
-        (Some(0.0), None),
-        (None, Some(crate::token_budget::BudgetReset::Daily)),
+    for (budget_usd, budget_reset, budget_basis) in [
+        (Some(0.0), None, None),
+        (None, Some(BudgetReset::Daily), None),
+        (None, None, Some(BudgetBasis::Actual)),
     ] {
         let mut invalid = client_request("openai-chat");
         invalid.budget_usd = budget_usd;
         invalid.budget_reset = budget_reset;
+        invalid.budget_basis = budget_basis;
         let response = issue_client_over_route(state.clone(), invalid).await;
         assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     }
 
     let mut request = client_request("openai-chat");
     request.budget_usd = Some(1.25);
-    request.budget_reset = Some(crate::token_budget::BudgetReset::Daily);
+    request.budget_reset = Some(BudgetReset::Daily);
+    request.budget_basis = Some(BudgetBasis::Actual);
     let response = issue_client_over_route(state.clone(), request).await;
     assert_eq!(response.status(), StatusCode::OK);
     let body = json(response).await;
@@ -493,6 +517,7 @@ async fn openai_chat_client_token_carries_a_validated_dollar_budget() {
     assert_eq!(body["label"], "client-openai-chat");
     assert_eq!(body["budget_usd"], 1.25);
     assert_eq!(body["budget_reset"], "daily");
+    assert_eq!(body["budget_basis"], "actual");
 
     let claims = state
         .token_manager
@@ -506,8 +531,8 @@ async fn openai_chat_client_token_carries_a_validated_dollar_budget() {
         .unwrap()
         .unwrap();
     assert_eq!(
-        (budget.limit_microusd, budget.reset),
-        (1_250_000, crate::token_budget::BudgetReset::Daily)
+        (budget.limit_microusd, budget.reset, budget.basis),
+        (1_250_000, BudgetReset::Daily, BudgetBasis::Actual)
     );
 
     let response = issue_client_over_route(state, client_request("openai-chat")).await;
@@ -515,4 +540,5 @@ async fn openai_chat_client_token_carries_a_validated_dollar_budget() {
     let body = json(response).await;
     assert!(body["budget_usd"].is_null());
     assert!(body["budget_reset"].is_null());
+    assert!(body["budget_basis"].is_null());
 }

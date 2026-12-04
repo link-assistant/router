@@ -234,6 +234,12 @@ fn codex_reader_for_account(
         })
 }
 
+type PricedTarget = (
+    Target,
+    AffinityDestination,
+    Option<crate::token_budget::CostMultiplier>,
+);
+
 async fn target(
     state: &AppState,
     incoming: &HeaderMap,
@@ -242,7 +248,7 @@ async fn target(
     uri: &axum::http::Uri,
     body: Option<&Bytes>,
     exact: Option<&AffinityDestination>,
-) -> Result<(Target, AffinityDestination), Response> {
+) -> Result<PricedTarget, Response> {
     match service {
         Service::OpenAi => provider_target(state, incoming, uri, exact),
         Service::Anthropic => {
@@ -279,7 +285,7 @@ fn provider_target(
     incoming: &HeaderMap,
     uri: &axum::http::Uri,
     exact: Option<&AffinityDestination>,
-) -> Result<(Target, AffinityDestination), Response> {
+) -> Result<PricedTarget, Response> {
     let provider = crate::provider_proxy::resolve_openai_compatible_provider(state)
         .map_err(|_| unavailable("the native OpenAI provider is unavailable"))?;
     if provider.kind != crate::providers::ProviderKind::OpenAICompatible {
@@ -323,6 +329,7 @@ fn provider_target(
             headers: crate::proxy::native_request_headers(incoming, key),
         },
         destination,
+        provider.cost_multiplier,
     ))
 }
 
@@ -336,7 +343,7 @@ async fn subscription_target(
     uri: &axum::http::Uri,
     body: Option<&Bytes>,
     exact: Option<&AffinityDestination>,
-) -> Result<(Target, AffinityDestination), Response> {
+) -> Result<PricedTarget, Response> {
     let exact_account = match exact {
         Some(AffinityDestination::Subscription {
             provider: expected,
@@ -432,6 +439,7 @@ async fn subscription_target(
             headers,
         },
         destination,
+        None,
     ))
 }
 

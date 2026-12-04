@@ -237,7 +237,8 @@ async fn local_alias_rewrites_only_the_upstream_selector_and_keeps_exact_token_g
             name:"local".into(), kind:None, base_url,
             default_model:None, models:None, supported_clients:Some(vec!["opencode".into()]),
             api_key:Some("provider-secret".into()), api_key_env:None, encrypted_api_key:None,
-            enabled:Some(true), subscriber_id:None, acknowledge_intermediary_risk:None,
+            enabled:Some(true), subscriber_id:None, cost_multiplier:None,
+            acknowledge_intermediary_risk:None,
             acknowledge_unsupported_clients:None, if_absent:false,
         }).unwrap();
         configure(&state, &["friendly=local:upstream", "phantom=local:missing",

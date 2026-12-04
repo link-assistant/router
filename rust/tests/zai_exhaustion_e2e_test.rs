@@ -106,6 +106,7 @@ fn seed_data_dir(data: &std::path::Path, base_url: &str) {
             encrypted_api_key: None,
             enabled: Some(true),
             subscriber_id: Some(SUBSCRIBER.into()),
+            cost_multiplier: None,
             acknowledge_intermediary_risk: Some(true),
             acknowledge_unsupported_clients: None,
             if_absent: false,

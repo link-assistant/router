@@ -44,6 +44,7 @@ struct UpstreamTarget {
     headers: HeaderMap,
     allowed_models: Vec<String>,
     provider: UpstreamProvider,
+    pricing_provider: Option<(String, Option<crate::token_budget::CostMultiplier>)>,
     codex_cookie_scope: bool,
     pool: Option<(crate::accounts::AccountRouter, String)>,
     thinking_account: Option<thinking_controls::AccountScope>,
@@ -296,6 +297,7 @@ async fn prepare_target(
         headers: crate::proxy::native_request_headers(headers, api_key),
         allowed_models,
         provider: UpstreamProvider::OpenAICompatible,
+        pricing_provider: Some((provider.name, provider.cost_multiplier)),
         codex_cookie_scope: false,
         pool: None,
         thinking_account: None,
@@ -398,6 +400,7 @@ async fn subscription_target(
         headers: upstream_headers,
         allowed_models,
         provider: UpstreamProvider::Codex,
+        pricing_provider: None,
         codex_cookie_scope: state.subscription_base_url.is_none(),
         pool: state
             .account_router
@@ -504,8 +507,21 @@ fn reserve_turn(
     state: &AppState,
     claims: &crate::token::TokenClaims,
     event: &Value,
+    target: &UpstreamTarget,
 ) -> Result<crate::usage::UsageTracker, Value> {
-    crate::spend_admission::admit(state, &claims.sub, event, None)
+    use crate::spend_admission::ProviderCost;
+
+    let cost = target.pricing_provider.as_ref().map_or_else(
+        || ProviderCost::upstream(target.provider),
+        |(name, multiplier)| {
+            ProviderCost::registered(
+                name,
+                crate::providers::ProviderKind::OpenAICompatible,
+                *multiplier,
+            )
+        },
+    );
+    crate::spend_admission::admit_on_route(state, &claims.sub, event, None, cost, || None)
         .map(crate::usage::ReservationGuard::into_tracker)
         .map_err(|error| {
             let stream = stream_id(event);

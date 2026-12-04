@@ -79,7 +79,10 @@ curl -s -X POST http://localhost:8080/api/management/tokens/client \
 ```
 
 The response includes the token's `id`, `client_kind`, `budget_usd` and
-`budget_reset`. Pass the ID when rotating or revoking the token.
+`budget_reset`, along with its `budget_basis`. Pass the ID when rotating or
+revoking the token. The default basis is `"list"`. Set `"budget_basis":"actual"`
+in the issuance request to enforce the provider-adjusted amount.
+See [dollar budgets](dollar-budgets.md).
 `allowed_models` pins the token to exact model ids, as for any client token.
 `POST /api/management/tokens/rotate-client` replaces the token and carries the
 current period's spend over.

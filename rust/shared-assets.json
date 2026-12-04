@@ -64,8 +64,8 @@
     {
       "source": "schemas/auth-status.v1.json",
       "target": "rust/schemas/auth-status.v1.json",
-      "bytes": 9961,
-      "sha256": "3e4e44c0d015e9d38f1a8dea8c0d53c85291982b9207081caf4d8b485fb7130f"
+      "bytes": 10196,
+      "sha256": "2242da46dac8d1827d8f561d243139a52d5a8c996fe2801baefd5688cb0affba"
     },
     {
       "source": "schemas/cli-error.v1.json",
@@ -226,8 +226,8 @@
     {
       "source": "schemas/operation-catalog.v1.json",
       "target": "rust/schemas/operation-catalog.v1.json",
-      "bytes": 1978118,
-      "sha256": "417eb245b64f34d1345c19bcdf4b5999886549fd53855b80bfbed871c6d43711"
+      "bytes": 1983341,
+      "sha256": "66c9d80a46ebc4277f42d041ed0035d527fd54e50b8d047c39cb923952ecbaa8"
     },
     {
       "source": "schemas/preservation.v1.json",
@@ -238,8 +238,8 @@
     {
       "source": "schemas/providers-add.v1.json",
       "target": "rust/schemas/providers-add.v1.json",
-      "bytes": 3893,
-      "sha256": "013a7f26dcc1b47752f5c237c47974d8cf00aa600d9ff88ed4e55274e5234329"
+      "bytes": 4128,
+      "sha256": "8de17aa9988529f9a5e8f854873024a7209901686757a4c8b1cf194c73093a99"
     },
     {
       "source": "schemas/providers-import.v1.json",
@@ -250,8 +250,8 @@
     {
       "source": "schemas/providers-list.v1.json",
       "target": "rust/schemas/providers-list.v1.json",
-      "bytes": 3901,
-      "sha256": "0c1c0392db223c57fab861959dfbda4fb9155590116e9632f140f4200c4fcdfa"
+      "bytes": 4136,
+      "sha256": "15f864b3e6489264bfd8cd3c3ea45e2ac719eb92ac2cf189cfb3d229d2ce7435"
     },
     {
       "source": "schemas/providers-remove.v1.json",
@@ -262,8 +262,8 @@
     {
       "source": "schemas/providers-show.v1.json",
       "target": "rust/schemas/providers-show.v1.json",
-      "bytes": 3839,
-      "sha256": "1c98dd191c2453ae517ed0f12144ae74f1f75ec34a511e53daaaccb47354183e"
+      "bytes": 4074,
+      "sha256": "bf9668e74a14ec26cab9814822616f40850fa44125146b07244c83eeadcffc05"
     },
     {
       "source": "schemas/serve.v1.json",
@@ -352,8 +352,8 @@
     {
       "source": "schemas/tokens-list.v1.json",
       "target": "rust/schemas/tokens-list.v1.json",
-      "bytes": 11251,
-      "sha256": "edfebbbbdfce07f88d2e19ae0c4fa198769937003b2d031c7059aae58f6dfd80"
+      "bytes": 12153,
+      "sha256": "aac134310d55744cbc2bbc9c21371f8409a6567b7e84bafd000d3b1805cfd94a"
     },
     {
       "source": "schemas/tokens-recover-admin.v1.json",
@@ -376,8 +376,8 @@
     {
       "source": "schemas/tokens-show.v1.json",
       "target": "rust/schemas/tokens-show.v1.json",
-      "bytes": 11189,
-      "sha256": "571a9de32b5a31ba38622968a28dbbad3946b56bc958c3329fb02c9672310bbe"
+      "bytes": 12091,
+      "sha256": "34b51f65fb713e58fa10bb3dc88e5f620f4af8af9dccbdbfe100be347da691a2"
     },
     {
       "source": "schemas/tunnel-down.v1.json",
@@ -430,8 +430,8 @@
     {
       "source": "openapi/router.yaml",
       "target": "rust/openapi/router.yaml",
-      "bytes": 756051,
-      "sha256": "1393f59f5b90f96ac16e44c936aee6c8421900f303bc480cbded546d081b97a1"
+      "bytes": 762156,
+      "sha256": "d3f196761a47da30f12e439a2bc5d8beed7481f369c3b26d0bea57458f79b41b"
     },
     {
       "source": "ui/dist/assets/app.js",
@@ -470,6 +470,6 @@
       "sha256": "de89757aa04d2dabb248a08079e7cd70b979becc9e8eda39d2dff5717b481a97"
     }
   ],
-  "bytes": 3556540,
+  "bytes": 3570612,
   "semanticAuthority": false
 }

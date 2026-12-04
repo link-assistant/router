@@ -20,14 +20,17 @@ export function tokenSemanticLinks(records) {
     for (const [field,raw] of Object.entries(record)) {
       if (raw == null) continue;
       const path = `${value}/Field/${field}`;
-      const text = field === 'github_repos' ? raw.join(',') : field === 'model_policy' ? JSON.stringify(raw) : String(raw);
+      let text;
+      if (field === 'github_repos') text = raw.join(',');
+      else if (field === 'model_policy' || field === 'budget') text = JSON.stringify(raw);
+      else text = String(raw);
       links.push([value,path],[path,valueNode(path,text)]);
     }
   }
   const unique = new Map(links.map(pair => [JSON.stringify(pair),pair]));
   return [...unique.values()].sort((left,right) => stringCompare(left[0],right[0]) || stringCompare(left[1],right[1]));
 }
-export function semanticTokenRecords(links) {
+export function semanticTokenRecords(links,allowLegacyBinaryBudget = false) {
   const pairs = new Set(links.map(pair => JSON.stringify(pair))), targets = new Map();
   for (const pair of schema) if (!pairs.has(JSON.stringify(pair))) throw new Error('Token doublets schema is incomplete');
   for (const [source,target] of links) { if (!targets.has(source)) targets.set(source,new Set()); targets.get(source).add(target); }
@@ -53,7 +56,7 @@ export function semanticTokenRecords(links) {
   }
   const document = {type:'RouterState',subtype:'TokenStore',value:records.map(record => ({type:'TokenRecord',subtype:record.id,value:record}))};
   // Encode the framing only; these fields are already Rust's string scalars.
-  return decodeTokenRecords(encodeLino(document));
+  return decodeTokenRecords(encodeLino(document),allowLegacyBinaryBudget);
 }
 /** doublets 0.5 #[repr(C)] LinksHeader/LinkPart, usize, native little endian. */
 export function encodeDoublets(links,{wordBytes = 8,maxLinks = 1000000} = {}) {
@@ -125,8 +128,8 @@ export function decodeDoublets(bytes,{wordBytes = 8,maxLinks = 1000000} = {}) {
   return [...links.values()].sort((left,right) => stringCompare(left[0],right[0]) || stringCompare(left[1],right[1]));
 }
 export function encodeBinaryTokenRecords(records) { return encodeDoublets(tokenSemanticLinks(records)); }
-export function decodeBinaryTokenRecords(bytes) { return semanticTokenRecords(decodeDoublets(bytes)); }
-export async function readBinaryTokenRecords(path) {
+export function decodeBinaryTokenRecords(bytes,allowLegacyBinaryBudget = false) { return semanticTokenRecords(decodeDoublets(bytes),allowLegacyBinaryBudget); }
+export async function readBinaryTokenRecords(path,allowLegacyBinaryBudget = false) {
   let file;
   try { file = await open(path,'r'); }
   catch (error) { if (error.code === 'ENOENT') return []; throw error; }
@@ -152,6 +155,6 @@ export async function readBinaryTokenRecords(path) {
     const bytes = Buffer.alloc((allocated+1)*64);
     let offset = 0;
     while (offset < bytes.length) { const part = await file.read(bytes,offset,bytes.length-offset,offset); if (!part.bytesRead) throw new Error('Truncated token doublets store'); offset += part.bytesRead; }
-    return decodeBinaryTokenRecords(bytes);
+    return decodeBinaryTokenRecords(bytes,allowLegacyBinaryBudget);
   } finally { await file.close(); }
 }
