@@ -18,6 +18,7 @@ import { SECRET_SCAN_WORKFLOW, SCOPE_WORKFLOW, usesScope } from '../ci-scope-pol
 import './ci-scope.test.mjs';
 import { validateRegistryCredentials } from '../release-preflight.mjs';
 import './release-macos-lifecycle.test.mjs';
+import './release-pipeline-summary.test.mjs';
 import './check-native-profile-oracle-sources.test.mjs';
 const require = createRequire(new URL('../ci/package.json', import.meta.url));
 const { parse, stringify } = require('yaml');

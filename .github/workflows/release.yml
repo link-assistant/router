@@ -2346,8 +2346,8 @@ jobs:
             echo
             jq --raw-output 'to_entries[] | "- \(.key): \(.value.result)"' <<< "$CHECK_RESULTS"
           } >> "$GITHUB_STEP_SUMMARY"
-          if jq --exit-status 'any(to_entries[]; .value.result == "failure" or .value.result == "cancelled")' <<< "$CHECK_RESULTS" >/dev/null; then
-            echo '::notice::A prerequisite failed or was cancelled. The summary identifies its job; jobs that depend on it may have skipped.'
+          if jq --exit-status 'any(.[]; .result != "success" and .result != "skipped")' <<< "$CHECK_RESULTS" >/dev/null; then
+            echo '::notice::A prerequisite did not pass. The summary lists each job and its result.'
           elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             echo '::notice::Pull request validation does not publish releases. Review the individual results for checks skipped by path.'
           elif [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
