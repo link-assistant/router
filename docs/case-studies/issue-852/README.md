@@ -118,6 +118,25 @@ identified in the complete file inventories rather than copied over Router.
   ancestry support review. They do not prove a receiving repository or translation
   compiler is qualified, and this PR does not certify translation or strict parity.
 
+The complete historical check-annotation inventory is retained as
+`github/all-workflow-annotations.json.gz`, with its read-only collector in
+`experiments/issue-852/collect-workflow-annotations.py`. It covers all **177**
+checks of the **16** completed main-branch workflow runs, from the 22 tracked
+workflow inventories (reusable workflows report through callers; six entries
+have no independent completed main run). Every check page and every annotation
+page was collected, with exact count agreement. The 15 annotations comprise:
+
+- One warning: the already diagnosed oversized Cargo-cache save failure.
+- One failure: the already diagnosed orphan release page for `v1.28.1`.
+- Thirteen notices: six runner-capacity advisories, six compiler-cache statistics
+  (including the visible errors investigated above), and one truthful statement
+  that the ordinary pipeline did not promote a release.
+
+Runner queue capacity is a GitHub infrastructure advisory, not a passing native
+test or a code failure. Preserve every requested platform and its original cap.
+Annotations complement the retained full logs; their absence does not prove a
+scanner analyzed every file or that a green job emitted no warnings.
+
 ## First checkpoint results and coordinated repairs
 
 The first published checkpoint is `eaf2caae2240029606a63fbf3acad595004e53df`.
