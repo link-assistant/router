@@ -147,3 +147,15 @@ independent regressions before focused validation. The fourth complete pipeline
 and all sixteen mutation shards must finish before the next checkpoint push.
 New repair source remains UNVERIFIED. Rust macro completeness and historical
 v1.28.1 tag-bound packaging remain unfinished; keep the PR draft and unmerged.
+
+The complete fourth pipeline finishes: Linux, macOS, Windows and coverage pass;
+only the exact Gemini oracle formatting fails. All 91 downloaded log members
+are streamed and hashed; the complete warning inventory distinguishes compiler
+command flags and expected negative tests from actual failures. All sixteen
+mutation shards finish successfully at 21:11:26 UTC: 566 tested, 507 caught and
+59 unviable, without missed mutants or timeouts. Their full 24,606-line log and
+all 81 generic diagnostic matches are reviewed; none is a compiler warning.
+The published head's complete-cycle prerequisite is now satisfied. The six
+CodeQL gate cases also pass after independently refusing every unknown severity
+spelling, including lowercase, empty and numeric tags. Preserve the final logs
+and publish the coherent repair batch; its receiving CI remains required.

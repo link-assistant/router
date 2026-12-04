@@ -24,7 +24,8 @@ Local focused verification: Node 26.13.1, Python 3.15.2, system Ruby YAML parser
 All 51 focused Node cases pass sequentially; 12 existing scheduled-report/preflight cases
 and all 15 existing issue-805 cases pass.
 Three independent Python evidence cases also pass. After extending the CLI-log
-check to every logger channel, all six affected CodeQL gate cases pass again.
+check to every logger channel and every unknown severity spelling, all six
+affected CodeQL gate cases pass again. The latest focused rerun takes 4.120 seconds.
 The existing manual-development test cannot import the absent lockfile-installed
 `yaml` dependency locally and is left to its unchanged CI installation/stage.
 All 22 workflow files parse and satisfy the numeric deadline policy with the
@@ -39,3 +40,12 @@ release verification run 47373812731 passes, covering all 217 version-tag pages
 and current stable provenance; that does not qualify unfinished v1.28.1 artifacts.
 Dependabot review responses retain the five individually reviewed unused
 historical-snapshot dismissals and the subsequent empty open-alert inventory.
+
+`runs/fourth-checkpoint-job-logs.tar` preserves full Security, Nix, Fuzz and
+Mutants logs, original Actions/Rust SARIF archives and decoded tables, focused
+check results and final CI metadata for head 5e7799f26. Its separate pipeline
+inventory streams and hashes all 91 original log members. Native Linux, macOS,
+Windows, coverage, both fuzz targets and all sixteen mutation shards pass;
+Security and exact oracle formatting fail. The mutation totals are 566 tested,
+507 caught and 59 unviable, with no missed mutants or timeouts. These are
+published-head results, not evidence that the subsequent repair head passes.

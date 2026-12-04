@@ -237,18 +237,21 @@ annotation API:
   preserve every other license/source restriction and both matrix checks.
 - Downstream contracts: all 60 unused-model recommendations refer to intentionally
   exported CLI/report components. Preserve those public schemas and complete
-  validation. The upstream PHP generator's OpenAPI 3.1 beta notice also stays
-  visible; changing the public format would not establish generator support.
+  validation. The pinned upstream generator's OpenAPI 3.1 beta notice appears
+  for all three generated clients and stays visible; changing the public format
+  would not establish generator support. Version 7.28.0 remains its latest
+  published release at the fresh source review. This tool capability notice is
+  not represented as repaired.
 - Negative CLI, login, model and deployment fixtures intentionally emit rejection
   diagnostics inside passing cases. Preserve their outputs and assertions.
 
 At head `5e7799f26`, both explicitly dispatched fuzz targets pass. Their full
 2,804,494-byte log has no compiler, implicit-toolchain or recursion warnings.
 Both manifest-specific license checks pass. This qualifies the production
-Send boundary on nightly; Linux and Windows native tests also pass, including
-the independent Handler oracle. All sixteen mutation jobs install the patched tool and are
-running the original mutation work; its complete outcome and warning review
-remain pending. Source application of the checksum-verified patch succeeds
+Send boundary on nightly; all three native platforms and coverage also pass,
+including the independent Handler oracle. All sixteen mutation jobs install the
+patched tool and pass the original full mutation work: 566 tested, 507 caught
+and 59 unviable, without missed mutants or timeouts. Source application of the checksum-verified patch succeeds
 with zero fuzz, and independent mocked-installer/TOML cases pass.
 The first hook-equivalent check rejected whitespace in unified-diff blank
 context; a zero-context patch preserves the exact mutations and passes both
@@ -260,9 +263,11 @@ original filename, byte and hash, keeping GitHub's full PR diff reviewable.
 
 Head `5e7799f26` passes the four active manual JavaScript stages, workflow
 policy, documentation, public links and secret scanning. Security and all four
-Nix platforms finish with failures; the native pipeline and full mutation
-matrix are still running. No next checkpoint is pushed before that complete
-cycle finishes.
+Nix platforms finish with failures. The complete native pipeline finishes:
+Linux, macOS, Windows and coverage pass; its only failure is the exact Gemini
+oracle formatting below. The full mutation matrix finishes successfully at
+21:11:26 UTC. That completes the published head's entire CI cycle before the
+next checkpoint push; it does not qualify the new repair head.
 
 The new Gemini Handler oracle needs the exact multiline formatting reported
 by CI. Apply that patch manually; no local Rust tool is used. It is the only
@@ -312,6 +317,23 @@ evidence cases pass. The new path checker correctly rejects all 128 disconnected
 rows in the retained original CI tables without running any query. These are
 focused results for the draft, not complete receiving or final-head CI evidence.
 The new interpretation-log format and alias workaround still require actual CI.
+
+The complete pipeline log archive has 91 members and 190,202,443 uncompressed
+bytes. Every member is streamed in full, hashed and scanned with the retained
+ANSI-aware warning collector. Aggregate job logs duplicate individual step logs;
+reviewing the individual steps classifies 2,995 compiler commands containing
+warning flags, 86 warning-policy environment lines and 20 passing/ignored test
+names. The remaining 269 matches are expected negative CLI/deployment/model
+regression diagnostics, echoed policy commands, Git advice and a tar option.
+They reveal no additional compiler failure. Original member hashes, line numbers
+and the complete match inventory are retained separately from the CI conclusion.
+
+The full mutation log contains 24,606 lines and 3,081,780 bytes. Every one of
+its 81 generic diagnostic matches is reviewed: 20 Git initialization notices,
+four echoed commit titles, one tar option and 56 Rust error-type names in mutation
+descriptions. None is a compiler warning. All sixteen summary rows account for
+the 566 tests as 507 caught plus 59 unviable. The complete log, exact line numbers,
+final job metadata and classification are retained in the fourth-cycle archive.
 
 ## Release recovery and dependency alerts
 
@@ -392,8 +414,12 @@ repair head still requires its own complete CI evidence. The second checkpoint
 also passes workflow policy, lint and coverage. The complete third-cycle results
 and the still-unverified fourth repair batch are recorded above.
 After the interpreter-log check was extended to every logger channel, its six
-affected CodeQL gate cases pass again. The original 51-case run and this focused
-rerun are separate evidence; no local Rust tool was used.
+affected CodeQL gate cases pass again. A further source review finds that
+uppercase-only severity matching could miss lowercase, empty or numeric tags.
+The matcher now captures every bracketed severity and checks the explicit
+nonfatal allowlist. All six affected cases pass again in 4.120 seconds, including
+independent refusals for those three forms. The original 51-case run and both
+focused reruns are separate evidence; no local Rust tool was used.
 
 No local Rust command, compilation, translation experiment or full suite was run.
 Configured hook equivalents and exact published-SHA CI/review evidence are
