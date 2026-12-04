@@ -1,0 +1,8 @@
+[
+  {
+    "annotation_level": "failure",
+    "path": ".github",
+    "start_line": 1,
+    "message": "The job has exceeded the maximum execution time of 5m0s"
+  }
+]

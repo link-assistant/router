@@ -609,28 +609,45 @@ test('the first failed Rust lock audit preserves a failing exit and still audits
 
 test('tagged release source must equal the audited commit and dispatch must yield a run receipt', () => {
   const jobs = parse(sources['release.yml']).jobs;
-  const resolve = jobs['resolve-release-source'].steps.find(step => step.id === 'source').run;
+  const sourceJob = jobs['resolve-release-source'];
+  assert.equal(sourceJob.steps.length, 1);
+  const [resolve] = sourceJob.steps;
+  assert.equal(resolve.id, 'source');
+  assert.equal(resolve.env.GH_TOKEN, '${{ github.token }}');
+  assert.ok(jobs['pipeline-summary'].needs.includes('resolve-release-source'));
   const dispatch = jobs['create-github-release'].steps.find(step => step.name === 'Dispatch publishing with the release tag as source').run;
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-workflow-'));
   try {
+    const auditedCommit = 'a'.repeat(40);
     const run = (commands, env) => spawnSync('bash', ['-eo', 'pipefail', '-c', commands], {
       cwd: directory,
       encoding: 'utf8',
       env: {
         ...process.env, GITHUB_OUTPUT: 'outputs', GITHUB_STEP_SUMMARY: 'summary',
-        GITHUB_SHA: 'audited-commit', GITHUB_REF_NAME: 'v1.2.3', RELEASE_MODE: 'publish',
+        GITHUB_SHA: auditedCommit, GITHUB_REF_NAME: 'v1.2.3', RELEASE_MODE: 'publish',
         GITHUB_SERVER_URL: 'https://github.com', GITHUB_REPOSITORY: 'link-assistant/router',
         RELEASE_VERSION: '1.2.3', ...env,
       },
     });
-    const resolveMock = 'git() { case "$1" in fetch) ;; rev-parse) echo "$TAG_COMMIT";; *) return 42;; esac; }';
-    const moved = run(`${resolveMock}\n${resolve}`, { TAG_COMMIT: 'different-commit' });
+    const resolveMock = `
+      gh() {
+        [ "$*" = 'api repos/link-assistant/router/commits/refs/tags/v1.2.3 --jq .sha' ] || return 42
+        [ -n "$TAG_COMMIT" ] || return 23
+        echo "$TAG_COMMIT"
+      }`;
+    const resolveTag = env => run(`${resolveMock}\n${resolve.run}`, env);
+    const missing = resolveTag({ TAG_COMMIT: '' });
+    assert.equal(missing.status, 23, missing.stderr);
+    const invalid = resolveTag({ TAG_COMMIT: 'not-a-commit' });
+    assert.equal(invalid.status, 1, invalid.stderr);
+    assert.match(invalid.stderr, /did not return a commit/);
+    const moved = resolveTag({ TAG_COMMIT: 'b'.repeat(40) });
     assert.equal(moved.status, 1, moved.stderr);
     assert.match(moved.stderr, /Release tag moved/);
     assert.ok(!fs.existsSync(path.join(directory, 'outputs')));
-    const unchanged = run(`${resolveMock}\n${resolve}`, { TAG_COMMIT: 'audited-commit' });
+    const unchanged = resolveTag({ TAG_COMMIT: auditedCommit, RELEASE_VERSION: '' });
     assert.equal(unchanged.status, 0, unchanged.stderr);
-    assert.equal(fs.readFileSync(path.join(directory, 'outputs'), 'utf8'), 'sha=audited-commit\nversion=1.2.3\n');
+    assert.equal(fs.readFileSync(path.join(directory, 'outputs'), 'utf8'), `sha=${auditedCommit}\nversion=1.2.3\n`);
     const dispatchMock = `
       gh() {
         [ "$*" = 'api --method POST repos/link-assistant/router/actions/workflows/release.yml/dispatches -f ref=v1.2.3 -f inputs[release_mode]=publish -f inputs[bump_type]=patch -F return_run_details=true' ] || return 42

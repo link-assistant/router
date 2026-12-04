@@ -1370,19 +1370,21 @@ jobs:
       RELEASE_VERSION: ${{ needs.auto-release.outputs.release-version || needs.manual-release.outputs.release-version || needs.prepare-registry-retry.outputs.release-version }}
       RELEASE_MODE: ${{ inputs.release_mode }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-      - id: source
+      - name: Resolve the exact tag to a commit
+        id: source
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$RELEASE_MODE" = publish ]; then
             RELEASE_VERSION="${GITHUB_REF_NAME#v}"
           fi
-          git fetch --force --tags --quiet
-          sha="$(git rev-parse --verify "refs/tags/v${RELEASE_VERSION}^{commit}")"
+          # A fully qualified tag resolves to a commit without downloading the repository.
+          sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/v${RELEASE_VERSION}" --jq .sha)"
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "GitHub did not return a commit for release tag v${RELEASE_VERSION}" >&2
+            exit 1
+          fi
           if [ "$RELEASE_MODE" = publish ] && [ "$sha" != "$GITHUB_SHA" ]; then
             echo "Release tag moved from the audited commit $GITHUB_SHA to $sha" >&2
             exit 1
@@ -2246,6 +2248,7 @@ jobs:
       - build
       - auto-release
       - manual-release
+      - resolve-release-source
       - release-javascript
       - release-audit
       - release-preflight

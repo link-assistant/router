@@ -81,7 +81,8 @@ fn release_workflow_prepares_artifacts_before_stable_publication() {
     assert!(workflow.contains("--prerelease=false --latest"));
     // Packaging jobs build the commit the release tag names, resolved once.
     assert!(workflow.contains("ref: ${{ needs.resolve-release-source.outputs.sha }}"));
-    let tag_commit = r#"git rev-parse --verify "refs/tags/v${RELEASE_VERSION}^{commit}""#;
+    let tag_commit =
+        r#"gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/v${RELEASE_VERSION}" --jq .sha"#;
     assert!(workflow.contains(tag_commit));
 }
 
