@@ -1,0 +1,14 @@
+[
+  {
+    "annotation_level": "failure",
+    "path": ".github",
+    "start_line": 170,
+    "message": "Dependabot encountered an unexpected problem\n\nHttpClientError: {\"errors\":[{\"status\":403,\"title\":\"Forbidden\",\"detail\":\"Token invalid\"}]}\n\nFor more information see: https://github.com/link-assistant/router/network/updates/1754215859 (write access to the repository is required to view the log)"
+  },
+  {
+    "annotation_level": "warning",
+    "path": ".github",
+    "start_line": 17,
+    "message": "Metrics reporting failed: {\"errors\":[{\"status\":403,\"title\":\"Forbidden\",\"detail\":\"Token invalid\"}]}"
+  }
+]
