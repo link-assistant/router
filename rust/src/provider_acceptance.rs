@@ -52,6 +52,8 @@ pub struct ProviderProvisionResponse {
     pub api_key_env: Option<String>,
     pub has_encrypted_api_key: bool,
     pub enabled: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost_multiplier: Option<crate::token_budget::CostMultiplier>,
     pub intermediary_risk_acknowledged: bool,
     pub unsupported_clients: Vec<String>,
 }
@@ -71,6 +73,7 @@ impl ProviderProvision {
             api_key_env: redacted.api_key_env,
             has_encrypted_api_key: redacted.has_encrypted_api_key,
             enabled: redacted.enabled,
+            cost_multiplier: redacted.cost_multiplier,
             intermediary_risk_acknowledged: redacted.intermediary_risk_acknowledged,
             unsupported_clients: redacted.unsupported_clients,
         }

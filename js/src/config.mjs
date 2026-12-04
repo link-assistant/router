@@ -5,6 +5,7 @@ import { transactionalWrite, recoverTransactionalWrite, readOptional, serialized
 import { rustLockPath, withAdvisoryFileLock } from './file-lock.mjs';
 import { RouterError, ensureRealSecret } from './tokens.mjs';
 import { normalizeEmergencyConfig } from './emergency-auth.mjs';
+import { compilePrices, validCostMultiplier } from './token-budget.mjs';
 
 export function parseLenv(text) {
   const values = Object.create(null);
@@ -48,6 +49,9 @@ export function normalizeProvider(record, env = process.env) {
   const aliases = {openai:'openai-compatible',litellm:'openai-compatible','open-a-i-compatible':'openai-compatible',openai_like:'openai-compatible',claude:'anthropic','zai-coding-plan':'z.ai-coding-plan','vertex-ai':'vertex'};
   const rawKind = (record.kind ?? 'openai-compatible').toLowerCase();
   const kind = aliases[rawKind] ?? rawKind;
+  if (record.cost_multiplier != null && !validCostMultiplier(record.cost_multiplier)) {
+    throw new RouterError('invalid_provider', 'cost_multiplier must be finite and non-negative');
+  }
   if (!['openai-compatible','lefine','z.ai-coding-plan','anthropic','codex','gemini','qwen','gonka','vertex','bedrock'].includes(kind)) throw new RouterError('invalid_provider',`Unknown provider kind '${kind}'`);
   const defaultClients = {anthropic:['claude'],codex:['codex'],gemini:['gemini'],qwen:['qwen'],lefine:['grok','opencode','qwen'],'z.ai-coding-plan':['claude','codex','opencode']};
   const clients = ['lefine','z.ai-coding-plan'].includes(kind) ? [...defaultClients[kind],...(kind === 'z.ai-coding-plan' ? record.unsupported_clients ?? record.acknowledge_unsupported_clients ?? [] : [])] : record.supported_clients ?? defaultClients[kind] ?? [];
@@ -58,6 +62,8 @@ export function normalizeProvider(record, env = process.env) {
 }
 export function normalizeConfig(input = {}, env = process.env) {
   const config = { ...input };
+  try { compilePrices(config.pricing); }
+  catch (error) { throw new RouterError('invalid_config', error.message); }
   config.token_secret = input.token_secret ?? input.tokenSecret ?? env.TOKEN_SECRET;
   config.data_dir = resolve(input.data_dir ?? input.dataDir ?? env.DATA_DIR ?? '.router');
   const rawStorage = input.storage_policy ?? input.storagePolicy ?? env.STORAGE_POLICY ?? 'both';

@@ -1,4 +1,5 @@
 use super::*;
+use crate::token_budget::CostMultiplier;
 use tempfile::tempdir;
 
 fn upsert() -> ProviderUpsert {
@@ -14,6 +15,7 @@ fn upsert() -> ProviderUpsert {
         encrypted_api_key: None,
         enabled: Some(true),
         subscriber_id: None,
+        cost_multiplier: None,
         acknowledge_intermediary_risk: None,
         acknowledge_unsupported_clients: None,
         if_absent: false,
@@ -85,6 +87,7 @@ fn zai_upsert(enabled: Option<bool>, acknowledged: bool) -> ProviderUpsert {
         encrypted_api_key: None,
         enabled,
         subscriber_id: Some("owner-a".into()),
+        cost_multiplier: None,
         acknowledge_intermediary_risk: Some(acknowledged),
         acknowledge_unsupported_clients: Some(Vec::new()),
         if_absent: false,
@@ -176,11 +179,16 @@ litellm
   model "claude-sonnet"
   models "claude-sonnet,gpt-4o"
   api-key "sk-local"
+  cost-multiplier 0.8
 "#;
     let parsed = parse_provider_import(input).unwrap();
     assert_eq!(parsed.len(), 1);
     assert_eq!(parsed[0].name, "litellm");
     assert_eq!(parsed[0].base_url, "http://litellm:4000/v1");
+    assert_eq!(
+        parsed[0].cost_multiplier,
+        Some(CostMultiplier::try_from(0.8).unwrap())
+    );
     assert_eq!(
         parsed[0].models.as_ref().unwrap(),
         &vec!["claude-sonnet".to_string(), "gpt-4o".to_string()]
@@ -221,6 +229,9 @@ personal
         "  base-url https://orphan.example",
         "ordinary\n  future-field value",
         "ordinary\n  base-url",
+        "ordinary\n  cost-multiplier invalid",
+        "ordinary\n  cost_multiplier -1",
+        "ordinary\n  cost-multiplier NaN",
         "# comments only",
     ] {
         assert!(
@@ -361,4 +372,29 @@ fn replacing_or_removing_a_provider_forgets_its_recorded_exhaustion() {
     assert!(store.delete("litellm").unwrap());
     assert!(store.exhaustion("litellm").is_none());
     assert_eq!(crate::zai_upstream_error::status_report(dir.path()), "");
+}
+
+#[test]
+fn cost_multiplier_is_validated_and_persisted_with_the_provider() {
+    let dir = tempfile::tempdir().expect("data dir");
+    let store = ProviderStore::open(dir.path(), "test-secret").expect("provider store");
+    let mut input = upsert();
+    input.cost_multiplier =
+        Some(crate::token_budget::CostMultiplier::try_from(0.8).expect("valid multiplier"));
+    let record = store.upsert(input).expect("persist multiplier");
+    let reopened = ProviderStore::open(dir.path(), "test-secret").expect("reopen provider store");
+    let stored = reopened
+        .get(&record.name)
+        .expect("read provider")
+        .expect("provider");
+    let public = serde_json::to_value(stored.redacted()).expect("serialize provider");
+    assert_eq!(public["cost_multiplier"], 0.8);
+    assert!(
+        serde_json::from_value::<ProviderUpsert>(serde_json::json!({
+            "name": "invalid",
+            "base_url": "https://example.com/v1",
+            "cost_multiplier": -0.5
+        }))
+        .is_err()
+    );
 }

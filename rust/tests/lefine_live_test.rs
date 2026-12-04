@@ -60,6 +60,7 @@ fn live_state(data_dir: &std::path::Path, api_key: String) -> (AppState, Config)
             encrypted_api_key: None,
             enabled: Some(true),
             subscriber_id: None,
+            cost_multiplier: None,
             acknowledge_intermediary_risk: None,
             acknowledge_unsupported_clients: None,
             if_absent: false,

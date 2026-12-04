@@ -700,16 +700,22 @@ async fn proxy_handler_with_subscription(
     // declared output budget so one response cannot push the persisted total
     // past them (issues #195 and #835). Every early return from here on must
     // release the reservation, so it is bound to a guard that settles on drop.
-    let mut reservation =
-        match crate::spend_admission::admit(&state, &claims.sub, &routing_body, None) {
-            Ok(reservation) => reservation,
-            Err(e) => {
-                state
-                    .logger
-                    .debug(|| format!("Token budget check failed: {e}"));
-                return crate::token_http::budget_error_response(&e);
-            }
-        };
+    let mut reservation = match crate::spend_admission::admit_on_route(
+        &state,
+        &claims.sub,
+        &routing_body,
+        None,
+        crate::spend_admission::ProviderCost::upstream(UpstreamProvider::Anthropic),
+        || None,
+    ) {
+        Ok(reservation) => reservation,
+        Err(e) => {
+            state
+                .logger
+                .debug(|| format!("Token budget check failed: {e}"));
+            return crate::token_http::budget_error_response(&e);
+        }
+    };
 
     crate::audit::record_authorised_request(
         &state,

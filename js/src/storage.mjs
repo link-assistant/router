@@ -3,6 +3,7 @@ import { dirname, basename, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { rustLockPath, withAdvisoryFileLock } from './file-lock.mjs';
 import { encodeBinaryTokenRecords, readBinaryTokenRecords } from './doublets.mjs';
+import { BUDGET_BASES, BUDGET_RESETS, mergeBudgets } from './token-budget.mjs';
 
 const queues = new Map();
 export async function serialized(key, operation) {
@@ -230,17 +231,39 @@ export function decodeLino(text, {integer,scalar:unquotedScalar,escaped,object:m
 }
 
 const strings = ['max_requests', 'used_requests', 'max_tokens', 'used_tokens', 'reserved_tokens', 'rate_limit_per_minute', 'rate_window_started_at', 'rate_window_requests', 'sliding_window_seconds', 'run_lease_expires_at'];
+const legacyBinaryBudget = '[object Object]';
+const legacyBudgetError = () => new Error('Legacy binary token budget is unreadable. Restore a matching tokens.lino projection or a backup with the original budget.');
+const isStoredMoney = value => Number.isSafeInteger(value) && value >= 0;
+
+function decodeStoredBudget(raw) {
+  if (raw === legacyBinaryBudget) throw legacyBudgetError();
+  // Older JavaScript text stores used a nested object. Rust binary and text
+  // stores use a flat field containing JSON.
+  const budget = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  if (!budget || !isStoredMoney(budget.limit_microusd)) throw new Error('Invalid stored token budget limit');
+  const {reset = 'none', basis = 'list'} = budget;
+  if (!BUDGET_RESETS.includes(reset) || !BUDGET_BASES.includes(basis)) {
+    throw new Error('Invalid stored token budget policy');
+  }
+  if (!Number.isSafeInteger(budget.period_started_at ?? 0) ||
+      ['spent_microusd', 'spent_actual_microusd', 'reserved_microusd'].some(field => !isStoredMoney(budget[field] ?? 0))) {
+    throw new Error('Invalid stored token budget balances');
+  }
+  return {...budget, reset, basis};
+}
+
 export function encodeTokenRecords(records) {
   const values = records.slice().sort((a,b) => a.id.localeCompare(b.id)).map(record => {
     const value = { ...record };
     for (const field of strings) if (value[field] != null) value[field] = String(value[field]);
     value.github_repos = (value.github_repos ?? []).join(',');
     value.model_policy = JSON.stringify(value.model_policy ?? {});
+    if (value.budget != null) value.budget = JSON.stringify(value.budget);
     return { type: 'TokenRecord', subtype: record.id, value };
   });
   return encodeLino({ type: 'RouterState', subtype: 'TokenStore', value: values });
 }
-export function decodeTokenRecords(text) {
+export function decodeTokenRecords(text, allowLegacyBinaryBudget = false) {
   if (!text.trim()) return [];
   const root = decodeLino(text);
   if (root.type !== 'RouterState' || root.subtype !== 'TokenStore' || !Array.isArray(root.value)) throw new Error('Unsupported token storage format');
@@ -257,6 +280,9 @@ export function decodeTokenRecords(text) {
     if (typeof record.id !== 'string' || typeof record.revoked !== 'boolean' || !Number.isSafeInteger(record.expires_at) || !Number.isSafeInteger(record.issued_at)) throw new Error('Invalid token record');
     record.github_repos = record.github_repos ? record.github_repos.split(',') : [];
     record.model_policy = JSON.parse(record.model_policy ?? '{}');
+    if (record.budget != null && !(allowLegacyBinaryBudget && record.budget === legacyBinaryBudget)) {
+      record.budget = decodeStoredBudget(record.budget);
+    }
     return record;
   });
 }
@@ -291,16 +317,29 @@ export class TextTokenStore extends MemoryTokenStore {
 }
 export class BinaryTokenStore extends MemoryTokenStore {
   constructor(path) { super(); this.path = path; }
+  async #write(records) {
+    await atomicWrite(this.path,encodeBinaryTokenRecords([...records.values()]));
+    this.records = records;
+  }
   async transaction(operation) {
     return serialized(this.path,() => withAdvisoryFileLock(rustLockPath(this.path),async () => {
       const records = new Map((await readBinaryTokenRecords(this.path)).map(record => [record.id,record]));
       const result = await operation(records);
-      await atomicWrite(this.path,encodeBinaryTokenRecords([...records.values()]));
-      this.records = records; return structuredClone(result);
+      await this.#write(records); return structuredClone(result);
     }));
   }
   async list() { return withAdvisoryFileLock(rustLockPath(this.path),() => readBinaryTokenRecords(this.path),{shared:true}); }
   async get(id) { return (await this.list()).find(record => record.id === id) ?? null; }
+  // The committed dual-store journal is authoritative during installation.
+  async replaceProjectionIfChanged(records) {
+    return serialized(this.path,() => withAdvisoryFileLock(rustLockPath(this.path),async () => {
+      const current = await readBinaryTokenRecords(this.path,true);
+      if (current.some(record => record.budget === legacyBinaryBudget) ||
+          encodeTokenRecords(current) !== encodeTokenRecords(records)) {
+        await this.#write(new Map(records.map(record => [record.id,record])));
+      }
+    }));
+  }
 }
 export function mergeSaferRecord(current,other) {
   current.revoked ||= other.revoked;
@@ -308,6 +347,10 @@ export function mergeSaferRecord(current,other) {
   if ((other.rate_window_started_at ?? 0) > (current.rate_window_started_at ?? 0)) {
     current.rate_window_started_at = other.rate_window_started_at; current.rate_window_requests = other.rate_window_requests;
   } else if (other.rate_window_started_at === current.rate_window_started_at) current.rate_window_requests = Math.max(current.rate_window_requests ?? 0,other.rate_window_requests ?? 0);
+  if (other.budget) {
+    if (current.budget) mergeBudgets(current.budget,other.budget);
+    else current.budget = structuredClone(other.budget);
+  }
   return current;
 }
 export class DualTokenStore extends MemoryTokenStore {
@@ -317,9 +360,7 @@ export class DualTokenStore extends MemoryTokenStore {
   }
   async install(records) {
     await this.text.transaction(current => { current.clear(); for (const record of records) current.set(record.id,record); });
-    const projection = await this.binary.list();
-    const canonical = rows => encodeTokenRecords(rows);
-    if (canonical(projection) !== canonical(records)) await this.binary.transaction(current => { current.clear(); for (const record of records) current.set(record.id,record); });
+    await this.binary.replaceProjectionIfChanged(records);
     await removeOptional(this.journal); await syncDirectory(dirname(this.journal));
   }
   async recover() {
@@ -332,8 +373,14 @@ export class DualTokenStore extends MemoryTokenStore {
   }
   async mergedRecords() {
     const records = new Map((await this.text.list()).map(record => [record.id,record]));
-    for (const record of await this.binary.list()) {
-      if (records.has(record.id)) mergeSaferRecord(records.get(record.id),record); else records.set(record.id,record);
+    const projection = await withAdvisoryFileLock(rustLockPath(this.binary.path),() => readBinaryTokenRecords(this.binary.path,true),{shared:true});
+    for (const record of projection) {
+      const current = records.get(record.id);
+      if (record.budget === legacyBinaryBudget) {
+        if (!current?.budget) throw legacyBudgetError();
+        delete record.budget;
+      }
+      if (current) mergeSaferRecord(current,record); else records.set(record.id,record);
     }
     return records;
   }

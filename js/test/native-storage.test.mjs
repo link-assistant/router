@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp,readFile,writeFile,stat,rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BinaryTokenStore,DualTokenStore,TextTokenStore,encodeLino,recoverTransactionalWrite,createTokenStore } from '../src/storage.mjs';
+import { BinaryTokenStore,DualTokenStore,TextTokenStore,decodeLino,encodeLino,encodeTokenRecords,recoverTransactionalWrite,createTokenStore } from '../src/storage.mjs';
 import { encodeBinaryTokenRecords,decodeBinaryTokenRecords,tokenSemanticLinks,encodeDoublets } from '../src/doublets.mjs';
 import { AffinityStore } from '../src/affinities.mjs';
 import { createRouterCore,createOperationContext,TokenManager } from '../src/core.mjs';
@@ -41,12 +41,13 @@ test('binary bytes carry schema points, unique links and valid two-axis tree ind
 });
 test('binary transactions survive reopening and migrate legacy length-prefixed JSON on mutation',async t => {
   const path = join(await directory(t),'tokens.bin'), held = await record();
+  held.budget = {limit_microusd:100,reset:'none',basis:'list',spent_microusd:20,reserved_microusd:0,period_started_at:1000};
   const json = Buffer.from(JSON.stringify(held)), length = Buffer.alloc(4); length.writeUInt32LE(json.length);
   await writeFile(path,Buffer.concat([Buffer.from('LARTOK01'),length,json]));
   const store = new BinaryTokenStore(path); assert.deepEqual(await store.get(held.id),held);
   await store.transaction(records => { records.get(held.id).used_requests = 3; });
   const bytes = await readFile(path); assert.notEqual(bytes.subarray(0,8).toString(),'LARTOK01');
-  assert.equal((await new BinaryTokenStore(path).get(held.id)).used_requests,3);
+  assert.deepEqual(await new BinaryTokenStore(path).get(held.id),{...held,used_requests:3});
   assert.equal((await stat(path)).mode & 0o777,0o600);
 });
 test('dual transaction journal replays both projections before returning a record',async t => {
@@ -68,6 +69,72 @@ test('dual reads avoid binary rewrites and mutations reconcile safer reservation
   await store.transaction(() => {});
   const value = await store.get(held.id); assert.equal(value.revoked,true); assert.equal(value.used_requests,8); assert.equal(value.reserved_tokens,4);
 });
+
+for (const storage_policy of ['binary', 'both']) {
+  test(`${storage_policy} storage preserves both ledgers and enforces the actual balance after reopening`, async t => {
+    const data_dir = await directory(t);
+    const open = () => new TokenManager({secret, clock:() => 1000, store:createTokenStore({storage_policy,data_dir})});
+    const {id} = await open().issue({budget_usd:0.000100,budget_basis:'actual'});
+    const held = await open().admitSpending(id,10,() => 120,() => ({list:120,actual:96}));
+    assert.equal(held.verdict,'admitted');
+    assert.equal(held.reserved_microusd,96);
+    await open().settle(id,10,5,{...held,list_microusd:110,actual_microusd:88});
+
+    const reopened = open();
+    const expected = {limit_microusd:100,reset:'none',basis:'actual',spent_microusd:110,spent_actual_microusd:88,reserved_microusd:0,period_started_at:1000};
+    assert.deepEqual((await reopened.get(id)).budget,expected);
+    assert.deepEqual((await new BinaryTokenStore(join(data_dir,'tokens.bin')).get(id)).budget,expected);
+    assert.equal((await reopened.get(id)).used_tokens,5);
+    const refused = await reopened.admitSpending(id,1,() => 1,() => ({list:1,actual:13}));
+    assert.equal(refused.verdict,'budget_exceeded');
+    assert.equal(refused.remaining_microusd,12);
+    if (storage_policy === 'both') {
+      const projection = decodeLino(await readFile(join(data_dir,'tokens.lino'),'utf8'));
+      assert.deepEqual(JSON.parse(projection.value[0].value.budget),expected);
+    }
+  });
+}
+
+test('dual storage reconciles both balances by period and retains the stricter hold and limit', async t => {
+  const home = await directory(t), dual = new DualTokenStore(home);
+  const text = new TextTokenStore(join(home,'tokens.lino')), binary = new BinaryTokenStore(join(home,'tokens.bin'));
+  const held = await record();
+  const budget = {limit_microusd:200,reset:'daily',basis:'actual',spent_microusd:70,spent_actual_microusd:35,reserved_microusd:2,period_started_at:0};
+  await text.put({...held,budget});
+  await binary.put({...held,budget:{...budget,limit_microusd:180,spent_microusd:100,spent_actual_microusd:25,reserved_microusd:4}});
+  await dual.transaction(() => {});
+  const merged = {...budget,limit_microusd:180,spent_microusd:100,reserved_microusd:4};
+  assert.deepEqual((await text.get(held.id)).budget,merged);
+  assert.deepEqual((await binary.get(held.id)).budget,merged);
+
+  await binary.put({...held,budget:{...budget,period_started_at:86_400,spent_microusd:10,spent_actual_microusd:8}});
+  await dual.transaction(() => {});
+  assert.deepEqual((await text.get(held.id)).budget,{...merged,period_started_at:86_400,spent_microusd:10,spent_actual_microusd:8});
+});
+
+test('dual storage repairs the malformed legacy binary field from the matching text budget', async t => {
+  const home = await directory(t), binaryPath = join(home,'tokens.bin');
+  const held = await record();
+  held.budget = {limit_microusd:200,reset:'none',spent_microusd:70,reserved_microusd:2,period_started_at:1000};
+  const document = decodeLino(encodeTokenRecords([held]));
+  document.value[0].value.budget = held.budget;
+  await writeFile(join(home,'tokens.lino'),encodeLino(document));
+  const legacyScalar = Buffer.from('[object Object]').toString('base64').replace(/=+$/,'');
+  const links = tokenSemanticLinks([held]).map(([source,target]) =>
+    [source,source.endsWith('/Field/budget') ? `${source}/Value/${legacyScalar}` : target]);
+  await writeFile(binaryPath,encodeDoublets(links));
+
+  const binary = new BinaryTokenStore(binaryPath);
+  await assert.rejects(binary.list(),/Legacy binary token budget is unreadable/);
+  const dual = new DualTokenStore(home);
+  await dual.transaction(() => {});
+  const expected = {...held.budget,basis:'list'};
+  assert.deepEqual((await binary.get(held.id)).budget,expected);
+  const budgets = await new TokenManager({secret,store:dual,clock:() => 1000}).budgetUsages();
+  assert.equal(budgets[held.id].spent_list_usd,0.000070);
+  assert.equal(budgets[held.id].spent_actual_usd,0.000070);
+});
+
 test('durable replacement recovery respects commit markers and never resurrects removed prior state',async t => {
   const home = await directory(t), path = join(home,'state.lino'), rollback = join(home,'.state.lino.router-rollback'), commit = join(home,'.state.lino.router-commit');
   await writeFile(path,'new'); await writeFile(rollback,Buffer.from('\x01old')); await recoverTransactionalWrite(path); assert.equal(await readFile(path,'utf8'),'old');

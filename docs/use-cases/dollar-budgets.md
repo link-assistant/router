@@ -4,6 +4,8 @@
 > "$5 a day across every model", and refuse its requests with HTTP 429 once
 > they no longer fit. This is
 > [issue #835](https://github.com/link-assistant/router/issues/835).
+> Provider-adjusted spend and the enforcement basis are covered by
+> [issue #841](https://github.com/link-assistant/router/issues/841).
 
 `max_tokens` caps a count of tokens, which costs very different amounts on
 different models. A dollar budget caps what the token spends, whichever models
@@ -11,8 +13,8 @@ it reaches.
 
 ## 1. Issue a budgeted token
 
-Budgets are set through the management API. Send `budget_usd` and, optionally,
-`budget_reset` with the administrator credential:
+Budgets are set through the management API. Send `budget_usd` with the
+administrator credential and optionally set `budget_reset` and `budget_basis`.
 
 ```bash
 curl -s -X POST http://localhost:8080/api/management/tokens \
@@ -25,21 +27,28 @@ curl -s -X POST http://localhost:8080/api/management/tokens \
 | --- | --- |
 | `budget_usd` | The limit in US dollars. It must be greater than zero; amounts are kept to the micro-dollar ($0.000001). |
 | `budget_reset` | `"daily"` sets the spend back to zero at every 00:00 UTC. `"none"` (the default) makes the limit a lifetime total. Needs `budget_usd`. |
+| `budget_basis` | `"list"` (the default) enforces list price. `"actual"` enforces the selected provider's cost after applying its multiplier. Needs `budget_usd`. |
 
-A daily reset zeroes the period's spend, not the token: the token keeps its
-id, its other limits and its history.
+`POST /api/management/tokens/client` accepts the same budget fields when
+issuing a token bound to a managed client such as `openai-chat`.
 
-`POST /api/management/tokens/rotate-client` accepts the same two fields.
-Without them, the replacement token keeps the budget **and the spend so far in
-the current period**, so rotating a credential never hands out fresh money.
-With them, the replacement gets the new limit or reset kind and keeps the
-spend. Requests still in flight when you rotate settle against the token they
-were admitted under.
+A daily reset clears both ledgers for the period. The token keeps its id,
+other limits, and history.
+
+`POST /api/management/tokens/rotate-client` accepts the same fields.
+Rotation carries both ledgers into the replacement and preserves any setting
+you omit. Requests still in flight settle against the token that admitted
+them. For records from before dual reporting, the historical list total
+initializes both balances.
+
+Older JavaScript releases could write an unreadable budget to `tokens.bin`.
+With dual storage, the next mutation repairs the binary projection from the
+matching budget in `tokens.lino`. If a binary-only store contains the unreadable
+value, restore a backup with the original budget before reopening it.
 
 ## 2. Price the models
 
-A request can only be charged if its model has a price. The router looks for
-one in this order:
+The router looks for the model list price in this order.
 
 1. An operator override in the runtime configuration's `pricing` section
    (see [runtime-configuration.md](runtime-configuration.md#model-prices)).
@@ -69,22 +78,45 @@ output-per-mtok = 0.6
 ```
 
 The same section can be changed at run time with
-`PATCH /api/management/config`. A token with a budget that requests a model
-with no price is refused with HTTP 403 and `"code": "budget_price_unknown"`,
-because its cost cannot be bounded. Tokens without a budget are never priced
-and are not affected.
+`PATCH /api/management/config`.
+
+Set `cost_multiplier` in a provider record through
+`POST /api/management/providers` or in a provider import. A factor of `0.8`
+charges 80% of list price, and `0` represents a flat-rate subscription with
+no incremental inference cost. Factors must be finite and non-negative.
+
+Use `[[pricing.provider]]` to override the multiplier for an exact provider
+name, including a built-in route.
+
+```toml
+[[pricing.provider]]
+name = "reseller"
+cost-multiplier = 0.8
+```
+
+The runtime override takes precedence over the stored multiplier.
+Built-in subscription routes and z.ai Coding Plan default to zero. Other
+providers default to one. The list price is shared between routes, while each
+route applies its own factor to calculate actual cost.
+
+If the enforced ledger requires a list rate and the model has no known price,
+the router returns HTTP 403 with `"code": "budget_price_unknown"`. With
+`budget_basis: "actual"`, a zero-factor route may run without a known list
+price. Its list total skips that request. Tokens without a dollar budget
+continue to work with unpriced models.
 
 ## 3. How a request is charged
 
 1. **Reserve.** Before any upstream call, the router quotes the request's worst
    case: the estimated prompt plus its declared output cap (`max_tokens`,
    `max_output_tokens` and so on), priced at the model's dearest input rate
-   and its output rate. The request is admitted only if
-   `spent + reserved + quote <= budget`, and the quote is reserved in the same
-   locked read-modify-write that admits it. Concurrent requests therefore
-   cannot overshoot the budget together.
+   and its output rate. The selected ledger's quote is held in the same
+   locked operation that admits the request. Concurrent requests share the
+   available balance. If failover selects another provider, the router checks
+   that provider's quote before forwarding.
 2. **Settle.** When the response finishes, the reservation is released and the
-   actual cost of the reported usage is added to the spend. Uncached input,
+   reported usage is priced into both ledgers. The multiplier is applied to
+   the list total and rounded to the closest micro-USD. Uncached input,
    cache reads and output are each charged at their own rate. Tokens reported
    only as part of a total are charged at the dearest rate. A streamed response
    settles from its final usage event. A request that fails, or reports no
@@ -132,14 +164,20 @@ fields in its error event.
       "label": "resume-app",
       "budget_usd": 5.0,
       "budget_reset": "daily",
+      "budget_basis": "actual",
       "spent_usd": 4.9958,
+      "spent_list_usd": 4.9958,
+      "spent_actual_usd": 3.99664,
       "reserved_usd": 0.0,
-      "remaining_usd": 0.0042,
+      "remaining_usd": 1.00336,
       "reset_at": "2026-12-02T00:00:00+00:00"
     }
   }
 }
 ```
+
+`spent_usd` remains an alias for `spent_list_usd`. Both `reserved_usd` and
+`remaining_usd` use the enforced basis.
 
 A finished daily period is rolled over in the report, so the figures always
 describe the current day.
@@ -152,8 +190,8 @@ describe the current day.
   past the budget by at most one request's surplus. The next request is then
   refused.
 - Cache writes are charged at the uncached input rate.
-- Byte-transparent native service routes cannot read a model or usage from
-  the request, so they refuse budgeted tokens with `budget_price_unknown`.
+- Native relay operations without a model-based admission and usage path
+  refuse budgeted tokens with `budget_price_unknown`.
 - Aborting a stream mid-way when it runs over is not implemented. A stream
   always runs to completion and is settled from its final usage.
 - Subscription entitlements (`/api/subscription/*`) are not budgets and are

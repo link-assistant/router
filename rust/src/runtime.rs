@@ -878,6 +878,7 @@ fn run_tokens(config: &Config, op: &TokenOp) -> ExitCode {
                 account: account.as_deref(),
                 budget_limit_microusd: None,
                 budget_reset: None,
+                budget_basis: None,
             },
         ) {
             Ok(t) => {

@@ -13,8 +13,11 @@
 use serde_json::Value;
 
 use crate::app_state::AppState;
+use crate::config::UpstreamProvider;
+use crate::providers::{ProviderKind, ResolvedProvider};
+use crate::storage::SpendQuote;
 use crate::token::TokenError;
-use crate::token_budget::ModelPrice;
+use crate::token_budget::{CostMultiplier, ModelPrice};
 use crate::usage::ReservationGuard;
 use crate::usage_cost::MoneyReservation;
 
@@ -46,29 +49,108 @@ pub fn admit_priced(
     model: Option<&str>,
     fallback: impl FnOnce() -> Option<ModelPrice>,
 ) -> Result<ReservationGuard, TokenError> {
+    admit_on_route(
+        state,
+        token_id,
+        body,
+        model,
+        ProviderCost::upstream(state.upstream_provider),
+        fallback,
+    )
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct ProviderCost<'a> {
+    name: &'a str,
+    multiplier: CostMultiplier,
+}
+
+impl<'a> ProviderCost<'a> {
+    pub(crate) const fn upstream(provider: UpstreamProvider) -> Self {
+        let multiplier = if provider.subscription_provider().is_some()
+            || matches!(provider, UpstreamProvider::ZaiCodingPlan)
+        {
+            CostMultiplier::FREE
+        } else {
+            CostMultiplier::LIST
+        };
+        Self {
+            name: provider.as_str(),
+            multiplier,
+        }
+    }
+
+    pub(crate) fn registered(
+        name: &'a str,
+        kind: ProviderKind,
+        multiplier: Option<CostMultiplier>,
+    ) -> Self {
+        let default = if kind == ProviderKind::ZaiCodingPlan {
+            CostMultiplier::FREE
+        } else {
+            CostMultiplier::LIST
+        };
+        Self {
+            name,
+            multiplier: multiplier.unwrap_or(default),
+        }
+    }
+
+    pub(crate) fn resolved(provider: &'a ResolvedProvider) -> Self {
+        Self::registered(&provider.name, provider.kind, provider.cost_multiplier)
+    }
+}
+
+/// Reserve the selected ledger and retain the route's rates through settlement.
+pub(crate) fn admit_on_route(
+    state: &AppState,
+    token_id: &str,
+    body: &Value,
+    model: Option<&str>,
+    provider: ProviderCost<'_>,
+    fallback: impl FnOnce() -> Option<ModelPrice>,
+) -> Result<ReservationGuard, TokenError> {
     let estimate = crate::token_reservation::estimate(body);
     let model = model
         .filter(|model| !model.is_empty())
         .or_else(|| body.get("model").and_then(Value::as_str))
         .unwrap_or_default();
-    let mut money = None;
-    let budgeted = state.token_manager.enforce_spending_budget(
+    let mut pricing = None;
+    let reserved = state.token_manager.enforce_priced_budget(
         token_id,
         estimate.total(),
         || {
-            let price = model_price(state, model).or_else(fallback)?;
-            let reserved_microusd = price.quote(estimate.input, estimate.output);
-            money = Some(MoneyReservation {
-                price,
-                reserved_microusd,
-            });
-            Some(reserved_microusd)
+            let multiplier = state
+                .request_log
+                .runtime_config()
+                .and_then(|config| config.provider_multiplier(provider.name))
+                .unwrap_or(provider.multiplier);
+            let price = model_price(state, model).or_else(fallback);
+            let list = price.map(|price| price.quote(estimate.input, estimate.output));
+            let actual = if multiplier == CostMultiplier::FREE {
+                Some(0)
+            } else {
+                list.map(|list| multiplier.apply(list))
+            };
+            pricing = Some((price.unwrap_or_default(), multiplier));
+            SpendQuote { list, actual }
         },
         model,
     )?;
+    let money = pricing
+        .zip(reserved)
+        .map(|((price, multiplier), reserved_microusd)| {
+            (
+                MoneyReservation {
+                    price,
+                    reserved_microusd,
+                },
+                multiplier,
+            )
+        });
     Ok(
         ReservationGuard::new(state.token_manager.clone(), token_id, estimate.total())
-            .with_money(money.filter(|_| budgeted)),
+            .with_priced_money(money),
     )
 }
 

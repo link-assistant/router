@@ -14,4 +14,23 @@ The model catalog release for issue #727 adds `model_catalog_sources` to the pub
 
 The dollar-budget release for issue #835 adds `budget` to the public `TokenRecord` and `IssueRequest` structs, `budget_limit_microusd` and `budget_reset` to `RotateOverrides`, `budget_usd` and `budget_reset` to the `IssueTokenRequest` and `RotateClientTokenRequest` bodies, and an optional `token_budgets` map to `UsageSnapshot` (not listed in `required`, so the v1 contract stays backward compatible). Exhaustive literals must add `budget: None` (or the new rotation fields as `None`), or use `..Default::default()` where the struct implements `Default`. Stored records and request bodies without these fields keep deserializing unchanged. This addition uses the same documented minor-release exception for constructible structs. Exhaustive `TokenError` matches must handle `BudgetExceeded(DollarBudgetFacts)` and `BudgetPriceUnknown(String)` under the existing enum-variant exception.
 
+Issue #841 adds `budget_basis` to `IssueTokenRequest`,
+`IssueClientTokenRequest`, `RotateClientTokenRequest` and Rust's
+`RotateOverrides`. `ProviderRecord`, `RedactedProviderRecord`,
+`ProviderUpsert` and `ResolvedProvider` expose `cost_multiplier`. Rust code
+using complete literals for those types can supply `None` for the optional
+fields. `TokenBudget::new` initializes both ledgers and defaults to list
+enforcement. Complete `TokenBudget` literals can supply
+`basis: BudgetBasis::List` and `spent_actual_microusd: None` to use the list
+balance as the initial actual balance. `TokenBudgetUsage` now has
+`budget_basis`, `spent_list_usd` and `spent_actual_usd`. These fields are
+optional in the v1 usage schema for older JSON producers. Router usage
+responses include all three for every budgeted token.
+
+A custom JavaScript token manager can keep using the numeric list quote
+callback to charge list prices. The native manager uses the additional route
+quote callback and atomically reprices the reservation on failover. Custom
+managers supporting both ledgers can implement `replaceSpending` and return
+the selected reservation amount as `reserved_microusd`.
+
 Official package versions must equal Cargo.toml, the catalog and the release tag. Release preparation regenerates metadata before committing and tagging; packaging runs with the tag as the Actions source ref. Published archives, contracts and packages are attested and verified against the exact tag and commit before stable promotion. npm and PyPI trusted publishers must be configured for this repository's `release.yml`; missing registry authorization fails the gate instead of marking a partially published release delivered.
