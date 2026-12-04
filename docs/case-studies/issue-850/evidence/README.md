@@ -12,6 +12,8 @@ sha256sum /tmp/router-850-run-47058814983.log
 
 Compare the digest to `archives/uncompressed.sha256`. The case-study line numbers refer to restored data.
 
+The `fe89` Release gate and change detection logs record admission and the input flags for merge `6ab9f908`. The same merge's Release audit and lint logs preserve the editable Python package build and the exact terminology failure. The Actions analysis log preserves the completed upload and the same 31 exporter diagnostics. The CodeQL receipts distinguish a successful PR check from the pre-existing alert on the exact-release audit job. The Docker and upgrade logs record the real DNS relay, fresh upgrade build, and the ordinary upgrade from v1.29.0.
+
 `pr-844-direct-merge-tree.diff` is the two-commit raw Git comparison of the archived tested merge `633273d7` and the final main merge `8baa0ad3`. It records the exact blob and mode removed. `v1.27.0-source.json` identifies the immutable tag source and the dependency version its audit reads. The `codeql-analysis-*.json` receipts record processing and result counts for the Actions scans on main and the two pull requests. The first-upload and all-languages receipts preserve the CodeQL app's interim warning and final success for `ab6285f88`. The Security job receipt gives each language job's completion time.
 
 The managed Dependabot uv update records include the failed job's annotations and exact-head run receipt. The two raw job logs compare its failed update-job authorization with the successful response on the previous version commit using the same updater image.
