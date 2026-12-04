@@ -31,10 +31,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      # Cargo's package source root excludes sibling fixtures used by native
+      # Cargo's package source root excludes sibling translation sources used by native
       # include!/#[path] oracles. Load that existing source into the analyzer's
       # VFS without excluding tests or changing their build configuration.
-      CODEQL_EXTRACTOR_RUST_OPTION_EXTRA_INCLUDES: ${{ github.workspace }}/tools/translation/test/fixtures
+      CODEQL_EXTRACTOR_RUST_OPTION_EXTRA_INCLUDES: ${{ github.workspace }}/tools/translation
     permissions:
       contents: read
       security-events: write
