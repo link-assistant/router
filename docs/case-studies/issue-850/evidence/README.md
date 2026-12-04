@@ -18,4 +18,6 @@ The managed Dependabot uv update records include the failed job's annotations an
 
 `default-open-dependabot-alerts.jsonl` and `default-open-dependabot-alerts-2026-12-04.json` retain the open default-branch alerts reported by two pushes. All point to the same captured `formal-ai` manifest.
 
+`checkout-144512119720.json` records the successful checkout and job alongside the two failure annotations from the recovered Git fetch. The complete Security workflow archive is `run-47178843468.log`.
+
 `github-status-ty2lj8g7ps5q.json` retains the GitHub Status incident updates and times that overlap the cancelled v1.28.1 source resolver.
