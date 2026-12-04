@@ -1,0 +1,12 @@
+{
+  "id": 2313484732,
+  "created_at": "2026-12-04T03:15:00Z",
+  "error": "",
+  "analysis_key": ".github/workflows/security.yml:codeql",
+  "category": ".github/workflows/security.yml:codeql/language:actions",
+  "results_count": 0,
+  "rules_count": 17,
+  "commit_sha": "9c3a2d4a0105595b31545014a32954e63601861a",
+  "sarif_id": "e3a89a9c-ef90-11f1-80d6-dd6386aef121",
+  "url": "https://api.github.com/repos/link-assistant/router/code-scanning/analyses/2313484732"
+}
