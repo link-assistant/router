@@ -211,11 +211,16 @@ impl TokenBudget {
         }
     }
 
+    /// Spend on the ledger enforced by the budget.
+    #[must_use]
+    pub const fn spent_for_basis(&self) -> u64 {
+        self.basis.select(self.spent_microusd, self.actual_spent())
+    }
+
     /// Spent plus reserved.
     #[must_use]
     pub const fn committed(&self) -> u64 {
-        self.basis
-            .select(self.spent_microusd, self.actual_spent())
+        self.spent_for_basis()
             .saturating_add(self.reserved_microusd)
     }
 

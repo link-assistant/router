@@ -193,6 +193,110 @@ fn final_usage_is_trusted_over_the_estimate() {
 }
 
 #[test]
+fn a_cost_receipt_requires_both_a_price_and_final_measured_usage() {
+    let price = ModelPrice {
+        input: 1_000_000,
+        cached_input: 1_000_000,
+        output: 1_000_000,
+    };
+    let free = ModelPrice {
+        input: 0,
+        cached_input: 0,
+        output: 0,
+    };
+    let complete = sse(&[json!({"choices": [], "usage": {"total_tokens": 5}})]);
+    let missing = sse(&[json!({"type": "response.completed", "response": {}})]);
+    let partial = sse(&[
+        json!({"candidates": [{"content": {"parts": [{"text": "abcdefgh"}]}}],
+        "usageMetadata": {"promptTokenCount": 3}}),
+    ]);
+    for (model_price, body, expected) in [
+        (Some(price), &complete, Some(5)),
+        (Some(free), &complete, Some(0)),
+        (None, &complete, None),
+        (Some(price), &missing, None),
+        (Some(price), &partial, None),
+    ] {
+        let (_manager, _id, mut tracker) = tracker();
+        tracker.price = model_price;
+        tracker.feed(body);
+        assert_eq!(tracker.finish(), expected);
+        assert_eq!(tracker.finish(), None);
+    }
+}
+
+#[test]
+fn native_media_streams_recognize_their_terminal_usage() {
+    for kind in [
+        "image_generation.completed",
+        "image_edit.completed",
+        "transcript.text.done",
+    ] {
+        let (_manager, _id, mut tracker) = tracker();
+        tracker.price = Some(ModelPrice {
+            input: 4_000_000,
+            cached_input: 4_000_000,
+            output: 15_000_000,
+        });
+        tracker.feed(&sse(&[
+            json!({"type":kind,"usage":{"input_tokens":3,"output_tokens":2}}),
+        ]));
+        assert_eq!(tracker.finish(), Some(42), "{kind}");
+    }
+}
+
+#[test]
+fn a_final_usage_event_without_a_trailing_newline_is_settled() {
+    let (manager, id, mut tracker) = tracker();
+    tracker.price = Some(ModelPrice {
+        input: 1_000_000,
+        cached_input: 1_000_000,
+        output: 1_000_000,
+    });
+    tracker.feed(br#"data: {"choices":[],"usage":{"total_tokens":5}}"#);
+
+    assert_eq!(tracker.finish(), Some(5));
+    assert_eq!(used(&manager, &id), 5);
+}
+
+#[test]
+fn the_sse_usage_limit_counts_newlines_and_recovers_at_the_next_event() {
+    let (_manager, _id, mut tracker) = tracker();
+    assert!(!tracker.sse_line(b"data: [DONE]", 5));
+    assert!(tracker.sse_data.is_none());
+    assert!(!tracker.sse_line(b"data: [DONE]", 6));
+    assert!(!tracker.sse_line(b"", 6));
+    assert!(!tracker.sse_line(b"data: [DONE]", 6));
+    assert!(tracker.sse_line(b"", 6));
+
+    tracker.sse_line(b"data: {}", 4);
+    tracker.sse_line(b"data: ", 3);
+    assert_eq!(tracker.sse_data.as_deref(), Some(b"{}\n".as_slice()));
+    tracker.sse_line(b"data: ", 3);
+    assert!(tracker.sse_data.is_none());
+}
+
+#[test]
+fn chat_and_wrapped_gemini_usage_can_arrive_before_the_terminal_event() {
+    let (_manager, _id, mut tracker) = tracker();
+    tracker.json_body = None;
+    for event in [
+        json!({"choices":[{"delta":{"content":"partial"},"finish_reason":null}],
+            "usage":{"total_tokens":1}}),
+        json!({"response":{"candidates":[{}],"usageMetadata":{"promptTokenCount":1}}}),
+    ] {
+        assert!(!tracker.add_json(event.to_string().as_bytes()));
+    }
+    for event in [
+        json!({"choices":[],"usage":{"total_tokens":2}}),
+        json!({"response":{"promptFeedback":{"blockReason":"SAFETY"},
+            "usageMetadata":{"totalTokenCount":2}}}),
+    ] {
+        assert!(tracker.add_json(event.to_string().as_bytes()));
+    }
+}
+
+#[test]
 fn a_stream_cut_before_any_output_is_charged_its_input_only() {
     let (_manager, _id, mut tracker) = tracker();
     tracker.feed(&sse(&[json!({"type": "message_start", "message": {"usage": {"input_tokens": 10, "output_tokens": 1}}})]));

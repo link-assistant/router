@@ -61,6 +61,34 @@ pub async fn usage_endpoint(
     (StatusCode::OK, axum::Json(snap)).into_response()
 }
 
+/// `GET /api/usage/budget` — report the calling token's own budget.
+pub async fn client_budget(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let response = match crate::proxy::authenticate_client(&state, &headers) {
+        Ok(claims) => match crate::budget_usage::for_client(&state.token_manager, &claims.sub) {
+            Ok(Some(usage)) => axum::Json(usage).into_response(),
+            Ok(None) => error_response(
+                StatusCode::UNAUTHORIZED,
+                "authentication_error",
+                "an active issued Router token is required",
+            ),
+            Err(error) => {
+                tracing::warn!("could not read the client token budget: {error}");
+                error_response(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "api_error",
+                    "token budget is unavailable",
+                )
+            }
+        },
+        Err(response) => *response,
+    };
+    (
+        [(axum::http::header::CACHE_CONTROL, "private, no-store")],
+        response,
+    )
+        .into_response()
+}
+
 /// `GET /api/management/accounts` — admin-only health snapshot of configured accounts.
 pub async fn accounts_endpoint(
     State(state): State<AppState>,

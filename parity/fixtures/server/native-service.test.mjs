@@ -27,7 +27,8 @@ test('native HEAD retains upstream upgrade rejection while cancelling its actual
   for(const path of ['/api/services/openai/v1/responses','/api/services/openai/v1/realtime']){const response=await router.fetch(req(path,'HEAD'));assert.equal(response.status,426);assert.equal(await response.text(),'');assert.equal(response.headers.get('x-request-id'),'upgrade-fixture');}
 });
 test('canonical route matcher accepts declared methods and rejects unlisted vendor operations',() => {
-  assert.equal(HTTP_ROUTES.length,368);
+  assert.equal(HTTP_ROUTES.length,370);
+  assert.ok(matchHTTPRoute('GET','/api/usage/budget'));
   assert.ok(matchHTTPRoute('GET','/api/services/anthropic/v1/skills/s/versions/1/content'));
   assert.equal(matchHTTPRoute('POST','/api/services/openai/v1/arbitrary'),undefined);
   assert.equal(matchHTTPRoute('DELETE','/api/services/openai/v1/models/m'),undefined);

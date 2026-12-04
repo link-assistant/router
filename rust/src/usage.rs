@@ -19,10 +19,12 @@
 use serde_json::Value;
 
 use crate::token::TokenManager;
-use crate::token_budget::CostMultiplier;
+use crate::token_budget::{BudgetBasis, CostMultiplier, ModelPrice, PricedUsage};
 use crate::usage_cost::{CostParts, MoneyReservation};
 
-type PricedReservation = (MoneyReservation, CostMultiplier);
+type PricedReservation = (MoneyReservation, CostMultiplier, BudgetBasis);
+
+const MAX_SSE_DATA_BYTES: usize = 32 * 1024 * 1024;
 
 /// Extract input plus output tokens from one vendor JSON payload.
 #[must_use]
@@ -159,8 +161,7 @@ fn reports_final_usage(value: &crate::translation_core::Json) -> bool {
         Some("message_delta") => value
             .get("usage")
             .is_some_and(crate::translation_core::Json::is_object),
-        Some("response.completed" | "response.incomplete" | "response.failed") => true,
-        Some(_) => false,
+        Some(kind) => kind == "response.failed" || completes_native_usage(kind),
         None => {
             // OpenAI sends a usage object only on the final chunk.
             if value
@@ -171,16 +172,31 @@ fn reports_final_usage(value: &crate::translation_core::Json) -> bool {
             }
             let gemini_value = value.get("response").unwrap_or(value);
             gemini_value.get("usageMetadata").is_some()
-                && gemini_value
-                    .get("candidates")
-                    .and_then(crate::translation_core::Json::as_array)
-                    .is_some_and(|candidates| {
-                        candidates
-                            .iter()
-                            .any(|candidate| candidate.get("finishReason").is_some())
-                    })
+                && (gemini_value
+                    .pointer("/promptFeedback/blockReason")
+                    .is_some()
+                    || gemini_value
+                        .get("candidates")
+                        .and_then(crate::translation_core::Json::as_array)
+                        .is_some_and(|candidates| {
+                            candidates
+                                .iter()
+                                .any(|candidate| candidate.get("finishReason").is_some())
+                        }))
         }
     }
+}
+
+pub(crate) fn completes_native_usage(kind: &str) -> bool {
+    matches!(
+        kind,
+        "response.completed"
+            | "response.incomplete"
+            | "response.done"
+            | "image_generation.completed"
+            | "image_edit.completed"
+            | "transcript.text.done"
+    )
 }
 
 /// Characters per estimated output token for a stream cut short.
@@ -214,12 +230,13 @@ fn first_u64(
 pub struct UsageTracker {
     manager: TokenManager,
     token_id: String,
-    json_body: Vec<u8>,
+    /// Buffers possible JSON until the first SSE data line identifies the stream.
+    json_body: Option<Vec<u8>>,
     buffer: Vec<u8>,
+    sse_data: Option<Vec<u8>>,
     total_tokens: u64,
     input_tokens: u64,
     output_tokens: u64,
-    saw_sse: bool,
     /// Characters of model output relayed so far.
     streamed_chars: u64,
     /// Whether the upstream reported its final usage for the turn.
@@ -230,6 +247,10 @@ pub struct UsageTracker {
     cost: CostParts,
     /// The dollar reservation, when the token has a dollar budget.
     money: Option<PricedReservation>,
+    price: Option<ModelPrice>,
+    receipt: Option<crate::cost_response::Receipt>,
+    reported: bool,
+    settled: bool,
 }
 
 impl UsageTracker {
@@ -252,25 +273,32 @@ impl UsageTracker {
         Self {
             manager,
             token_id: token_id.into(),
-            json_body: Vec::new(),
+            json_body: Some(Vec::new()),
             buffer: Vec::new(),
+            sse_data: Some(Vec::new()),
             total_tokens: 0,
             input_tokens: 0,
             output_tokens: 0,
-            saw_sse: false,
             streamed_chars: 0,
             saw_final_usage: false,
             reserved_tokens,
             cost: CostParts::default(),
             money: None,
+            price: None,
+            receipt: None,
+            reported: false,
+            settled: false,
         }
     }
 
     /// Settle a dollar reservation along with the token one (issue #835).
     #[must_use]
     pub const fn with_money(mut self, money: Option<MoneyReservation>) -> Self {
+        if let Some(money) = money {
+            self.price = Some(money.price);
+        }
         self.money = match money {
-            Some(money) => Some((money, CostMultiplier::LIST)),
+            Some(money) => Some((money, CostMultiplier::LIST, BudgetBasis::List)),
             None => None,
         };
         self
@@ -278,32 +306,69 @@ impl UsageTracker {
 
     /// Feed the next raw response chunk.
     pub fn feed(&mut self, bytes: &[u8]) {
-        if !self.saw_sse {
-            self.json_body.extend_from_slice(bytes);
+        if self.settled {
+            return;
+        }
+        if let Some(body) = &mut self.json_body {
+            body.extend_from_slice(bytes);
         }
         self.buffer.extend_from_slice(bytes);
+        let mut final_turn = false;
         while let Some(newline) = self.buffer.iter().position(|byte| *byte == b'\n') {
             let mut line: Vec<u8> = self.buffer.drain(..=newline).collect();
             while matches!(line.last(), Some(b'\n' | b'\r')) {
                 line.pop();
             }
-            let Some(data) = line.strip_prefix(b"data:") else {
-                continue;
-            };
-            self.saw_sse = true;
-            self.json_body.clear();
-            self.add_json(data.strip_prefix(b" ").unwrap_or(data));
+            final_turn |= self.sse_line(&line, MAX_SSE_DATA_BYTES);
+        }
+        if final_turn
+            && self.saw_final_usage
+            && self.reported
+            && self.price.is_some()
+            && self.receipt.is_some()
+        {
+            let _ = self.finish();
         }
     }
 
-    fn add_json(&mut self, bytes: &[u8]) {
+    fn sse_line(&mut self, line: &[u8], max_data_bytes: usize) -> bool {
+        if line.is_empty() {
+            return self.end_sse_event();
+        }
+        let Some(data) = line.strip_prefix(b"data:") else {
+            return false;
+        };
+        self.json_body = None;
+        let data = data.strip_prefix(b" ").unwrap_or(data);
+        if let Some(event) = &mut self.sse_data {
+            let separator = usize::from(!event.is_empty());
+            let appended_bytes = data.len().saturating_add(separator);
+            if event.len().saturating_add(appended_bytes) > max_data_bytes {
+                self.sse_data = None;
+            } else {
+                if separator != 0 {
+                    event.push(b'\n');
+                }
+                event.extend_from_slice(data);
+            }
+        }
+        false
+    }
+
+    fn end_sse_event(&mut self) -> bool {
+        self.sse_data
+            .replace(Vec::new())
+            .is_some_and(|event| !event.is_empty() && self.add_json(&event))
+    }
+
+    fn add_json(&mut self, bytes: &[u8]) -> bool {
         if bytes == b"[DONE]" {
-            return;
+            return true;
         }
         let Ok(value) = serde_json::from_slice::<Value>(bytes) else {
-            return;
+            return false;
         };
-        if self.saw_sse {
+        if self.json_body.is_none() {
             self.streamed_chars = self
                 .streamed_chars
                 .saturating_add(streamed_output_chars(&value) as u64);
@@ -314,10 +379,23 @@ impl UsageTracker {
         }
         self.cost.add(&value);
         if let Some((total, input, output)) = token_parts(&value) {
+            self.reported = true;
             self.total_tokens = self.total_tokens.max(total.unwrap_or(0));
             self.input_tokens = self.input_tokens.max(input.unwrap_or(0));
             self.output_tokens = self.output_tokens.max(output.unwrap_or(0));
         }
+        let kind = value.get("type").and_then(Value::as_str);
+        kind.is_some_and(|kind| kind == "message_stop" || completes_native_usage(kind))
+            || kind.is_none()
+                && reports_final_usage(&value)
+                && (value.get("usageMetadata").is_some()
+                    || value.get("response").is_some()
+                    || value["choices"].as_array().is_some_and(|choices| {
+                        choices.is_empty()
+                            || choices
+                                .iter()
+                                .any(|choice| choice["finish_reason"].is_string())
+                    }))
     }
 
     /// The usage this tracker would settle now.
@@ -343,7 +421,7 @@ impl UsageTracker {
 
     /// Output estimated from streamed content when the final usage is missing.
     const fn estimated_output(&self) -> u64 {
-        if self.saw_sse && !self.saw_final_usage {
+        if self.json_body.is_none() && !self.saw_final_usage {
             self.streamed_chars.div_ceil(ESTIMATED_CHARS_PER_TOKEN)
         } else {
             0
@@ -365,6 +443,8 @@ pub struct ReservationGuard {
     token_id: String,
     reserved_tokens: u64,
     money: Option<PricedReservation>,
+    price: Option<ModelPrice>,
+    receipt: Option<crate::cost_response::Receipt>,
 }
 
 impl ReservationGuard {
@@ -375,22 +455,36 @@ impl ReservationGuard {
             token_id: token_id.into(),
             reserved_tokens,
             money: None,
+            price: None,
+            receipt: None,
         }
     }
 
     /// Hold a dollar reservation too (issue #835).
     #[must_use]
-    pub const fn with_money(mut self, money: Option<MoneyReservation>) -> Self {
-        self.money = match money {
-            Some(money) => Some((money, CostMultiplier::LIST)),
+    pub const fn with_money(self, money: Option<MoneyReservation>) -> Self {
+        self.with_priced_money(match money {
+            Some(money) => Some((money, CostMultiplier::LIST, BudgetBasis::List)),
             None => None,
-        };
-        self
+        })
     }
 
     pub(crate) const fn with_priced_money(mut self, money: Option<PricedReservation>) -> Self {
         self.money = money;
+        if let Some((money, _, _)) = money {
+            self.price = Some(money.price);
+        }
         self
+    }
+
+    pub(crate) fn report_cost(mut self, price: Option<ModelPrice>) -> Self {
+        self.price = price;
+        self.receipt = crate::cost_response::Receipt::for_admission(price.is_some());
+        self
+    }
+
+    pub(crate) const fn is_priced(&self) -> bool {
+        self.price.is_some()
     }
 
     /// Tokens reserved for this request.
@@ -407,6 +501,8 @@ impl ReservationGuard {
         let mut tracker =
             UsageTracker::with_reservation(self.manager.clone(), self.token_id.clone(), reserved);
         tracker.money = self.money.take();
+        tracker.price = self.price.take();
+        tracker.receipt = self.receipt.take();
         tracker
     }
 
@@ -421,6 +517,8 @@ impl ReservationGuard {
             token_id: self.token_id.clone(),
             reserved_tokens: std::mem::take(&mut self.reserved_tokens),
             money: self.money.take(),
+            price: self.price.take(),
+            receipt: self.receipt.take(),
         }
     }
 
@@ -436,26 +534,31 @@ impl ReservationGuard {
             unclassified: actual,
             ..Default::default()
         };
-        self.release(actual, &priced);
+        self.release(actual, &priced, false);
     }
 
     /// Release the reservation now, recording the usage `response` reports.
     pub fn settle_response(mut self, response: &Value) {
-        let actual = token_count(response).unwrap_or(0);
+        let actual = token_count(response);
         let mut parts = CostParts::default();
         parts.add(response);
-        self.release(actual, &parts.priced(0, actual));
+        let tokens = actual.unwrap_or(0);
+        self.release(tokens, &parts.priced(0, tokens), actual.is_some());
     }
 
-    fn release(&mut self, actual: u64, priced: &crate::token_budget::PricedUsage) {
+    fn release(&mut self, actual: u64, priced: &PricedUsage, reported: bool) {
         let reserved = std::mem::take(&mut self.reserved_tokens);
-        settle(
+        let cost = settle(
             &self.manager,
             &self.token_id,
             reserved,
             actual,
-            self.money.take().map(|money| (money, priced)),
+            self.money.take(),
+            self.price.take().map(|price| price.cost(priced)),
         );
+        if let Some(receipt) = &self.receipt {
+            receipt.record(cost.filter(|_| reported));
+        }
     }
 }
 
@@ -464,7 +567,7 @@ impl Drop for ReservationGuard {
         if self.reserved_tokens == 0 && self.money.is_none() {
             return;
         }
-        self.release(0, &crate::token_budget::PricedUsage::default());
+        self.release(0, &PricedUsage::default(), false);
     }
 }
 
@@ -474,44 +577,55 @@ fn settle(
     token_id: &str,
     reserved_tokens: u64,
     actual_tokens: u64,
-    money: Option<(PricedReservation, &crate::token_budget::PricedUsage)>,
-) {
-    let result = match money {
-        Some(((money, multiplier), priced)) => {
-            let list = money.price.cost(priced);
-            manager.settle_priced_spending(
+    money: Option<PricedReservation>,
+    cost: Option<u64>,
+) -> Option<u64> {
+    let (result, cost) = match money {
+        Some((money, multiplier, basis)) => {
+            let list = cost.unwrap_or_default();
+            let actual = multiplier.apply(list);
+            let result = manager.settle_priced_spending(
                 token_id,
                 crate::storage::Spend {
                     reserved_tokens,
                     actual_tokens,
                     reserved_microusd: money.reserved_microusd,
-                    actual_microusd: multiplier.apply(list),
+                    actual_microusd: actual,
                 },
                 list,
-            )
+            );
+            (result, cost.map(|_| basis.select(list, actual)))
         }
-        None if reserved_tokens > 0 || actual_tokens > 0 => {
-            manager.settle_token_usage(token_id, reserved_tokens, actual_tokens)
-        }
-        None => Ok(()),
+        None if reserved_tokens > 0 || actual_tokens > 0 => (
+            manager.settle_token_usage(token_id, reserved_tokens, actual_tokens),
+            cost,
+        ),
+        None => (Ok(()), cost),
     };
     if let Err(error) = result {
         tracing::warn!(token_id = %token_id, "failed to persist token usage: {error}");
+        return None;
     }
+    cost
 }
 
-impl Drop for UsageTracker {
-    fn drop(&mut self) {
-        if !self.saw_sse {
-            let body = std::mem::take(&mut self.json_body);
-            self.add_json(&body);
-        } else if !self.buffer.is_empty() {
-            let remaining = std::mem::take(&mut self.buffer);
-            let data = remaining
-                .strip_prefix(b"data:")
-                .and_then(|value| value.strip_prefix(b" "))
-                .unwrap_or(&remaining);
-            self.add_json(data);
+impl UsageTracker {
+    /// Persist the usage once and return the cost of a complete usage report.
+    pub(crate) fn finish(&mut self) -> Option<u64> {
+        if std::mem::replace(&mut self.settled, true) {
+            return None;
+        }
+        match &mut self.json_body {
+            Some(body) if !self.buffer.starts_with(b"data:") => {
+                let body = std::mem::take(body);
+                self.add_json(&body);
+            }
+            _ => {
+                let remaining = std::mem::take(&mut self.buffer);
+                let remaining = remaining.strip_suffix(b"\r").unwrap_or(&remaining);
+                self.sse_line(remaining, MAX_SSE_DATA_BYTES);
+                self.end_sse_event();
+            }
         }
         let Settlement { tokens, estimated } = self.settlement();
         if estimated {
@@ -525,13 +639,25 @@ impl Drop for UsageTracker {
         // Settle unconditionally: a request that reported no usage still has to
         // give its reservation back, or the budget leaks until restart.
         let priced = self.cost.priced(self.estimated_output(), tokens);
-        settle(
+        let cost = settle(
             &self.manager,
             &self.token_id,
             self.reserved_tokens,
             tokens,
-            self.money.map(|money| (money, &priced)),
-        );
+            self.money.take(),
+            self.price.map(|price| price.cost(&priced)),
+        )
+        .filter(|_| self.reported && self.saw_final_usage);
+        if let Some(receipt) = &self.receipt {
+            receipt.record(cost);
+        }
+        cost
+    }
+}
+
+impl Drop for UsageTracker {
+    fn drop(&mut self) {
+        let _ = self.finish();
     }
 }
 

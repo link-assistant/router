@@ -32,6 +32,7 @@ fn every_registered_route_has_one_canonical_class_and_listener_contract() {
                         RouteId::AggregateModels
                             | RouteId::SubscriptionUsage
                             | RouteId::SubscriptionUsageProvider
+                            | RouteId::ClientBudgetUsage
                             | RouteId::RunLease
                     ));
                     assert!(

@@ -86,7 +86,10 @@ impl Cors {
                 .allow_origin(origins)
                 .allow_methods(methods)
                 .allow_headers(headers)
-                .expose_headers([HeaderName::from_static("x-router-request-id")])
+                .expose_headers([
+                    HeaderName::from_static("x-router-request-id"),
+                    HeaderName::from_static("x-router-cost-usd"),
+                ])
                 .allow_credentials(self.credentials),
         ))
     }

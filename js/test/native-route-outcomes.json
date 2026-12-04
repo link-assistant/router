@@ -364,6 +364,8 @@
   {"route":"POST /api/services/vertex/v1/{path}","status":404,"contract":"vertex-invalid-action","fullParity":false,"errorMessage":"Route not found"},
   {"route":"GET /api/usage","status":404,"contract":"route-unimplemented","fullParity":false,"errorMessage":"Route not found"},
   {"route":"HEAD /api/usage","status":404,"contract":"route-unimplemented","fullParity":false,"errorMessage":"Route not found"},
+  {"route":"GET /api/usage/budget","status":200,"contract":"client-budget","fullParity":false},
+  {"route":"HEAD /api/usage/budget","status":200,"contract":"client-budget","fullParity":false},
   {"route":"GET /api/usage/{provider}","status":404,"contract":"route-unimplemented","fullParity":false,"errorMessage":"Route not found"},
   {"route":"HEAD /api/usage/{provider}","status":404,"contract":"route-unimplemented","fullParity":false,"errorMessage":"Route not found"},
   {"route":"DELETE /api/v3/{path}","status":404,"contract":"github-disabled","fullParity":false,"errorMessage":"Route not found"},

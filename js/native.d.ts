@@ -65,17 +65,21 @@ export interface NativeSpendSettlement {
   actual_microusd: number;
   list_microusd?: number;
 }
-export interface NativeTokenBudgetUsage {
+export interface ClientBudgetUsage {
+  budget_usd: number | null;
+  spent_usd: number;
+  reserved_usd: number;
+  remaining_usd: number | null;
+  reset_at: string | null;
+}
+export interface NativeTokenBudgetUsage extends ClientBudgetUsage {
   label: string;
   budget_usd: number;
   budget_reset: 'daily' | 'none';
   budget_basis: 'list' | 'actual';
-  spent_usd: number;
   spent_list_usd: number;
   spent_actual_usd: number;
-  reserved_usd: number;
   remaining_usd: number;
-  reset_at: string | null;
 }
 type NativeSpendQuote = number | null | { list: number | null; actual: number | null };
 interface NativeSpendAdmission {
@@ -100,6 +104,7 @@ export interface NativeTokenManager {
   replaceSpending?(id: string, reserved: number, quote: () => NativeSpendQuote): Promise<NativeSpendAdmission>;
   settle(id: string, reserved: number, used: number, money?: NativeSpendSettlement): Promise<void>;
   budgetUsages(): Promise<Record<string, NativeTokenBudgetUsage>>;
+  budgetUsageFor(id: string): Promise<ClientBudgetUsage | null>;
 }
 export class RouterCore {
   constructor(options: NativeRouterOptions & { config: Record<string, unknown> });

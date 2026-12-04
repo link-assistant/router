@@ -85,7 +85,12 @@ async fn scope_auth_outcomes(
 }
 
 fn neutral_routes() -> Router<AppState> {
-    Router::new().route(route_template(RouteId::Health), get(proxy::health))
+    Router::new()
+        .route(route_template(RouteId::Health), get(proxy::health))
+        .route(
+            route_template(RouteId::ClientBudgetUsage),
+            get(crate::monitoring_api::client_budget),
+        )
 }
 
 pub(crate) fn management_routes(
@@ -512,10 +517,12 @@ fn inference_routes(state: AppState, config: &Config) -> Router<AppState> {
     {
         routes = routes.route_layer(from_fn_with_state(policy, crate::sensitive_data::route));
     }
-    routes.route_layer(from_fn_with_state(
-        (state, config.enable_anthropic_api),
-        authenticate_inference_route,
-    ))
+    routes
+        .route_layer(axum::middleware::from_fn(crate::cost_response::report_cost))
+        .route_layer(from_fn_with_state(
+            (state, config.enable_anthropic_api),
+            authenticate_inference_route,
+        ))
 }
 
 fn private_service_routes(state: AppState) -> Router<AppState> {

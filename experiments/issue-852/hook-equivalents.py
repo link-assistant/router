@@ -11,11 +11,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def main():
     paths = subprocess.check_output(['git', 'diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], cwd=ROOT).decode().split('\0')
+    added = set(subprocess.check_output(['git', 'diff', '--cached', '--name-only', '--diff-filter=A', '-z'], cwd=ROOT).decode().split('\0'))
     errors, yamls = [], []
     for name in filter(None, paths):
         path = ROOT / name
         data = path.read_bytes()
-        if len(data) > 500 * 1024:
+        # Match check-added-large-files without --enforce-all: existing large
+        # tracked files are not newly added files, including on a main merge.
+        if name in added and len(data) > 500 * 1024:
             errors.append(f'{name}: exceeds check-added-large-files default limit')
         if b'\0' in data or name.endswith(('.gz', '.part01', '.part02', '.part03', '.part04', '.part05', '.part06')):
             continue
