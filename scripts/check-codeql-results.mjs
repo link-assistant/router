@@ -80,7 +80,9 @@ export function checkCodeqlInterpretationLogs(directory) {
       line += 1;
       const match = record.exec(text);
       if (match && text.slice(match[0].length).startsWith('database interpret-results>')) recognized += 1;
-      const levels = ['SPAMMY', 'TRACE', 'DEBUG', 'DETAILS', 'PROGRESS', 'PROGRESS+', 'PROGRESS++', 'PROGRESS+++', 'INFO'];
+      // SPAMMIER is the CLI's verbose query-resolution/path-timing level, not
+      // an extraction warning (retained 2.27.6 receiving logs use it).
+      const levels = ['SPAMMIER', 'SPAMMY', 'TRACE', 'DEBUG', 'DETAILS', 'PROGRESS', 'PROGRESS+', 'PROGRESS++', 'PROGRESS+++', 'INFO'];
       if ((match && !levels.includes(match[1].trim())) ||
           /^(?:\[\d{4}-[^\]]+\][ \t]+)?(?:ERROR|WARNING|WARN): /.test(text) ||
           /^\[\d{4}-[^\]]+\] Exception caught at top level:/.test(text)) {

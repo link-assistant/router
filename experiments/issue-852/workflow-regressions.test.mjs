@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, copyFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
@@ -57,7 +59,45 @@ test('Rust security extraction loads the complete sibling translation source clo
   const source = workflow('security.yml');
   assert.match(source, /CODEQL_EXTRACTOR_RUST_OPTION_EXTRA_INCLUDES: \$\{\{ github.workspace \}\}\/tools\/translation\n/);
   assert.match(source, /language: \[rust, python, javascript-typescript, actions\]/);
-  assert.match(source, /node scripts\/check-codeql-results.mjs codeql-reviewed/);
+  assert.match(source, /node scripts\/check-codeql-results.mjs codeql-results/);
+});
+
+test('the actual CodeQL gate rejects original findings omitted from a PR upload', { timeout: 10000 }, () => {
+  const parsed = spawnSync('ruby', ['-rjson', '-ryaml', '-e', 'puts JSON.generate(YAML.safe_load(STDIN.read))'], {
+    input: workflow('security.yml'), encoding: 'utf8', timeout: 5000,
+  });
+  assert.equal(parsed.status, 0, parsed.stderr);
+  const job = JSON.parse(parsed.stdout).jobs.codeql;
+  assert.equal(job.env.CODEQL_ACTION_DIFF_INFORMED_QUERIES, 'false');
+  const command = job.steps.find(step => step.id === 'result-gate').run;
+  const root = mkdtempSync(join(tmpdir(), 'codeql-original-gate-'));
+  const report = results => JSON.stringify({ version: '2.1.0', runs: [{
+    tool: { driver: { name: 'CodeQL' } }, invocations: [{ executionSuccessful: true }], results,
+  }] });
+  try {
+    for (const dir of ['scripts', '.github/codeql', 'codeql-results', 'codeql-reviewed', 'router-codeql-interpretation']) {
+      mkdirSync(join(root, dir), { recursive: true });
+    }
+    copyFileSync(new URL('../../scripts/check-codeql-results.mjs', import.meta.url), join(root, 'scripts/check-codeql-results.mjs'));
+    writeFileSync(join(root, '.github/codeql/accepted-findings.json'), '[]');
+    writeFileSync(join(root, 'router-codeql-interpretation/interpret.log'),
+      '[2026-12-04 22:37:49] [DETAILS] database interpret-results> Exported results to SARIF.\n');
+    writeFileSync(join(root, 'codeql-reviewed/upload.sarif'), report([]));
+    const original = join(root, 'codeql-results/actions.sarif');
+    writeFileSync(original, report([{ ruleId: 'fixture/outside-pr-diff', message: { text: 'Original finding removed from upload' } }]));
+    const gate = (runCommand = command) => spawnSync('bash', ['-eu', '-c', runCommand], {
+      cwd: root, env: { ...process.env, RUNNER_TEMP: root }, encoding: 'utf8', timeout: 5000,
+    });
+    // Exact 26e666dc8 predecessor: an empty filtered upload hid this finding.
+    const predecessor = gate('node scripts/check-codeql-results.mjs codeql-reviewed .github/codeql/accepted-findings.json "$RUNNER_TEMP/router-codeql-interpretation"');
+    assert.equal(predecessor.status, 0, predecessor.stdout + predecessor.stderr);
+    const refused = gate();
+    assert.equal(refused.status, 1, refused.stdout + refused.stderr);
+    assert.match(refused.stderr, /fixture\/outside-pr-diff/);
+    writeFileSync(original, report([]));
+    const clean = gate();
+    assert.equal(clean.status, 0, clean.stdout + clean.stderr);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('only the first normal main test attempt writes the shared compiler cache', () => {

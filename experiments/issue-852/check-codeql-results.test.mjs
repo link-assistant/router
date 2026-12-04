@@ -24,6 +24,9 @@ test('successful empty SARIF cannot hide CLI interpretation warnings or path-exp
     assert.throws(() => checkCodeqlInterpretationLogs(logs), /Missing/);
     writeFileSync(file, clean);
     assert.equal(checkCodeqlResults(dir, { interpretationDirectory: logs }), 1);
+    writeFileSync(file, '[2026-12-04 22:37:48] [SPAMMIER] resolve queries> Resolution instruction: query fixture.\n' +
+      clean + '[2026-12-04 22:37:49] [SPAMMIER] database interpret-results> Processed path results (1ms).\n');
+    assert.equal(checkCodeqlResults(dir, { interpretationDirectory: logs }), 1);
     for (const severity of ['WARN', 'WARNING', 'ERROR', 'FATAL', 'SEVERE', 'UNRECOGNIZED']) {
       writeFileSync(file, clean + `[2026-12-04 18:43:55] [${severity}] database interpret-results> While processing path-problem rule, got end node that does not appear in network: Run Step.\n`);
       assert.throws(() => checkCodeqlResults(dir, { interpretationDirectory: logs }), /interpretation problem/);
