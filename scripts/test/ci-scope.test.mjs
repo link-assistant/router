@@ -29,6 +29,8 @@ function pullRequest({
   verifiedParent = previous,
   previousBase = base,
   baseDelta = '',
+  firstParent,
+  earlierDelta = verifiedDelta,
   parents = `${base} ${head}`,
   action = 'synchronize',
 } = {}) {
@@ -43,7 +45,10 @@ function pullRequest({
     repository: 'org/router',
     git(args) {
       switch (args[0]) {
-        case 'rev-parse': return merge;
+        case 'rev-parse':
+          if (args[1] !== '--verify') return merge;
+          assert.equal(args[2], `${previous}^1`);
+          return firstParent;
         case 'show': return args.at(-1) === tested ? `${previousBase} ${verifiedParent}` : parents;
         case 'diff':
           assert.ok(args.includes('--no-renames'));
@@ -51,6 +56,7 @@ function pullRequest({
           assert.equal(args.at(-1), '--');
           if (args.at(-3) === base && args.at(-2) === merge) return combined;
           if (args.at(-3) === previous && args.at(-2) === head) return delta;
+          if (args.at(-3) === firstParent && args.at(-2) === head) return earlierDelta;
           if (args.at(-3) === tested && args.at(-2) === merge) return verifiedDelta;
           if (args.at(-3) === previousBase && args.at(-2) === base) return baseDelta;
           throw new Error('unexpected diff range');
@@ -70,6 +76,8 @@ function pullRequest({
 }
 
 function successfulHistory({
+  sha = previous,
+  id = 357,
   run = {},
   jobs = [{ name: 'JavaScript first (same commit) / JavaScript fully green', conclusion: 'success' }],
   laterJobs = [],
@@ -78,7 +86,7 @@ function successfulHistory({
 } = {}) {
   return (route, paginate = false) => {
     if (route.includes('/attempts/')) {
-      assert.match(route, /runs\/357\/attempts\/1\/jobs/);
+      assert.ok(route.includes(`runs/${id}/attempts/1/jobs`));
       assert.equal(paginate, true);
       return [{ jobs }, { jobs: laterJobs }];
     }
@@ -86,15 +94,15 @@ function successfulHistory({
       assert.equal(paginate, true);
       return [{ artifacts }, { artifacts: laterArtifacts }];
     }
-    assert.ok(route.includes(`head_sha=${previous}`));
+    assert.ok(route.includes(`head_sha=${sha}`));
     return {
       workflow_runs: [{
-        head_sha: previous,
+        head_sha: sha,
         head_branch: 'branch',
         head_repository: { id: 21 },
         path: '.github/workflows/release.yml',
         event: 'pull_request',
-        id: 357,
+        id,
         run_attempt: 1,
         status: 'completed',
         conclusion: 'success',
@@ -169,6 +177,37 @@ test('PR reuse finds the successful gate and its receipt beyond the first page',
     selected: false, reason: 'placeholder cleanup after a verified equivalent tree',
     compared: tested, previousRun: 357, files: 1,
   });
+});
+
+test('a placeholder cleanup recovers a checked result after a successful scope-only push', () => {
+  const firstParent = '6'.repeat(40);
+  const docs = record('docs/guide.md');
+  const scopeOnly = [
+    { name: 'scope / Select checks from the event diff', conclusion: 'success' },
+    { name: 'JavaScript first (same commit)', conclusion: 'skipped' },
+  ];
+  const firstRun = successfulHistory({ sha: firstParent, id: 356 });
+  const latestRun = (run, jobs = scopeOnly) => successfulHistory({ run, jobs });
+  const afterScopeOnlyPush = (latest, changes = {}) => ({
+    ...pullRequest({ firstParent, verifiedParent: firstParent, verifiedDelta: docs + solverCleanup, ...changes }),
+    gh(route, paginate) {
+      if (route.includes(`head_sha=${firstParent}`) || route.includes('/runs/356/')) return firstRun(route, paginate);
+      assert.ok(!route.includes('/artifacts?'), 'read receipts only for the run that tested the source');
+      return latest(route, paginate);
+    },
+  });
+  assert.deepEqual(selectWork(afterScopeOnlyPush(latestRun({}))), {
+    selected: false, reason: 'placeholder cleanup after a verified equivalent tree',
+    compared: tested, previousRun: 356, files: 2,
+  });
+  for (const latest of [latestRun({ conclusion: 'failure' }), latestRun({ status: 'in_progress' }), latestRun({}, scopeOnly.slice(1))]) {
+    assert.equal(selectWork(afterScopeOnlyPush(latest)).selected, true);
+  }
+  for (const changes of [
+    { earlierDelta: record('rust/src/proxy.rs') },
+    { earlierDelta: docs, verifiedDelta: record('rust/src/proxy.rs') },
+    { verifiedParent: previous },
+  ]) assert.equal(selectWork(afterScopeOnlyPush(latestRun({}), changes)).selected, true);
 });
 
 test('benchmark reuse verifies that its two receipts name the previous tested merge and its base', () => {

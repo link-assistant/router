@@ -32,7 +32,7 @@ const workflow = {
     outputs: { selected: '${{ steps.scope.outputs.selected }}' },
     steps: [{
       uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1',
-      with: { 'persist-credentials': false, 'fetch-depth': 4, 'sparse-checkout': 'scripts/ci-scope.mjs', 'sparse-checkout-cone-mode': false },
+      with: { 'persist-credentials': false, 'fetch-depth': 6, 'sparse-checkout': 'scripts/ci-scope.mjs', 'sparse-checkout-cone-mode': false },
     }, {
       name: 'Record workflow selection',
       id: 'scope',

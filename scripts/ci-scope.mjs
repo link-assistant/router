@@ -9,6 +9,7 @@ const zero = '0'.repeat(40);
 const emptyBlob = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
 const generatedPlaceholder = /^# \.gitkeep file auto-generated at \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z for PR creation at branch issue-\d+-[a-f0-9]{12} for issue https:\/\/github\.com\/link-assistant\/router\/issues\/\d+\n?$/;
 const checkoutLimit = 8 * 1024 * 1024;
+const previousHeadLimit = 4;
 
 const gateInputs = /^(?:\.github\/workflows\/(?:ci-scope|javascript-first|javascript-manual-development)\.yml$|scripts\/(?:ci\/|check-(?:js-first|manual-development)))/;
 const gateTools = new Set([
@@ -168,6 +169,27 @@ function readPreviousRun(gh, repository, profile, eventName, previous, branch, h
   return run?.status === 'completed' && run.conclusion === 'success' ? run : undefined;
 }
 
+function previousTestedRun({ git, gh, repository, profile, eventName, headRef, previous, head }) {
+  let candidate = previous;
+  for (let checked = 0; checked < previousHeadLimit; checked += 1) {
+    const run = readPreviousRun(gh, repository, profile, eventName, candidate, headRef.ref, headRef.repo?.id);
+    if (!run) return undefined;
+    const pages = gh(`repos/${repository}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=20`, true);
+    const jobs = pages.flatMap(page => page.jobs);
+    if (jobs.some(job => job.name === 'JavaScript first (same commit) / JavaScript fully green' && job.conclusion === 'success')) {
+      return { run, head: candidate };
+    }
+    const scoped = jobs.some(job => job.name === 'scope / Select checks from the event diff' && job.conclusion === 'success');
+    const skipped = jobs.some(job => job.name === 'JavaScript first (same commit)' && job.conclusion === 'skipped');
+    if (!scoped || !skipped || checked + 1 === previousHeadLimit) return undefined;
+    // A successful scope-only run can follow a tested run. Recover its evidence
+    // through the first parent without crossing changed or unverified inputs.
+    candidate = requireSha(git(['rev-parse', '--verify', `${candidate}^1`]).trim());
+    if (isRelevant(profile, changedFiles(git, candidate, head), eventName)) return undefined;
+  }
+  return undefined;
+}
+
 function verifiedMerge(git, receipts, previous, hasBenchmarkBase) {
   if (receipts.length !== (hasBenchmarkBase ? 2 : 1)) return undefined;
   const commits = receipts.map(receipt => requireSha(receipt.name.slice(-40)));
@@ -225,13 +247,12 @@ export function selectWork({ profile, eventName, event, sha, repository, git, gh
           return complete;
         }
         proving = 'previous workflow conclusion and JavaScript aggregate';
-        const run = readPreviousRun(gh, repository, profile, eventName, previous, event.pull_request.head.ref, event.pull_request.head.repo?.id);
-        const jobPages = run && gh(`repos/${repository}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=20`, true);
-        if (!jobPages?.some(page => page.jobs.some(job =>
-          job.name === 'JavaScript first (same commit) / JavaScript fully green' && job.conclusion === 'success'))) {
+        const proof = previousTestedRun({ git, gh, repository, profile, eventName, headRef: event.pull_request.head, previous, head });
+        if (!proof) {
           trace(proving);
           return complete;
         }
+        const { run } = proof;
         // TypeScript evidence names the tested commits. The benchmark workflow
         // tests both the PR merge and its first parent, the comparison base.
         proving = 'TypeScript evidence artifact';
@@ -240,7 +261,7 @@ export function selectWork({ profile, eventName, event, sha, repository, git, gh
         const receipts = artifacts.filter(artifact => !artifact.expired && /^node-case-deadlines-typescript-[0-9a-f]{40}$/.test(artifact.name));
         proving = 'previous tested merge commit and exact tree diff';
         const hasBenchmarkBase = profile === 'benchmarks.yml';
-        const tested = verifiedMerge(git, receipts, previous, hasBenchmarkBase);
+        const tested = verifiedMerge(git, receipts, proof.head, hasBenchmarkBase);
         if (tested) {
           const mergeDelta = changedFiles(git, tested.commit, sha);
           const benchmarkBaseChanged = hasBenchmarkBase && tested.base !== base &&
