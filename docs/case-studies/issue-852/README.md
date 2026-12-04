@@ -231,7 +231,7 @@ annotation API:
 - Mutants: each of sixteen shards reports deprecated `filetime` usage and a
   normal `test-log` dependency used only by tests. Patch the checksum-verified
   original release to use the standard-library mtime API and move that binding
-  to development dependencies. Keep the committed locked graph and release pin.
+  to development dependencies. Keep the committed locked dependencies and release pin.
 - Security: the root manifest does not contain `libfuzzer-sys`, so its NCSA
   exception is unused. Keep that exception only in the separate fuzz policy;
   preserve every other license/source restriction and both matrix checks.
@@ -463,3 +463,90 @@ No local Rust command, compilation, translation experiment or full suite was run
 Configured hook equivalents and exact published-SHA CI/review evidence are
 recorded separately. Evidence for older commits is never substituted for this
 PR's final head.
+
+## Sixth receiving cycle and remaining diagnostic limits
+
+At `26e666dc8477b9fcb68136b5eeecf32f033a7e5f`, the complete thirty-case
+manual-workflow regression passes. Actions job `145411094851` rejects 191 benign
+`SPAMMIER` query-resolution/path-timing records; Python job `145411094943`
+rejects the same previously unrecognized CLI level. The repair admits only
+that observed verbose level and keeps all warning/error/unknown-level refusals.
+Its independent regression retains both query-resolution and interpretation
+records. All seventeen affected cases pass in 5.123 seconds, including the
+actual workflow command refusing an original finding absent from its upload.
+Replaying the retained original artifacts passes Actions, Python and JavaScript;
+Rust refuses exactly its two existing macro diagnostics. These are validator
+checks, not a new CodeQL analysis. Receiving CI remains required for this source.
+
+The original Actions tables now contain 570 edges and 386 selected paths. The
+CLI exports them without any of the earlier 32 export errors. The retained raw
+SARIF contains thirteen findings, but the post-processed upload contains one.
+The pinned action's
+[post-processing source](https://github.com/github/codeql-action/blob/915412ff23e8b7659517e607487dbeae018f2934/src/upload-lib.ts#L646)
+filters by PR diff before adding upload fingerprints. Gate the original SARIF
+and explicitly disable diff-informed queries using the action's
+[feature flag](https://github.com/github/codeql-action/blob/915412ff23e8b7659517e607487dbeae018f2934/src/feature-flags.ts#L133).
+Review the twelve exact manual-workflow fingerprints against the complete
+unchanged source, replacing three obsolete alias fingerprints with four actual
+expanded-step fingerprints. Every exception still binds its exact source hash,
+rule, path, fingerprint and count. The integrated command regression includes
+the exact predecessor's false success with an empty filtered upload.
+
+The single-file mutation dispatch
+[47436207846](https://github.com/link-assistant/router/actions/runs/47436207846)
+finishes all sixteen shards: exactly three mutations of `rust/src/admin_auth.rs`,
+two caught and one unviable, with no missed mutants or timeouts. The unviable
+mutation changes a let-chain `&&` to unsupported `||`; its original compiler
+log explains the rejection. Thirteen empty-shard warnings are expected for
+this deliberately narrow probe. The successful baseline and exact outcomes
+must not be described as three caught mutations or a warning-free full run.
+
+The complete fourth-cycle Nix logs also retain external diagnostics: sixteen
+installer `useradd` warnings for build-user UIDs above `SYS_UID_MAX`, the
+Nixpkgs notice that 26.05 ends x86_64-darwin support, and two packaged-rustc ELF
+symbol-table warnings. Preserve the four-platform matrix and installer security
+policy. These remain visible limitations, alongside the generator's three
+OpenAPI 3.1 beta notices, the two valid Rust macro extraction gaps and unfinished
+historical v1.28.1 packaging. No unsupported capability is certified as fixed.
+
+The full sixth-cycle JavaScript log contains **1,057** minified-heuristic skips,
+including 969 `tools` files, active CI collection and translation code, and
+regression tests. A generic warning search found only nine because those nine
+filenames contain diagnostic words. Review all original extraction output. The
+[released extractor](https://github.com/github/codeql/blob/ddc0325ff08acb437bfaf503904ab96360fb169a/javascript/extractor/src/com/semmle/js/extractor/ScriptExtractor.java#L41)
+rejects average line length above 200 by default. Enable its supported
+[`CODEQL_EXTRACTOR_JAVASCRIPT_ALLOW_MINIFIED_FILES` option](https://github.com/github/codeql/blob/ddc0325ff08acb437bfaf503904ab96360fb169a/javascript/extractor/src/com/semmle/js/extractor/EnvironmentVariables.java#L105)
+and preserve the existing explicit frozen-evidence exclusions. The integrated
+workflow regression guards this environment setting; receiving extraction must
+prove that these files are no longer skipped. All eleven workflow cases pass in
+1.837 seconds and all three evidence cases pass in 0.010 seconds after this draft.
+New analysis remains UNVERIFIED.
+
+All four sixth-cycle Nix jobs pass, including x86_64-darwin. Their complete log
+retains sixteen installer UID warnings, three Intel Darwin deprecation notices,
+two packaged-rustc symbol-table warnings and four expected notices about each
+runner omitting the other systems. The complete matrix checks all four systems;
+these notices do not establish a missing platform. The external installer and
+packaged-toolchain diagnostics remain visible and are not claimed repaired.
+
+Revisit all six pinned template Security workflows after the completeness
+repair. JavaScript and Python already disable diff-informed queries and gate
+original SARIF; Router adopts that stronger setting. The existing Rust
+[large-PR analysis report](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/302)
+is retained as related context, without duplicating it or implying its normal
+PR policy guarantees whole-source acceptance. The JavaScript template has no
+current authored JavaScript file above the released extractor's density
+threshold. No claim is made that its current tree reproduced Router's 1,057
+skips, and no speculative duplicate template defect is reported.
+
+The entire sixth cycle ends at **23:07:06 UTC**. Linux, macOS, Windows and
+coverage pass; only the audit terminology phrase fails native lint. All 227
+pipeline ZIP members are streamed and hashed (191,338,319 original bytes),
+without extracting that volume. The 6,984 diagnostic matches distinguish
+compiler warning-policy commands, expected negative CLI/model/deploy fixtures,
+metadata and the two copies of that same lint failure. Preserve its original
+job log and the full ZIP member/diagnostic inventory. All other seven active
+workflow logs, all four original SARIF artifacts and their interpretation logs
+are retained separately. The complete fifteen-minute review window has no new
+conversation/inline/review feedback. Source commits `1f83cb1cb` and `07e1578e0`
+still require their own receiving CI after the next checkpoint push.

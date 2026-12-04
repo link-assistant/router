@@ -183,3 +183,68 @@ The exact-path repair in 46c6610f2 remains UNVERIFIED until its own receiving CI
 Main is still 14360b554 and already merged. The complete fifteen-minute feedback
 window yields no inline comment or review. Publish the coherent sixth batch,
 then collect its whole cycle and review window before further repairs.
+
+Sixth head 26e666dc8 passes the complete 30-case integrated manual workflow
+regression. Actions and Python CodeQL fail because benign SPAMMIER query and
+path timing records were absent from the log-level allowlist. Add only that
+observed level, preserving every warning/error/unknown-level refusal. The
+original Actions tables now contain 570 edges and 386 selected paths; all
+export without the previous 32 CLI errors. Its raw SARIF has thirteen findings,
+while diff-filtered upload SARIF has one. Disable diff-informed queries using
+the pinned action's explicit feature flag and gate original SARIF, retaining
+both artifacts. Draft an integrated command regression for a finding removed
+from an otherwise successful upload. Review fresh alias-expanded fingerprints
+against the entire unchanged manual workflow. This repair draft is UNVERIFIED;
+collect all remaining sixth-cycle results before pushing.
+
+All four sixth-cycle CodeQL jobs finish. The observed SPAMMIER counts are
+191 Actions, 404 Python, 817 JavaScript and 352 Rust. The original Rust SARIF
+retains exactly the two known fatal macro diagnostics; its 49 original findings
+and thirteen original JavaScript findings match existing source-bound reviews.
+The zero-ill-formed-type locator returns in 0.43 seconds, without the prior
+five-minute timeout. Native lint now reaches terminology and finds one new
+audit phrase at line 234 (job 145414455334, readable log 2050–2058). Reword it
+without changing the original terminology guard. All new repair requirements
+are now source drafted before focused checks. The remaining Nix/pipeline jobs
+must finish before publication; original Rust macro and release limits stay open.
+
+All seventeen affected Node cases pass sequentially in 5.123 seconds. Replay
+the retained original artifacts with the reusable read-only experiment: Actions
+validates all 386 selected paths and thirteen reviewed findings; Python and
+JavaScript pass; Rust refuses exactly its two original macro diagnostics. The
+new SPAMMIER allowance introduces no remaining log-format false positives in
+any of the four original artifacts. Receiving full-source CodeQL is still
+required: retained sixth-cycle queries were diff-informed. No local query or
+Rust tool is run. Coverage also passes; wait for all platform/Nix jobs.
+
+Complete sixth-cycle JavaScript log review finds 1,057 minified-heuristic skips,
+not just the nine whose filenames matched the generic diagnostic search. This
+includes 969 tools files and active CI/translation code. Released extractor
+source ddc0325ff08acb437bfaf503904ab96360fb169a uses average line length above
+200 characters; its supported CODEQL_EXTRACTOR_JAVASCRIPT_ALLOW_MINIFIED_FILES
+boolean bypasses that heuristic and the .min.js filename exclusion. Enable it
+for full original-source analysis, preserving the existing frozen-evidence
+exclusions. Extend the integrated workflow environment regression before checks.
+This additional source draft remains UNVERIFIED until focused/receiving checks;
+its receiving JavaScript log must contain no minified-file skips. No local Java,
+CodeQL, Rust or dependency installation is authorized or used.
+
+The dense-source environment repair is committed as 07e1578e0 after all eleven
+workflow cases pass (1.837 seconds) and all three evidence cases pass (0.010
+seconds). Configured hook equivalents pass before both source commits; no hook
+bypass is used. All four Nix jobs now pass with the documented external UID,
+Intel deprecation and packaged-toolchain warnings still visible. Linux and
+coverage pass; macOS/Windows remain in progress. Receiving full-source and
+non-minified-filtered CodeQL is still required for these source repairs.
+
+The entire sixth cycle is terminal at 23:07:06 UTC: all three native platforms,
+coverage and four Nix platforms pass; only audit terminology fails pipeline
+lint. Security retains the benign-level false positives and two valid Rust
+macro extraction warnings. All 227 pipeline ZIP members (191,338,319 bytes)
+are streamed/hashed; all 6,984 diagnostic matches are classified, including
+expected negative fixtures and the duplicated original lint failure. Retain
+the failed lint log, all seven other complete active workflow logs, all four
+original CodeQL artifact archives, final job/run metadata and the focused
+repair evidence. The whole-cycle prerequisite before another push is satisfied.
+No requirement is marked complete by an older-SHA result. Preserve the actual
+remaining external blockers and publish the reviewed repair batch next.
