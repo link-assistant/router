@@ -1,0 +1,42 @@
+--- a/.github/actions/publish-dockerhub/action.yml
++++ b/.github/actions/publish-dockerhub/action.yml
+@@ -21,9 +21,12 @@
+   platform:
+     description: Target platform, for example linux/amd64.
+     required: true
++  oidc-connection-id:
++    description: Docker organization OIDC connection ID.
++    required: false
+   token:
+-    description: Docker Hub access token.
+-    required: true
++    description: Optional fallback token, proved before use.
++    required: false
+   username:
+     description: Docker Hub username.
+     required: true
+@@ -37,11 +40,21 @@
+     - name: Set up Docker Buildx (resilient)
+       uses: ./.github/actions/setup-buildx-resilient
+ 
++    - name: Resolve and prove Docker Hub publishing credentials
++      id: dockerhub-auth
++      shell: bash
++      run: node scripts/dockerhub-auth.mjs
++      env:
++        DOCKERHUB_IMAGE: ${{ inputs.image }}
++        DOCKERHUB_USERNAME: ${{ inputs.username }}
++        DOCKERHUB_OIDC_CONNECTIONID: ${{ inputs.oidc-connection-id }}
++        DOCKERHUB_TOKEN: ${{ inputs.token }}
++
+     - name: Log in to Docker Hub
+-      uses: docker/login-action@v4
++      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+       with:
+-        username: ${{ inputs.username }}
+-        password: ${{ inputs.token }}
++        username: ${{ steps.dockerhub-auth.outputs.username }}
++        password: ${{ steps.dockerhub-auth.outputs.password }}
+ 
+     - name: Extract Docker metadata
+       id: metadata

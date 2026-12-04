@@ -1,0 +1,11 @@
+--- a/.github/workflows/workflows.yml
++++ b/.github/workflows/workflows.yml
+@@ -113,6 +113,8 @@
+         with:
+           # Remove this narrow schema exception once rhysd/actionlint#654 ships.
+           args: -color -ignore "unexpected key .queue. for .concurrency. section"
++      - name: Test Docker Hub credential selection
++        run: node --test experiments/issue-848/*.test.mjs
+ 
+   zizmor:
+     name: Zizmor

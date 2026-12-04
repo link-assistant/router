@@ -1,0 +1,14 @@
+--- /dev/null
++++ b/scripts/dockerhub-preflight.mjs
+@@ -0,0 +1,11 @@
++#!/usr/bin/env node
++import { resolveDockerHubCredentials } from './dockerhub-auth.mjs';
++import { ProbeFailure } from './registry-access.mjs';
++
++try {
++  const { method, detail } = await resolveDockerHubCredentials(process.env);
++  console.log(`Docker Hub: ${method}. ${detail}`);
++} catch (error) {
++  console.log(error instanceof ProbeFailure ? error.message : 'Docker Hub endpoint unreachable or response invalid');
++  process.exitCode = error instanceof ProbeFailure && error.verdict === 'denied' ? 1 : 2;
++}

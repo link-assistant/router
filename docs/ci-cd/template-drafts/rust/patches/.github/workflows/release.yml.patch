@@ -1,0 +1,195 @@
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -199,6 +199,12 @@
+           ref: ${{ needs.javascript-first.outputs.tested-sha == github.sha && github.sha }}
+           persist-credentials: false
+ 
++      - name: Authenticate with crates.io before preflight
++        id: crates_auth
++        if: github.event_name != 'pull_request'
++        continue-on-error: true
++        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
++
+       - name: Probe every release credential
+         env:
+           PREFLIGHT_MODE: >-
+@@ -208,12 +214,13 @@
+                 (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'instant')
+               ) && 'release' || 'report'
+             }}
+-          CRATES_PREFLIGHT_PHASE: availability
+-          CRATES_IO_TRUSTED_PUBLISHING: ${{ vars.CRATES_IO_TRUSTED_PUBLISHING }}
++          CRATES_OIDC_OUTCOME: ${{ steps.crates_auth.outcome }}
++          CRATES_OIDC_TOKEN: ${{ steps.crates_auth.outputs.token }}
+           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+           CARGO_TOKEN: ${{ secrets.CARGO_TOKEN }}
+           DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+           DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
++          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+         run: bash scripts/preflight-credentials.sh
+ 
+@@ -920,6 +927,7 @@
+     timeout-minutes: 60
+     env:
+       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
++      DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+     permissions:
+       contents: write
+@@ -970,19 +978,18 @@
+       - name: Authenticate with crates.io (trusted publishing)
+         id: crates_auth
+         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+-        if: vars.CRATES_IO_TRUSTED_PUBLISHING == 'true' && steps.check.outputs.should_release == 'true' && steps.check.outputs.crate_published != 'true'
++        continue-on-error: true
++        if: steps.check.outputs.should_release == 'true' && steps.check.outputs.crate_published != 'true'
+ 
+       - name: Verify selected publishing credential
++        id: publish-auth
+         if: steps.check.outputs.should_release == 'true' && steps.check.outputs.crate_published != 'true'
+         env:
+           PREFLIGHT_MODE: release
+-          CRATES_IO_TRUSTED_PUBLISHING: ${{ vars.CRATES_IO_TRUSTED_PUBLISHING }}
+-          CARGO_REGISTRY_TOKEN: ${{ steps.crates_auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN }}
+-        run: |
+-          if [[ ! "$CRATES_IO_TRUSTED_PUBLISHING" =~ ^[Tt][Rr][Uu][Ee]$ ]]; then
+-            echo '::notice::crates.io trusted publishing is disabled. Using the configured registry token.'
+-          fi
+-          bash scripts/preflight-credentials.sh
++          CRATES_OIDC_OUTCOME: ${{ steps.crates_auth.outcome }}
++          CRATES_OIDC_TOKEN: ${{ steps.crates_auth.outputs.token }}
++          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN }}
++        run: bash scripts/preflight-credentials.sh
+ 
+       - name: Collect changelog and bump version
+         id: version
+@@ -1018,7 +1025,7 @@
+         if: steps.check.outputs.should_release == 'true' && steps.check.outputs.crate_published != 'true'
+         id: publish-crate
+         env:
+-          CARGO_REGISTRY_TOKEN: ${{ steps.crates_auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN }}
++          CARGO_REGISTRY_TOKEN: ${{ steps.publish-auth.outputs.crates_token }}
+         run: rust-script scripts/publish-crate.rs
+ 
+       - name: Wait for Crate availability on Crates.io
+@@ -1136,6 +1143,7 @@
+     timeout-minutes: 60
+     env:
+       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
++      DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+     permissions:
+       contents: write
+@@ -1175,18 +1183,16 @@
+       - name: Authenticate with crates.io (trusted publishing)
+         id: crates_auth
+         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+-        if: vars.CRATES_IO_TRUSTED_PUBLISHING == 'true'
++        continue-on-error: true
+ 
+       - name: Verify selected publishing credential
++        id: publish-auth
+         env:
+           PREFLIGHT_MODE: release
+-          CRATES_IO_TRUSTED_PUBLISHING: ${{ vars.CRATES_IO_TRUSTED_PUBLISHING }}
+-          CARGO_REGISTRY_TOKEN: ${{ steps.crates_auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN }}
+-        run: |
+-          if [[ ! "$CRATES_IO_TRUSTED_PUBLISHING" =~ ^[Tt][Rr][Uu][Ee]$ ]]; then
+-            echo '::notice::crates.io trusted publishing is disabled. Using the configured registry token.'
+-          fi
+-          bash scripts/preflight-credentials.sh
++          CRATES_OIDC_OUTCOME: ${{ steps.crates_auth.outcome }}
++          CRATES_OIDC_TOKEN: ${{ steps.crates_auth.outputs.token }}
++          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN }}
++        run: bash scripts/preflight-credentials.sh
+ 
+       - name: Version and commit
+         id: version
+@@ -1214,7 +1220,7 @@
+         if: steps.version.outputs.version_committed == 'true' || steps.version.outputs.already_released == 'true'
+         id: publish-crate
+         env:
+-          CARGO_REGISTRY_TOKEN: ${{ steps.crates_auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN }}
++          CARGO_REGISTRY_TOKEN: ${{ steps.publish-auth.outputs.crates_token }}
+         run: rust-script scripts/publish-crate.rs
+ 
+       - name: Wait for Crate availability on Crates.io
+@@ -1318,8 +1324,12 @@
+     timeout-minutes: 60
+     env:
+       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
++      DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+       RELEASE_VERSION: ${{ needs.auto-release.outputs.release_version || needs.manual-release.outputs.release_version }}
++    permissions:
++      contents: read
++      id-token: write
+     steps:
+       - uses: actions/checkout@v7
+         with:
+@@ -1331,11 +1341,21 @@
+           TESTED_SHA: ${{ needs.release-javascript-first.outputs.tested-sha }}
+         run: test "$(git rev-parse HEAD)" = "$TESTED_SHA"
+ 
++      - name: Resolve and prove Docker Hub publishing credentials
++        id: dockerhub-auth
++        shell: bash
++        run: node scripts/dockerhub-auth.mjs
++        env:
++          DOCKERHUB_IMAGE: ${{ env.DOCKERHUB_IMAGE }}
++          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
++          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
++          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
++
+       - name: Log in to Docker Hub
+-        uses: docker/login-action@v4
+-        with:
+-          username: ${{ env.DOCKERHUB_USERNAME }}
+-          password: ${{ env.DOCKERHUB_TOKEN }}
++        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
++        with:
++          username: ${{ steps.dockerhub-auth.outputs.username }}
++          password: ${{ steps.dockerhub-auth.outputs.password }}
+ 
+       - name: Set up Docker Buildx
+         # The `$/` self-repository form zizmor prefers is rejected by actionlint
+@@ -1390,8 +1410,12 @@
+     timeout-minutes: 10
+     env:
+       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
++      DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+       RELEASE_VERSION: ${{ needs.auto-release.outputs.release_version || needs.manual-release.outputs.release_version }}
++    permissions:
++      contents: read
++      id-token: write
+     steps:
+       - uses: actions/checkout@v7
+         with:
+@@ -1406,11 +1430,21 @@
+           pattern: docker-digest-*
+           merge-multiple: true
+ 
++      - name: Resolve and prove Docker Hub publishing credentials
++        id: dockerhub-auth
++        shell: bash
++        run: node scripts/dockerhub-auth.mjs
++        env:
++          DOCKERHUB_IMAGE: ${{ env.DOCKERHUB_IMAGE }}
++          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
++          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
++          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
++
+       - name: Log in to Docker Hub
+-        uses: docker/login-action@v4
+-        with:
+-          username: ${{ env.DOCKERHUB_USERNAME }}
+-          password: ${{ env.DOCKERHUB_TOKEN }}
++        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
++        with:
++          username: ${{ steps.dockerhub-auth.outputs.username }}
++          password: ${{ steps.dockerhub-auth.outputs.password }}
+ 
+       - name: Set up Docker Buildx
+         uses: docker/setup-buildx-action@v4

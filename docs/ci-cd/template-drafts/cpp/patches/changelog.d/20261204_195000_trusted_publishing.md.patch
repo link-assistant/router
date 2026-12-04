@@ -1,0 +1,10 @@
+--- /dev/null
++++ b/changelog.d/20261204_195000_trusted_publishing.md
+@@ -0,0 +1,7 @@
++---
++bump: patch
++---
++
++### Fixed
++
++- Prefer trusted publishing and keep supplied fallback authentication and uploads fatal.

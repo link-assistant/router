@@ -80,6 +80,7 @@ jobs:
       - run: node --test experiments/issue-760/report-scheduled-workflow.test.mjs
       - run: python3 experiments/issue-827/extract-artifacts-test.py
       - run: node --test experiments/issue-827/release-preflight.test.mjs
+      - run: node --test experiments/issue-848/*.test.mjs
       - run: python3 -W error::ResourceWarning experiments/issue-715/test-release-retry.py
       - run: python3 -W error::ResourceWarning experiments/issue-805/test-registry-bootstrap.py
       - uses: ./.github/actions/download-artifact # zizmor: ignore[self-repository]

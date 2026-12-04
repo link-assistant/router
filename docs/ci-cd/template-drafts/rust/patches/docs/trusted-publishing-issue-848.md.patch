@@ -1,0 +1,41 @@
+--- /dev/null
++++ b/docs/trusted-publishing-issue-848.md
+@@ -0,0 +1,38 @@
++# Trusted publishing credential policy (unverified draft)
++
++Prefer the registry's supported trusted exchange. A successful exchange takes
++priority over an unused fallback secret. If unavailable or rejected, use only a
++supplied fallback and preserve fatal registry authentication/upload checks.
++
++These are source drafts from Router issue #848. Neither receiving checks nor
++live publication have run. Do not mark the rollout complete from source review.
++Keep the complete existing CI, package availability checks, consumer checks and
++immutable source identity. Run the new regression cases and the repository's
++complete checks on the receiving commit before release.
++
++## Docker Hub
++
++Set DOCKERHUB_IMAGE and DOCKERHUB_USERNAME. For trusted publishing, an eligible
++Docker organization administrator creates a GitHub OIDC connection, configures
++the exact repository/ref subject and image Push (including Pull) permissions,
++and sets the DOCKERHUB_OIDC_CONNECTIONID repository variable to its UUID.
++Personal namespaces cannot use organization OIDC. See
++https://docs.docker.com/security/authentication/oidc-connections/create-manage/
++and https://docs.docker.com/security/authentication/oidc-connections/rulesets-claims/.
++
++DOCKERHUB_TOKEN is an optional fallback secret. Both credentials must pass an
++empty upload POST for the exact image before login; DELETE cleanup is best
++effort and needs no additional credential permission. Each publishing job gets
++its own short-lived credential. Missing or invalid credentials fail a configured
++target. Docker publishing remains disabled when no image is configured.
++
++Run node --test experiments/issue-848/*.test.mjs in the receiving repository.
++
++## crates.io
++
++Configure the crate's trusted publisher for this repository and release.yml.
++The official crates.io action is attempted without an opt-in bypass. Its failure
++may reach CARGO_REGISTRY_TOKEN (or CARGO_TOKEN), but the selected credential
++must pass the existing exact missing-archive publish probe. The actual upload
++uses the token that passed; publication still enforces ownership. JavaScript
++prerequisites remain required on the same SHA before any Rust execution.

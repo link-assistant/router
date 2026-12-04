@@ -1,0 +1,65 @@
+{
+  "repository": "link-foundation/js-ai-driven-development-pipeline-template",
+  "revision": "45c1edecd368202ba12969b4592c06ff56133ad4",
+  "status": "unexecuted-source-draft",
+  "files": [
+    {
+      "path": "scripts/preflight-credentials.sh",
+      "existed": true
+    },
+    {
+      "path": "scripts/check-docker-publish.mjs",
+      "existed": true
+    },
+    {
+      "path": ".github/actions/publish-dockerhub/action.yml",
+      "existed": true
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "existed": true
+    },
+    {
+      "path": "scripts/dockerhub-auth.mjs",
+      "existed": false
+    },
+    {
+      "path": "scripts/registry-access.mjs",
+      "existed": false
+    },
+    {
+      "path": "experiments/issue-848/dockerhub-auth.test.mjs",
+      "existed": false
+    },
+    {
+      "path": "scripts/dockerhub-preflight.mjs",
+      "existed": false
+    },
+    {
+      "path": ".github/workflows/workflows.yml",
+      "existed": true
+    },
+    {
+      "path": "tests/docker-publish.test.js",
+      "existed": true
+    },
+    {
+      "path": "tests/release-preflight.test.js",
+      "existed": true
+    },
+    {
+      "path": "experiments/issue-848/npm-selection.test.mjs",
+      "existed": false
+    },
+    {
+      "path": ".changeset/trusted-publishing-fallback.md",
+      "existed": false
+    },
+    {
+      "path": "docs/trusted-publishing-issue-848.md",
+      "existed": false
+    }
+  ],
+  "receivingChecks": "unrun",
+  "livePublishing": "unverified"
+}

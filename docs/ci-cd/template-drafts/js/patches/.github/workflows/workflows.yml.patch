@@ -1,0 +1,31 @@
+--- a/.github/workflows/workflows.yml
++++ b/.github/workflows/workflows.yml
+@@ -6,6 +6,9 @@
+       - main
+     paths:
+       - '.github/**'
++      - 'scripts/dockerhub-*.mjs'
++      - 'scripts/registry-access.mjs'
++      - 'experiments/issue-848/**'
+       - '**.sh'
+       - '.husky/**'
+       - 'scripts/check-ci-workflows.mjs'
+@@ -21,6 +24,9 @@
+     types: [opened, synchronize, reopened]
+     paths:
+       - '.github/**'
++      - 'scripts/dockerhub-*.mjs'
++      - 'scripts/registry-access.mjs'
++      - 'experiments/issue-848/**'
+       - '**.sh'
+       - '.husky/**'
+       - 'scripts/check-ci-workflows.mjs'
+@@ -73,6 +79,8 @@
+         with:
+           # queue:max is supported by GitHub; actionlint's schema lags it.
+           args: -color -ignore "unexpected key .queue. for .concurrency. section"
++      - name: Test Docker Hub credential selection
++        run: node --test experiments/issue-848/*.test.mjs
+ 
+   shellcheck:
+     name: ShellCheck

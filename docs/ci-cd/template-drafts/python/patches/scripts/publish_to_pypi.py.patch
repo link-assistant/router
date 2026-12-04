@@ -1,0 +1,37 @@
+--- a/scripts/publish_to_pypi.py
++++ b/scripts/publish_to_pypi.py
+@@ -12,10 +12,12 @@
+     python scripts/publish_to_pypi.py [--dry-run]
+ 
+ Note: In GitHub Actions, this uses OIDC trusted publishing.
+-      For local testing, use --dry-run or set TWINE_USERNAME/TWINE_PASSWORD.
++      For local testing, use --dry-run or supply PYPI_API_TOKEN/TWINE_PASSWORD.
++      GitHub OIDC selection uses the runner's Node.js; local token upload remains Python-only.
+ """
+ 
+ import argparse
++import os
+ import shutil
+ import subprocess
+ import sys
+@@ -113,8 +115,18 @@
+ 
+     print("\nPublishing to PyPI...")
+ 
+-    # Use twine upload with OIDC if in CI, otherwise use credentials
+-    cmd = [sys.executable, "-m", "twine", "upload", "--skip-existing"]
++    # The selector attempts PyPI OIDC first, then the supplied fallback.
++    # Twine's real upload remains the token-validity/authorization proof.
++    if os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL"):
++        cmd = ["node", str(Path(__file__).with_name("pypi-auth.mjs")), "--twine", sys.executable]
++    else:
++        token = os.environ.get("PYPI_API_TOKEN") or os.environ.get("TWINE_PASSWORD")
++        if not token:
++            raise ValueError("PyPI trusted identity unavailable and no fallback supplied")
++        os.environ["TWINE_USERNAME"] = "__token__"
++        os.environ["TWINE_PASSWORD"] = token
++        os.environ["TWINE_NON_INTERACTIVE"] = "1"
++        cmd = [sys.executable, "-m", "twine", "upload", "--skip-existing"]
+     cmd.extend([str(f) for f in dist_files])
+ 
+     run_command(cmd)
