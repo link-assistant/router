@@ -138,17 +138,20 @@ function readPreviousRun(gh, repository, profile, eventName, previous, branch, h
 function verifiedMerge(git, receipts, previous, hasBenchmarkBase) {
   if (receipts.length !== (hasBenchmarkBase ? 2 : 1)) return undefined;
   const commits = receipts.map(receipt => requireSha(receipt.name.slice(-40)));
-  const matches = commits.filter((commit, index) => {
+  const parentsByCommit = commits.map(commit => {
     try {
       git(['cat-file', '-e', `${commit}^{commit}`]);
     } catch {
       git(['fetch', '--no-tags', '--depth=2', '--filter=blob:none', 'origin', commit]);
     }
     const parents = git(['show', '-s', '--format=%P', commit]).trim().split(' ');
-    return parents.length === 2 && parents[1] === previous &&
-      (!hasBenchmarkBase || parents[0] === commits[1 - index]);
+    return { commit, parents };
   });
-  return matches.length === 1 ? matches[0] : undefined;
+  const matches = parentsByCommit.filter(({ parents }, index) =>
+    parents.length === 2 && parents[1] === previous &&
+    (!hasBenchmarkBase || parents[0] === commits[1 - index]));
+  if (matches.length !== 1) return undefined;
+  return { commit: matches[0].commit, base: matches[0].parents[0] };
 }
 
 export function selectWork({ profile, eventName, event, sha, repository, git, gh, trace = () => {} }) {
@@ -201,14 +204,17 @@ export function selectWork({ profile, eventName, event, sha, repository, git, gh
         const artifacts = gh(`repos/${repository}/actions/runs/${run.id}/artifacts?per_page=100`).artifacts;
         const receipts = artifacts.filter(artifact => !artifact.expired && /^node-case-deadlines-typescript-[0-9a-f]{40}$/.test(artifact.name));
         proving = 'previous tested merge commit and exact tree diff';
-        const tested = verifiedMerge(git, receipts, previous, profile === 'benchmarks.yml');
+        const hasBenchmarkBase = profile === 'benchmarks.yml';
+        const tested = verifiedMerge(git, receipts, previous, hasBenchmarkBase);
         if (tested) {
-          const mergeDelta = changedFiles(git, tested, sha);
-          if (!isRelevant(profile, mergeDelta, eventName)) {
+          const mergeDelta = changedFiles(git, tested.commit, sha);
+          const benchmarkBaseChanged = hasBenchmarkBase && tested.base !== base &&
+            isRelevant(profile, changedFiles(git, tested.base, base), eventName);
+          if (!benchmarkBaseChanged && !isRelevant(profile, mergeDelta, eventName)) {
             const reason = delta.every(entry => entry.placeholder)
               ? 'placeholder cleanup after a verified equivalent tree'
               : 'no changed workflow inputs since the previous verified merge';
-            return { selected: false, reason, compared: tested, previousRun: run.id, files: mergeDelta.length };
+            return { selected: false, reason, compared: tested.commit, previousRun: run.id, files: mergeDelta.length };
           }
         }
       } catch {

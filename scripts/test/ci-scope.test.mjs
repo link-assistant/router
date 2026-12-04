@@ -27,6 +27,8 @@ function pullRequest({
   ancestor = true,
   verifiedDelta = solverCleanup,
   verifiedParent = previous,
+  previousBase = base,
+  baseDelta = '',
   parents = `${base} ${head}`,
   action = 'synchronize',
 } = {}) {
@@ -42,7 +44,7 @@ function pullRequest({
     git(args) {
       switch (args[0]) {
         case 'rev-parse': return merge;
-        case 'show': return args.at(-1) === tested ? `${base} ${verifiedParent}` : parents;
+        case 'show': return args.at(-1) === tested ? `${previousBase} ${verifiedParent}` : parents;
         case 'diff':
           assert.ok(args.includes('--no-renames'));
           assert.ok(args.includes('-z'));
@@ -50,6 +52,7 @@ function pullRequest({
           if (args.at(-3) === base && args.at(-2) === merge) return combined;
           if (args.at(-3) === previous && args.at(-2) === head) return delta;
           if (args.at(-3) === tested && args.at(-2) === merge) return verifiedDelta;
+          if (args.at(-3) === previousBase && args.at(-2) === base) return baseDelta;
           throw new Error('unexpected diff range');
         case 'merge-base':
           if (ancestor) return '';
@@ -150,8 +153,8 @@ test('a late issue-solver placeholder cleanup reuses a completed successful work
 
 test('benchmark reuse verifies that its two receipts name the previous tested merge and its base', () => {
   const artifact = sha => ({ name: `node-case-deadlines-typescript-${sha}`, expired: false });
-  const benchmark = (artifacts, verifiedDelta = solverCleanup) => ({
-    ...pullRequest({ verifiedDelta }),
+  const benchmark = (artifacts, changes) => ({
+    ...pullRequest(changes),
     profile: 'benchmarks.yml',
     gh: successfulHistory({ run: { path: '.github/workflows/benchmarks.yml' }, artifacts }),
   });
@@ -164,7 +167,13 @@ test('benchmark reuse verifies that its two receipts name the previous tested me
   for (const artifacts of [[artifact(tested)], [artifact(tested), artifact(head)], [artifact(base), artifact(base)]]) {
     assert.equal(selectWork(benchmark(artifacts)).selected, true);
   }
-  assert.equal(selectWork(benchmark([artifact(base), artifact(tested)], record('rust/benches/hot_paths.rs'))).selected, true);
+  const verifiedDelta = record('rust/benches/hot_paths.rs');
+  assert.equal(selectWork(benchmark([artifact(base), artifact(tested)], { verifiedDelta })).selected, true);
+
+  const previousBase = '6'.repeat(40);
+  const artifacts = [artifact(tested), artifact(previousBase)];
+  assert.equal(selectWork(benchmark(artifacts, { previousBase, baseDelta: verifiedDelta })).selected, true);
+  assert.equal(selectWork(benchmark(artifacts, { previousBase, baseDelta: record('docs/guide.md') })).selected, false);
 });
 
 test('late documentation edits can skip release but still select documentation and public links', () => {
