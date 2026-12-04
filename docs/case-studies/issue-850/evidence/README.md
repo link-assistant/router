@@ -26,4 +26,4 @@ The upgrade and Docker workflow job receipts for `ab6285f88` show the skipped PR
 
 `npm-cache-144766998850-annotations.json` retains the rate-limit warning from the otherwise successful bindings job. Its raw log and the successful Release dependency audit are in the archive.
 
-The four native test logs for `ab6285f88` show the passing Docker workflow regression and the failed assertion about the timing of the prerelease drift check. The Windows job log also records successful process ownership tests and the compiler cache's GitHub layer counters.
+The four native test logs for `ab6285f88` show the passing Docker workflow regression and the failed assertion about the timing of the prerelease drift check. The Windows job log also records successful process ownership tests and the compiler cache's GitHub layer counters. The terminal workflow inventory, release job receipt, and complete Action log `run-47246876113.log` record all of the candidate's workflow outcomes.
