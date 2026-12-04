@@ -23,6 +23,13 @@ test('release verification uses the stable paginated selector', () => {
   assert.doesNotMatch(source, /gh release list[^\n]*--limit 1000/);
 });
 
+test('Rust security extraction loads the sibling fixtures used by native oracles', () => {
+  const source = workflow('security.yml');
+  assert.match(source, /CODEQL_EXTRACTOR_RUST_OPTION_EXTRA_INCLUDES: \$\{\{ github.workspace \}\}\/tools\/translation\/test\/fixtures/);
+  assert.match(source, /language: \[rust, python, javascript-typescript, actions\]/);
+  assert.match(source, /node scripts\/check-codeql-results.mjs codeql-reviewed/);
+});
+
 test('only the first normal main test attempt writes the shared compiler cache', () => {
   const source = workflow('release.yml');
   const defaultEnvironment = source.slice(source.indexOf('\nenv:\n'), source.indexOf('\njobs:\n'));
