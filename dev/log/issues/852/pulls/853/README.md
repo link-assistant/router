@@ -8,8 +8,11 @@ or failure does not certify the final pull-request head.
 `evidence-index.json` maps compressed original files to ordered byte fragments,
 uncompressed lengths and SHA256 hashes. Join the listed `gzipParts` bytes and
 gzip-decompress them to recover exact original log lines. The template source
-closures use their separate `templates/*-closure-index.json` indices, including
-split gzip parts, original Git blob verification and license/import ancestry.
+closures use their separate `templates/*-closure-index.json` indices. Join each
+`bundle.parts` list, verify the TAR SHA256, and read the named original gzip
+members without filesystem extraction. Original `splitParts` lists refer to
+those members. Every compressed byte, Git blob and license/import ancestry is
+retained; the standalone transport regression checks round-trip preservation.
 No peer application or workflow was executed by the source collectors.
 
 Local focused verification: Node 26.13.1, Python 3.15.2, system Ruby YAML parser.

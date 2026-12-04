@@ -12,5 +12,159 @@
   ],
   "splitParts": {},
   "archiveTransforms": [],
-  "nonRegular": []
+  "nonRegular": [],
+  "bundle": {
+    "format": "tar",
+    "bytes": 2048000,
+    "sha256": "c0bc3108aee58a88307e6137fa0a1e5d5a562ab0dbd42e5dd37a6b108c0c9b3a",
+    "parts": [
+      "php-closure.tar.part01",
+      "php-closure.tar.part02",
+      "php-closure.tar.part03",
+      "php-closure.tar.part04",
+      "php-closure.tar.part05"
+    ],
+    "members": [
+      {
+        "name": "php-closure-01.json.gz",
+        "bytes": 55229,
+        "sha256": "3629ac6edb38df1aa2e85d6f60fb105f2269daa80c7f965f9eaafa0aee6bc917"
+      },
+      {
+        "name": "php-closure-02.json.gz",
+        "bytes": 32752,
+        "sha256": "53d5298a7377785db0f2e0cf3d57e85aabb79e62baf8ba5347855c139fc3c44a"
+      },
+      {
+        "name": "php-closure-03.json.gz",
+        "bytes": 55537,
+        "sha256": "94b3adb9f5858c2de54a2a15840d73c393c6a933b335ad28c055936ef4012bce"
+      },
+      {
+        "name": "php-closure-04.json.gz",
+        "bytes": 20665,
+        "sha256": "0bd5b6935fe23bee639e506e93add7e32078f803c2bb80aa9ad4eb89677c892c"
+      },
+      {
+        "name": "php-closure-05.json.gz",
+        "bytes": 76942,
+        "sha256": "5278cf4f2765b62b46f9b5b6590c99e9a67a4a5902195b0bf5b563f09e62ef32"
+      },
+      {
+        "name": "php-closure-06.json.gz",
+        "bytes": 68754,
+        "sha256": "d1179918557c15fa8e8fb1b8429e7d62a1454ae15ef5dad28a10b0b5c69c95f9"
+      },
+      {
+        "name": "php-closure-07.json.gz",
+        "bytes": 41339,
+        "sha256": "795edf9d505628022a2cbea06942ccd19023f45dc542acc1b99a1fe2374c95e3"
+      },
+      {
+        "name": "php-closure-08.json.gz",
+        "bytes": 57290,
+        "sha256": "3b8753f142d73410d7c74abbe4c8d81eefcc3882f3cc64dc4f7a27e0e389ea5d"
+      },
+      {
+        "name": "php-closure-09.json.gz",
+        "bytes": 67301,
+        "sha256": "20f24c8a961b6763a8df1042ac8bddeec7afb3accf7616473f356350472f2f67"
+      },
+      {
+        "name": "php-closure-10.json.gz",
+        "bytes": 75006,
+        "sha256": "2fcff9233d656506142a5caaac375ea87290a82165fda383c4a0448aba42718c"
+      },
+      {
+        "name": "php-closure-11.json.gz",
+        "bytes": 71495,
+        "sha256": "77b60e2c5f187c2bbb024fcf457c2a2241f79d6accc0b572004ec7af35c6af4d"
+      },
+      {
+        "name": "php-closure-12.json.gz",
+        "bytes": 31324,
+        "sha256": "db9c6ba6c4babbc27be1dd31345a0d055bb79cdb8f887cd583381d465d8fe274"
+      },
+      {
+        "name": "php-closure-13.json.gz",
+        "bytes": 34243,
+        "sha256": "0ff8d9f411edab0d64a121914fd05db1675e90a60868e3f168f548ea28996a99"
+      },
+      {
+        "name": "php-closure-14.json.gz",
+        "bytes": 90793,
+        "sha256": "c6c39a3fef563a7ba35828a59807bb296a344feb0d40087e4300e91e91f7da3d"
+      },
+      {
+        "name": "php-closure-15.json.gz",
+        "bytes": 85677,
+        "sha256": "b606d946429ef242968c44cca0e092055b39966ad2e48a2b43db1438b6aa31d1"
+      },
+      {
+        "name": "php-closure-16.json.gz",
+        "bytes": 25313,
+        "sha256": "9b4a3b8ae70d2426e397921331feda9a461a9c074df694395ffc40220eb72e7a"
+      },
+      {
+        "name": "php-closure-17.json.gz",
+        "bytes": 81830,
+        "sha256": "f16807a8bfa8fbbcd24a13c1706a4ba66666bdcf58917cfb07389ec2d4411e68"
+      },
+      {
+        "name": "php-closure-18.json.gz",
+        "bytes": 59752,
+        "sha256": "3316fe219d328129f2e9dcb03d8d16c888f71f4f2faeac94425b6633c9e395b2"
+      },
+      {
+        "name": "php-closure-19.json.gz",
+        "bytes": 101476,
+        "sha256": "13b58aa021c3e0b7b822bb326e2e117abe4b462cfcbd9f7ee9ac3fa336ecbbe1"
+      },
+      {
+        "name": "php-closure-20.json.gz",
+        "bytes": 42203,
+        "sha256": "6b0a822c2c94910bfb1adc13017c509a77b21b2130e58ab013ca7169ca3471ea"
+      },
+      {
+        "name": "php-closure-21.json.gz",
+        "bytes": 42807,
+        "sha256": "3482422cb193f55bb94b0845d8406363ab3842de7cd8ea36f887430701e77840"
+      },
+      {
+        "name": "php-closure-22.json.gz",
+        "bytes": 40038,
+        "sha256": "b27bc0c76fa4be003c21a3b017524afa269cfb44cce58118ca4744e39deafe06"
+      },
+      {
+        "name": "php-closure-23.json.gz",
+        "bytes": 243309,
+        "sha256": "dfe77bc6ce2f2c070195964b57e412c69b28ae71054e3b9d788269498056a2a0"
+      },
+      {
+        "name": "php-closure-24.json.gz",
+        "bytes": 112821,
+        "sha256": "5cf4d0aaf99ba17a2478b2b4ab50eef5827c54de59e0a3de0bf296e9b06840ae"
+      },
+      {
+        "name": "php-closure-25.json.gz",
+        "bytes": 115371,
+        "sha256": "a5056b528ad2c2d44c1beaef58fbbabbf02e6ab2b89d53ad306d7b066c5d4b58"
+      },
+      {
+        "name": "php-closure-26.json.gz",
+        "bytes": 133358,
+        "sha256": "03296dc0337913b0290122565e927d132e768a71ad1864025a69fb6616505950"
+      },
+      {
+        "name": "php-closure-27.json.gz",
+        "bytes": 101664,
+        "sha256": "361f7e4fb54350c316e3c70a839d247f3ca9442588f751430d82d76a2fd0b0c8"
+      },
+      {
+        "name": "php-closure-28.json.gz",
+        "bytes": 58165,
+        "sha256": "4ec1caf1e230dbe11de015e90d9f3959d2243f562ebf756b63614b1e30bac0f5"
+      }
+    ]
+  }
 }

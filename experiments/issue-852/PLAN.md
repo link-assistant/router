@@ -57,3 +57,11 @@ publication is unfinished because its original workflow rolls channels backward
 and current artifact retries require already qualified tag-bound artifacts.
 Rust CodeQL completeness remains unfinished pending CI diagnostics; never
 accept an unlocated type-inference warning or exclude active scripts as a repair.
+
+Second checkpoint 9cb75e23aa367fe8f8db5ed62c0b2783f947b443 starts fresh CI.
+Its 404 evidence/source paths exceed GitHub's 300-file diff limit. The complete
+source diff was retrieved through the paginated files API. Consolidate exact
+template gzip members into indexed TAR containers and rechunk logs at 480 KiB
+before the next push; preserve all bytes and history. The independent Python
+transport regression passes locally and is added to workflow policy. Publish
+this coherent follow-up only after collecting the entire second CI cycle.

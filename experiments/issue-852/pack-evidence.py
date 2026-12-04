@@ -32,7 +32,7 @@ def main():
         if packed.stat().st_size > 500 * 1024:
             names = []
             with packed.open('rb') as source:
-                for index, block in enumerate(iter(lambda: source.read(256 * 1024), b''), 1):
+                for index, block in enumerate(iter(lambda: source.read(480 * 1024), b''), 1):
                     part = packed.with_name(packed.name + f'.part{index:02}')
                     part.write_bytes(block)
                     names.append(str(part.relative_to(DATA)))

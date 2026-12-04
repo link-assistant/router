@@ -46,10 +46,14 @@ behavioral equivalence of sample applications; CI adoption is assessed below.
 The reproducible source collectors and tree-report writer are in
 `experiments/issue-852/`. Raw evidence lives under
 `dev/log/issues/852/pulls/853/templates/`. Each `*-closure-index.json` enumerates
-text parts, binary entries and archive transformations. For an ordinary part,
-`gzip.decompress(part.read_bytes())` yields JSON with repository, commit and
-original path-to-source bindings. For `splitParts`, concatenate the named byte
-fragments in listed order before decompressing. The Java archive transforms
+text parts, binary entries and archive transformations. Its `bundle` lists
+ordered TAR fragments and each original member's byte count/SHA256. Concatenate
+the bundle fragments, check its hash, and read its members with a TAR reader
+without extracting or executing them. Each original `.json.gz` member yields
+JSON with repository, commit and original path-to-source bindings. For
+`splitParts`, join the named member bytes before gzip-decompressing. The
+consolidation preserves every original gzip byte and member name; its independent
+transport regression runs in workflow policy. The Java archive transforms
 `mvnw.cmd`; its original Git blob was fetched independently and verified instead.
 No external binding was renamed in copied source. The adapted CodeQL gate and
 its original complete regression ancestry retain the Rust template's Unlicense.
@@ -189,6 +193,9 @@ Large new logs are losslessly compressed in bounded byte fragments. The
 `evidence-index.json` maps each original filename to its SHA256, uncompressed
 size and ordered gzip parts. Concatenate parts, then decompress to recover the
 original log and line numbering. Original tracked recovery logs are preserved.
+Fragments are capped at 480 KiB; template members are bundled to keep the
+pull-request file count below GitHub's 300-file diff limit. This changes evidence
+transport only, without removing source, logs, licenses or import ancestry.
 
 ## Verification record
 

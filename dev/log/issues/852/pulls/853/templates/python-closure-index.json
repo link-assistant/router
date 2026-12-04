@@ -11,5 +11,98 @@
       "python-closure-04.json.gz.part03"
     ]
   },
-  "nonRegular": []
+  "nonRegular": [],
+  "bundle": {
+    "format": "tar",
+    "bytes": 1730560,
+    "sha256": "8895f98472aa527027b0a3d9b21c3e760fe13acc1470678a6d7b9249c9d0b1cd",
+    "parts": [
+      "python-closure.tar.part01",
+      "python-closure.tar.part02",
+      "python-closure.tar.part03",
+      "python-closure.tar.part04"
+    ],
+    "members": [
+      {
+        "name": "python-closure-01.json.gz",
+        "bytes": 1061,
+        "sha256": "e05ad517dbe3fec63ef31d44fa94c39cd7606d0641ce4ae4acb57442939efd5a"
+      },
+      {
+        "name": "python-closure-02.json.gz",
+        "bytes": 114502,
+        "sha256": "aa4c54b9f43c784dbcd8eba7b2f6d085ed512e7143e103ea4a586a349c584099"
+      },
+      {
+        "name": "python-closure-03.json.gz",
+        "bytes": 1230,
+        "sha256": "6c6b825c94e1327f6e9f5f417cbdf1d51b247c49c1ec9ec740b7642f72ce192f"
+      },
+      {
+        "name": "python-closure-04.json.gz.part01",
+        "bytes": 262144,
+        "sha256": "2dbef090de3ee466fe54035d65855476f8e1aad37ca525205b8096e2927f72ef"
+      },
+      {
+        "name": "python-closure-04.json.gz.part02",
+        "bytes": 262144,
+        "sha256": "48c35d5d0d5c6106c84ea9c4e72344a1676af7c2eac0cf7e87da7b6f7858fb6a"
+      },
+      {
+        "name": "python-closure-04.json.gz.part03",
+        "bytes": 56064,
+        "sha256": "e7af73d746babd9f11144df0c24e2872a7efbf0b134819a93418f816ae5fa9e3"
+      },
+      {
+        "name": "python-closure-05.json.gz",
+        "bytes": 81311,
+        "sha256": "3a24ee99f6a934a4098bb508f1f7b721b2d793b6999e6c33be4fd35a5f0d7324"
+      },
+      {
+        "name": "python-closure-06.json.gz",
+        "bytes": 193043,
+        "sha256": "69b3494451b4c9004a2932fb860fb5d45618ffab3b846fcd2f2a693d61354fa8"
+      },
+      {
+        "name": "python-closure-07.json.gz",
+        "bytes": 47486,
+        "sha256": "b0c2fe8f98152d430d17da8afa142b7e7a2b9855fdbc2329da65a12dbdf8ef6d"
+      },
+      {
+        "name": "python-closure-08.json.gz",
+        "bytes": 67487,
+        "sha256": "cd620c4fa27a6d443f16997271e099c04bd638838cd5228eea0a8b54187d0ec8"
+      },
+      {
+        "name": "python-closure-09.json.gz",
+        "bytes": 37542,
+        "sha256": "5282437e9784ff3d0d976b151b9743a39d760e7aa030228ac58be050a1138fdf"
+      },
+      {
+        "name": "python-closure-10.json.gz",
+        "bytes": 127663,
+        "sha256": "306c3fdc9eecc95c321a566d7c8d4cb7495a2a63ed2e64d9e510c5cc38c8ba33"
+      },
+      {
+        "name": "python-closure-11.json.gz",
+        "bytes": 90051,
+        "sha256": "0b4f1a80c69a041ba89e8937107afc8b20a2623ad56b787152ddf09d7e95b18c"
+      },
+      {
+        "name": "python-closure-12.json.gz",
+        "bytes": 113392,
+        "sha256": "048bc339fc7c1414c218133a044feb621e2e81e128e28eba9b79f30efbde6da9"
+      },
+      {
+        "name": "python-closure-13.json.gz",
+        "bytes": 155579,
+        "sha256": "76ac56a19f828d30f68dbe2f9059588c38b90b2c2b92f2d94f91da496da089b8"
+      },
+      {
+        "name": "python-closure-14.json.gz",
+        "bytes": 107015,
+        "sha256": "b8535f6fc19df593ee6f191888d93dea00ab0fcc12aa10be79258f598762d5da"
+      }
+    ]
+  }
 }
