@@ -37,11 +37,12 @@ const gateTools = new Set([
   'tools/translation/test/matrix-trace-writer.test.mjs',
 ]);
 const cargoInputs = /^(?:(?:rust\/)?Cargo\.(?:toml|lock)$|\.cargo\/|rust\/(?:build\.rs$|shared\/))/;
-const cargoInstallerConsumers = new Set(['benchmarks.yml', 'fuzz.yml', 'mutants.yml', 'workflows.yml']);
+const cargoInstallerConsumers = new Set(['benchmarks.yml', 'documentation.yml', 'fuzz.yml', 'mutants.yml', 'workflows.yml']);
 const documentation = /\.(?:md|html)$/i;
 const docTools = /^(?:scripts\/(?:check-documentation\.sh|install-ci-lychee\.sh)$|experiments\/issue-827\/check-documentation-test\.sh$)/;
 const docsOnly = /^(?:docs\/(?!provider-evidence\/)|(?:README|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY|CHANGELOG|AGENTS)\.md$)/;
 const evidence = /^(?:docs\/case-studies\/|dev\/log\/)/;
+const archivedDocumentation = /^(?:docs\/case-studies\/[^/]+\/(?:evidence|raw)\/|dev\/log\/)/;
 const fragments = /^changelog\.d\/[^/]+\.md$/;
 const broadInputs = /^(?:rust\/|js\/|ts\/|ui\/|packages\/|tools\/|scripts\/|experiments\/|examples\/|\.github\/|\.cargo\/|docker\/|nix\/|docs\/provider-evidence\/)/;
 const workflowTools = new Set([
@@ -71,7 +72,8 @@ const matchers = {
   'soak.yml': path => /^rust\/(?:src\/(?:proxy(?:[^/]*\.rs$|\/)|(?:subscription_proxy|provider_proxy)[^/]*\.rs$|usage\.rs$|token_reservation\.rs$|[^/]*stream[^/]*\.rs$)|tests\/(?:soak_test\.rs$|support\/))/.test(path),
   'upgrade-matrix.yml': path => /^(?:rust\/(?:src\/(?:storage(?:\.rs$|\/|_[^/]*\.rs$)|token[^/]*\.rs$|providers\.rs$|managed_server(?:[^/]*\.rs$|\/)|lino_json\.rs$)|tests\/(?:upgrade_fixture_test\.rs$|fixtures\/upgrade\/))|scripts\/upgrade-matrix\.sh$)/.test(path),
   'dependabot-health.yml': path => /^(?:\.github\/dependabot\.yml|scripts\/check-dependabot-health\.mjs|experiments\/issue-827\/dependabot-health\.test\.mjs)$/.test(path),
-  'documentation.yml': path => documentation.test(path) && !evidence.test(path) || docTools.test(path),
+  'documentation.yml': path => documentation.test(path) && !archivedDocumentation.test(path) ||
+    docTools.test(path) || path === 'scripts/check-terminology.rs',
   'links.yml': path => /^docs\//.test(path) && !evidence.test(path) || /^(?:(?:lychee\.toml|\.lycheeignore)$|scripts\/(?:install-ci-lychee\.sh|check-web-archive\.mjs|recheck-broken-links\.mjs|public-link-response\.mjs)$|experiments\/issue-760\/)/.test(path),
   'workflows.yml': path => workflowTools.has(path) || /^(?:\.github\/|scripts\/(?:ci|test)\/|scripts\/.*(?:workflow|ci-|release)|\.pre-commit-config\.yaml$)/.test(path),
 };

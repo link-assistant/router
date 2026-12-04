@@ -327,7 +327,9 @@ test('workflow-specific and shared inputs select their consumers', () => {
   assert.equal(selection('release.yml', 'docs/provider-evidence/guide.md'), true);
   assert.equal(selection('release.yml', 'changelog.d/release.md'), false);
   assert.equal(selection('release.yml', 'changelog.d/release.md', 'push'), true);
+  assert.equal(selection('documentation.yml', 'docs/case-studies/issue-850/README.md'), true);
   assert.equal(selection('documentation.yml', 'docs/case-studies/issue-850/evidence/README.md'), false);
+  assert.equal(selection('documentation.yml', 'docs/case-studies/issue-850/raw/README.md'), false);
   assert.equal(selection('fuzz.yml', 'rust/src/request.rs'), true);
   assert.equal(selection('fuzz.yml', 'ui/app.js'), false);
   assert.equal(selection('fuzz.yml', '.github/workflows/fuzz.yml'), true);
@@ -361,7 +363,8 @@ test('changes to directly used verification tools select their consumers', () =>
     ['benchmarks.yml', 'scripts/install-ci-cargo-tool.sh', true],
     ['mutants.yml', 'scripts/install-ci-cargo-tool.sh', true],
     ['workflows.yml', 'scripts/install-ci-cargo-tool.sh', true],
-    ['documentation.yml', 'scripts/install-ci-cargo-tool.sh', false],
+    ['documentation.yml', 'scripts/install-ci-cargo-tool.sh', true],
+    ['documentation.yml', 'scripts/check-terminology.rs', true],
     ['workflows.yml', 'scripts/extract-artifacts.py', true],
     ['workflows.yml', 'scripts/registry-distributions.py', true],
     ['workflows.yml', 'experiments/issue-827/release-preflight.test.mjs', true],

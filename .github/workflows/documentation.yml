@@ -41,6 +41,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Setup Rust for the terminology check
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: 1.100.1
+      - name: Check terminology
+        run: |
+          bash scripts/install-ci-cargo-tool.sh rust-script
+          rust-script scripts/check-terminology.rs
       - name: Install checked Lychee binary
         run: bash scripts/install-ci-lychee.sh
       - name: Test broken documents are rejected

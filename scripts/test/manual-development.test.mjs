@@ -30,6 +30,15 @@ function mutation(file, change) {
   return auditManualDevelopment(next);
 }
 
+test('documentation checks terminology through the same-commit gate', () => {
+  const { documentation } = parse(sources['documentation.yml']).jobs;
+  assert.deepEqual(documentation.needs, ['javascript']);
+  assert.ok(documentation.if.includes(RUST_BLOCK));
+  const check = documentation.steps.find(step => step.name === 'Check terminology');
+  assert.equal(check.run.trim(), 'bash scripts/install-ci-cargo-tool.sh rust-script\nrust-script scripts/check-terminology.rs');
+  assert.equal(check.if, undefined);
+});
+
 test('actual manual workflow is SHA-pinned, fail-closed, and preserves the complete strict source policy', { timeout: 30_000 }, () => {
   assert.deepEqual(auditManualDevelopment(sources), []);
   const strict = parse(sources['javascript-first.yml']);
