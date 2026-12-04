@@ -31,3 +31,5 @@ The four native test logs for `ab6285f88` show the passing Docker workflow regre
 The `d1977dd29` logs show the first four-stage aggregate, all 48 hosted lint cases for the same merge, and the complete 258-path Release comparison. The v1.29.0 tag receipt and three main job logs identify the tested pre-tag package source, the successful commit and tag push, and the subsequent immutable resolver outputs. The resolver log uses the implementation already on main.
 
 The v1.29.0 JavaScript aggregate and exact-source audit logs record successful checks for the immutable source. The managed uv log and run receipt record successful service authorization with the same updater image as the earlier HTTP 403. The later success leaves the earlier job's credential failure cause unverified.
+
+The macOS Keychain log and step receipt record a cache miss, passing native tests and a skipped PR cache save. The main prerelease log traces the two orphan checks, creation of v1.29.0 and dispatch of its exact-tag publishing workflow. The initial release receipt was collected before tagged publishing finished.
