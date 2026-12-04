@@ -452,12 +452,11 @@ fn release_workflows_pin_actions_tools_and_artifact_identity() {
         "the release must exercise the client lifecycle on macOS"
     );
     assert!(
-        release.contains("ROUTER_HOST_CLI_TESTS")
-            && release.contains("cargo test --locked --test host_client_lifecycle_test"),
-        "the macOS job must run the host CLI lifecycle test"
+        release.contains("node scripts/check-release-macos-lifecycle.mjs dist/package"),
+        "the macOS job must test the extracted release binaries"
     );
     assert!(
-        release.contains("-L \"18080:${ROUTER_REMOTE_ADDRESS}\""),
+        release.contains("-L \"127.0.0.1:18080:${ROUTER_REMOTE_ADDRESS}\""),
         "the macOS lifecycle must reach the remote router over an SSH forward"
     );
     assert!(release.contains("subject-path: dist/*"));

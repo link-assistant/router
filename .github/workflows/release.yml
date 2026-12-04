@@ -595,6 +595,19 @@ jobs:
         if: runner.os != 'Windows'
         run: cargo test --locked --all-features --verbose --no-fail-fast
 
+      - name: Set up Node for the macOS lifecycle fixture
+        if: runner.os == 'macOS'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26.13.1'
+          package-manager-cache: false
+
+      - name: Test the macOS release lifecycle with native binaries
+        if: runner.os == 'macOS'
+        env:
+          ROUTER_LIFECYCLE_TEST_PACKAGE: ${{ github.workspace }}/target/debug
+        run: node --test scripts/test/release-macos-lifecycle.test.mjs
+
       - name: Repeat default-parallel wrapper sweep tests
         if: runner.os != 'Windows'
         timeout-minutes: 10
@@ -1036,6 +1049,16 @@ jobs:
           RECOVER_DELIVERY: ${{ github.event.inputs.release_mode == 'recover' }}
         run: rust-script scripts/check-release-needed.rs
 
+      - name: Require macOS lifecycle credentials before release
+        if: steps.check.outputs.should_release == 'true'
+        env:
+          ROUTER_SSH_TARGET: ${{ secrets.ROUTER_SSH_TARGET }}
+          ROUTER_SSH_KEY: ${{ secrets.ROUTER_SSH_KEY }}
+          ROUTER_SSH_KNOWN_HOSTS: ${{ secrets.ROUTER_SSH_KNOWN_HOSTS }}
+          ROUTER_REMOTE_ADDRESS: ${{ secrets.ROUTER_REMOTE_ADDRESS }}
+          ROUTER_HOST_CLI_TOKEN: ${{ secrets.ROUTER_HOST_CLI_TOKEN }}
+        run: bash scripts/check-release-lifecycle-secrets.sh
+
       - name: Collect changelog and bump version
         id: version
         if: steps.check.outputs.should_release == 'true' && steps.check.outputs.skip_bump != 'true'
@@ -1087,6 +1110,15 @@ jobs:
 
       - name: Configure git
         run: rust-script scripts/git-config.rs
+
+      - name: Require macOS lifecycle credentials before release
+        env:
+          ROUTER_SSH_TARGET: ${{ secrets.ROUTER_SSH_TARGET }}
+          ROUTER_SSH_KEY: ${{ secrets.ROUTER_SSH_KEY }}
+          ROUTER_SSH_KNOWN_HOSTS: ${{ secrets.ROUTER_SSH_KNOWN_HOSTS }}
+          ROUTER_REMOTE_ADDRESS: ${{ secrets.ROUTER_REMOTE_ADDRESS }}
+          ROUTER_HOST_CLI_TOKEN: ${{ secrets.ROUTER_HOST_CLI_TOKEN }}
+        run: bash scripts/check-release-lifecycle-secrets.sh
 
       - name: Collect changelog fragments
         run: rust-script scripts/collect-changelog.rs
@@ -1495,7 +1527,7 @@ jobs:
           exit "$status"
 
   release-preflight:
-    name: Prove registry access before tagged packaging
+    name: Check release credentials before tagged packaging
     needs: [javascript, release-javascript, resolve-release-source, release-audit]
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v'))))
     runs-on: ubuntu-24.04
@@ -1509,7 +1541,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          sparse-checkout: scripts/release-preflight.mjs
+          sparse-checkout: |
+            scripts/check-release-lifecycle-secrets.sh
+            scripts/release-preflight.mjs
           sparse-checkout-cone-mode: false
       - name: Exchange crates.io identity before testing its publish scope
         id: preflight-crates-auth
@@ -1521,6 +1555,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           CARGO_REGISTRY_TOKEN: ${{ steps.preflight-crates-auth.outputs.token || (vars.CRATES_IO_TOKEN_FALLBACK == 'true' && (secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN)) || '' }}
+      - name: Require macOS lifecycle credentials before release
+        if: ${{ !cancelled() }}
+        env:
+          ROUTER_SSH_TARGET: ${{ secrets.ROUTER_SSH_TARGET }}
+          ROUTER_SSH_KEY: ${{ secrets.ROUTER_SSH_KEY }}
+          ROUTER_SSH_KNOWN_HOSTS: ${{ secrets.ROUTER_SSH_KNOWN_HOSTS }}
+          ROUTER_REMOTE_ADDRESS: ${{ secrets.ROUTER_REMOTE_ADDRESS }}
+          ROUTER_HOST_CLI_TOKEN: ${{ secrets.ROUTER_HOST_CLI_TOKEN }}
+        run: bash scripts/check-release-lifecycle-secrets.sh
 
   create-github-release:
     name: Prepare GitHub Prerelease
@@ -1964,10 +2007,11 @@ jobs:
         shell: bash
         run: test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          toolchain: 1.100.1
+          node-version: '26.13.1'
+          package-manager-cache: false
 
       - name: Download and verify the published darwin-arm64 asset
         shell: bash
@@ -1990,33 +2034,28 @@ jobs:
           dist/package/with-router --help >/dev/null
 
       - name: Forward the remote router to a localhost port
-        id: forward
         shell: bash
         env:
           ROUTER_SSH_TARGET: ${{ secrets.ROUTER_SSH_TARGET }}
           ROUTER_SSH_KEY: ${{ secrets.ROUTER_SSH_KEY }}
+          ROUTER_SSH_KNOWN_HOSTS: ${{ secrets.ROUTER_SSH_KNOWN_HOSTS }}
           ROUTER_REMOTE_ADDRESS: ${{ secrets.ROUTER_REMOTE_ADDRESS }}
         run: |
-          if [ -z "$ROUTER_SSH_TARGET" ] || [ -z "$ROUTER_SSH_KEY" ] || [ -z "$ROUTER_REMOTE_ADDRESS" ]; then
-            echo "SSH secrets are absent; skipping the remote lifecycle."
-            echo "forwarded=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$ROUTER_SSH_KEY" > ~/.ssh/router_release
-          chmod 600 ~/.ssh/router_release
-          ssh-keyscan -H "${ROUTER_SSH_TARGET#*@}" >> ~/.ssh/known_hosts
-          ssh -i ~/.ssh/router_release -f -N -o ExitOnForwardFailure=yes \
-            -L "18080:${ROUTER_REMOTE_ADDRESS}" "$ROUTER_SSH_TARGET"
-          echo "forwarded=true" >> "$GITHUB_OUTPUT"
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$ROUTER_SSH_KEY" > "$ssh_dir/identity"
+          printf '%s\n' "$ROUTER_SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -F /dev/null -i "$ssh_dir/identity" -f -N \
+            -o BatchMode=yes -o ConnectTimeout=15 -o ExitOnForwardFailure=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            -L "127.0.0.1:18080:${ROUTER_REMOTE_ADDRESS}" -- "$ROUTER_SSH_TARGET"
 
-      - name: Run the host CLI lifecycle against the forwarded router
-        if: steps.forward.outputs.forwarded == 'true'
+      - name: Exercise shipped host CLI against the forwarded router
         env:
-          ROUTER_HOST_CLI_TESTS: "1"
           ROUTER_HOST_CLI_URL: http://127.0.0.1:18080
           ROUTER_HOST_CLI_TOKEN: ${{ secrets.ROUTER_HOST_CLI_TOKEN }}
-        run: cargo test --locked --test host_client_lifecycle_test -- --nocapture
+        run: node scripts/check-release-macos-lifecycle.mjs dist/package
 
   # Retry existing, attested distributions using current release logic. Never
   # rebuild assets or rewrite the old tag to repair publisher configuration.

@@ -319,6 +319,10 @@ test('changes to directly used verification tools select their consumers', () =>
     ['docker-build.yml', 'scripts/fixed-nine-draft-policy.mjs', true],
     ['fuzz.yml', 'scripts/check-native-typescript.mjs', true],
     ['documentation.yml', 'scripts/test/node-case-deadlines.test.mjs', true],
+    ['fuzz.yml', 'scripts/check-release-lifecycle-secrets.sh', true],
+    ['soak.yml', 'scripts/check-release-macos-lifecycle.mjs', true],
+    ['benchmarks.yml', 'scripts/release-lifecycle-probe.mjs', true],
+    ['workflows.yml', 'scripts/test/release-macos-lifecycle.test.mjs', true],
   ]) {
     const input = pullRequest({ combined: record(path), action: 'opened' });
     assert.equal(selectWork({ ...input, profile }).selected, selected, `${profile}: ${path}`);

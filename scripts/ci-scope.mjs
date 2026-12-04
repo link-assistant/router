@@ -16,6 +16,8 @@ const gateTools = new Set([
   'scripts/build-js-first-ui.mjs',
   'scripts/check-native-profile-oracle-sources-20261101.mjs',
   'scripts/check-native-typescript.mjs',
+  'scripts/check-release-lifecycle-secrets.sh',
+  'scripts/check-release-macos-lifecycle.mjs',
   'scripts/ci-observer-jobs.mjs',
   'scripts/ci-scope.mjs',
   'scripts/ci-scope-policy.mjs',
@@ -23,12 +25,14 @@ const gateTools = new Set([
   'scripts/lint-js-first.mjs',
   'scripts/manual-development-policy.mjs',
   'scripts/parity-check-budgets.mjs',
+  'scripts/release-lifecycle-probe.mjs',
   'scripts/run-node-tests.mjs',
   'scripts/sync-rust-assets.mjs',
   'scripts/test/check-native-profile-oracle-sources.test.mjs',
   'scripts/test/ci-scope.test.mjs',
   'scripts/test/manual-development.test.mjs',
   'scripts/test/node-case-deadlines.test.mjs',
+  'scripts/test/release-macos-lifecycle.test.mjs',
   'tools/translation/test/matrix-trace-writer.test.mjs',
 ]);
 const cargoInputs = /^(?:(?:rust\/)?Cargo\.(?:toml|lock)$|\.cargo\/|rust\/(?:build\.rs$|shared\/))/;
