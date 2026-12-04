@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const workflow = file => readFileSync(new URL(`../../.github/workflows/${file}`, import.meta.url), 'utf8');
+
+test('Cargo archive caches exclude target and cannot restore oversized legacy keys', () => {
+  const source = workflow('release.yml');
+  const blocks = [...source.matchAll(/uses: actions\/cache\/(?:restore|save)@[^\n]+\n\s+with:\n([\s\S]*?)(?=\n      [#-]|\n  \S)/g)].map(match => match[1]);
+  assert.ok(blocks.length >= 5, 'retain the Cargo source caches');
+  for (const block of blocks) {
+    assert.doesNotMatch(block, /^\s+target\/?$/m);
+    assert.doesNotMatch(block, /\$\{\{ runner.os \}\}-cargo-(?:build-)?(?:\$|\n)/);
+  }
+  assert.match(source, /cargo-sources-v2-/);
+  assert.match(source, /cargo-build-sources-v2-/);
+  assert.match(source, /cargo test --locked --all-features --verbose --no-fail-fast/);
+});
+
+test('release verification uses the stable paginated selector', () => {
+  const source = workflow('verify-releases.yml');
+  assert.match(source, /run: node scripts\/select-stable-release.mjs/);
+  assert.doesNotMatch(source, /gh release list[^\n]*--limit 1000/);
+});
+
+
+test('all mutable release defaults have serialized, version-aware writers', () => {
+  const source = readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8');
+  for (const group of ['release-docker-channels', 'release-npm-channel', 'release-github-channel']) {
+    assert.ok(source.includes(`group: ${group}\n      cancel-in-progress: false\n      queue: max`));
+  }
+  assert.ok(source.includes('PROMOTE_LATEST: ${{ steps.channel.outputs.latest }}'));
+  assert.ok(source.includes('--provenance --tag "$NPM_RELEASE_TAG"'));
+  assert.ok(source.includes('--prerelease=false --latest=false'));
+  assert.ok(source.includes('ref: ${{ github.sha }}\n          path: .router-ci-tools'));
+});

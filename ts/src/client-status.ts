@@ -1,10 +1,11 @@
+import { stripTrailingSlashes } from './url-text.js';
 // SOURCE DRAFT: paired client changes from complete substitution rules.
 // Canonical meta regeneration and all new verification remain deferred.
 import {parseClientTomlSource} from './client-toml-cst.js';
 import { clientPaths, optionalClientText, preferredClientPath, clientObject, readClientEnvironment, clientCommandExists, clientFailure } from "./client-files.js";
 const modelKeys: Array<string> = ['ANTHROPIC_MODEL', 'ANTHROPIC_DEFAULT_OPUS_MODEL', 'ANTHROPIC_DEFAULT_SONNET_MODEL', 'ANTHROPIC_DEFAULT_HAIKU_MODEL', 'CLAUDE_CODE_SUBAGENT_MODEL'];
 const claudePrecedence: Array<string> = ['ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_API_KEY', ...modelKeys, 'CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY', 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC'];
-const strip: any = (value?: any): any => value?.replace(/\/+$/, '');
+const strip: any = (value?: any): any => value == null ? undefined : stripTrailingSlashes(value);
 const text: any = (value?: any): null | string => typeof value === 'string' ? value : null;
 const safeOrigin: any = (value?: any): null | string => { try {
     const url: any = new (URL as any)(value);

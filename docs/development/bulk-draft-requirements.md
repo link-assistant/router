@@ -996,3 +996,13 @@ Its runtime-export, validation-effect, owned-vector move and contextual-source
 entries remain UNRUN and OPEN. The companion retains every broader source,
 namespace/trait/effect/receiving/performance/CI requirement; no full-draft,
 coverage, freshness, parity or verified-delivery claim is made.
+
+CI/CD issue #852 is tracked independently in
+[its audit and verification record](../case-studies/issue-852/README.md).
+Its new JavaScript helpers, workflow changes, paired URL normalization source,
+individual SARIF reviews and independent regression source were bulk drafted
+before focused validation. At this source checkpoint they are UNVERIFIED.
+The issue's current user explicitly requests focused CI/CD verification; this
+does not authorize local Rust tools or resume the suspended translation lane.
+All #759/#772 translation, receiving, freshness and parity obligations above
+remain OPEN and UNRUN; no CI repair certifies those requirements.

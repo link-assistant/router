@@ -44,9 +44,28 @@ jobs:
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
+          # No immutable same-SHA TRAP cache writes on scheduled/repeated runs.
+          trap-caching: false
           build-mode: none
           config-file: ./.github/codeql/router.yml
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          output: codeql-results
+          # Fingerprints are added by the action after the CLI writes raw SARIF.
+          post-processed-sarif-path: codeql-reviewed
+      - name: Reject unresolved findings and incomplete extraction
+        if: ${{ !cancelled() }}
+        run: node scripts/check-codeql-results.mjs codeql-reviewed .github/codeql/accepted-findings.json
+      - name: Retain CodeQL evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: codeql-results-${{ matrix.language }}
+          path: |
+            codeql-results/
+            codeql-reviewed/
+          if-no-files-found: error
+          retention-days: 7
 
   dependency-review:
     name: Dependency Review

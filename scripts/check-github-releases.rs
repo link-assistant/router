@@ -93,19 +93,8 @@ fn check(
     }
 
     let releases = command_output(
-        "gh",
-        &[
-            "release",
-            "list",
-            "--repo",
-            repository,
-            "--limit",
-            "1000",
-            "--json",
-            "tagName",
-            "--jq",
-            ".[].tagName",
-        ],
+        "node",
+        &["scripts/list-published-release-tags.mjs", repository],
     )?;
     let missing = missing_releases(&tags, &releases);
     let (current, historical) = partition_orphans(missing, release_tag);

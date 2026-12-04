@@ -1,8 +1,9 @@
+import { stripTrailingSlashes } from './url-text.mjs';
 const ROOT='/api/services/activitypub';
 const context=['https://www.w3.org/ns/activitystreams','https://forgefed.org/ns',{'fep':'https://w3id.org/fep/ef61#',aliases:'fep:aliases'}];
 export const defaultActivityPublicKey='-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA0000000000000000000000000000000000000000000=\n-----END PUBLIC KEY-----';
 export function activityDocument(path,config={}) {
-  const base=(config.activitypub_actor_base_url ?? `http://${config.host ?? '127.0.0.1'}:${config.port ?? 3000}`).replace(/\/+$/,'');
+  const base=stripTrailingSlashes(config.activitypub_actor_base_url ?? `http://${config.host ?? '127.0.0.1'}:${config.port ?? 3000}`);
   const actor=`${base}${ROOT}/actor/code`;
   if(path === `${ROOT}/actor/code`)return {'@context':context,id:actor,type:'Service',preferredUsername:'code',name:'Link Assistant Code Router',summary:'ActivityPub and ForgeFed service actor for coding problem federation',inbox:`${base}${ROOT}/inbox/code`,outbox:`${base}${ROOT}/outbox/code`,followers:`${base}${ROOT}/actors/code/followers`,aliases:['urn:link-assistant:router:code',actor],publicKey:{id:`${actor}#main-key`,owner:actor,publicKeyPem:config.activitypub_public_key_pem ?? defaultActivityPublicKey}};
   if([`${ROOT}/outbox/code`,`${ROOT}/actors/code/followers`].includes(path))return {'@context':context,id:base+path,type:'OrderedCollection',totalItems:0,orderedItems:[]};

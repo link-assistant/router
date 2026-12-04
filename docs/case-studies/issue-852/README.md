@@ -1,0 +1,155 @@
+# CI/CD audit for issue #852
+
+This audit belongs to [issue #852](https://github.com/link-assistant/router/issues/852)
+and [PR #853](https://github.com/link-assistant/router/pull/853). The maintainer's
+[release recovery request](https://github.com/link-assistant/router/pull/853#issuecomment-7415428804)
+is included. The initial issue has no required sub-issues. The recovered commit
+`a6984ea039448c81167fd0f006c86c2a92e10daf` contains investigation evidence, not
+an implementation. Its logs are historical, not verification of this PR.
+
+## Requirements and implementation
+
+| Requirement | Implementation / evidence | Verification boundary |
+| --- | --- | --- |
+| Investigate every current CI workflow, including green runs with warnings | Latest completed run per tracked runnable workflow in `github/latest-workflow-runs.json`; original failure logs and selected full green-job logs | Run timestamps and head SHAs distinguish old failures from current results |
+| Fix false-negative change detection | Checked synthetic PR merge; cumulative event push range only with exact preceding successful code-job receipts; NUL paths; uncertainty runs all code jobs | Independent mocked cases and a real tiny Git history regression in `detect-code-changes.test.mjs` |
+| Avoid a skipped workflow masquerading as passed code checks | `ci-previous-head.mjs` requires every named code job, exact latest run attempt, head and branch; rejects skipped/missing/duplicate jobs | `ci-previous-head.test.mjs`; PRs never reuse historical incremental evidence |
+| Fix cache disk exhaustion and duplicate immutable writers | Rust caches retain registry/Git sources, drop `target`, and use new namespaces; test job owns the shared OS source cache; CodeQL TRAP disabled; setup-node implicit caches disabled | `workflow-regressions.test.mjs`; no test command or platform removed |
+| Detect security findings behind green SARIF delivery | Fail-closed SARIF gate requires successful extraction and no unreviewed finding; preserve raw and fingerprinted reports | `check-codeql-results.test.mjs`; four CodeQL languages retained |
+| Resolve false-positive findings explicitly | Individual rule/path/fingerprint/source-SHA256/occurrence reviews in `.github/codeql/accepted-findings.json` with pinned source and reasons | Changed source, extra occurrences and missing fingerprints invalidate acceptance; no query-wide exclusion |
+| Repair real URL regex performance findings | Linear trailing-slash removal shared within JavaScript and paired native TypeScript source | `url-text.test.mjs`, including bounded long strings |
+| Make release inventory correct | Paginated published release tags; drafts cannot satisfy a tag; highest numeric stable version excludes drafts/prereleases | `select-stable-release.test.mjs`, `published-release-tags.test.mjs` |
+| Prevent historical retries moving consumer defaults backward | Per-registry serialized channel writers; highest published canonical version, including unfinished pages, bounds `latest`; older npm version uses a version-specific tag | `release-channels.test.mjs`; unknown inventory fails closed |
+| Adopt job deadline policy without weakening suites | Every concrete workflow job needs an explicit numeric cap; documented numeric exceptions preserve existing long complete jobs | `check-workflow-budgets.mjs`, exceptions and independent object fixtures |
+| Compare all six complete template trees and CI source closures | Six complete path/blob/role inventories linked below, pinned source bundles and licenses | Source comparison, not execution or claimed cross-language parity |
+| Report shared template defects | Seven source-evidence reports and existing Java/JavaScript issues linked below | No peer test execution was claimed |
+| Prepare release normally | Patch changelog fragment; existing metadata-only release writer retained | No manual version bump, retagging or release protection bypass |
+
+## Complete template comparison
+
+All recursive tree entries, including directories, are compared by exact path,
+Git blob identity and applicability. Every UTF-8 text blob is retained at its
+immutable pin, including local imports, test fixtures and license files. Binary
+and nonregular entries are enumerated separately. No template was installed,
+built or executed. Full source retention and path comparison do not establish
+behavioral equivalence of sample applications; CI adoption is assessed below.
+
+| Template | Pin | Recursive entries | Complete text blobs | Detailed comparison |
+| --- | --- | ---: | ---: | --- |
+| JavaScript | `45c1edecd368202ba12969b4592c06ff56133ad4` | 642 | 555 | [all paths](js-tree.md) |
+| Rust | `3af758dde8762d0380f3ef5c79344129e3a29939` | 435 | 349 | [all paths](rust-tree.md) |
+| Python | `d29dfc08c1fe1ca42e6adc52937089d3912fb8c9` | 381 | 350 | [all paths](python-tree.md) |
+| Java | `ee25497cdc38c06c03352fced8822c5f7f44416c` | 242 | 212 | [all paths](java-tree.md) |
+| Go | `bcb024b9e0b071f6b6667a4610b9f1389bf797b5` | 49 | 40 | [all paths](go-tree.md) |
+| PHP | `e5c17d52cc81f894e28bc5264fde570935b30aa1` | 691 | 607 | [all paths](php-tree.md) |
+
+The reproducible source collectors and tree-report writer are in
+`experiments/issue-852/`. Raw evidence lives under
+`dev/log/issues/852/pulls/853/templates/`. Each `*-closure-index.json` enumerates
+text parts, binary entries and archive transformations. For an ordinary part,
+`gzip.decompress(part.read_bytes())` yields JSON with repository, commit and
+original path-to-source bindings. For `splitParts`, concatenate the named byte
+fragments in listed order before decompressing. The Java archive transforms
+`mvnw.cmd`; its original Git blob was fetched independently and verified instead.
+No external binding was renamed in copied source. The adapted CodeQL gate and
+its original complete regression ancestry retain the Rust template's Unlicense.
+
+## CI control comparison and best-practices adoption
+
+The reference is the complete 675-line Hive Mind
+[CI/CD best-practices document](https://github.com/link-assistant/hive-mind/blob/284977c3f0849590c30807d2868b3a25262a44ec/docs/CI-CD-BEST-PRACTICES.md),
+also retained in this investigation. The matrix covers workflow entry points,
+local actions, their helper/import/test closure, package/lock/config files,
+release metadata and repository conventions. Language sample applications,
+vendored artifact transport, generated clients and historical case studies are
+identified in the complete file inventories rather than copied over Router.
+
+| Control family | Template observations | Router decision / source |
+| --- | --- | --- |
+| Relevant changes and last green evidence | JS has careful Git path/placeholder handling; Rust uses successful-run metadata; Python/Go/PHP extension lists miss inputs; Java swallows comparison errors | Implement cumulative checked-merge detection and exact code-job receipts. Preserve Router's explicit docs/evidence exclusions. Any other input counts as code. Unknown history widens checks. Do not copy peer false-negative lists. |
+| Draft and ready checks | Templates split fast commit checks from ready gates; some cancel superseded PR work | Preserve Router's required same-SHA four-stage manual JavaScript lane and complete Rust suites. Add `ready_for_review` to the release caller; keep existing PR events and never cancel main/ready acceptance. Translation strict stages remain suspended and preserved. |
+| Status aggregation | JS checks aggregate coverage; Go/PHP status helpers distinguish infrastructure cancellation from failure | Router's `pipeline-status` and workflow-policy required job already reject unsuccessful prerequisites with explicit expected skips. Preserve same-SHA JavaScript aggregate; skipped code jobs are not previous-head evidence. |
+| Deadlines | Templates enforce 30-minute ordinary budgets with explicit bounded long-job exceptions and warning wrappers | Add structural numeric deadline enforcement for all 22 workflow files, including matrix rows and the suspended strict lane. Retain every original complete command, matrix member and deadline. |
+| Formatting, file size and hooks | Templates check full repository formatting/line limits and staged hooks | Retain Router `fmt --check`, Clippy, file-size/changelog checks in gated CI. New files stay below 1000 lines; archived/generated oversized files are not reformatted as a CI repair. Pre-commit-equivalent checks are recorded separately. |
+| Whole source, lock and compiler checks | Rust template uses locked tools and independent JavaScript provenance; Python avoids false-success Git failures; Java audits plugin closure | Router keeps exact source checkout, committed tool locks, strict TS/declaration checks and no local Rust tools. No dependency tree or compiler installation was added locally. |
+| Release metadata and queue | JS/Go/Python/PHP helpers separate human source from version/changelog/lock metadata and retry rebases; Java has open fragment-loss/concurrency findings | Preserve Router serialized `version-and-commit.rs`, fragment collection, actual merge ancestry, ordinary push/rebase retries and no force push. Add distinct noncancelling queues for mutable channel writers. |
+| Registry access | PHP proves Git receive-pack/Packagist access; JS/Rust/Python use registry-specific preflights and bounded visibility retries | Router already proves crates.io, npm OIDC, PyPI mint/burn, Docker Hub and GHCR write paths. The #847 cleanup correction is already present: do not reintroduce a false denial when upload cleanup is outside token scope. Unknown access remains fatal. |
+| Recovery and exact artifacts | Peer helpers check existing versions, immutable package bytes and observable registry availability | Preserve Router exact-version receipt, hash and attestation checks; source-commit and macOS lifecycle gates remain fatal. Add stable/published inventory separation and monotonic channel selection. An older immutable tag cannot inherit a repaired workflow silently. |
+| Native container builds | JS/Rust local actions support Buildx acquisition and Docker publication | Router already builds amd64 and arm64 on native runners, verifies manifest platforms/labels, DNS/runtime behavior and attestations. No QEMU or architecture removal. |
+| Cache ownership | Rust source caches omit compiled target output; JS has an open implicit npm-cache writer report; Python fixed schedule-only TRAP writes | Drop Router target caches that exhausted disk, change namespaces, preserve source-cache writer ownership, disable TRAP and implicit setup-node package caches in changed jobs. No dependency/build cache deletion hook. |
+| Secrets and untrusted logs | JS/Go log helpers protect Actions workflow-command parsing; Rust secretlint adapts fixtures; PHP protects process boundaries | Router secret scan remains read-only/redacted; changed paths and SARIF diagnostics are JSON-quoted; shell/API calls pass validated structured values. No credential values are retained in the audit. |
+| Dependency vulnerability and policy checks | All templates audit resolved locks on changes/schedules; Java's release audit gating is tracked upstream | Preserve all operational/CI Rust and npm locks, locked Python audit, dependency review, cargo-deny licenses/sources and Dependabot health. Do not replace locked audits with metadata-only checks or skip an immutable failing tag. |
+| Security scan completeness | JS/Rust/Python have SARIF result gates; PHP upload alone does not reject findings | Adopt and extend the Rust gate, including extraction diagnostics, malformed results, all severities, explicit individual reviews and safe diagnostics. Keep four languages and all original query packs. |
+| Workflow lint and supply chain | Templates pair actionlint/ShellCheck/Pyflakes with medium-confidence zizmor and immutable actions | Router already uses those analyzers, pinned action digests, minimal job permissions and checkout credentials disabled. Preserve explicit same-repository annotations; new deadline policy and focused tests join this existing lane. |
+| Documentation and public links | JS/Rust/Python/PHP retry transient links, retain reports and treat archive advice separately from actual failure | Router already distinguishes transport retries, unsafe/private endpoints, missing required docs and genuine broken public links. Existing scheduled reporters use exact run IDs and do not manufacture passing status. |
+| Artifact transport and static sites | JS/Python own complete artifact implementations; Rust has safe independent extraction; language examples include Pages/desktop applications | Keep Router pinned official upload/download plus bounded safe extraction and round-trip regression. Do not import template Pages/desktop release artifacts that Router does not ship. Generated Java/Go/PHP clients remain covered by `bindings.yml`; no unrelated Maven/Packagist module publication is invented. |
+
+## Confirmed findings and original evidence
+
+- **Release drift:** run [47359170729](https://github.com/link-assistant/router/actions/runs/47359170729)
+  was created after the issue's original failing verifier and identifies only
+  `v1.28.1` as an orphan. In its retained full log, lines 5345 onward name that
+  tag. The separate latest-stable provenance job succeeds for `v1.30.0`.
+- **Cache disk exhaustion hidden in a green run:** Linux job `145010252732` of
+  [47318367910](https://github.com/link-assistant/router/actions/runs/47318367910)
+  reports `zstd` error 70 / `No space left on device` at lines 14694–14698.
+  The cached `target` tree is the source of the oversized cache, not a failing
+  test assertion. Remove it from CI caches rather than increase host disk needs.
+- **Old audit failures:** the old `pin-project-lite 0.2.18` failures are not
+  evidence against current main. Direct source review of the `v1.28.1` root
+  and fuzz lockfiles shows `0.2.19`; no new audit of that tag has yet been run
+  in this draft. Preserve immutable tagged audits rather than infer a result.
+- **Old registry preflight failures:** run `47219265822`, preflight log lines
+  197–203, rejected upload cleanup after successful upload initiation. #847's
+  existing source correction handles cleanup scope separately. Its historical
+  macOS runner-acquisition failure is independent of package correctness.
+- **Green security delivery:** exported pinned SARIF contains 244 reported
+  occurrences: Rust 148, JS/TS 83, Actions 12, Python 1. Four URL regex sites
+  are repaired; an implicit npm cache site is repaired; 239 remaining occurrences
+  have individual source-bound reviews. Eleven Actions occurrences were already
+  dismissed upstream but are still explicitly accounted for locally. Exported
+  API SARIF omits invocation evidence and is not passed off as complete raw
+  analysis. CI retains the action's raw and fingerprinted SARIF instead.
+- **Source comparison is not execution:** complete trees and original import/test
+  ancestry support review. They do not prove a receiving repository or translation
+  compiler is qualified, and this PR does not certify translation or strict parity.
+
+## Shared defects reported upstream
+
+Source-only reports explicitly distinguish evidence from unexecuted peer tests:
+
+- Go: [extensionless/shell input false negatives](https://github.com/link-foundation/go-ai-driven-development-pipeline-template/issues/29).
+- PHP: [composer.lock false negative](https://github.com/link-foundation/php-ai-driven-development-pipeline-template/issues/57),
+  [CodeQL findings/extraction gate](https://github.com/link-foundation/php-ai-driven-development-pipeline-template/issues/58).
+- Python: [uv.lock false negative](https://github.com/link-foundation/python-ai-driven-development-pipeline-template/issues/187),
+  [repeated default-branch TRAP writer](https://github.com/link-foundation/python-ai-driven-development-pipeline-template/issues/188),
+  the latter explicitly follows the existing schedule fix in #181.
+- Rust: [previous-run success without code-job receipts](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/295),
+  [conditional repeated TRAP cache writer](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/296).
+- Existing Java [failed comparison false success](https://github.com/link-foundation/java-ai-driven-development-pipeline-template/issues/30)
+  and JavaScript [implicit npm-cache writer](https://github.com/link-foundation/js-ai-driven-development-pipeline-template/issues/344)
+  are referenced rather than duplicated. Other open Java release/security/concurrency
+  findings were considered; Router retains its stronger existing audited metadata
+  writer and receipt gates rather than importing those implementations.
+
+Large new logs are losslessly compressed in bounded byte fragments. The
+`evidence-index.json` maps each original filename to its SHA256, uncompressed
+size and ordered gzip parts. Concatenate parts, then decompress to recover the
+original log and line numbering. Original tracked recovery logs are preserved.
+
+## Verification record
+
+The complete implementation/regression draft preceded local checks. Under Node
+26.13.1, all **27 new focused tests pass**. The first run exposed a repository-name
+validator accepting `../router`; that defect was fixed before the passing rerun.
+Twelve existing scheduled-report/preflight cases also pass. The separate manual
+workflow regression cannot load because the lockfile-installed `yaml` dependency
+is absent locally; this is recorded as an environment failure, not a pass. CI
+installs the existing lock before running it. No new local dependency tree was
+created. All 22 workflow files parse with system Ruby YAML and pass the new
+numeric budget checker. The exact locked-JavaScript-parser CLI still needs CI.
+
+No local Rust command, compilation, translation experiment or full suite was run.
+Configured hook equivalents and exact published-SHA CI/review evidence are
+recorded separately. Evidence for older commits is never substituted for this
+PR's final head.

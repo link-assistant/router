@@ -77,6 +77,13 @@ jobs:
       - run: |
           rust-script --test scripts/check-workflow-tools.rs
           rust-script scripts/check-workflow-tools.rs
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '26.13.1'
+          package-manager-cache: false
+      - run: npm ci --prefix scripts/ci --ignore-scripts
+      - run: node scripts/check-workflow-budgets.mjs
+      - run: node --test --test-concurrency=1 experiments/issue-852/*.test.mjs
       - run: node --test experiments/issue-760/report-scheduled-workflow.test.mjs
       - run: python3 experiments/issue-827/extract-artifacts-test.py
       - run: node --test experiments/issue-827/release-preflight.test.mjs
