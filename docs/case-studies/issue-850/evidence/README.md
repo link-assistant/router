@@ -50,6 +50,8 @@ The v1.29.0 tagged JavaScript log records the active gate on the independent pub
 
 `d1977-benchmarks-144891213448.log` and `d1977-benchmarks-artifacts.json` record the shared cache restore attempt, exact merge and base, benchmark verdict, and separate TypeScript artifacts for the two inputs. The artifacts were active when the receipts were collected.
 
+`runs-d1977dd29-final.json` and `jobs-47267612690.json` record the terminal candidate and all Release jobs. `run-47267612690.log` combines all seventeen job logs from the first-attempt ZIP. The four passing prerelease assertions occur at combined lines 9330, 24066, 80606 and 270675. The Windows request summary appears at line 261413 and the single Release formatter failure at lines 277524–277536. Each job log begins on the line after its `===== ... =====` heading. The headings for Linux, coverage, Windows and macOS are at combined lines 138, 15261, 28124 and 261435.
+
 `original-cleanup-jobs-terminal.jsonl` captures each job in the terminal attempt of the original PR #844 cleanup. Count jobs that acquired a runner using `has_steps` and sum the intervals from each job's start to completion. The workflow elapsed interval is measured separately and includes queue time. From the evidence directory, run the following to obtain the counts and both timings in seconds.
 
 ```bash
