@@ -34,9 +34,11 @@ The v1.29.0 JavaScript aggregate and exact-source audit logs record successful c
 
 The macOS Keychain log and step receipt record a cache miss, passing native tests and a skipped PR cache save. The main prerelease log traces the two orphan checks, creation of v1.29.0 and dispatch of its exact-tag publishing workflow. The initial release receipt was collected before tagged publishing finished.
 
-`d1977-nix-linux-144880848557.log` and `d1977-nix-arm-linux-144880848621.log` preserve the hosted formatter's identical proposed edits on both Linux architectures. The x86_64 log also records the warning while packaging the pinned Rust toolchain. [Diagnostic report](https://github.com/NixOS/patchelf/issues/686).
+`d1977-nix-linux-144880848557.log` and `d1977-nix-arm-linux-144880848621.log` preserve the hosted formatter's identical proposed edits and the Nix build-user warnings on both Linux architectures. The x86_64 log also records the warning while packaging the pinned Rust toolchain. [Nix installer report](https://github.com/NixOS/nix/issues/16953), [patchelf diagnostic report](https://github.com/NixOS/patchelf/issues/686).
 
 The v1.29.0 tagged JavaScript log records the active gate on the independent publishing dispatch. The `d1977dd29` logs record the successful required Workflow policy verdict and the active Release gate for merge `027bcdf8`.
+
+`d1977-change-detect-144884130725.log` records the successful Release input classification on that same merge. `d1977-bindings-npm-144880069737.log` and `jobs-144880069737.json` record the Linux Node 26 job's restore miss, successful checks and skipped npm cache save.
 
 `original-cleanup-jobs-terminal.jsonl` captures each job in the terminal attempt of the original PR #844 cleanup. Count jobs that acquired a runner using `has_steps` and sum the intervals from each job's start to completion. The workflow elapsed interval is measured separately and includes queue time. From the evidence directory, run the following to obtain the counts and both timings in seconds.
 
