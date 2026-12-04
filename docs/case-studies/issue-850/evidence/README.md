@@ -21,3 +21,5 @@ The managed Dependabot uv update records include the failed job's annotations an
 `checkout-144512119720.json` records the successful checkout and job alongside the two failure annotations from the recovered Git fetch. The complete Security workflow archive is `run-47178843468.log`.
 
 `github-status-ty2lj8g7ps5q.json` retains the GitHub Status incident updates and times that overlap the cancelled v1.28.1 source resolver.
+
+The upgrade and Docker workflow job receipts for `ab6285f88` show the skipped PR cache save after binary upload, the three passing upgrade cases, and the passing complete runtime build and smoke tests.
