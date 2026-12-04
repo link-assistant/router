@@ -22,7 +22,7 @@ export function locateRustTypeWarnings({ temporaryDirectory, execute = execFileS
     execute('codeql', ['query', 'run', '--threads=2', '--ram=4096',
       `--database=${join(temporaryDirectory, 'codeql_databases', 'rust')}`,
       `--output=${bqrs}`, query], { stdio: 'inherit' });
-    execute('codeql', ['bqrs', 'decode', '--format=csv',
+    execute('codeql', ['bqrs', 'decode', '--format=csv', '--result-set=#select',
       `--output=${join(output, 'rust-type-mentions.csv')}`, bqrs], { stdio: 'inherit' });
   } finally {
     rmSync(directory, { recursive: true, force: true });

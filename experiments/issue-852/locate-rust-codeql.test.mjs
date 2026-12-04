@@ -17,6 +17,7 @@ test('type-warning diagnostics reuse the installed pack and finalized database',
         assert.ok(args.includes(`--database=${join(root, 'codeql_databases', 'rust')}`));
         assert.ok(args.includes('--ram=4096'));
       }
+      if (args[0] === 'bqrs') assert.ok(args.includes('--result-set=#select'));
     } });
     assert.deepEqual(calls.map(([, args]) => args.slice(0, 2)), [
       ['resolve', 'qlpacks'], ['query', 'run'], ['bqrs', 'decode'],
