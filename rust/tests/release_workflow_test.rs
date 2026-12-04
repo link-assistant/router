@@ -754,15 +754,26 @@ fn release_workflow_publishes_synced_docker_hub_image_before_crate() {
     );
     assert_eq!(
         workflow
-            .matches("password: ${{ secrets.DOCKERHUB_TOKEN }}")
+            .matches("password: ${{ steps.dockerhub-auth.outputs.password }}")
             .count(),
         3,
-        "Docker build, manifest and provenance-verification jobs should authenticate with DOCKERHUB_TOKEN"
+        "Docker build, manifest and provenance-verification jobs should use the proved Docker Hub credential"
     );
     assert_eq!(
-        workflow.matches("username: konard").count(),
+        workflow
+            .matches("username: ${{ steps.dockerhub-auth.outputs.username }}")
+            .count(),
         3,
-        "Docker build, manifest and provenance-verification jobs should use the konard Docker Hub user"
+        "Docker build, manifest and provenance-verification jobs should use the selected Docker Hub identity"
+    );
+    assert_eq!(
+        workflow.matches("id: dockerhub-auth").count(),
+        3,
+        "each Docker Hub login should have its own credential selection step"
+    );
+    assert!(
+        !workflow.contains("password: ${{ secrets.DOCKERHUB_TOKEN }}"),
+        "Docker Hub logins must not bypass trusted publishing with the fallback secret"
     );
     assert_eq!(
         workflow.matches("docker/login-action@").count(),

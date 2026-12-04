@@ -1,7 +1,8 @@
 # Issue #848 implementation and verification ledger
 
 Source draft in [PR #854](https://github.com/link-assistant/router/pull/854).
-All new behavior and regression cases are unverified until their checks run.
+New changes remain unverified until their exact-head checks run. Hosted results
+below qualify the named checkpoint only; live publishing remains unverified.
 No local tests, compilation, translation, or experiments have been executed.
 The earlier #759/#772 bulk draft remains open independently.
 The first checkpoint's explicitly requested hook-equivalent source checks passed using system
@@ -11,13 +12,13 @@ debug statements. They do not execute the implementation or regression cases.
 
 | Requirement | Implementation | Verification and remaining work |
 | --- | --- | --- |
-| Prefer Docker Hub trusted publishing | `scripts/dockerhub-auth.mjs` exchanges GitHub identity with Docker's production identity endpoint before considering a supplied secret. | Independent mocked exchange cases in `experiments/issue-848/dockerhub-auth.test.mjs`; unrun. |
-| Fallback only when supplied and valid | Both credentials must authenticate and open an empty upload for the exact image; missing credentials, insufficient scope, invalid exchanges and unavailable endpoints fail closed. | Drafted no-secret, invalid-secret, denied-write, malformed-response and redaction cases; unrun. |
-| Preflight, both publishing jobs and provenance verification use the same policy | Shared resolver and registry probe; each publishing job proves and uses its own selected credential, masks it and retains fatal login/push failures. The manifest and provenance jobs gain `id-token: write`. | Workflow regression cases and existing preflight suite are scheduled by Workflow policy; unrun. |
-| Preserve release behavior | Existing architecture matrix, same-SHA JavaScript gates, GHCR public pull, provenance checks, and best-effort same-image upload cleanup remain. A patch changelog fragment triggers regular release automation. | Existing preflight, workflow, and Rust source-policy checks remain required in CI; unrun. |
+| Prefer Docker Hub trusted publishing | `scripts/dockerhub-auth.mjs` exchanges GitHub identity with Docker's production identity endpoint before considering a supplied secret. | Independent mocked exchange cases passed in hosted Workflow policy at `dcb6d1221`; no live exchange is claimed. |
+| Fallback only when supplied and valid | Both credentials must authenticate and open an empty upload for the exact image; missing credentials, insufficient scope, invalid exchanges and unavailable endpoints fail closed. | Hosted no-secret, invalid-secret, denied-write, malformed-response and redaction cases passed at `dcb6d1221`; live credentials remain unverified. |
+| Preflight, both publishing jobs and provenance verification use the same policy | Shared resolver and registry probe; each publishing job proves and uses its own selected credential, masks it and retains fatal login/push failures. The manifest and provenance jobs gain `id-token: write`. | Workflow regression cases and the existing preflight suite passed in hosted Workflow policy at `dcb6d1221`. |
+| Preserve release behavior | Existing architecture matrix, same-SHA JavaScript gates, GHCR public pull, provenance checks, and best-effort same-image upload cleanup remain. A patch changelog fragment triggers regular release automation. | JavaScript policy checks passed at `dcb6d1221`; native CI found a stale direct-secret login assertion. Its selected-credential repair is source drafted and unverified pending fresh CI. |
 | Prepare Docker-side trust | Document the organization requirement, connection ID, exact subject claims, repository permissions and fallback setup. | Docker organization administrator must configure the connection. Repository access alone cannot create a Docker-side trust relationship. Live OIDC remains unverified. |
 | Apply the policy to all linked templates and supported registries | Audit ten pinned repositories in `docs/ci-cd/trusted-publishing-templates.md`; retain proposed JavaScript, Rust, Python and C/C++ changes, regression source, fragments and complete source ancestry in `docs/ci-cd/template-drafts/`. | Four patch bundles cover Docker, npm, crates.io, PyPI and NuGet. Router CI now schedules their standalone mocked registry cases from the exact retained source closure, plus Python NuGet cases. C# has a matching existing selection boundary; other native paths remain inventoried. No bundle was applied or delivered upstream; complete receiving checks remain unfinished. Router CI cannot establish receiving correctness. |
-| Address every security review finding | NuGet selection launches each original preflight/publish command with the selected key only in its child environment. PyPI workflows retain the official trusted/attested action, conditionally attempt a supplied fallback, and require a successful upload. The standalone Twine helper never exports or logs credentials. Complete snapshots and patches follow the source changes. | Regressions cover unchanged runner files, secret-free logs/arguments, selected child credentials, fatal selection/upload failures, disabled publishing and continued preflight collection. JavaScript cases check every caller and snapshot/source identity. Pending exact-head CI and security reanalysis; review threads remain open until verified. |
+| Address every security review finding | NuGet selection launches each original preflight/publish command with the selected key only in its child environment. PyPI workflows retain the official trusted/attested action, conditionally attempt a supplied fallback, and require a successful upload. The standalone Twine helper never exports or logs credentials. Complete snapshots and patches follow the source changes. | Regressions cover unchanged runner files, secret-free logs/arguments, selected child credentials, fatal selection/upload failures, disabled publishing and continued preflight collection. JavaScript cases check every caller and snapshot/source identity. Hosted regressions and all CodeQL languages passed at `dcb6d1221`; all four findings are fixed and their threads have evidence replies and are resolved. |
 | Publish missing release images and record digests | Preserve immutable tags and existing publication/provenance checks; follow the documented recovery procedure after configuration and CI succeed. | Live publishing remains blocked by Docker-side configuration and successful release checks. No image digest or completed recovery is claimed. |
 
 The Router source batch has been reviewed and published as a source checkpoint.
@@ -53,3 +54,34 @@ Source-only snapshot construction used the retained original sources without
 executing any proposed helper, workflow or test. The fetched default branch
 `14360b554` is already an ancestor; `git merge --ff-only origin/main` reported
 "Already up to date."
+
+## Hosted checkpoint evidence and native regression repair
+
+At `dcb6d1221112b2f00027958effc8152d26434af1`,
+[Workflow policy](https://github.com/link-assistant/router/actions/runs/47434878074)
+passed its four JavaScript prerequisites, actionlint, Zizmor and tooling. The
+[tooling job](https://github.com/link-assistant/router/actions/runs/47434878074/job/145401711994)
+passed 19 top-level issue #848 Node cases, including all three retained registry
+helper suites, and nine NuGet Python cases. Their reported durations satisfy the
+declared deadlines. Existing release regression suites also passed.
+[Security](https://github.com/link-assistant/router/actions/runs/47434877991)
+passed all four CodeQL languages and its aggregate check. Code-scanning alerts
+256 through 259 are fixed. Every reported NuGet/PyPI review thread has a reply
+naming that commit and its hosted evidence, and is resolved. Documentation,
+documentation links and secret scanning passed for this same head.
+
+The [main pipeline](https://github.com/link-assistant/router/actions/runs/47434878729)
+completed with failures in Linux, Windows, macOS and coverage: the existing
+`release_workflow_publishes_synced_docker_hub_image_before_crate` regression at
+`rust/tests/release_workflow_test.rs:755` still required three direct-secret
+logins (actual zero, expected three). Preserved coverage log lines 8269–8273
+and Linux log lines 9206–9209 identify the same assertion. Windows log lines
+51588–51591 and macOS log lines 9276–9279 report it as well. All four failed
+job logs were saved and reviewed before the coordinated repair push; every
+failure is the same assertion, and the other completed checks passed.
+Its replacement
+requires all three selected usernames/passwords, all three selection steps,
+and rejects bypassing selection with the fallback secret. Existing image,
+login-count, metadata, native matrix and publication-order checks remain.
+This native regression repair is source drafted, not executed locally; it
+requires fresh exact-head CI.
