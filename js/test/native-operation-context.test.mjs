@@ -19,6 +19,19 @@ test('explicit storage/data overrides resolve against invocation cwd and durable
   const rows=await router.execute('tokens.list',options,{cwd:dir});assert.equal(rows.data.length,1);assert.match(await readFile(join(dir,'chosen','tokens.lino'),'utf8'),new RegExp(rows.data[0].id));
   assert.equal((await router.tokens.list({local:true})).data.length,0);
 });
+test('tokens issue creates a local client-bound credential with the requested dollar budget', { timeout: 10_000 }, async t => {
+  const {router} = await fixture(t);
+  const issued = await router.execute('tokens.issue', {local:true, client:'codex', budgetUsd:'2.5', budgetReset:'daily'});
+  assert.equal(issued.success, true, issued.diagnostics.join('\n'));
+  assert.match(issued.data.token, /^la_sk_/);
+  const {data: [record]} = await router.execute('tokens.list', {local:true});
+  assert.deepEqual([record.client_kind, record.principal_id, record.label], ['codex', 'primary', 'client-codex']);
+  assert.deepEqual([record.budget.limit_microusd, record.budget.reset], [2_500_000, 'daily']);
+  const invalid = await router.execute('tokens.issue', {local:true, client:'codex', budgetReset:'daily'});
+  assert.equal(invalid.success, false);
+  assert.match(invalid.diagnostics.join('\n'), /budget_reset needs budget_usd/);
+  assert.equal((await router.execute('tokens.list', {local:true})).data.length, 1);
+});
 test('unimplemented shared config effects remain explicit and aborted operation cannot mutate store',async t=> {
   const {router}=await fixture(t),before={...process.env};
   const refused=await router.execute('tokens.issue',{upstream_base_url:'https://unimplemented.invalid'});assert.equal(refused.success,false);assert.match(refused.diagnostics[0],/does not implement upstream_base_url/);

@@ -226,8 +226,8 @@
     {
       "source": "schemas/operation-catalog.v1.json",
       "target": "rust/schemas/operation-catalog.v1.json",
-      "bytes": 1982568,
-      "sha256": "19e793f423b0f7fefef6fac8b7426729c3c9a4333e3ebc53cf24d6bce1934515"
+      "bytes": 1983341,
+      "sha256": "9e21fdff04c07fad22b793afd86964bdfccb2cd56c0e458e0396347b771ce120"
     },
     {
       "source": "schemas/preservation.v1.json",
@@ -430,8 +430,8 @@
     {
       "source": "openapi/router.yaml",
       "target": "rust/openapi/router.yaml",
-      "bytes": 762096,
-      "sha256": "dba0210fb8bcf7572a365b2ce59e7aad513d1422f0d3ad2c152f42f3874c3045"
+      "bytes": 762156,
+      "sha256": "0cb3c350f7f8f91924e5fc65330931ec587aba4a9dcb92f8b64e41625c25515a"
     },
     {
       "source": "ui/dist/assets/app.js",
@@ -470,6 +470,6 @@
       "sha256": "de89757aa04d2dabb248a08079e7cd70b979becc9e8eda39d2dff5717b481a97"
     }
   ],
-  "bytes": 3569779,
+  "bytes": 3570612,
   "semanticAuthority": false
 }

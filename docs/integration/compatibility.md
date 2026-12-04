@@ -14,6 +14,16 @@ The model catalog release for issue #727 adds `model_catalog_sources` to the pub
 
 The dollar-budget release for issue #835 adds `budget` to the public `TokenRecord` and `IssueRequest` structs, `budget_limit_microusd` and `budget_reset` to `RotateOverrides`, `budget_usd` and `budget_reset` to the `IssueTokenRequest` and `RotateClientTokenRequest` bodies, and an optional `token_budgets` map to `UsageSnapshot` (not listed in `required`, so the v1 contract stays backward compatible). Exhaustive literals must add `budget: None` (or the new rotation fields as `None`), or use `..Default::default()` where the struct implements `Default`. Stored records and request bodies without these fields keep deserializing unchanged. This addition uses the same documented minor-release exception for constructible structs. Exhaustive `TokenError` matches must handle `BudgetExceeded(DollarBudgetFacts)` and `BudgetPriceUnknown(String)` under the existing enum-variant exception.
 
+The public `IssueClientTokenRequest` struct supports optional
+`budget_usd` and `budget_reset` fields. Exhaustive Rust literals supply
+`None` for both fields for unlimited spend. Issue #843 extends `TokenOp::Issue`
+with optional `client`, `budget_usd`, and `budget_reset` fields. The
+`enum_struct_variant_field_added` lint remains enabled with a minor-release
+requirement for this CLI parser expansion. Restore the default major-release
+requirement after these fields reach the comparison baseline. The v1 managed
+issuance response adds an optional string `id` and keeps the existing schemas
+for `budget_usd`, `budget_reset`, and `budget_basis`.
+
 Issue #841 adds `budget_basis` to `IssueTokenRequest`,
 `IssueClientTokenRequest`, `RotateClientTokenRequest` and Rust's
 `RotateOverrides`. `ProviderRecord`, `RedactedProviderRecord`,

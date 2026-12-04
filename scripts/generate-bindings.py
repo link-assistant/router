@@ -111,6 +111,7 @@ def main():
                 for key,option in child.items():
                     if keyword.iskeyword(key) or key in ['env','stdin','deadline','cwd']:continue
                     typ='bool' if option['boolean'] else 'str | int'
+                    if key=='budget_usd':typ+=' | float'
                     if option['multiple'] or key=='arguments':typ+=' | list[str]'
                     options.append(f'{key}: {typ} | None = ...')
                 options += ['options: Mapping[str, Any] | None = ...','env: Mapping[str, str] | None = ...','stdin: str | bytes | None = ...','deadline: float | None = ...','cwd: str | Path | None = ...']

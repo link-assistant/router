@@ -49634,6 +49634,36 @@
           "secret": false
         },
         {
+          "boolean": false,
+          "environment": null,
+          "flag": "client",
+          "multiple": false,
+          "name": "client",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": null,
+          "flag": "budget-usd",
+          "multiple": false,
+          "name": "budget_usd",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": null,
+          "flag": "budget-reset",
+          "multiple": false,
+          "name": "budget_reset",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
           "boolean": true,
           "environment": null,
           "flag": "local",

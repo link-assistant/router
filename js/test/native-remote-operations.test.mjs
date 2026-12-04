@@ -17,6 +17,22 @@ test('management calls preserve canonical routes and typed Rust DTO fields',()=>
   assert.equal(nativeRemoteCall('accounts.pause',{name:'team/a !'}).path,'/api/management/accounts/team%2Fa%20%21/pause');
   assert.throws(()=>nativeRemoteCall('tokens.rotate',{max_requests:'garbage'}),/safe integer/);
 });
+test('remote tokens issue sends client-bound budgets to the managed endpoint', async () => {
+  const options = {client:'claude-code', budget_usd:'2.5', budget_reset:'daily', allowed_model:'sonnet'};
+  const result = await executeRemoteOperation({name:'tokens.issue', options, target, fetch:async (url, request) => {
+    assert.equal(new URL(url).pathname, '/api/management/tokens/client');
+    assert.equal(request.method, 'POST');
+    assert.deepEqual(JSON.parse(request.body), {
+      client_kind:'claude', budget_usd:2.5, budget_reset:'daily', ttl_hours:24,
+      label:'client-claude', max_requests:null, allowed_models:['sonnet'],
+    });
+    return Response.json({token:'issued', id:'issued-id'});
+  }});
+  assert.deepEqual(result, {token:'issued'});
+  assert.equal(nativeRemoteCall('tokens.issue', {budget_usd:'1'}).body.budget_usd, 1);
+  assert.throws(() => nativeRemoteCall('tokens.issue', {...options, admin:true}), /--client cannot be used with --admin/);
+  assert.throws(() => nativeRemoteCall('tokens.issue', {...options, budget_usd:'Infinity'}), /must be a dollar amount/);
+});
 test('pause deadlines accept seconds, delays, timezone offsets and reject pre-epoch or unsafe values',()=> {
   assert.equal(parsePauseUntil(' 1710000000 '),1710000000);
   assert.equal(parsePauseUntil('2d',100),172900);
