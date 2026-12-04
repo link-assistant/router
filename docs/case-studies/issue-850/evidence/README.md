@@ -44,6 +44,8 @@ The v1.29.0 tagged JavaScript log records the active gate on the independent pub
 
 `d1977-release-lint-144885112531.log` records the same formatting error as the Nix jobs. `v1.29.0-tagged-windows-144879821340.log` records that the existing tagged Windows workflow passed its native cases but used PowerShell to execute Bash-style environment exports and handled no compiler requests.
 
+`d1977-mutants-144881735599.log` and `jobs-47267612551.json` record the shared Cargo restore and the skipped save in every PR shard. `d1977-docker-144886095260.log` records a shared cache import request and a local image export, with no GitHub Actions cache export. The shipped-command and real DNS/relay checks passed and the build record was still uploaded.
+
 `original-cleanup-jobs-terminal.jsonl` captures each job in the terminal attempt of the original PR #844 cleanup. Count jobs that acquired a runner using `has_steps` and sum the intervals from each job's start to completion. The workflow elapsed interval is measured separately and includes queue time. From the evidence directory, run the following to obtain the counts and both timings in seconds.
 
 ```bash
