@@ -164,7 +164,7 @@ only after reading those changes.
 ## Second checkpoint results and repair draft
 
 Checkpoint `9cb75e23aa367fe8f8db5ed62c0b2783f947b443` passes workflow policy,
-lint, coverage, Python and JavaScript CodeQL. The four manual JavaScript stages
+lint, coverage, all three native platforms, all four Nix platforms, Python and JavaScript CodeQL. The entire second cycle is complete; Security is its only failing workflow. The four manual JavaScript stages
 pass before every admitted native job. These are results for that checkpoint;
 they do not verify its later source repairs. Full security logs and the original
 Actions/Rust SARIF ZIP artifacts are retained beside the first-cycle evidence.
@@ -248,9 +248,12 @@ transport only, without removing source, logs, licenses or import ancestry.
 ## Verification record
 
 The complete implementation/regression draft preceded local checks. Under Node
-26.13.1, all **38 new focused tests pass**, run sequentially after the repair
-draft. The first run exposed a repository-name
-validator accepting `../router`; that defect was fixed before the passing rerun.
+26.13.1, all **39 new focused tests pass**, run sequentially after the repair
+draft. Earlier runs exposed a repository-name
+validator accepting `../router` and a custom profile key escaping the manifest
+refusal. Both defects were fixed before the passing rerun. The manifest draft
+moves only the pinned generator's complete default release profile to the
+workspace root and refuses custom profiles, avoiding ignored-member warnings.
 Fifteen existing issue-805 cases and twelve scheduled-report/preflight cases also pass.
 The independent Python evidence-transport regression passes separately. The separate manual
 workflow regression cannot load because the lockfile-installed `yaml` dependency

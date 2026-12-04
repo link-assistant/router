@@ -39,7 +39,7 @@
   ],
   "focusedRepairChecks": {
     "node": "26.13.1",
-    "newCasesPassed": 38,
+    "newCasesPassed": 39,
     "failed": 0,
     "unrun": [
       "local Rust",
@@ -202,5 +202,315 @@
       "runs/security-full-47372288912.log"
     ]
   },
-  "completeCycle": false
+  "completeCycle": true,
+  "workflows": [
+    {
+      "conclusion": "success",
+      "createdAt": "2026-12-04T16:52:18Z",
+      "databaseId": 47380773394,
+      "headSha": "9cb75e23aa367fe8f8db5ed62c0b2783f947b443",
+      "status": "completed",
+      "workflowName": "Secret scan"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-12-04T16:52:18Z",
+      "databaseId": 47380773429,
+      "headSha": "9cb75e23aa367fe8f8db5ed62c0b2783f947b443",
+      "status": "completed",
+      "workflowName": "Documentation"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-12-04T16:52:18Z",
+      "databaseId": 47380773349,
+      "headSha": "9cb75e23aa367fe8f8db5ed62c0b2783f947b443",
+      "status": "completed",
+      "workflowName": "Documentation public links"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-12-04T16:52:18Z",
+      "databaseId": 47380773436,
+      "headSha": "9cb75e23aa367fe8f8db5ed62c0b2783f947b443",
+      "status": "completed",
+      "workflowName": "Workflow policy"
+    },
+    {
+      "conclusion": "skipped",
+      "createdAt": "2026-12-04T16:52:18Z",
+      "databaseId": 47380773406,
+      "headSha": "9cb75e23aa367fe8f8db5ed62c0b2783f947b443",
+      "status": "completed",
+      "workflowName": "Downstream Operations and Contracts"
+    },
+    {
+      "conclusion": "skipped",
+      "createdAt": "2026-12-04T16:52:18Z",
+      "databaseId": 47380773447,
+      "headSha": "9cb75e23aa367fe8f8db5ed62c0b2783f947b443",
+      "status": "completed",
+      "workflowName": "Fuzz"
+    },
+    {
+      "conclusion": "skipped",
+      "createdAt": "2026-12-04T16:52:18Z",
+      "databaseId": 47380773444,
+      "headSha": "9cb75e23aa367fe8f8db5ed62c0b2783f947b443",
+      "status": "completed",
+      "workflowName": "Benchmarks"
+    },
+    {
+      "conclusion": "skipped",
+      "createdAt": "2026-12-04T16:52:18Z",
+      "databaseId": 47380773396,
+      "headSha": "9cb75e23aa367fe8f8db5ed62c0b2783f947b443",
+      "status": "completed",
+      "workflowName": "Real Client Capture"
+    },
+    {
+      "conclusion": "skipped",
+      "createdAt": "2026-12-04T16:52:18Z",
+      "databaseId": 47380773304,
+      "headSha": "9cb75e23aa367fe8f8db5ed62c0b2783f947b443",
+      "status": "completed",
+      "workflowName": "Docker Runtime Build"
+    },
+    {
+      "conclusion": "failure",
+      "createdAt": "2026-12-04T16:52:18Z",
+      "databaseId": 47380773328,
+      "headSha": "9cb75e23aa367fe8f8db5ed62c0b2783f947b443",
+      "status": "completed",
+      "workflowName": "Security"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-12-04T16:52:18Z",
+      "databaseId": 47380773346,
+      "headSha": "9cb75e23aa367fe8f8db5ed62c0b2783f947b443",
+      "status": "completed",
+      "workflowName": "Nix Packaging"
+    },
+    {
+      "conclusion": "success",
+      "createdAt": "2026-12-04T16:52:18Z",
+      "databaseId": 47380773482,
+      "headSha": "9cb75e23aa367fe8f8db5ed62c0b2783f947b443",
+      "status": "completed",
+      "workflowName": "CI/CD Pipeline"
+    }
+  ],
+  "pipelineJobs": [
+    {
+      "id": 145207964566,
+      "name": "JavaScript first (same commit) / lint",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145207965222,
+      "name": "JavaScript first (same commit) / node-tests",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145207965269,
+      "name": "JavaScript first (same commit) / typescript",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145207965326,
+      "name": "JavaScript first (same commit) / bun-tests",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145213508388,
+      "name": "JavaScript first (same commit) / JavaScript fully green",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145213560072,
+      "name": "Tunnel Image Smoke Test",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145213560125,
+      "name": "Detect Changes",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145213560210,
+      "name": "Version Modification Check",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145213563028,
+      "name": "Verify existing release for registry retry",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145213563833,
+      "name": "Create Changelog PR",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145214764310,
+      "name": "Lint and Format Check",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145214764312,
+      "name": "Dependency Audit",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145214764386,
+      "name": "Changelog Fragment Check",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145215973010,
+      "name": "Test Coverage",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145215973023,
+      "name": "Test (ubuntu-24.04)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145215973059,
+      "name": "Test (macos-26)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145215973162,
+      "name": "Test (windows-latest)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145233200931,
+      "name": "Build Package",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145239264838,
+      "name": "Instant Release",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239265292,
+      "name": "Auto Release",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239266289,
+      "name": "Resolve immutable release source (no Rust)",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239266473,
+      "name": "JavaScript first (immutable release commit)",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239268241,
+      "name": "Prove registry access before tagged packaging",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239268495,
+      "name": "Audit exact release source",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239269290,
+      "name": "Prepare GitHub Prerelease",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239269863,
+      "name": "Publish attested binaries (${{ matrix.os }}-${{ matrix.arch }})",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239269952,
+      "name": "Build and attest official integrations",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239270856,
+      "name": "Build Docker Image (${{ matrix.variant }} / ${{ matrix.arch }})",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239271261,
+      "name": "Verify macOS client lifecycle",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239271351,
+      "name": "Publish Multi-Platform Docker Manifests",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239271549,
+      "name": "Verify published release provenance",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239272500,
+      "name": "Report pipeline outcome and prerequisites",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145239273943,
+      "name": "Publish verified npm package",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239274519,
+      "name": "Publish verified Python package",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145239275843,
+      "name": "Publish complete stable release",
+      "status": "completed",
+      "conclusion": "skipped"
+    }
+  ]
 }

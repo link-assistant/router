@@ -290,12 +290,12 @@
     "gzipSha256": "44ecade1a0c84ee527f8275705a571aaa4a3c1b8cb8b8a1f5d4940d14fcd15a2"
   },
   "runs/second-checkpoint-job-logs.tar": {
-    "sha256": "3deb9d75fe3832d676370d72ebd371d74a3b14b513dd0ccc2623d2c6e5474f86",
+    "sha256": "579e779e1e1a5c5b4141d2d642db88901149d462de427c0d0e6ef198af14c989",
     "bytes": 1177600,
     "gzipParts": [
       "runs/second-checkpoint-job-logs.tar.gz"
     ],
-    "gzipSha256": "4569739e23a2c6f8ece0e888640d245b914e8f6c8251e3c679b57e0fb59f30c2",
+    "gzipSha256": "c202ce39777de94b28408ab9f9241c6c29d9c416b43263edf835fe31575afb00",
     "members": [
       {
         "name": "actions-145211998278.raw.log",
@@ -336,6 +336,16 @@
         "name": "cleanup.json",
         "sha256": "e25481bbeed53497e4b8e36461aaf4b1aeb9c114d275652bf6c2bab8541d75fa",
         "bytes": 249
+      },
+      {
+        "name": "focused-all-39.log",
+        "sha256": "0ad8817905c330792bef46371c3fca58a78664daa95f2ffa00656215c3a3d2aa",
+        "bytes": 3717
+      },
+      {
+        "name": "profile-regression-first-failure.log",
+        "sha256": "e4ea65af219090d05855345e8ef1ef432a478a7ca07aa1c77f6fad9d34a5ab57",
+        "bytes": 1492
       }
     ]
   }
