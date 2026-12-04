@@ -23,6 +23,15 @@ test('release verification uses the stable paginated selector', () => {
   assert.doesNotMatch(source, /gh release list[^\n]*--limit 1000/);
 });
 
+test('only the first normal main test attempt writes the shared compiler cache', () => {
+  const source = workflow('release.yml');
+  const defaultEnvironment = source.slice(source.indexOf('\nenv:\n'), source.indexOf('\njobs:\n'));
+  assert.match(defaultEnvironment, /SCCACHE_GHA_RW_MODE: READ_ONLY/);
+  const testJob = source.split('\n  test:\n')[1].split('\n  coverage:\n')[0];
+  assert.match(testJob, /SCCACHE_GHA_RW_MODE: \$\{\{ github.event_name == 'push' && github.ref == 'refs\/heads\/main' && github.run_attempt == 1 && 'READ_WRITE' \|\| 'READ_ONLY' \}\}/);
+  assert.equal((source.match(/SCCACHE_GHA_RW_MODE:/g) || []).length, 2);
+});
+
 
 test('all mutable release defaults have serialized, version-aware writers', () => {
   const source = readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8');

@@ -10,6 +10,9 @@ for run in "$@"; do
     --jq '.jobs[] | [.id, .name] | @tsv' |
   while IFS=$'\t' read -r job name; do
     gh api "repos/$repo/check-runs/$job/annotations?per_page=100" --paginate \
-      --jq ".[] | [\"$run\", \"$name\", .annotation_level, .path, (.start_line|tostring), (.message|gsub(\"[\\n\\t]\"; \" \"))] | @tsv" >> "$out" || true
+      --jq '.[] | [.annotation_level, .path, (.start_line|tostring), .message] | @tsv' |
+    while IFS= read -r annotation; do
+      printf '%s\t%s\t%s\n' "$run" "$name" "$annotation" >> "$out"
+    done
   done
 done

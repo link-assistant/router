@@ -35,7 +35,7 @@ static AGENT: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
             "@@VERIFY_PROFILE@@",
             include_str!("deploy/verify_profile.js"),
         )
-        .replace("@@REMOVED_ROUTES@@", &removed_routes_json())
+        .replace("__ROUTER_REMOVED_ROUTES__", &removed_routes_json())
         .replace(
             "@@DATA_CHECKPOINT@@",
             include_str!("deploy/data_checkpoint.js"),
