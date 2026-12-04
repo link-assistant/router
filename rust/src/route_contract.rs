@@ -14,6 +14,9 @@ pub use types::{
     RouteSpec, ServiceKind,
 };
 
+#[path = "route_contract_endpoints.rs"]
+mod endpoints;
+pub use endpoints::{endpoint_base, management_endpoint, service_base_path};
 #[path = "route_contract_native.rs"]
 mod native;
 use native::NATIVE_ROUTES;
@@ -136,6 +139,11 @@ const ROUTES: &[RouteSpec] = &[
     neutral(RouteId::Health, RouteMethod::Get, "/api/health"),
     client_neutral(RouteId::AggregateModels, RouteMethod::Get, "/api/models"),
     client_neutral(RouteId::SubscriptionUsage, RouteMethod::Get, "/api/usage"),
+    client_neutral(
+        RouteId::ClientBudgetUsage,
+        RouteMethod::Get,
+        "/api/usage/budget",
+    ),
     client_neutral(RouteId::RunLease, RouteMethod::Post, "/api/run-lease"),
     client_neutral(
         RouteId::SubscriptionUsageProvider,
@@ -936,45 +944,6 @@ pub fn dialect_for_path(path: &str) -> Option<ApiDialect> {
         .iter()
         .find(|spec| template_matches(spec.template, path))
         .map(|spec| spec.dialect)
-}
-
-#[must_use]
-pub fn endpoint_base(origin: &str, service: ServiceKind) -> String {
-    format!(
-        "{}{}",
-        origin.trim_end_matches('/'),
-        service_base_path(service)
-    )
-}
-
-#[must_use]
-pub const fn service_base_path(service: ServiceKind) -> &'static str {
-    match service {
-        ServiceKind::Anthropic => "/api/services/anthropic",
-        ServiceKind::OpenAi => "/api/services/openai/v1",
-        ServiceKind::Codex => "/api/services/codex/v1",
-        ServiceKind::Qwen => "/api/services/qwen/v1",
-        ServiceKind::Gemini => "/api/services/gemini",
-        ServiceKind::Vertex => "/api/services/vertex/v1",
-        ServiceKind::Bedrock => "/api/services/bedrock",
-        ServiceKind::GitHub => "/api/services/github/api/v3",
-        ServiceKind::Git => "/api/services/github/git",
-        ServiceKind::ActivityPub => "/api/services/activitypub",
-    }
-}
-
-#[must_use]
-pub fn management_endpoint(origin: &str, id: RouteId) -> String {
-    let template = route_specs()
-        .iter()
-        .find(|spec| spec.id == id && spec.class == RouteClass::Management)
-        .map(|spec| spec.template)
-        .expect("management endpoint requested for a non-management route");
-    assert!(
-        !template.contains('{'),
-        "parameterized management endpoints require explicit substitution"
-    );
-    format!("{}{}", origin.trim_end_matches('/'), template)
 }
 
 fn template_matches(template: &str, path: &str) -> bool {

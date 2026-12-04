@@ -3,7 +3,7 @@ import { responseOwner } from './responses.mjs';
 import { matchHTTPRoute } from './http-route-contract.mjs';
 import {createHash} from 'node:crypto';
 import {isGeolocationHeader,sharesGeolocation,sanitizeGeolocation,geolocationInferencePath} from './geolocation.mjs';
-import {UsageTracker} from './usage.mjs';
+import {UsageTracker, completesNativeUsage} from './usage.mjs';
 import { responseContract, validateResponseCreate, responseReferences, responseNotFound, responseReferenceMissing, responseReferenceConflict, responseAffinityStorageError } from './response-contracts.mjs';
 import { conversationContract, conversationNotFound, conversationUnsupported, conversationMethodNotAllowed, conversationAffinityError, conversationUpstreamError, conversationIds, validConversationId } from './response-contracts.mjs';
 import { captureSseId, captureJsonId, captureLocationId, resourceCaptureError } from './response-contracts.mjs';
@@ -42,7 +42,144 @@ export async function boundedBytes(request, limit) {
   } finally { reader.releaseLock(); }
   return Buffer.concat(parts,length);
 }
+
+async function inspectNativeJson(body, limit, settle) {
+  const reader = body.getReader(), prefix = [];
+  let length = 0;
+  while (length <= limit) {
+    const next = await reader.read().catch(() => undefined);
+    if (!next) break;
+    if (next.done) {
+      reader.releaseLock();
+      return { raw: Buffer.concat(prefix, length) };
+    }
+    prefix.push(next.value);
+    length += next.value.byteLength;
+  }
+
+  // The response still belongs to the native relay when inspection falls back.
+  let index = 0, cancelled = false, settlement;
+  const finish = () => settlement ??= (async () => {
+    reader.releaseLock();
+    await settle();
+  })();
+  const stream = new ReadableStream({
+    async pull(controller) {
+      if (index < prefix.length) {
+        controller.enqueue(prefix[index++]);
+        if (index === prefix.length) prefix.length = 0;
+        return;
+      }
+      try {
+        const { done, value } = await reader.read();
+        if (cancelled) return;
+        if (!done) controller.enqueue(value);
+        else {
+          await finish();
+          if (!cancelled) controller.close();
+        }
+      } catch (error) {
+        try { await finish(); } finally { if (!cancelled) controller.error(error); }
+      }
+    },
+    async cancel(reason) {
+      cancelled = true;
+      try { if (!settlement) await reader.cancel(reason); } finally { await finish(); }
+    },
+  });
+  return { stream };
+}
+
 const captureFailure = (status,message) => Object.assign(new ProtocolError(message,status),{resourceCapture:true});
+function sseBoundary(bytes) {
+  const crlf = bytes.indexOf('\r\n\r\n'), lf = bytes.indexOf('\n\n');
+  if (crlf >= 0 && (lf < 0 || crlf < lf)) return [crlf, crlf + 4];
+  if (lf >= 0) return [lf, lf + 2];
+}
+
+function settleNativeResponseStream(body, usage, spending, limit) {
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  const reader = body.getReader();
+  let pending = Buffer.alloc(0), skipping = false, reported = false, cancelled = false;
+  const settle = () => spending.settle(usage.pricedSettlement());
+  async function report(block, end) {
+    let lines, event;
+    try {
+      lines = decoder.decode(block.subarray(0, end)).split(/\r?\n/);
+      event = JSON.parse(lines.filter(line => line.startsWith('data:')).map(line => line.slice(5).replace(/^ /, '')).join('\n'));
+    } catch { return block; }
+    const fields = [event?.response?.usage, event?.usage].filter(field => field && typeof field === 'object' && !Array.isArray(field));
+    let changed = false;
+    for (const field of fields) {
+      if (Object.hasOwn(field, 'cost_usd')) { delete field.cost_usd; changed = true; }
+    }
+    const finalUsage = fields[0];
+    if (!reported && finalUsage && completesNativeUsage(event.type)) {
+      const usd = await settle();
+      if (usd !== undefined) { finalUsage.cost_usd = usd; reported = true; changed = true; }
+    }
+    if (!changed) return block;
+    const text = lines.filter(line => !line.startsWith('data:'));
+    text.push(`data: ${JSON.stringify(event)}`);
+    const eol = block.subarray(end, end + 2).toString() === '\r\n' ? '\r\n' : '\n';
+    return Buffer.concat([Buffer.from(text.join(eol)), block.subarray(end)]);
+  }
+  return new ReadableStream({
+    async pull(controller) {
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (cancelled) return;
+          if (done) {
+            const tail = skipping ? pending : await report(pending, pending.length);
+            await settle();
+            if (cancelled) return;
+            if (tail.length) controller.enqueue(tail);
+            reader.releaseLock();
+            controller.close();
+            return;
+          }
+          usage.feed(value);
+          pending = Buffer.concat([pending, value]);
+          let boundary, yielded = false;
+          while ((boundary = sseBoundary(pending))) {
+            const [end, next] = boundary;
+            const block = pending.subarray(0, next);
+            pending = pending.subarray(next);
+            const frame = skipping || end > limit ? block : await report(block, end);
+            if (cancelled) return;
+            controller.enqueue(frame);
+            skipping = false;
+            yielded = true;
+          }
+          if (pending.length > limit) {
+            controller.enqueue(pending.subarray(0, -3));
+            pending = Buffer.from(pending.subarray(-3));
+            skipping = true;
+            yielded = true;
+          }
+          if (yielded) return;
+        }
+      } catch (error) {
+        if (cancelled) return;
+        try { await settle(); } finally {
+          if (!cancelled) {
+            await reader.cancel(error).catch(() => {});
+            if (!cancelled) reader.releaseLock();
+          }
+        }
+        if (!cancelled) controller.error(error);
+      }
+    },
+    async cancel(reason) {
+      cancelled = true;
+      try { await settle(); } finally {
+        try { await reader.cancel(reason); } finally { reader.releaseLock(); }
+      }
+    },
+  });
+}
+
 async function recordCapturedResource(affinities,namespace,owner,id,selected,model) {
   try {
     if (!validConversationId(id)) throw new Error('invalid response id');
@@ -56,12 +193,10 @@ async function captureNativeStream(upstream,{namespace,owner,selected,affinities
     while(!id) {
       const {done,value}=await reader.read();if(done)throw captureFailure(502,'stored stream ended before exposing a resource id');
       chunks.push(value);bytes+=value.byteLength;framed=Buffer.concat([framed,value]);
-      for (;;) {
-        const crlf=framed.indexOf('\r\n\r\n'),lf=framed.indexOf('\n\n');
-        const end=crlf>=0 && (lf<0 || crlf<=lf) ? crlf : lf;
-        if (end<0) break;
-        const separator=end===crlf ? 4 : 2;
-        const block=framed.subarray(0,end).toString('utf8');framed=framed.subarray(end+separator);
+      let boundary;
+      while ((boundary = sseBoundary(framed))) {
+        const [end,next]=boundary;
+        const block=framed.subarray(0,end).toString('utf8');framed=framed.subarray(next);
         id=captureSseId(block);if(id)break;
       }
       // Original ordering: search every complete block in the current chunk
@@ -148,7 +283,7 @@ function resourceFor(path, method, headers) {
 }
 
 /** Opaque vendor operations: preserve bytes and bind owner resources to an exact account. */
-export function createNativeService({core,authorize,routingContext,configuration=()=>core.config ?? {},fetch:upstreamFetch=globalThis.fetch,maxBodyBytes=4*1024*1024,maxResponseBytes=32*1024*1024,timeoutMs=120000,affinities=core.affinities ?? new NativeAffinityStore(),identityResponse=false}) {
+export function createNativeService({core,authorize,routingContext,configuration=()=>core.config ?? {},fetch:upstreamFetch=globalThis.fetch,clock=Date.now,maxBodyBytes=4*1024*1024,maxResponseBytes=32*1024*1024,timeoutMs=120000,affinities=core.affinities ?? new NativeAffinityStore(),identityResponse=false}) {
   async function select(request, claims, service, document, exact) {
     const pathModel = /\/publishers\/anthropic\/models\/([^/:]+)(?:\/count-tokens)?:(?:rawPredict|streamRawPredict)$/.exec(new URL(request.url).pathname)?.[1];
     const context = {...routingContext(request,claims),service,model:document?.model ?? (pathModel ? decodeURIComponent(pathModel) : undefined),protocol:['anthropic','bedrock','vertex'].includes(service) ? 'anthropic' : 'chat'};
@@ -220,8 +355,9 @@ export function createNativeService({core,authorize,routingContext,configuration
       const identityRoute=path === '/api/services/codex/v1/user-auth-credential/whoami' || path === '/api/services/codex/backend-api/wham/accounts/check';
       const tokenId=claims.sub ?? claims.id;
       const responses = responseContract(request.method,path);
-      const pricedRequest = tokenId && claims.record?.budget && core.tokens?.admitSpending && (responses?.create || responses?.helper === 'compact');
-      if(!identityRoute && !pricedRequest && tokenId && core.tokens?.admit){const admitted=await core.tokens.admit(tokenId,0);if(admitted === false || typeof admitted === 'string' && admitted !== 'admitted')throw new ProtocolError(typeof admitted === 'string'?admitted:'Token budget exceeded',429);}
+      const tracksUsage=request.method === 'POST' && /\/(?:responses(?:\/compact)?|images\/(?:generations|edits|variations)|audio\/(?:speech|transcriptions|translations)|alpha\/search)$/.test(path);
+      const admitsSpending = tracksUsage && tokenId && core.tokens?.admitSpending;
+      if(!identityRoute && !tracksUsage && tokenId && core.tokens?.admit){const admitted=await core.tokens.admit(tokenId,0);if(admitted === false || typeof admitted === 'string' && admitted !== 'admitted')throw new ProtocolError(typeof admitted === 'string'?admitted:'Token budget exceeded',429);}
       let bytes = await boundedBytes(request,maxBodyBytes);
       const privateInference = geolocationInferencePath(path) && !sharesGeolocation(request.headers);
       if (privateInference && !['','identity'].includes(request.headers.get('content-encoding') ?? '')) throw new ProtocolError('Encoded inference requires a supported decoder before location metadata can be protected',415);
@@ -276,6 +412,29 @@ export function createNativeService({core,authorize,routingContext,configuration
         const body=path.endsWith('/whoami') ? {email:null,chatgpt_user_id:user,chatgpt_account_id:account,chatgpt_plan_type:plan,chatgpt_account_is_fedramp:metadata?.chatgpt_account_is_fedramp === true}:{accounts:[{id:account,plan_type:plan,workspace_backend_origin:new URL(selected.base_url).protocol === 'https:' ? new URL(selected.base_url).origin:'https://chatgpt.com',account_routing_override:'NO_CONSTRAINT'}],account_ordering:[account],default_account_id:account};
         return Response.json(body);
       }
+      const model = document?.model ?? candidate.model ?? resourceRecord?.model ?? candidate.default_model;
+      const estimate = tracksUsage ? estimateRequestBudget({ ...document, model }) : undefined;
+      const spending = estimate && routeSpending(core, configuration().pricing, model, candidate, estimate);
+      const reserve = tracksUsage && typeof model === 'string' && model.trim() ? estimate.total : 0;
+      const admission = admitsSpending && await core.tokens.admitSpending(tokenId, reserve, spending.quoteList, spending.quote);
+      if (tracksUsage && !admitsSpending && tokenId && core.tokens?.admit) {
+        const denial = await core.tokens.admit(tokenId, reserve);
+        if (typeof denial === 'string' && denial !== 'admitted' || denial === false) {
+          const error = new ProtocolError(typeof denial === 'string' ? denial : 'Token budget exceeded', 429);
+          error.code = typeof denial === 'string' ? denial : 'token_limit_exceeded';
+          throw error;
+        }
+      }
+      if (admission && admission.verdict !== 'admitted') throw spendingError(admission, model, Math.floor(clock() / 1000));
+      let settlement;
+      const receipt = spending && {
+        priced: spending.priced,
+        settle: usage => settlement ??= (async () => {
+          const money = admission?.budgeted ? spending.settlement(admission.reserved_microusd, usage) : undefined;
+          if (tokenId) await core.tokens?.settle?.(tokenId, reserve, usage?.total ?? 0, money);
+          return spending.receipt(usage, claims.record?.budget?.basis, money);
+        })(),
+      };
       const controller = new AbortController(), abort = () => controller.abort(request.signal.reason);
       request.signal.addEventListener('abort',abort,{once:true});
       if (request.signal.aborted) abort();
@@ -285,22 +444,7 @@ export function createNativeService({core,authorize,routingContext,configuration
       const codexCreate = request.method === 'POST' && path === '/api/services/codex/v1/responses';
       const codexCompact = request.method === 'POST' && path === '/api/services/codex/v1/responses/compact';
       const upstreamHeaders = nativeRequestHeaders(request.headers,candidate);
-      let reserve = 0, admission, spending;
-      if (pricedRequest) {
-        const estimate = estimateRequestBudget(document);
-        reserve = estimate.total;
-        const model = document?.model ?? candidate.default_model;
-        spending = routeSpending(core, configuration().pricing, model, candidate, estimate);
-        try {
-          admission = await core.tokens.admitSpending(tokenId, reserve, spending.quoteList, spending.quote);
-          if (admission.verdict !== 'admitted') throw spendingError(admission, model);
-        } catch (error) { cleanup(); throw error; }
-      }
-      const settleUsage = async (tokens, usage) => {
-        const money = admission?.budgeted ? spending.settlement(admission.reserved_microusd, usage) : undefined;
-        await core.tokens?.settle?.(tokenId, reserve, tokens, money);
-      };
-      if (identityResponse || codexCreate || codexCompact) upstreamHeaders.set('accept-encoding','identity');
+      if (identityResponse || codexCreate || codexCompact || receipt?.priced) upstreamHeaders.set('accept-encoding','identity');
       try {
         const endpoint = nativeURL(selected.base_url,service,conversation?.forwardPath ?? path,url.search);
         const send = signal => upstreamFetch(endpoint,{method:request.method,headers:upstreamHeaders,...(['GET','HEAD'].includes(request.method) ? {} : {body:bytes}),signal,redirect:'manual'});
@@ -308,12 +452,9 @@ export function createNativeService({core,authorize,routingContext,configuration
           ? await retryCodexCapacity(send,controller.signal,codexCreate)
           : await send(controller.signal);
       }
-      catch {
-        cleanup();
-        if (admission) await settleUsage(0);
-        throw new ProtocolError('Native upstream request failed',502);
-      }
+      catch { cleanup(); await receipt?.settle(); throw new ProtocolError('Native upstream request failed',502); }
       const headers = nativeResponseHeaders(upstream.headers);
+      if (!upstream.ok || !upstream.body) await receipt?.settle();
       if (conversation) {
         let raw;
         try { raw = await boundedBytes(upstream,maxBodyBytes); }
@@ -364,13 +505,35 @@ export function createNativeService({core,authorize,routingContext,configuration
         }
         return new Response([204,205,304].includes(upstream.status) ? null : raw,{status:upstream.status,headers});
       }
-      const tracksUsage=/\/(?:responses(?:\/compact)?|images\/(?:generations|edits|variations)|audio\/(?:speech|transcriptions|translations)|alpha\/search)$/.test(path);
-      if (admission && (!upstream.ok || !upstream.body)) await settleUsage(0);
-      if(tracksUsage && tokenId && core.tokens?.settle && upstream.body && (!admission || upstream.ok)) {
-        const usage=new UsageTracker({maxBytes:maxResponseBytes,priceProtocol:admission?.budgeted ? 'responses' : undefined}),reader=upstream.body.getReader();let settled=false;
-        const settle=async()=>{if(settled)return;settled=true;await settleUsage(usage.finish().tokens,admission?.budgeted ? usage.pricedUsage() : undefined);};
-        const measured=new ReadableStream({async pull(c){try{const {done,value}=await reader.read();if(done){await settle();reader.releaseLock();c.close();}else{usage.feed(value);c.enqueue(value);}}catch(error){await settle();c.error(error);}},async cancel(reason){await settle();await reader.cancel(reason);reader.releaseLock();}});
-        upstream=new Response(measured,{status:upstream.status,headers:upstream.headers});
+      if (receipt && upstream.ok && upstream.body) {
+        const contentType = upstream.headers.get('content-type')?.toLowerCase() ?? '';
+        const responseStream = contentType.includes('text/event-stream') || codexCreate && document?.stream;
+        const usage = new UsageTracker({ maxBytes: maxResponseBytes });
+        if (receipt.priced && !responseStream && /(?:\/|\+)json(?:;|$)/.test(contentType)) {
+          let inspected;
+          try { inspected = await inspectNativeJson(upstream.body, maxResponseBytes, receipt.settle); }
+          catch {
+            cleanup();
+            await receipt.settle();
+            throw new ProtocolError('Upstream response could not be read', 502);
+          }
+          if (inspected.raw) {
+            try { usage.observe(JSON.parse(inspected.raw.toString('utf8'))); } catch { /* Leave malformed bodies for the existing relay validation. */ }
+            const usd = await receipt.settle(usage.pricedSettlement());
+            if (usd !== undefined) headers.set('x-router-cost-usd', String(usd));
+          }
+          upstream = new Response(inspected.raw ?? inspected.stream, { status: upstream.status, headers: upstream.headers });
+        } else if (responseStream) {
+          const limit = path.includes('/images/') ? maxResponseBytes : Math.min(maxResponseBytes, 1024 * 1024);
+          const stream = settleNativeResponseStream(upstream.body, usage, receipt, limit);
+          if (!contentType.includes('text/event-stream')) headers.set('content-type', 'text/event-stream');
+          upstream = new Response(stream, { status: upstream.status, headers });
+        } else {
+          const reader=upstream.body.getReader();
+          const settle=()=>receipt.settle(usage.pricedSettlement());
+          const measured=new ReadableStream({async pull(c){try{const {done,value}=await reader.read();if(done){await settle();reader.releaseLock();c.close();}else{usage.feed(value);c.enqueue(value);}}catch(error){await settle();c.error(error);}},async cancel(reason){await settle();await reader.cancel(reason);reader.releaseLock();}});
+          upstream=new Response(measured,{status:upstream.status,headers:upstream.headers});
+        }
       }
       if(resource?.create && resource.namespace.endsWith('/responses') && upstream.ok) {
         try {

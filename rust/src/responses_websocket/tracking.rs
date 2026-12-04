@@ -54,6 +54,7 @@ impl TurnTracking {
             event_type,
             "response.completed" | "response.incomplete" | "response.failed" | "error"
         );
+        let reports_cost = matches!(event_type, "response.completed" | "response.incomplete");
         let lane = super::stream_id(value);
         let Some(queue) = self.by_lane.get_mut(&lane) else {
             return ResponsesFrame::Forward;
@@ -65,10 +66,17 @@ impl TurnTracking {
         }
         let frame = if let Some(mut turn) = queue.pop_front() {
             turn.tracker.feed(bytes);
+            let cost = turn.tracker.finish().filter(|_| reports_cost);
             if let Some(observer) = turn.observer {
                 observer.observe_event(value);
             }
-            turn.output.apply(value)
+            let changed = value
+                .pointer_mut("/response/usage")
+                .is_some_and(|usage| crate::cost_response::set_usage_cost(usage, cost));
+            match turn.output.apply(value) {
+                ResponsesFrame::Forward if changed => ResponsesFrame::Rewrite,
+                frame => frame,
+            }
         } else {
             ResponsesFrame::Forward
         };

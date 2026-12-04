@@ -262,7 +262,7 @@ pub(super) async fn forward_openai(
             OpenAIShape::Response => openai::OpenAIStreamShape::Response,
         };
         let translator = openai::OpenAIStreamTranslator::new(stream_shape, &served_model)
-            .with_include_usage(include_usage);
+            .with_include_usage(include_usage || reservation.is_priced());
         let identity = crate::output_limit::ResponsesStreamRewriter::new(requested_model, None)
             .with_model_policy(&model_policy)
             .with_selector_kind(selector_kind);

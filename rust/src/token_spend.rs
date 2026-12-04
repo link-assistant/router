@@ -13,7 +13,7 @@ use crate::storage::{
     RequestAdmission, Spend, SpendAdmission, SpendQuote, StorageError, admit_priced_request,
     settle_priced_spending,
 };
-use crate::token_budget::TokenBudget;
+use crate::token_budget::{BudgetBasis, TokenBudget};
 
 impl TokenManager {
     /// Enforce every per-token budget, including the dollar budget.
@@ -52,7 +52,7 @@ impl TokenManager {
         reserve: u64,
         quote: impl FnOnce() -> SpendQuote,
         model: &str,
-    ) -> Result<Option<u64>, TokenError> {
+    ) -> Result<Option<(u64, BudgetBasis)>, TokenError> {
         // An emergency-bypassed request has no record and must change none.
         if crate::emergency_auth::is_synthetic_id(token_id) {
             return Ok(None);
@@ -71,8 +71,13 @@ impl TokenManager {
         let mut outcome = None;
         let stored = self.store.update_record(token_id, &mut |mut record| {
             let before = record.as_deref().cloned();
-            let verdict = admit_priced_request(record.as_deref_mut(), now, reserve, quote);
-            outcome = Some(verdict);
+            let basis = record
+                .as_deref()
+                .and_then(|record| record.budget.as_ref())
+                .map_or_else(BudgetBasis::default, |budget| budget.basis);
+            let (verdict, reserved) =
+                admit_priced_request(record.as_deref_mut(), now, reserve, quote);
+            outcome = Some((verdict, reserved.map(|amount| (amount, basis))));
             before.as_ref() != record.as_deref()
         });
         let verdict = match (stored, outcome) {

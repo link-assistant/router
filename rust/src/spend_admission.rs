@@ -2,7 +2,7 @@
 //!
 //! Each model-calling handler runs the same steps before it contacts an
 //! upstream: estimate the request's worst-case tokens, price them when the
-//! token has a dollar budget, reserve both under the store's lock, and bind
+//! model is known, reserve applicable limits under the store's lock, and bind
 //! the reservations to a [`ReservationGuard`] that settles them with the
 //! reported usage (or releases them on any early return).
 //!
@@ -40,8 +40,7 @@ pub fn admit(
 ///
 /// The fallback runs when neither an operator override nor the shared model
 /// catalogs price `model`: it is the provider's own live listing, or the
-/// upstream model a client alias resolved to. It runs only for a token with a
-/// dollar budget.
+/// upstream model a client alias resolved to.
 pub fn admit_priced(
     state: &AppState,
     token_id: &str,
@@ -115,42 +114,47 @@ pub(crate) fn admit_on_route(
         .filter(|model| !model.is_empty())
         .or_else(|| body.get("model").and_then(Value::as_str))
         .unwrap_or_default();
-    let mut pricing = None;
+    let resolve_price = || model_price(state, model).or_else(fallback);
+    let mut resolve_price = Some(resolve_price);
+    let mut price = None;
+    let mut multiplier = provider.multiplier;
     let reserved = state.token_manager.enforce_priced_budget(
         token_id,
         estimate.total(),
         || {
-            let multiplier = state
+            multiplier = state
                 .request_log
                 .runtime_config()
                 .and_then(|config| config.provider_multiplier(provider.name))
                 .unwrap_or(provider.multiplier);
-            let price = model_price(state, model).or_else(fallback);
-            let list = price.map(|price| price.quote(estimate.input, estimate.output));
+            price = resolve_price.take().and_then(|lookup| lookup());
+            let list = price.map(|rate| rate.quote(estimate.input, estimate.output));
             let actual = if multiplier == CostMultiplier::FREE {
                 Some(0)
             } else {
                 list.map(|list| multiplier.apply(list))
             };
-            pricing = Some((price.unwrap_or_default(), multiplier));
             SpendQuote { list, actual }
         },
         model,
     )?;
-    let money = pricing
-        .zip(reserved)
-        .map(|((price, multiplier), reserved_microusd)| {
-            (
-                MoneyReservation {
-                    price,
-                    reserved_microusd,
-                },
-                multiplier,
-            )
-        });
+    if let Some(lookup) = resolve_price {
+        price = lookup();
+    }
+    let money = reserved.map(|(reserved_microusd, basis)| {
+        (
+            MoneyReservation {
+                price: price.unwrap_or_default(),
+                reserved_microusd,
+            },
+            multiplier,
+            basis,
+        )
+    });
     Ok(
         ReservationGuard::new(state.token_manager.clone(), token_id, estimate.total())
-            .with_priced_money(money),
+            .with_priced_money(money)
+            .report_cost(price),
     )
 }
 

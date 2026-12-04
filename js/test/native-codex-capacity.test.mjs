@@ -85,6 +85,77 @@ test('Codex Responses retries HTTP and fragmented in-band overload with exponent
   assert.equal(usage.settled.length, 1);
 });
 
+test('priced native Responses changes only the final usage event', {timeout: 4000}, async () => {
+  const usage = {}, core = routerCore(undefined, usage);
+  core.config.pricing = { model: [{ name: 'gpt-5', 'input-per-mtok': 10, 'output-per-mtok': 20 }] };
+  const prefix = ': heartbeat\r\n\r\n' + data(created('success')) + data(delta);
+  const finalUsage = {input_tokens: 3, output_tokens: 2, total_tokens: 5};
+  const event = {...completed, response: {...completed.response, usage: {...finalUsage, cost_usd: 999}}};
+  const router = createNativeRouter({core, fetch: async () => eventStream(prefix + data(event))});
+  const response = await router.fetch(post());
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('x-router-cost-usd'), null);
+  assert.equal(await response.text(), prefix + data({
+    ...event, response: {...event.response, usage: {...finalUsage, cost_usd: 0.00007}},
+  }));
+  assert.deepEqual(usage.settled, [5]);
+});
+
+test('priced native image streams report the cost of the final image', {timeout: 4000}, async () => {
+  const usage = {}, core = routerCore(undefined, usage);
+  core.config.pricing = { model: [{ name: 'gpt-5', 'input-per-mtok': 10, 'output-per-mtok': 20 }] };
+  const prefix = ': heartbeat\r\n\r\n';
+  const finalUsage = {input_tokens: 3, output_tokens: 2, total_tokens: 5};
+  for (const [action, type] of [['generations', 'image_generation.completed'], ['edits', 'image_edit.completed']]) {
+    const event = {type, b64_json: 'YQ=='.repeat(256 * 1024), usage: finalUsage};
+    const bytes = Buffer.from(prefix + data(event));
+    const router = createNativeRouter({core, fetch: async () => new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(bytes.subarray(0, 100));
+        controller.enqueue(bytes.subarray(100));
+        controller.close();
+      },
+    }), {headers: {'content-type': 'text/event-stream; charset=utf-8'}})});
+    const response = await router.fetch(new Request(`http://router/api/services/codex/v1/images/${action}`, {
+      method: 'POST',
+      headers: {authorization: bearer, 'content-type': 'application/json'},
+      body: JSON.stringify({model: 'gpt-5', prompt: 'A snow-covered tree', stream: true}),
+    }));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-router-cost-usd'), null);
+    assert.equal(response.headers.get('content-type'), 'text/event-stream; charset=utf-8');
+    assert.equal(await response.text(), prefix + data({...event, usage: {...finalUsage, cost_usd: 0.00007}}));
+  }
+  assert.deepEqual(usage.settled, [5, 5]);
+});
+
+test('priced native JSON preserves the response at and above the inspection limit', {timeout: 4000}, async () => {
+  const usage = {}, core = routerCore(undefined, usage);
+  core.config.pricing = { model: [{ name: 'gpt-5', 'input-per-mtok': 10, 'output-per-mtok': 20 }] };
+  const raw = Buffer.from(JSON.stringify({data: [{b64_json: 'YQ=='}], usage: {
+    input_tokens: 3, output_tokens: 2, total_tokens: 5,
+  }}, null, 2));
+  for (const [maxResponseBytes, cost] of [[raw.length, '0.00007'], [32, null]]) {
+    const router = createNativeRouter({core, maxResponseBytes, fetch: async () => new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(raw.subarray(0, 20));
+        controller.enqueue(raw.subarray(20, 40));
+        controller.enqueue(raw.subarray(40));
+        controller.close();
+      },
+    }), {headers: {'content-type': 'application/json; charset=utf-8'}})});
+    const response = await router.fetch(new Request('http://router/api/services/codex/v1/images/generations', {
+      method: 'POST',
+      headers: {authorization: bearer, 'content-type': 'application/json'},
+      body: JSON.stringify({model: 'gpt-5', prompt: 'A snow-covered tree'}),
+    }));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-router-cost-usd'), cost);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), raw);
+  }
+  assert.deepEqual(usage.settled, [5, 0]);
+});
+
 test('Codex compaction retries the exact overload message and preserves the successful body', {timeout: 4000}, async () => {
   let attempts = 0;
   const router = createNativeRouter({
@@ -113,21 +184,26 @@ test('a budgeted Codex subscription records list usage for Responses and compact
     forwarded.push(url.pathname);
     return Response.json({id: 'resp_budget', usage: {input_tokens: 100, output_tokens: 50}});
   }});
-  const send = (path, credential) => router.fetch(new Request(`http://router${path}`, {
+  const send = (path, credential, model = 'gpt-5') => router.fetch(new Request(`http://router${path}`, {
     method: 'POST',
     headers: {authorization: `Bearer ${credential}`, 'content-type': 'application/json'},
-    body: JSON.stringify({model: 'gpt-5', store: false, input: 'budget fixture', max_output_tokens: 100}),
+    body: JSON.stringify({model, store: false, input: 'budget fixture', max_output_tokens: 100}),
   }));
 
   for (const path of [route, `${route}/compact`]) {
     const response = await send(path, token);
     assert.equal(response.status, 200, await response.clone().text());
+    assert.equal(response.headers.get('x-router-cost-usd'), '0');
     await response.text();
   }
   const refused = await send(route, listToken);
   assert.equal(refused.status, 429);
   assert.equal((await refused.json()).error.code, 'budget_exceeded');
-  assert.deepEqual(forwarded, ['/v1/responses', '/v1/responses/compact']);
+  const unpriced = await send(route, token, 'unknown-price');
+  assert.equal(unpriced.status, 200);
+  assert.equal(unpriced.headers.get('x-router-cost-usd'), null);
+  await unpriced.text();
+  assert.deepEqual(forwarded, ['/v1/responses', '/v1/responses/compact', '/v1/responses']);
   const usage = (await core.tokens.budgetUsages())[id];
   assert.deepEqual([usage.spent_list_usd, usage.spent_actual_usd, usage.reserved_usd], [0.004, 0, 0]);
 });

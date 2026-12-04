@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { tokenBudgetPermits } from '../portable/policy.mjs';
 import { MemoryTokenStore } from './storage.mjs';
 import { isSyntheticTokenId,diagnosticReason,firstAuthenticationOutcome } from './emergency-auth.mjs';
-import { admitSpending, BUDGET_BASES, budgetExceededFields, budgetExceededMessage, budgetUsage, carried, limitFromUsd, newBudget, parseBudgetReset, replaceSpending, roll, settleBudget } from './token-budget.mjs';
+import { admitSpending, BUDGET_BASES, budgetExceededFields, budgetExceededMessage, budgetUsage, carried, clientBudgetUsage, limitFromUsd, newBudget, parseBudgetReset, replaceSpending, roll, settleBudget } from './token-budget.mjs';
 
 export class RouterError extends Error {
   constructor(code, message, status = 400) { super(message); this.name = 'RouterError'; this.code = code; this.status = status; }
@@ -225,6 +225,12 @@ export class TokenManager {
     const now = this.clock(), result = {};
     for (const record of await this.store.list()) if (record.budget && !record.revoked && record.expires_at > now) result[record.id] = budgetUsage(record.label, roll(structuredClone(record.budget), now));
     return result;
+  }
+  async budgetUsageFor(id) {
+    const record = id && !isSyntheticTokenId(id) ? await this.store.get(id) : null;
+    const now = this.clock();
+    if (!record || record.revoked || record.expires_at <= now) return null;
+    return clientBudgetUsage(record.budget && roll(structuredClone(record.budget), now));
   }
   async releaseStaleReservations() {
     return this.store.transaction(records => {

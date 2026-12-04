@@ -2,7 +2,8 @@
 //!
 //! These endpoints are provider-owned resources and control-plane operations,
 //! not inference translations. Router authenticates and binds an upstream
-//! account, swaps only credentials, and leaves request/response bytes opaque.
+//! account and preserves wire bytes except where a supported operation
+//! requires a Router-owned response field.
 
 use axum::body::{Body, Bytes};
 use axum::extract::ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade};
@@ -149,21 +150,8 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
     if let Err(response) = authorize_service(&state, &claims, service) {
         return response;
     }
-    let supports_pricing = method == Method::POST
-        && matches!(
-            path,
-            "/api/services/openai/v1/responses/compact"
-                | "/api/services/codex/v1/responses/compact"
-        );
-    let priced_request = if supports_pricing {
-        match state.token_manager.budget_for(&claims.sub) {
-            Ok(budget) => budget.is_some(),
-            Err(error) => return crate::token_http::budget_error_response(&error),
-        }
-    } else {
-        false
-    };
-    if !priced_request && let Err(error) = state.token_manager.enforce_request_budget(&claims.sub) {
+    let tracks_usage = method == Method::POST && tracks_native_usage(service, path);
+    if !tracks_usage && let Err(error) = state.token_manager.enforce_request_budget(&claims.sub) {
         return crate::token_http::budget_error_response(&error);
     }
     let owner = match ResponseOwner::from_claims(&claims) {
@@ -373,7 +361,7 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
     } else {
         body
     };
-    let usage = if priced_request {
+    let usage = if tracks_usage {
         use crate::spend_admission::ProviderCost;
 
         let pricing = match &destination {
@@ -386,24 +374,52 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
                 ProviderCost::upstream(crate::config::UpstreamProvider::Codex)
             }
         };
-        let request = body
+        let document = body
             .routing_bytes()
             .and_then(|bytes| serde_json::from_slice(bytes).ok())
             .unwrap_or(serde_json::Value::Null);
-        match crate::spend_admission::admit_on_route(
-            &state,
-            &claims.sub,
-            &request,
-            None,
-            pricing,
-            || None,
-        ) {
-            Ok(reservation) => Some(reservation.into_tracker()),
-            Err(error) => return crate::token_http::budget_error_response(&error),
+        let has_model = document
+            .get("model")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|model| !model.trim().is_empty());
+        let prices_request = if !has_model && path.ends_with("/responses/compact") {
+            match state.token_manager.budget_for(&claims.sub) {
+                Ok(budget) => budget.is_some(),
+                Err(error) => return crate::token_http::budget_error_response(&error),
+            }
+        } else {
+            has_model
+        };
+        if prices_request {
+            let reservation = match crate::spend_admission::admit_on_route(
+                &state,
+                &claims.sub,
+                &document,
+                None,
+                pricing,
+                || None,
+            ) {
+                Ok(reservation) => reservation,
+                Err(error) => return crate::token_http::budget_error_response(&error),
+            };
+            if reservation.is_priced() {
+                target.headers.insert(
+                    axum::http::header::ACCEPT_ENCODING,
+                    HeaderValue::from_static("identity"),
+                );
+            }
+            Some(reservation.into_tracker())
+        } else {
+            if let Err(error) = state.token_manager.enforce_request_budget(&claims.sub) {
+                return crate::token_http::budget_error_response(&error);
+            }
+            Some(crate::usage::UsageTracker::new(
+                state.token_manager.clone(),
+                &claims.sub,
+            ))
         }
     } else {
-        tracks_native_usage(service, path)
-            .then(|| crate::usage::UsageTracker::new(state.token_manager.clone(), &claims.sub))
+        None
     };
     let retry_capacity = service == Service::Codex
         && method == Method::POST
