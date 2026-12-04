@@ -69,7 +69,7 @@ export function checkCodeqlInterpretationLogs(directory) {
   const problems = [];
   // CodeQL's detailed log format is documented by upstream CLI reports, e.g.
   // github/codeql#11878. Require a real interpretation record even on success.
-  const record = /^\[\d{4}-\d{2}-\d{2} [^\]\r\n]+\] \[([A-Z+]+)\] database interpret-results>/;
+  const record = /^\[\d{4}-\d{2}-\d{2} [^\]\r\n]+\][ \t]+\[[ \t]*([A-Z+]+)[ \t]*\][ \t]+/;
   for (const file of files.sort()) {
     const fd = openSync(file, 'r');
     const buffer = Buffer.alloc(65536);
@@ -79,10 +79,11 @@ export function checkCodeqlInterpretationLogs(directory) {
     const inspect = text => {
       line += 1;
       const match = record.exec(text);
-      if (match) recognized += 1;
+      if (match && text.slice(match[0].length).startsWith('database interpret-results>')) recognized += 1;
       const levels = ['SPAMMY', 'TRACE', 'DEBUG', 'DETAILS', 'PROGRESS', 'PROGRESS+', 'PROGRESS++', 'PROGRESS+++', 'INFO'];
       if ((match && !levels.includes(match[1])) ||
-          /^(?:ERROR|WARNING|WARN): /.test(text) || /^\[\d{4}-[^\]]+\] Exception caught at top level:/.test(text)) {
+          /^(?:\[\d{4}-[^\]]+\][ \t]+)?(?:ERROR|WARNING|WARN): /.test(text) ||
+          /^\[\d{4}-[^\]]+\] Exception caught at top level:/.test(text)) {
         problemCount += 1;
         if (problems.length < 20) problems.push(`${quote(path.basename(file))}:${line}: ${quote(text.slice(0, 2048))}`);
       }

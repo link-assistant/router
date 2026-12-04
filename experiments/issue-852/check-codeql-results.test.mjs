@@ -29,6 +29,9 @@ test('successful empty SARIF cannot hide CLI interpretation warnings or path-exp
       assert.throws(() => checkCodeqlResults(dir, { interpretationDirectory: logs }), /interpretation problem/);
     }
     for (const invalid of ['ERROR: While processing path-problem rule\n', 'WARNING: original CLI warning\n',
+      '[2026-12-04 18:43:55] [ERROR] QLToAnalysis> Export failed in another interpreter logger.\n',
+      '[2026-12-04 18:43:55] [ WARNING ] database interpret-results> Whitespace-padded severity.\n',
+      '[2026-12-04 18:43:55] ERROR: CLI warning without a level bracket\n',
       '[2026-12-04 18:43:55] Exception caught at top level: missing results\n']) {
       writeFileSync(file, clean + invalid);
       assert.throws(() => checkCodeqlInterpretationLogs(logs), /interpretation problem/);
