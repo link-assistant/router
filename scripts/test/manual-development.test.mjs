@@ -271,7 +271,18 @@ test('release creation and tagged publishing require the dependency audit to pas
   assert.equal(releaseAudit.env.RELEASE_SHA, '${{ needs.resolve-release-source.outputs.sha }}');
   assert.equal(releaseAudit.steps[0].if, 'env.RELEASE_SHA == github.sha');
   assert.equal(releaseAudit.steps[0].run, 'test "$AUDIT_RESULT" = success');
-  assert.equal(releaseAudit.steps[1].with.ref, releaseAudit.env.RELEASE_SHA);
+  const checkouts = releaseAudit.steps.filter(step => step.uses?.startsWith('actions/checkout@'));
+  assert.equal(checkouts.length, 1);
+  assert.equal(checkouts[0].with.ref, '${{ github.sha }}');
+  assert.equal(checkouts[0].with['persist-credentials'], false);
+  const releaseSnapshot = releaseAudit.steps.find(step => step.name === 'Stage the exact release dependency declarations');
+  assert.match(releaseSnapshot.run, /git fetch --no-tags --depth=1 --filter=blob:none origin "\$RELEASE_SHA"/);
+  assert.match(releaseSnapshot.run, /bash scripts\/audit-ci-lockfiles\.sh snapshot "\$RELEASE_SHA" "\$inputs"/);
+  const auditSnapshot = audit.steps.find(step => step.id === 'audit-inputs');
+  assert.match(auditSnapshot.run, /bash scripts\/audit-ci-lockfiles\.sh snapshot "\$GITHUB_SHA" "\$inputs"/);
+  for (const snapshot of [auditSnapshot, releaseSnapshot]) {
+    assert.match(snapshot.run, /printf 'ROUTER_AUDIT_INPUTS=%s\\n' "\$inputs" >> "\$GITHUB_ENV"/);
+  }
   assert.equal(releaseAudit.steps.at(-1).if, 'env.RELEASE_SHA != github.sha');
   const preflight = workflow.jobs['release-preflight'];
   assert.ok(preflight.needs.includes('release-audit'));
@@ -735,6 +746,68 @@ test('the first failed Rust lock audit preserves a failing exit and still audits
     });
     assert.equal(result.status, 1, result.stderr);
     assert.deepEqual(fs.readFileSync(path.join(directory, 'calls'), 'utf8').trim().split('\n'), locks);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('release audits stage the exact committed inputs without materializing package code or symlinks', { timeout: 10_000 }, () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-locks-'));
+  try {
+    const git = (...args) => {
+      const result = spawnSync('git', args, { cwd: directory, encoding: 'utf8' });
+      assert.equal(result.status, 0, result.stderr);
+      return result.stdout.trim();
+    };
+    const write = (file, contents) => {
+      const target = path.join(directory, file);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, contents);
+    };
+    const commit = () => {
+      git('add', '--all');
+      git('-c', 'user.name=Router Test', '-c', 'user.email=ci@example.invalid', '-c', 'core.hooksPath=/dev/null',
+        'commit', '--quiet', '-m', 'Audit fixture');
+      return git('rev-parse', 'HEAD');
+    };
+    const declarations = [
+      'Cargo.lock', 'rust/fuzz/Cargo.lock', 'experiments/issue-725/test-sharder/Cargo.lock',
+      'scripts/ci/cargo-tools/cargo-audit/Cargo.lock', 'scripts/ci/cargo-tools/rust-script/Cargo.lock',
+      'packages/python/pyproject.toml', 'packages/python/uv.lock',
+      ...['js', 'ts', 'scripts/ci', 'experiments/issue-781', 'ui'].flatMap(project =>
+        [`${project}/package.json`, `${project}/package-lock.json`]),
+    ];
+    const script = path.resolve('scripts/audit-ci-lockfiles.sh');
+    const stage = (commit, output) => spawnSync('bash', [script, 'snapshot', commit, output], {
+      cwd: directory, encoding: 'utf8',
+    });
+    git('init', '--quiet');
+    git('config', 'core.symlinks', 'true');
+    for (const file of declarations) write(file, `locked: ${file}\n`);
+    write('packages/python/setup.py', 'package source');
+    write('js/.npmrc', 'package options');
+    const source = commit();
+    write('Cargo.lock', 'different local tree\n');
+    assert.notEqual(commit(), source);
+    const snapshot = path.join(directory, '.git', 'snapshot');
+    const staged = stage(source, snapshot);
+    assert.equal(staged.status, 0, staged.stderr);
+    for (const file of declarations) {
+      assert.equal(fs.readFileSync(path.join(snapshot, file), 'utf8'), `locked: ${file}\n`);
+    }
+    for (const file of ['packages/python/setup.py', 'js/.npmrc']) {
+      assert.equal(fs.existsSync(path.join(snapshot, file)), false);
+    }
+    const uvLock = path.join(directory, 'packages/python/uv.lock');
+    fs.unlinkSync(uvLock);
+    fs.symlinkSync('pyproject.toml', uvLock);
+    const rejected = stage(commit(), path.join(directory, '.git', 'symlink'));
+    assert.notEqual(rejected.status, 0);
+    assert.match(rejected.stderr, /not a regular Git blob: packages\/python\/uv\.lock/);
+    fs.unlinkSync(uvLock);
+    const missing = stage(commit(), path.join(directory, '.git', 'missing'));
+    assert.notEqual(missing.status, 0);
+    assert.match(missing.stderr, /Missing required audit input: packages\/python\/uv\.lock/);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

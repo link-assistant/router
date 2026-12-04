@@ -426,6 +426,15 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Stage committed dependency declarations
+        id: audit-inputs
+        shell: bash
+        run: |
+          inputs="$RUNNER_TEMP/router-audit-inputs"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bash scripts/audit-ci-lockfiles.sh snapshot "$GITHUB_SHA" "$inputs"
+          printf 'ROUTER_AUDIT_INPUTS=%s\n' "$inputs" >> "$GITHUB_ENV"
+
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
@@ -486,11 +495,12 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26.13.1'
+          package-manager-cache: false
       - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
         if: ${{ !cancelled() && steps.audit-node.outcome == 'success' }}
 
       - name: Audit JavaScript and TypeScript dependencies
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.audit-inputs.outcome == 'success' }}
         run: bash scripts/audit-ci-lockfiles.sh npm
 
       - name: Setup Python for dependency audit
@@ -501,7 +511,7 @@ jobs:
           python-version: '3.15.2'
 
       - name: Audit locked Python dependencies
-        if: ${{ !cancelled() && steps.audit-python.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.audit-inputs.outcome == 'success' && steps.audit-python.outcome == 'success' }}
         run: |
           python3 -m pip install uv==0.13.10
           bash scripts/audit-ci-lockfiles.sh python
@@ -1462,6 +1472,8 @@ jobs:
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-javascript.outputs.rust_allowed == 'true' && needs.resolve-release-source.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
     env:
       RELEASE_SHA: ${{ needs.resolve-release-source.outputs.sha }}
     steps:
@@ -1470,15 +1482,6 @@ jobs:
         env:
           AUDIT_RESULT: ${{ needs.audit.result }}
         run: test "$AUDIT_RESULT" = success
-      - name: Check out the separately gated release source
-        if: env.RELEASE_SHA != github.sha
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ needs.resolve-release-source.outputs.sha }}
-          persist-credentials: false
-      - name: Verify the audited commit
-        if: env.RELEASE_SHA != github.sha
-        run: test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
       - name: Check out audited tooling from the workflow commit
         if: env.RELEASE_SHA != github.sha
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -1493,6 +1496,17 @@ jobs:
             scripts/ci/cargo-tools/cargo-audit/Cargo.lock
             scripts/ci/cargo-tools/faster-hex-std.patch
           sparse-checkout-cone-mode: false
+      - name: Stage the exact release dependency declarations
+        if: env.RELEASE_SHA != github.sha
+        shell: bash
+        run: |
+          cd .router-ci-tools
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$RELEASE_SHA"
+          inputs="$RUNNER_TEMP/router-audit-inputs"
+          bash scripts/audit-ci-lockfiles.sh snapshot "$RELEASE_SHA" "$inputs"
+          printf 'ROUTER_AUDIT_INPUTS=%s\n' "$inputs" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         if: env.RELEASE_SHA != github.sha
         with:
@@ -1501,6 +1515,7 @@ jobs:
         if: env.RELEASE_SHA != github.sha
         with:
           node-version: '26.13.1'
+          package-manager-cache: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         if: env.RELEASE_SHA != github.sha
         with:

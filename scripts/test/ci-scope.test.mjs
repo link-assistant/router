@@ -318,6 +318,7 @@ test('changes to directly used verification tools select their consumers', () =>
     ['benchmarks.yml', 'scripts/run-node-tests.mjs', true],
     ['docker-build.yml', 'scripts/fixed-nine-draft-policy.mjs', true],
     ['fuzz.yml', 'scripts/check-native-typescript.mjs', true],
+    ['fuzz.yml', 'scripts/audit-ci-lockfiles.sh', true],
     ['documentation.yml', 'scripts/test/node-case-deadlines.test.mjs', true],
     ['fuzz.yml', 'scripts/check-release-lifecycle-secrets.sh', true],
     ['soak.yml', 'scripts/check-release-macos-lifecycle.mjs', true],

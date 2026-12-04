@@ -13,6 +13,7 @@ const previousHeadLimit = 4;
 
 const gateInputs = /^(?:\.github\/workflows\/(?:ci-scope|javascript-first|javascript-manual-development)\.yml$|scripts\/(?:ci\/|check-(?:js-first|manual-development)))/;
 const gateTools = new Set([
+  'scripts/audit-ci-lockfiles.sh',
   'scripts/build-js-first-ui.mjs',
   'scripts/check-native-profile-oracle-sources-20261101.mjs',
   'scripts/check-native-typescript.mjs',
