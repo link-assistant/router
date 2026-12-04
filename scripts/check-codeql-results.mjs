@@ -1,10 +1,11 @@
 // Adapted from link-foundation/rust-ai-driven-development-pipeline-template
 // 3af758dde8762d0380f3ef5c79344129e3a29939 (Unlicense); source and license in the issue-852 template evidence.
 // Analyze/upload success establishes delivery, not the absence of findings.
-import { readdirSync, readFileSync } from 'node:fs';
+import { closeSync, lstatSync, openSync, readSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { StringDecoder } from 'node:string_decoder';
 
 const findingKey = (rule, file, fingerprint) => JSON.stringify([rule, file, fingerprint]);
 
@@ -44,6 +45,121 @@ const quote = (value) => JSON.stringify(
   // Serialize them directly so malformed fields cannot abort aggregation.
   value !== null && typeof value === 'object' ? JSON.stringify(value) : String(value ?? '?')
 );
+
+// The CLI can log path-export errors and still return success with an empty
+// SARIF result set. Keep its original interpretation logs as an independent
+// fatal input; notification-only review cannot establish complete delivery.
+export function checkCodeqlInterpretationLogs(directory) {
+  const pending = [directory];
+  const files = [];
+  while (pending.length) {
+    const at = pending.pop();
+    const entry = lstatSync(at);
+    if (entry.isSymbolicLink()) throw new Error('Unexpected interpretation log symlink');
+    if (entry.isDirectory()) {
+      for (const name of readdirSync(at)) pending.push(path.join(at, name));
+    } else if (entry.isFile() && at.endsWith('.log')) files.push(at);
+    else throw new Error(`Unexpected interpretation log entry: ${quote(at)}`);
+    if (pending.length + files.length > 128) throw new Error('Too many interpretation log entries');
+  }
+  if (!files.length) throw new Error('Missing CodeQL interpretation logs');
+  let bytes = 0;
+  let recognized = 0;
+  let problemCount = 0;
+  const problems = [];
+  // CodeQL's detailed log format is documented by upstream CLI reports, e.g.
+  // github/codeql#11878. Require a real interpretation record even on success.
+  const record = /^\[\d{4}-\d{2}-\d{2} [^\]\r\n]+\] \[([A-Z+]+)\] database interpret-results>/;
+  for (const file of files.sort()) {
+    const fd = openSync(file, 'r');
+    const buffer = Buffer.alloc(65536);
+    const decoder = new StringDecoder('utf8');
+    let remaining = '';
+    let line = 0;
+    const inspect = text => {
+      line += 1;
+      const match = record.exec(text);
+      if (match) recognized += 1;
+      const levels = ['SPAMMY', 'TRACE', 'DEBUG', 'DETAILS', 'PROGRESS', 'PROGRESS+', 'PROGRESS++', 'PROGRESS+++', 'INFO'];
+      if ((match && !levels.includes(match[1])) ||
+          /^(?:ERROR|WARNING|WARN): /.test(text) || /^\[\d{4}-[^\]]+\] Exception caught at top level:/.test(text)) {
+        problemCount += 1;
+        if (problems.length < 20) problems.push(`${quote(path.basename(file))}:${line}: ${quote(text.slice(0, 2048))}`);
+      }
+    };
+    try {
+      let size;
+      while ((size = readSync(fd, buffer, 0, buffer.length, null)) > 0) {
+        bytes += size;
+        if (bytes > 128 * 1024 * 1024) throw new Error('Interpretation log byte limit exceeded');
+        remaining += decoder.write(buffer.subarray(0, size));
+        let newline;
+        while ((newline = remaining.indexOf('\n')) >= 0) {
+          inspect(remaining.slice(0, newline));
+          remaining = remaining.slice(newline + 1);
+        }
+        if (remaining.length > 1024 * 1024) throw new Error('Interpretation log line limit exceeded');
+      }
+      remaining += decoder.end();
+      if (remaining) inspect(remaining);
+    } finally { closeSync(fd); }
+  }
+  if (problemCount) throw new Error(`${problemCount} CodeQL interpretation problem(s):\n${problems.join('\n')}`);
+  if (!recognized) throw new Error('No recognizable CodeQL interpretation records');
+  return files.length;
+}
+
+// Validate the original all-table decode of the built-in Actions query. A
+// selected source/sink without a directed path cannot be faithfully exported.
+// This evaluates no new query and never substitutes an accepted finding.
+export function checkCodeqlPathResults(file) {
+  if (lstatSync(file).isSymbolicLink() || lstatSync(file).size > 16 * 1024 * 1024) {
+    throw new Error('Invalid bounded Actions result-table file');
+  }
+  const data = JSON.parse(readFileSync(file, 'utf8'));
+  const edges = data?.edges;
+  const selected = data?.['#select'];
+  if (!Array.isArray(edges?.columns) || edges.columns.length !== 2 || edges.columns.some(c => c.kind !== 'Entity') ||
+      !Array.isArray(selected?.columns) || selected.columns.length !== 8 ||
+      ['Entity', 'Entity', 'Entity', 'String', 'Entity', 'String', 'Entity', 'String'].some((kind, i) => selected.columns[i]?.kind !== kind) ||
+      !Array.isArray(edges.tuples) || !Array.isArray(selected.tuples) ||
+      edges.tuples.length + selected.tuples.length > 100000) throw new Error('Malformed Actions path-result tables');
+  const entity = value => value && Number.isSafeInteger(value.id) && value.id >= 0 && typeof value.label === 'string';
+  const successors = new Map();
+  for (const row of edges.tuples) {
+    if (!Array.isArray(row) || row.length !== 2 || !row.every(entity)) throw new Error('Malformed Actions path edge');
+    for (const endpoint of row) if (!successors.has(endpoint.id)) successors.set(endpoint.id, new Set());
+    successors.get(row[0].id).add(row[1].id);
+  }
+  let missing = 0;
+  // Group by source rather than caching every transitive closure. At most one
+  // traversal set exists even when a result has many distinct sources.
+  const sinks = new Map();
+  for (const row of selected.tuples) {
+    if (!Array.isArray(row) || row.length !== 8 || ![0, 1, 2, 4, 6].every(i => entity(row[i])) ||
+        ![3, 5, 7].every(i => typeof row[i] === 'string')) throw new Error('Malformed Actions selected path');
+    if (!sinks.has(row[1].id)) sinks.set(row[1].id, []);
+    sinks.get(row[1].id).push(row[2].id);
+  }
+  let visits = 0;
+  for (const [source, targets] of sinks) {
+    const visited = new Set();
+    const queue = successors.has(source) ? [source] : [];
+    for (let i = 0; i < queue.length; i += 1) {
+      const current = queue[i];
+      if (visited.has(current)) continue;
+      visited.add(current);
+      for (const next of successors.get(current)) {
+        visits += 1;
+        if (visits > 10000000) throw new Error('Actions path-validation work limit exceeded');
+        if (!visited.has(next)) queue.push(next);
+      }
+    }
+    missing += targets.filter(target => !visited.has(target)).length;
+  }
+  if (missing) throw new Error(`${missing} Actions selected result(s) have no exportable source-to-sink path`);
+  return selected.tuples.length;
+}
 
 function reportsIn(directory, problems) {
   let entries;
@@ -96,8 +212,12 @@ function invocationDiagnostics(invocation, context, problems) {
   }
 }
 
-export function checkCodeqlResults(directory, { acceptedFile, root = process.cwd() } = {}) {
+export function checkCodeqlResults(directory, { acceptedFile, root = process.cwd(), interpretationDirectory } = {}) {
   const problems = [];
+  if (interpretationDirectory) {
+    try { checkCodeqlInterpretationLogs(interpretationDirectory); }
+    catch (error) { problems.push(error.message); }
+  }
   const accepted = acceptedFindings(acceptedFile);
   const reports = reportsIn(directory, problems).sort();
   if (!reports.length) problems.push(`No SARIF reports in ${quote(directory)}`);
@@ -143,6 +263,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   try {
     console.log(`CodeQL gate: ${checkCodeqlResults(process.argv[2] ?? 'codeql-results', {
       acceptedFile: process.argv[3],
+      interpretationDirectory: process.argv[4],
     })} report(s), no unreviewed findings`);
   } catch (error) {
     console.error(error.message);

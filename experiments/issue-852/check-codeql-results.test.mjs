@@ -1,17 +1,68 @@
 // Adapted with complete case ancestry from the same pinned template as the gate.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { checkCodeqlResults } from '../../scripts/check-codeql-results.mjs';
+import { checkCodeqlResults, checkCodeqlInterpretationLogs, checkCodeqlPathResults } from '../../scripts/check-codeql-results.mjs';
 
 const cli = new URL('../../scripts/check-codeql-results.mjs', import.meta.url);
 const run = (results = []) => ({ tool: { driver: { name: 'CodeQL' } },
   invocations: [{ executionSuccessful: true }], results });
 const sarif = (...runs) => ({ version: '2.1.0', runs });
+
+test('successful empty SARIF cannot hide CLI interpretation warnings or path-export errors', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'codeql-interpretation-'));
+  const logs = join(dir, 'logs');
+  mkdirSync(logs);
+  const file = join(logs, 'database-interpret-results.log');
+  const clean = '[2026-12-04 18:43:55] [DETAILS] database interpret-results> Interpreted query.\n';
+  try {
+    writeFileSync(join(dir, 'analysis.sarif'), JSON.stringify(sarif(run())));
+    assert.throws(() => checkCodeqlInterpretationLogs(logs), /Missing/);
+    writeFileSync(file, clean);
+    assert.equal(checkCodeqlResults(dir, { interpretationDirectory: logs }), 1);
+    for (const severity of ['WARN', 'WARNING', 'ERROR', 'FATAL', 'SEVERE', 'UNRECOGNIZED']) {
+      writeFileSync(file, clean + `[2026-12-04 18:43:55] [${severity}] database interpret-results> While processing path-problem rule, got end node that does not appear in network: Run Step.\n`);
+      assert.throws(() => checkCodeqlResults(dir, { interpretationDirectory: logs }), /interpretation problem/);
+    }
+    for (const invalid of ['ERROR: While processing path-problem rule\n', 'WARNING: original CLI warning\n',
+      '[2026-12-04 18:43:55] Exception caught at top level: missing results\n']) {
+      writeFileSync(file, clean + invalid);
+      assert.throws(() => checkCodeqlInterpretationLogs(logs), /interpretation problem/);
+    }
+    writeFileSync(file, 'arbitrary text containing INFO or ERROR\n');
+    assert.throws(() => checkCodeqlInterpretationLogs(logs), /recognizable/);
+    writeFileSync(file, clean + '[2026-12-04 18:43:55] [DETAILS] database interpret-results> A query named "warning" is informational.\n');
+    assert.equal(checkCodeqlInterpretationLogs(logs), 1);
+    symlinkSync(file, join(logs, 'linked.log'));
+    assert.throws(() => checkCodeqlInterpretationLogs(logs), /symlink/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('Actions all-table results require every selected source-to-sink path, including disconnected existing nodes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'codeql-paths-'));
+  const file = join(dir, 'all-tables.json');
+  const entity = id => ({ id, label: `node ${id}` });
+  const selected = (source, sink) => [entity(sink), entity(source), entity(sink), 'message', entity(source), 'source', entity(99), 'event'];
+  const data = (edges, tuples) => ({
+    edges: { columns: [{ kind: 'Entity' }, { kind: 'Entity' }], tuples: edges.map(row => row.map(entity)) },
+    '#select': { columns: ['Entity', 'Entity', 'Entity', 'String', 'Entity', 'String', 'Entity', 'String'].map(kind => ({ kind })), tuples },
+  });
+  const check = value => { writeFileSync(file, JSON.stringify(value)); return checkCodeqlPathResults(file); };
+  try {
+    assert.equal(check(data([], [])), 0);
+    assert.equal(check(data([[1, 2], [2, 1], [2, 3]], [selected(1, 3), selected(2, 2)])), 2);
+    assert.throws(() => check(data([[1, 2], [3, 4]], [selected(1, 4)])), /1 Actions selected/);
+    assert.throws(() => check(data([[1, 2]], [selected(1, 3), selected(3, 3)])), /2 Actions selected/);
+    assert.throws(() => check(data([[1, 2]], [selected(2, 1)])), /1 Actions selected/);
+    for (const invalid of [{}, { ...data([], []), edges: null }, data([[1, -2]], []), data([], [[]])]) {
+      assert.throws(() => check(invalid), /Malformed/);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 
 test('review exceptions bind rule, path, fingerprint, exact source and occurrence count', () => {
   const dir = mkdtempSync(join(tmpdir(), 'codeql-review-'));

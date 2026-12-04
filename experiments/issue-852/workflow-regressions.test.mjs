@@ -2,8 +2,37 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
+import { gunzipSync } from 'node:zlib';
 
 const workflow = file => readFileSync(new URL(`../../.github/workflows/${file}`, import.meta.url), 'utf8');
+
+test('explicit benchmark steps preserve the complete original reusable workflow semantics', () => {
+  // Frozen exact predecessor from 5e7799f26; Ruby's independent YAML parser
+  // expands aliases before comparing every job, command, condition and bound.
+  const original = gunzipSync(readFileSync(new URL('./manual-development-original.yml.gz', import.meta.url))).toString('utf8');
+  const current = workflow('javascript-manual-development.yml');
+  assert.doesNotMatch(current, /^\s+- [*&](?:prepare|apply)-benchmark-base-compiler/m);
+  const result = spawnSync('ruby', ['-rjson', '-ryaml', '-e',
+    'puts JSON.generate(JSON.parse(STDIN.read).map { |s| YAML.safe_load(s, aliases: true) })'], {
+    input: JSON.stringify([original, current]), encoding: 'utf8', timeout: 5000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const [before, after] = JSON.parse(result.stdout);
+  assert.deepEqual(after, before);
+});
+
+test('single-file mutation dispatch replaces the configured file list while retaining policy', () => {
+  const result = spawnSync('python3', ['-W', 'error::ResourceWarning', 'experiments/issue-852/test-mutation-target.py'], {
+    cwd: new URL('../..', import.meta.url), encoding: 'utf8', timeout: 10000,
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const source = workflow('mutants.yml');
+  assert.match(source, /python3 scripts\/prepare-mutation-target.py "\$ONLY_FILE" "\$RUNNER_TEMP\/only-file-mutants.toml"/);
+  assert.match(source, /args\+=\(--config "\$RUNNER_TEMP\/only-file-mutants.toml"\)/);
+  assert.doesNotMatch(source, /args\+=\(--file|--no-config/);
+  assert.match(source, /args\+=\(--in-diff "\$RUNNER_TEMP\/pr.diff"\)/);
+  assert.match(source, /fail-fast: false/);
+});
 
 test('Cargo archive caches exclude target and cannot restore oversized legacy keys', () => {
   const source = workflow('release.yml');

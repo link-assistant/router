@@ -120,3 +120,30 @@ remain UNVERIFIED until their actual CI runs. Historical v1.28.1 artifacts stay
 unfinished; its pending page is not successful publication. Every translation
 #759/#772 obligation remains OPEN/UNRUN. Publish this coherent batch only after
 preserving the entire completed third failure inventory.
+
+Fourth head 5e7799f26: all four manual stages pass. Both dispatched fuzz targets
+pass; their complete 2,804,494-byte log contains no compiler, implicit-toolchain
+or recursion warnings. Both manifest-specific license checks pass. CodeQL now
+has zero ill-formed type mentions and no unbound original source contexts; its
+two remaining macro warnings concern deliberately inactive compile_error and
+an exported macro defined inside a constant block. Preserve those original
+regression semantics. The zero-count locator nevertheless times out: draft a
+validated early return, retaining counts and the unchanged fatal SARIF gate.
+
+Fourth repair source: expand YAML step aliases without changing complete parsed
+workflow semantics; retain CLI interpretation logs as a fatal input and reject
+original Actions selections without source-to-sink paths. The original decoded
+result contains 128 disconnected selections, including 32 absent sink nodes.
+Report the shared SARIF-only gate omission to Rust template #297 and JavaScript
+template #345. Review only the exact immutable owned-tag audit finding; it still
+executes tag dependencies and requires the same-tag JavaScript gate. Apply CI's
+exact multiline formatting to the independent Gemini Handler oracle.
+
+The mutation dispatch revealed a separate pre-existing false promise: --file
+unions with configured examine_globs. Preserve every shard in the current full
+run; do not cancel it. Draft a literal tracked-file config override that changes
+only examine_globs and preserves profile, exclusions and timeout. Draft all
+independent regressions before focused validation. The fourth complete pipeline
+and all sixteen mutation shards must finish before the next checkpoint push.
+New repair source remains UNVERIFIED. Rust macro completeness and historical
+v1.28.1 tag-bound packaging remain unfinished; keep the PR draft and unmerged.

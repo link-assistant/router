@@ -242,15 +242,76 @@ annotation API:
 - Negative CLI, login, model and deployment fixtures intentionally emit rejection
   diagnostics inside passing cases. Preserve their outputs and assertions.
 
-These new Rust and Cargo-tool changes remain **unverified** until their actual
-CI jobs run. The published draft skips fuzz and mutation jobs; that is no
-qualification. Source-only application of the checksum-verified tool patch
-succeeds with zero fuzz, and independent mocked-installer/TOML cases pass.
+At head `5e7799f26`, both explicitly dispatched fuzz targets pass. Their full
+2,804,494-byte log has no compiler, implicit-toolchain or recursion warnings.
+Both manifest-specific license checks pass. This qualifies the production
+Send boundary on nightly; the independent Handler oracle still awaits native
+test completion. All sixteen mutation jobs install the patched tool and are
+running the original mutation work; its complete outcome and warning review
+remain pending. Source application of the checksum-verified patch succeeds
+with zero fuzz, and independent mocked-installer/TOML cases pass.
 The first hook-equivalent check rejected whitespace in unified-diff blank
 context; a zero-context patch preserves the exact mutations and passes both
 source application and the configured whitespace check. No hook was bypassed.
 Historical run API envelopes are now stored as an indexed TAR with every
 original filename, byte and hash, keeping GitHub's full PR diff reviewable.
+
+## Fourth-cycle findings and fifth repair draft
+
+Head `5e7799f26` passes the four active manual JavaScript stages, workflow
+policy, documentation, public links and secret scanning. Security and all four
+Nix platforms finish with failures; the native pipeline and full mutation
+matrix are still running. No next checkpoint is pushed before that complete
+cycle finishes.
+
+The new Gemini Handler oracle needs the exact multiline formatting reported
+by CI. Apply that patch manually; no local Rust tool is used. It is the only
+Nix failure across all four platforms (full log lines 6076, 8374, 11274 and
+14613 identify the same formatting difference).
+
+Rust CodeQL now has **zero ill-formed type mentions**, no unbound original
+script/experiment contexts, and two remaining extraction warnings (Rust job
+log lines 1949–1950): deliberately inactive `compile_error!` in the recursive
+conditional-attribute oracle and the globally exported macro defined inside a
+constant block. Preserve those original semantics and keep completeness fatal.
+The locator still spends five minutes searching for ill-formed mentions when
+its own retained count is zero (lines 1981–1983 and the timeout immediately
+afterward). Validate the original table and skip only that impossible lookup;
+other diagnostic kinds still fail the original gate. Upstream CodeQL #19982
+was closed for its original case; it is not evidence that these two remaining
+cases are fixed.
+
+The original Actions tables contain **386 selections and 562 edges**. Of those,
+128 selections have no source-to-sink path; 32 end at an absent sink and produce
+the printed export errors. All cross YAML step aliases. Expand those aliases
+into explicit identical steps. An independent parser compares the entire new
+workflow against the frozen exact predecessor, not just selected commands.
+The original built-in security query remains unchanged.
+
+SARIF alone misses these export errors. Retain the CLI interpreter logs and
+make missing evidence, error/warning records and unrecognized severity records
+fatal. Logs without recognizable interpretation records also fail.
+Independently reject disconnected selections in the original all-table decode.
+The precise immutable owned-tag audit finding is separately reviewed against
+its source hash and single fingerprint: its dependencies do execute, but the
+source is a repository-owned immutable tag qualified by the same-tag JavaScript
+gate, verified after isolated checkout; it neither restores nor saves an Actions
+cache. No query-wide exemption is added. Every newly revealed finding still
+requires fresh review after complete analysis.
+
+The requested single-file mutation dispatch unexpectedly selected the whole
+configured module set: cargo-mutants unions `--file` with `examine_globs`.
+Every current shard is retained through completion. Draft an explicit config
+that replaces only that list with one literal tracked Rust file and preserves
+all exclusions, profile and timeout settings. Reject globs, escaping paths,
+untracked sources, symlinks, stale output and unrecognized configuration.
+
+All **51 focused Node cases** now pass sequentially in 6.182 seconds, including
+three independent Python mutation-config cases. The three separate Python
+evidence cases pass. The new path checker correctly rejects all 128 disconnected
+rows in the retained original CI tables without running any query. These are
+focused results for the draft, not complete receiving or final-head CI evidence.
+The new interpretation-log format and alias workaround still require actual CI.
 
 ## Release recovery and dependency alerts
 
@@ -266,7 +327,8 @@ The authorized main-branch
 passes completely: all **217** version tags have release pages (tag-job log,
 line 1075), and `v1.30.0`'s 17 assets plus both native Docker platforms retain
 the expected source-commit provenance (stable-job log, lines 1460–1483).
-The historical `v1.28.1` publication remains unfinished: its old immutable
+Fresh metadata requests confirm both `v1.29.0` and `v1.30.0` are published in
+npm, PyPI and crates.io. The historical `v1.28.1` publication remains unfinished: its old immutable
 workflow would move newer default channels backward, while the current retry
 lane correctly requires already qualified artifacts and tag-bound provenance.
 No retagging, fabricated artifacts, provenance relaxation or old publishing
@@ -292,7 +354,9 @@ Source-only reports explicitly distinguish evidence from unexecuted peer tests:
   [repeated default-branch TRAP writer](https://github.com/link-foundation/python-ai-driven-development-pipeline-template/issues/188),
   the latter explicitly follows the existing schedule fix in #181.
 - Rust: [previous-run success without code-job receipts](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/295),
-  [conditional repeated TRAP cache writer](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/296).
+  [conditional repeated TRAP cache writer](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/296),
+  [CLI export errors omitted from SARIF](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/297).
+- JavaScript: [CLI export errors omitted from SARIF](https://github.com/link-foundation/js-ai-driven-development-pipeline-template/issues/345).
 - Existing Java [failed comparison false success](https://github.com/link-foundation/java-ai-driven-development-pipeline-template/issues/30)
   and JavaScript [implicit npm-cache writer](https://github.com/link-foundation/js-ai-driven-development-pipeline-template/issues/344)
   are referenced rather than duplicated. Other open Java release/security/concurrency

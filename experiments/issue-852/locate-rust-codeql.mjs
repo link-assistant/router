@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkCodeqlPathResults } from '../../scripts/check-codeql-results.mjs';
 
 // Preserve the original select, edge and node tables even when the CLI's
 // path exporter omits results. Decoding evaluates no new query and supplies
@@ -14,6 +15,7 @@ export function retainActionsPathResults({ temporaryDirectory, codeqlBinary = 'c
   mkdirSync(output, { recursive: true });
   execute(codeqlBinary, ['bqrs', 'decode', '--format=json', '--entities=all',
     `--output=${join(output, 'actions-cache-poisoning-tables.json')}`, input], { stdio: 'inherit' });
+  return checkCodeqlPathResults(join(output, 'actions-cache-poisoning-tables.json'));
 }
 
 // Diagnostic only: reuse CI's finalized database, installed pack and resource
@@ -36,6 +38,17 @@ export function locateRustTypeWarnings({ temporaryDirectory, codeqlBinary = 'cod
   const counts = join(database, 'results', 'codeql', 'rust-queries', 'queries', 'diagnostics', 'TypeInferenceConsistencyCounts.bqrs');
   if (!existsSync(counts)) throw new Error('The finalized Rust diagnostic counts are missing');
   decode(counts, 'rust-type-counts.json');
+  const table = JSON.parse(readFileSync(join(output, 'rust-type-counts.json'), 'utf8'))['#select'];
+  if (!Array.isArray(table?.columns) || table.columns.length !== 2 ||
+      table.columns[0].kind !== 'String' || table.columns[1].kind !== 'Integer' ||
+      !Array.isArray(table.tuples) || !table.tuples.length ||
+      table.tuples.some(row => !Array.isArray(row) || row.length !== 2 || typeof row[0] !== 'string' ||
+        !Number.isSafeInteger(row[1]) || row[1] < 0)) throw new Error('Malformed Rust diagnostic counts');
+  const illFormed = table.tuples.filter(row => row[0] === 'Ill-formed type mention');
+  if (illFormed.length !== 1) throw new Error('Expected exactly one ill-formed type count');
+  // Other diagnostic kinds still fail the original SARIF gate. This locator
+  // selects only ill-formed mentions, so a zero count cannot yield locations.
+  if (illFormed[0][1] === 0) return;
   const packs = JSON.parse(execute(codeqlBinary, ['resolve', 'qlpacks', '--format=json'], { encoding: 'utf8' }));
   const candidates = packs['codeql/rust-queries'];
   if (!Array.isArray(candidates) || candidates.length !== 1 || typeof candidates[0] !== 'string') {

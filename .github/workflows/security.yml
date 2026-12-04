@@ -66,26 +66,29 @@ jobs:
           build-mode: none
           config-file: ./.github/codeql/router.yml
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        env:
+          # A successful SARIF upload can omit CLI path-export errors.
+          CODEQL_ACTION_EXTRA_OPTIONS: '{"database":{"interpret-results":["--logdir=${{ runner.temp }}/router-codeql-interpretation"]}}'
         with:
           output: codeql-results
           # Fingerprints are added by the action after the CLI writes raw SARIF.
           post-processed-sarif-path: codeql-reviewed
-      - name: Reject unresolved findings and incomplete extraction
-        id: result-gate
-        if: ${{ !cancelled() }}
-        run: node scripts/check-codeql-results.mjs codeql-reviewed .github/codeql/accepted-findings.json
-      - name: Locate Rust analyzer type warnings
-        if: ${{ !cancelled() && matrix.language == 'rust' && steps.result-gate.outcome == 'failure' }}
-        timeout-minutes: 5
-        env:
-          CODEQL_BINARY: ${{ steps.codeql-init.outputs.codeql-path }}
-        run: node experiments/issue-852/locate-rust-codeql.mjs
-      - name: Retain original Actions result tables
+      - name: Retain and validate original Actions result tables
         if: ${{ !cancelled() && matrix.language == 'actions' }}
         timeout-minutes: 5
         env:
           CODEQL_BINARY: ${{ steps.codeql-init.outputs.codeql-path }}
           CODEQL_LANGUAGE: actions
+        run: node experiments/issue-852/locate-rust-codeql.mjs
+      - name: Reject unresolved findings and incomplete extraction
+        id: result-gate
+        if: ${{ !cancelled() }}
+        run: node scripts/check-codeql-results.mjs codeql-reviewed .github/codeql/accepted-findings.json "$RUNNER_TEMP/router-codeql-interpretation"
+      - name: Locate Rust analyzer type warnings
+        if: ${{ !cancelled() && matrix.language == 'rust' && steps.result-gate.outcome == 'failure' }}
+        timeout-minutes: 5
+        env:
+          CODEQL_BINARY: ${{ steps.codeql-init.outputs.codeql-path }}
         run: node experiments/issue-852/locate-rust-codeql.mjs
       - name: Retain CodeQL evidence
         if: ${{ !cancelled() }}
@@ -96,6 +99,7 @@ jobs:
             codeql-results/
             codeql-reviewed/
             ${{ runner.temp }}/router-codeql-diagnostics/
+            ${{ runner.temp }}/router-codeql-interpretation/
           if-no-files-found: error
           retention-days: 7
 
