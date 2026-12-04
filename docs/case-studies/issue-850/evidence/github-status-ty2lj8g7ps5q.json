@@ -1,9 +1,9 @@
 {
   "id": "v78mpshn6902",
   "name": "Incident with Actions",
-  "status": "monitoring",
+  "status": "resolved",
   "created_at": "2026-12-04T01:00:28.085Z",
-  "updated_at": "2026-12-04T01:37:57.068Z",
+  "updated_at": "2026-12-04T02:30:11.534Z",
   "shortlink": "https://stspg.io/ty2lj8g7ps5q",
   "components": [
     {
@@ -12,6 +12,12 @@
     }
   ],
   "incident_updates": [
+    {
+      "id": "l03qbr5vf11w",
+      "status": "resolved",
+      "created_at": "2026-12-04T02:30:11.506Z",
+      "body": "This incident has been resolved. Thank you for your patience and understanding as we addressed this issue. A detailed root cause analysis will be shared as soon as it is available."
+    },
     {
       "id": "b1wwfx7nzny9",
       "status": "monitoring",
