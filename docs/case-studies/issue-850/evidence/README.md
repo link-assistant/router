@@ -16,6 +16,8 @@ The `fe89` Release gate and change detection logs record admission and the input
 
 `jobs-47292282530.json` and `jobs-47292282706.json` record the four passing Nix platforms and six passing downstream binding builds for `6ab9f908`. `python-template-audit-186.json` records the related report about the Python template's redundant bootstrap build.
 
+`runs-fe89d42a4-final.json` records the seventeen terminal workflows for that candidate. `jobs-47292282815.json` records Release's thirty-six terminal job conclusions. The first-attempt ZIP supplied all seventeen job logs with steps for `run-47292282815.log`. Its headings mark macOS at combined line 139, Linux at 15479, Windows at 30610, coverage at 263946 and lint at 276833. Combined lines 15455–15458 and 263921–263924 preserve the macOS and Windows cache reports. Lines 278867–278877 preserve the single terminology failure.
+
 `pr-844-direct-merge-tree.diff` is the two-commit raw Git comparison of the archived tested merge `633273d7` and the final main merge `8baa0ad3`. It records the exact blob and mode removed. `v1.27.0-source.json` identifies the immutable tag source and the dependency version its audit reads. The `codeql-analysis-*.json` receipts record processing and result counts for the Actions scans on main and the two pull requests. The first-upload and all-languages receipts preserve the CodeQL app's interim warning and final success for `ab6285f88`. The Security job receipt gives each language job's completion time.
 
 The managed Dependabot uv update records include the failed job's annotations and exact-head run receipt. The two raw job logs compare its failed update-job authorization with the successful response on the previous version commit using the same updater image.
