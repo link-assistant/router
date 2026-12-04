@@ -484,6 +484,9 @@ test('parallel verification has a single writer for each dependency cache', () =
   for (const job of [release.audit, release.test, release.coverage, release.build]) {
     checkCache(job, "github.event_name == 'push' && github.ref == 'refs/heads/main'");
   }
+  const upgrade = parse(sources['upgrade-matrix.yml']).jobs;
+  checkCache(upgrade.build, "github.ref == 'refs/heads/main'");
+  assert.ok(upgrade.build.steps.find(step => step.with?.name === 'router-under-test'));
   const compilationCacheJobs = ['lint', 'audit', 'test', 'build'];
   for (const [name, job] of Object.entries(release)) {
     const setup = job.steps?.findIndex(step => step.uses?.startsWith('mozilla-actions/sccache-action@')) ?? -1;

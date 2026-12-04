@@ -85,8 +85,9 @@ jobs:
         with:
           toolchain: 1.100.1
 
-      - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Cargo cache
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -104,6 +105,16 @@ jobs:
           name: router-under-test
           path: target/debug/router
           retention-days: 1
+
+      - name: Save Cargo cache on main
+        if: github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
   upgrade:
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')

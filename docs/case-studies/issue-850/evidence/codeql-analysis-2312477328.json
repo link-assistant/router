@@ -1,0 +1,1 @@
+{"category":".github/workflows/security.yml:codeql/language:actions","commit_sha":"e1b5b3daafd22937485d4c212939171bf20ee28c","created_at":"2026-12-03T23:46:44Z","error":"","id":2312477328,"ref":"refs/heads/main","results_count":12,"rules_count":17,"tool":{"guid":null,"name":"CodeQL","version":"2.27.6"}}
