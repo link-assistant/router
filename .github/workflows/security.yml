@@ -59,8 +59,13 @@ jobs:
           # Fingerprints are added by the action after the CLI writes raw SARIF.
           post-processed-sarif-path: codeql-reviewed
       - name: Reject unresolved findings and incomplete extraction
+        id: result-gate
         if: ${{ !cancelled() }}
         run: node scripts/check-codeql-results.mjs codeql-reviewed .github/codeql/accepted-findings.json
+      - name: Locate Rust analyzer type warnings
+        if: ${{ !cancelled() && matrix.language == 'rust' && steps.result-gate.outcome == 'failure' }}
+        timeout-minutes: 5
+        run: node experiments/issue-852/locate-rust-codeql.mjs
       - name: Retain CodeQL evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -69,6 +74,7 @@ jobs:
           path: |
             codeql-results/
             codeql-reviewed/
+            ${{ runner.temp }}/router-codeql-diagnostics/
           if-no-files-found: error
           retention-days: 7
 

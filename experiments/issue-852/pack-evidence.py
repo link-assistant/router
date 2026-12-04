@@ -14,6 +14,7 @@ def main():
     tracked = set(subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0'))
     records = {}
     candidates = list((DATA / 'runs').glob('*.log'))
+    candidates += list((DATA / 'codeql').glob('*.json'))
     candidates += [DATA / 'github/codeql-open-alerts.json', DATA / 'github/codeql-analyses.json']
     for path in candidates:
         if str(path.relative_to(ROOT)) in tracked or not path.exists():
