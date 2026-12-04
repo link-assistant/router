@@ -45,6 +45,7 @@ const evidence = /^(?:docs\/case-studies\/|dev\/log\/)/;
 const archivedDocumentation = /^(?:docs\/case-studies\/[^/]+\/(?:evidence|raw)\/|dev\/log\/)/;
 const fragments = /^changelog\.d\/[^/]+\.md$/;
 const broadInputs = /^(?:rust\/|js\/|ts\/|ui\/|packages\/|tools\/|scripts\/|experiments\/|examples\/|\.github\/|\.cargo\/|docker\/|nix\/|docs\/provider-evidence\/)/;
+const serverTestFixtures = /^parity\/fixtures\/server\/[^/]+\.test\.mjs$/;
 const workflowTools = new Set([
   'experiments/issue-715/test-release-retry.py',
   'experiments/issue-760/report-scheduled-workflow.test.mjs',
@@ -119,7 +120,7 @@ export function isRelevant(profile, changes, eventName) {
     if (cargoInputs.test(path)) return true;
     if (path.startsWith('.github/actions/')) return true;
     // Unclassified roots are shared until their consumers are reviewed.
-    return !broadInputs.test(path) || match(path);
+    return match(path) || (!broadInputs.test(path) && !serverTestFixtures.test(path));
   });
 }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isRelevant, parseRawDiff, releaseInputs, selectWork } from '../ci-scope.mjs';
+import { isRelevant, parseRawDiff, releaseInputs, scopedWorkflows, selectWork } from '../ci-scope.mjs';
 
 const base = '1'.repeat(40);
 const previous = '2'.repeat(40);
@@ -341,6 +341,15 @@ test('workflow-specific and shared inputs select their consumers', () => {
     assert.equal(selectWork({ profile: 'release.yml', eventName }).selected, true);
   }
   assert.throws(() => selectWork({ profile: 'unreviewed.yml', eventName: 'workflow_dispatch' }));
+});
+
+test('server test fixtures use the same workflow scope as the native JavaScript tests', () => {
+  const selected = path => scopedWorkflows.filter(profile => isRelevant(profile, [{ path, placeholder: false }], 'pull_request')).sort();
+  const expected = ['bindings.yml', 'real-clients.yml', 'release.yml', 'security.yml'];
+  assert.deepEqual(selected('js/test/native-server.test.mjs'), expected);
+  assert.deepEqual(selected('parity/fixtures/server/server.test.mjs'), expected);
+  assert.deepEqual(selected('parity/fixtures/server/native-service.test.mjs'), expected);
+  assert.ok(selected('parity/fixtures/server/missing-contracts.json').includes('soak.yml'));
 });
 
 test('PRs that change Docker runtime inputs still select the native image build', () => {
