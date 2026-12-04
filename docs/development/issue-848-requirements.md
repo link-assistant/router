@@ -19,8 +19,8 @@ debug statements. They do not execute the implementation or regression cases.
 | Apply the policy to all linked templates and supported registries | Audit ten pinned repositories in `docs/ci-cd/trusted-publishing-templates.md`; retain proposed JavaScript, Rust, Python and C/C++ changes, regression source, fragments and complete source ancestry in `docs/ci-cd/template-drafts/`. | Four unexecuted patch bundles cover Docker, npm, crates.io, PyPI and NuGet. C# has a matching existing selection boundary; other native paths remain inventoried. None was applied, checked or delivered upstream. Router CI cannot establish receiving correctness. Cross-repository delivery scope is pending clarification. |
 | Publish missing release images and record digests | Preserve immutable tags and existing publication/provenance checks; follow the documented recovery procedure after configuration and CI succeed. | Live publishing remains blocked by Docker-side configuration and successful release checks. No image digest or completed recovery is claimed. |
 
-Plan: finish and review the Router source batch, then commit a coherent source
-checkpoint. Receiving integration, existing and new regression suites, complete
+The Router source batch has been reviewed and published as a source checkpoint.
+Receiving integration, existing and new regression suites, complete
 native workflow checks, and live publication remain unfinished.
 Keep CI status, logs, artifacts and review feedback uninspected under the current
 bulk-draft publication policy; local behavior checks remain unrun. After the

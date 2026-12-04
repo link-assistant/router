@@ -60,13 +60,13 @@ function fixture(override = () => undefined) {
   return { calls, fetch };
 }
 
-test('trusted publishing is preferred even when a fallback secret is supplied', { timeout: 5000 }, async () => {
+test('trusted publishing is preferred even when an invalid fallback secret is supplied', { timeout: 5000 }, async () => {
   const { calls, fetch } = fixture();
-  const result = await resolveDockerHubCredentials(env, fetch);
+  const result = await resolveDockerHubCredentials({ ...env, DOCKERHUB_TOKEN: 'invalid-unused-token' }, fetch);
   assert.equal(result.method, 'trusted publishing');
   assert.equal(result.token, 'docker-oidc-secret');
   assert.equal(calls.filter(({ url }) => url.hostname === 'auth.docker.io').length, 1);
-  assert.ok(calls.every(({ options }) => !JSON.stringify(options).includes('fallback-secret')));
+  assert.ok(calls.every(({ options }) => !JSON.stringify(options).includes('invalid-unused-token')));
 });
 
 test('successful trusted publishing needs no fallback token', { timeout: 5000 }, async () => {
