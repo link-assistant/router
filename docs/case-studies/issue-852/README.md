@@ -22,7 +22,7 @@ an implementation. Its logs are historical, not verification of this PR.
 | Prevent historical retries moving consumer defaults backward | Per-registry serialized channel writers; highest published canonical version, including unfinished pages, bounds `latest`; older npm version uses a version-specific tag | `release-channels.test.mjs`; unknown inventory fails closed |
 | Adopt job deadline policy without weakening suites | Every concrete workflow job needs an explicit numeric cap; documented numeric exceptions preserve existing long complete jobs | `check-workflow-budgets.mjs`, exceptions and independent object fixtures |
 | Compare all six complete template trees and CI source closures | Six complete path/blob/role inventories linked below, pinned source bundles and licenses | Source comparison, not execution or claimed cross-language parity |
-| Report shared template defects | Seven source-evidence reports and existing Java/JavaScript issues linked below | No peer test execution was claimed |
+| Report shared template defects | Nine source-evidence reports and existing Java/JavaScript issues linked below | No peer test execution was claimed |
 | Prepare release normally | Patch changelog fragment; existing metadata-only release writer retained | No manual version bump, retagging or release protection bypass |
 
 ## Complete template comparison
@@ -245,8 +245,8 @@ annotation API:
 At head `5e7799f26`, both explicitly dispatched fuzz targets pass. Their full
 2,804,494-byte log has no compiler, implicit-toolchain or recursion warnings.
 Both manifest-specific license checks pass. This qualifies the production
-Send boundary on nightly; the independent Handler oracle still awaits native
-test completion. All sixteen mutation jobs install the patched tool and are
+Send boundary on nightly; Linux and Windows native tests also pass, including
+the independent Handler oracle. All sixteen mutation jobs install the patched tool and are
 running the original mutation work; its complete outcome and warning review
 remain pending. Source application of the checksum-verified patch succeeds
 with zero fuzz, and independent mocked-installer/TOML cases pass.
@@ -374,7 +374,7 @@ transport only, without removing source, logs, licenses or import ancestry.
 ## Verification record
 
 The complete implementation/regression draft preceded local checks. Under Node
-26.13.1, all **45 new focused tests pass**, run sequentially after the repair
+26.13.1, all **51 focused Node tests pass**, run sequentially after the repair
 draft. Earlier runs exposed a repository-name
 validator accepting `../router` and a custom profile key escaping the manifest
 refusal. Both defects were fixed before the passing rerun. The manifest draft
@@ -391,6 +391,9 @@ and every active manual JavaScript stage passed in first-checkpoint CI; the
 repair head still requires its own complete CI evidence. The second checkpoint
 also passes workflow policy, lint and coverage. The complete third-cycle results
 and the still-unverified fourth repair batch are recorded above.
+After the interpreter-log check was extended to every logger channel, its six
+affected CodeQL gate cases pass again. The original 51-case run and this focused
+rerun are separate evidence; no local Rust tool was used.
 
 No local Rust command, compilation, translation experiment or full suite was run.
 Configured hook equivalents and exact published-SHA CI/review evidence are

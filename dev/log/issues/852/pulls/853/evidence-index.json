@@ -631,5 +631,104 @@
         "sha256": "1a9001576fd9793f12a392d3baeb942f5a0b7c3a8c0e86068e75edf8164456b2"
       }
     ]
+  },
+  "github/historical-api-metadata.tar": {
+    "sha256": "01347c800a97bc8dfc420fa0de6cbaeffeef54ef7dc942968de601099519c1a8",
+    "bytes": 378880,
+    "gzipParts": [
+      "github/historical-api-metadata.tar.gz.part01"
+    ],
+    "members": [
+      {
+        "name": "all-runs.json",
+        "bytes": 74699,
+        "sha256": "78eb1e7afc507c9e3b4e4a6402471b369c61e9a08aa90e2eef1f4e90be0fd589"
+      },
+      {
+        "name": "checkpoint-complete-runs.json",
+        "bytes": 4308,
+        "sha256": "b5b1b8ed5c96aa90853499fea8165ff0128908613af6ed3094bb4dd333ba7eb6"
+      },
+      {
+        "name": "checkpoint-recent-runs.json",
+        "bytes": 792,
+        "sha256": "6243367fb7bec6ac480df457ed0c333f5ae90089282f5475ed69a9008825b9f5"
+      },
+      {
+        "name": "checkpoint-runs.json",
+        "bytes": 104002,
+        "sha256": "6e66815193c33e9cb700de1ac7193c417dc6e6cbce53a1f7356461d66a23dd36"
+      },
+      {
+        "name": "current-main-runs.json",
+        "bytes": 6797,
+        "sha256": "be91c91aef572201e28033e16129328df922c7896dcd235162a08bf126dd670d"
+      },
+      {
+        "name": "dependabot-open-alerts.json",
+        "bytes": 51848,
+        "sha256": "a8ac4b9ae7396134a4a866b1315c6fd8e207dd528d590f843e5a6cdf1e73af55"
+      },
+      {
+        "name": "dependabot-reviewed-alerts.json",
+        "bytes": 57691,
+        "sha256": "c9614cf2130cf399f96c364579d35e85ecf1da217f6c33d8a476c09fe1bd3d2b"
+      },
+      {
+        "name": "issue-comments.json",
+        "bytes": 2,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "issue-timeline.json",
+        "bytes": 13723,
+        "sha256": "4fdce08475cbf832daa062dc4fd8f5f5111bfd42a3f29359594f119c9d8e1891"
+      },
+      {
+        "name": "issue.json",
+        "bytes": 6248,
+        "sha256": "2c00449ede7541adbbd249d5400328f8c70e502902aa684b69e2c38b59b8cdd2"
+      },
+      {
+        "name": "main-runs.json",
+        "bytes": 12645,
+        "sha256": "0e9cf66460c95f0f7ff7d260b21236a866a8db393d1fb241c35991cc7d668b69"
+      },
+      {
+        "name": "pr-comments.json",
+        "bytes": 6505,
+        "sha256": "8344cefbcdc32064c328203d0e7f84c9d506a0a4b5d8a35d87faacf79d97981a"
+      },
+      {
+        "name": "pr-inline-comments.json",
+        "bytes": 2,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "pr-reviews.json",
+        "bytes": 2,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "second-checkpoint.json",
+        "bytes": 18058,
+        "sha256": "cfb0ace46c212832ba58132fa81c02adaebf80ce091133190cb70b544bad5f49"
+      },
+      {
+        "name": "sub-issues.json",
+        "bytes": 2,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "name": "v1.28.1-recovery-page.json",
+        "bytes": 2744,
+        "sha256": "4a924a08d3dd5e7aa2f1f77b2859d001304ab2dd87452e2556026a5d603c2a40"
+      },
+      {
+        "name": "v1.28.1-registry-metadata.json",
+        "bytes": 266,
+        "sha256": "172f2929928c383d4b5494bb4854d42a9b250085940cf10d4884b3b565f58655"
+      }
+    ]
   }
 }

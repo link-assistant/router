@@ -15,9 +15,16 @@ those members. Every compressed byte, Git blob and license/import ancestry is
 retained; the standalone transport regression checks round-trip preservation.
 No peer application or workflow was executed by the source collectors.
 
+`github/historical-api-metadata.tar` retains eighteen earlier API envelopes with
+their original filenames and exact bytes. Its evidence-index entry records each
+member's size and hash. The current workflow inventory remains directly readable
+for the collectors; historical API records are read from the archive.
+
 Local focused verification: Node 26.13.1, Python 3.15.2, system Ruby YAML parser.
-The 33 new tests pass sequentially; 12 existing scheduled-report/preflight cases
+All 51 focused Node cases pass sequentially; 12 existing scheduled-report/preflight cases
 and all 15 existing issue-805 cases pass.
+Three independent Python evidence cases also pass. After extending the CLI-log
+check to every logger channel, all six affected CodeQL gate cases pass again.
 The existing manual-development test cannot import the absent lockfile-installed
 `yaml` dependency locally and is left to its unchanged CI installation/stage.
 All 22 workflow files parse and satisfy the numeric deadline policy with the
