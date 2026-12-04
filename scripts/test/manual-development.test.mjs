@@ -494,10 +494,23 @@ test('parallel verification has a single writer for each dependency cache', () =
     const report = job.steps?.findIndex(step => step.run === 'node scripts/ci-sccache-stats.mjs') ?? -1;
     if (compilationCacheJobs.includes(name)) {
       assert.ok(setup >= 0 && setup < enable, name);
+      assert.equal(job.steps[setup].with.version, 'v0.20.1');
       assert.equal(job.steps[setup].with.disable_annotations, true);
       assert.equal(job.steps[enable].id, 'sccache');
       assert.equal(job.steps[enable].shell, 'bash', name);
-      assert.match(job.steps[enable].run, /SCCACHE_GHA_ENABLED=true/);
+      const configure = job.steps[enable].run;
+      assert.match(configure, /SCCACHE_GHA_ENABLED=true/);
+      const localWrites = configure.match(/^if \[\[ "\$GITHUB_REF" != "refs\/heads\/main" \]\]; then\n([\s\S]*?)^fi$/m);
+      assert.ok(localWrites, name);
+      for (const setting of [
+        'SCCACHE_MULTILEVEL_CHAIN=disk,gha',
+        'SCCACHE_CACHE_SIZE=512M',
+        'SCCACHE_GHA_RW_MODE=READ_ONLY',
+        'SCCACHE_SKIP_CACHE_CHECK=true',
+      ]) {
+        assert.ok(localWrites[1].includes(setting), name);
+        assert.equal(configure.split(setting).length, 2, name);
+      }
       assert.equal(report, job.steps.length - 1, name);
       assert.equal(job.steps[report].if, "${{ !cancelled() && steps.sccache.outcome == 'success' }}");
     } else {

@@ -31,6 +31,10 @@ function main() {
     const stats = JSON.parse(raw);
     const summary = formatCompilerCacheStats(stats.stats);
     console.log(`::notice title=sccache stats::${summary}`);
+    console.log(`Compiler requests: ${stats.stats.compile_requests}`);
+    for (const level of stats.stats.multi_level ?? []) {
+      console.log(`${level.name}: ${level.hits} hits, ${level.writes} writes, ${level.write_failures} write errors`);
+    }
     if (process.env.GITHUB_STEP_SUMMARY) {
       const details = `<details><summary>Full JSON statistics</summary>\n\n\`\`\`json\n${JSON.stringify(stats, null, 2)}\n\`\`\`\n\n</details>\n`;
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## sccache statistics\n\n${summary}\n\n${details}`);

@@ -241,6 +241,7 @@ jobs:
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
+          version: v0.20.1
           disable_annotations: true
 
       # Scoped to this job rather than the workflow: a job without the step
@@ -252,6 +253,11 @@ jobs:
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            # Keep shared reads and store cache misses only on this runner.
+            printf '%s\n' SCCACHE_MULTILEVEL_CHAIN=disk,gha SCCACHE_CACHE_SIZE=512M \
+              SCCACHE_GHA_RW_MODE=READ_ONLY SCCACHE_SKIP_CACHE_CHECK=true >> "$GITHUB_ENV"
+          fi
 
       # The test matrix owns this cache, and pull requests only restore it.
       - name: Restore the cache shared with Rust tests
@@ -411,6 +417,7 @@ jobs:
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
+          version: v0.20.1
           disable_annotations: true
 
       # Scoped to this job rather than the workflow: a job without the step
@@ -422,6 +429,10 @@ jobs:
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            printf '%s\n' SCCACHE_MULTILEVEL_CHAIN=disk,gha SCCACHE_CACHE_SIZE=512M \
+              SCCACHE_GHA_RW_MODE=READ_ONLY SCCACHE_SKIP_CACHE_CHECK=true >> "$GITHUB_ENV"
+          fi
 
       - name: Cache cargo registry
         id: cargo-cache
@@ -526,6 +537,7 @@ jobs:
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
+          version: v0.20.1
           disable_annotations: true
 
       # Scoped to this job rather than the workflow: a job without the step
@@ -537,6 +549,10 @@ jobs:
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            printf '%s\n' SCCACHE_MULTILEVEL_CHAIN=disk,gha SCCACHE_CACHE_SIZE=512M \
+              SCCACHE_GHA_RW_MODE=READ_ONLY SCCACHE_SKIP_CACHE_CHECK=true >> "$GITHUB_ENV"
+          fi
 
       # sccache retains compiler output. A second debug archive exhausted
       # the Linux runner's disk while compressing the cache.
@@ -905,6 +921,7 @@ jobs:
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
+          version: v0.20.1
           disable_annotations: true
 
       # Scoped to this job rather than the workflow: a job without the step
@@ -916,6 +933,10 @@ jobs:
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            printf '%s\n' SCCACHE_MULTILEVEL_CHAIN=disk,gha SCCACHE_CACHE_SIZE=512M \
+              SCCACHE_GHA_RW_MODE=READ_ONLY SCCACHE_SKIP_CACHE_CHECK=true >> "$GITHUB_ENV"
+          fi
 
       - name: Cache cargo registry
         id: cargo-cache
