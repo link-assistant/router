@@ -42,6 +42,8 @@ The v1.29.0 tagged JavaScript log records the active gate on the independent pub
 
 `d1977-change-detect-144884130725.log` records the successful Release input classification on that same merge. `d1977-bindings-npm-144880069737.log` and `jobs-144880069737.json` record the Linux Node 26 job's restore miss, successful checks and skipped npm cache save.
 
+`d1977-release-lint-144885112531.log` records the same formatting error as the Nix jobs. `v1.29.0-tagged-windows-144879821340.log` records that the existing tagged Windows workflow passed its native cases but used PowerShell to execute Bash-style environment exports and handled no compiler requests.
+
 `original-cleanup-jobs-terminal.jsonl` captures each job in the terminal attempt of the original PR #844 cleanup. Count jobs that acquired a runner using `has_steps` and sum the intervals from each job's start to completion. The workflow elapsed interval is measured separately and includes queue time. From the evidence directory, run the following to obtain the counts and both timings in seconds.
 
 ```bash
