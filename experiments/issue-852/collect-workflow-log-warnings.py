@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'dev/log/issues/852/pulls/853/github/latest-workflow-runs.json'
 DESTINATION = Path('/tmp/issue-852-main-log-audit')
-WARNING = re.compile(rb'\b(?:[\w-]*warnings?|warn)\b|Unused model:|::error\b|\berror:|\[ERROR\]|No space left on device|Cache (?:write )?errors\s+[1-9]', re.I)
+WARNING = re.compile(rb'\b(?:[\w-]*warnings?|warn)\b|Unused model:|::error\b|\berror:|\[ERROR\]|No space left on device|Cache (?:write )?errors\s+[1-9]|Skipping file .+: File appears to be minified\.', re.I)
 ANSI = re.compile(rb'(?:\x1b|\^\[)\[[0-?]*[ -/]*[@-~]')
 
 

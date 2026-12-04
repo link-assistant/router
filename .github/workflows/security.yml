@@ -33,6 +33,8 @@ jobs:
     env:
       # Audit the complete source, including findings outside the PR diff.
       CODEQL_ACTION_DIFF_INFORMED_QUERIES: 'false'
+      # Dense Router source/tests exceed the extractor's average-line heuristic.
+      CODEQL_EXTRACTOR_JAVASCRIPT_ALLOW_MINIFIED_FILES: 'true'
       # Cargo's package source root excludes sibling translation sources used by native
       # include!/#[path] oracles. Load that existing source into the analyzer's
       # VFS without excluding tests or changing their build configuration.

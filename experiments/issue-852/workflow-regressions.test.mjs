@@ -69,6 +69,7 @@ test('the actual CodeQL gate rejects original findings omitted from a PR upload'
   assert.equal(parsed.status, 0, parsed.stderr);
   const job = JSON.parse(parsed.stdout).jobs.codeql;
   assert.equal(job.env.CODEQL_ACTION_DIFF_INFORMED_QUERIES, 'false');
+  assert.equal(job.env.CODEQL_EXTRACTOR_JAVASCRIPT_ALLOW_MINIFIED_FILES, 'true');
   const command = job.steps.find(step => step.id === 'result-gate').run;
   const root = mkdtempSync(join(tmpdir(), 'codeql-original-gate-'));
   const report = results => JSON.stringify({ version: '2.1.0', runs: [{

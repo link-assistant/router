@@ -27,6 +27,10 @@ class EvidenceTransport(unittest.TestCase):
             self.assertTrue(row['text'].endswith('warning: dependency problem'))
         self.assertIn('Warnings:', WARNINGS.warning_record(b'Warnings:\n', 1)['text'])
         self.assertIn('Unused model: DoctorReport', WARNINGS.warning_record(b'  - Unused model: DoctorReport\n', 2)['text'])
+        # Exact receiving-log shape: the filename has no warning/error keyword.
+        skipped = b'[build-stderr] Skipping file /workspace/tools/translation/active-source.mjs: File appears to be minified.\n'
+        self.assertIn('active-source.mjs', WARNINGS.warning_record(skipped, 3)['text'])
+        self.assertIsNone(WARNINGS.warning_record(b'[build-stdout] Done extracting active-source.mjs (4 ms)\n', 4))
 
     def test_large_warning_lines_keep_identity_and_bounded_review_context(self):
         raw = b'job\t' + b'x' * 10000 + b' warning: diagnostic\n'
