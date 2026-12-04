@@ -8,6 +8,10 @@ export function releaseChannels(version, pages) {
   if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version ?? '')) throw new Error('Invalid release version');
   // Validate the inventory even for the first publication.
   if (!Array.isArray(pages) || pages.some(page => !Array.isArray(page))) throw new Error('Incomplete release inventory');
+  if (pages.flat().some(row => !row || typeof row.tag_name !== 'string' ||
+      typeof row.draft !== 'boolean' || typeof row.prerelease !== 'boolean')) {
+    throw new Error('Incomplete release inventory row');
+  }
   // Include unfinished published pages as a conservative channel ceiling.
   // Packaging creates the page before any channel writer. This prevents a
   // slower older run overtaking a newer run that is not stable yet.
