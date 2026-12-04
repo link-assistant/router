@@ -15,6 +15,45 @@ const encode = object => Buffer.from(JSON.stringify(object)).toString('base64url
 // `openai-chat` names a server application speaking plain OpenAI Chat Completions (issue #840).
 const clients = new Set(['claude','codex','cursor','opencode','gemini','grok','qwen','agent','openai-chat']);
 const clientAliases = new Map([['claude-code','claude'],['cursor-agent','cursor'],['gemini-cli','gemini'],['grok-cli','grok'],['qwen-code','qwen']]);
+function canonicalClient(value) {
+  const name = String(value).trim().toLowerCase();
+  return clientAliases.get(name) ?? name;
+}
+function boundTokenClient(value) {
+  const client = canonicalClient(value);
+  if (!clients.has(client)) throw new RouterError('invalid_argument', 'unknown Router client kind');
+  if (client === 'cursor') throw new RouterError('invalid_argument', 'Cursor has no native Router adapter and cannot receive a bound token');
+  return client;
+}
+export function tokenIssueCliFields(options) {
+  const fields = {};
+  if (options.client !== undefined) {
+    for (const key of ['account', 'max_tokens', 'rate_limit_per_minute', 'admin', 'github_repo']) {
+      if (options[key] !== undefined && options[key] !== false)
+        throw new RouterError('invalid_argument', `--client cannot be used with --${key.replaceAll('_', '-')}`);
+    }
+    fields.client_kind = boundTokenClient(options.client);
+    const label = options.label ?? '';
+    fields.label = label === '' ? `client-${fields.client_kind}` : label;
+  }
+  if (options.budget_usd !== undefined) {
+    let usd = options.budget_usd;
+    if (typeof usd === 'string') {
+      if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(usd))
+        throw new RouterError('invalid_argument', 'budget_usd must be a dollar amount');
+      usd = Number(usd);
+    }
+    budgetLimit(usd);
+    fields.budget_usd = usd;
+  }
+  if (options.budget_reset !== undefined) {
+    const reset = parseBudgetReset(options.budget_reset);
+    if (reset == null) throw new RouterError('invalid_argument', 'budget_reset must be "daily" or "none"');
+    if (fields.budget_usd === undefined) throw new RouterError('invalid_argument', 'budget_reset needs budget_usd');
+    fields.budget_reset = reset;
+  }
+  return fields;
+}
 const number = (value, name, positive = false) => {
   if (!Number.isSafeInteger(value) || value < (positive ? 1 : 0)) throw new RouterError('invalid_argument', `${name} must be a ${positive ? 'positive' : 'nonnegative'} safe integer`);
   return value;
@@ -44,7 +83,7 @@ export class TokenManager {
   async issue(options = {}, carriedBudget) {
     ensureRealSecret(this.secret);
     options = {...options};
-    if (options.client_kind != null) { const name = String(options.client_kind).trim().toLowerCase(); options.client_kind = clientAliases.get(name) ?? name; }
+    if (options.client_kind != null) options.client_kind = canonicalClient(options.client_kind);
     const ttl = number(options.ttl_hours ?? 24, 'ttl_hours', true);
     if (ttl > 87600) throw new RouterError('invalid_argument', 'ttl_hours must not exceed 87600');
     for (const field of ['max_requests','max_tokens','rate_limit_per_minute','sliding_window_seconds','run_lease_seconds']) if (options[field] != null) number(options[field], field, true);

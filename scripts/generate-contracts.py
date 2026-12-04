@@ -84,6 +84,7 @@ def generate(catalog):
         'anyOf': [ref('IssueTokenRequest_BudgetBasis'), {'type': 'null'}],
     }
     client_issue = obj({key:{} for key in ['token','ttl_hours','label','client_kind','principal_id','model_policy','budget_usd','budget_reset']}, ['token','client_kind','principal_id'])
+    client_issue['properties']['id'] = STRING
     client_issue['properties']['budget_basis'] = {
         'anyOf': [ref('IssueClientTokenRequest_BudgetBasis'), {'type': 'null'}],
     }

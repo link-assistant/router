@@ -138,3 +138,5 @@ enum_variant_added = { level = "allow" }
 # Issues #722/#724 extend public defaultable configuration/context structs.
 # Keep this lint enabled, requiring a minor release for reviewed field additions.
 constructible_struct_adds_field = { required-update = "minor" }
+# Issue #843 extends the parsed fields of the existing TokenOp::Issue variant.
+enum_struct_variant_field_added = { required-update = "minor" }

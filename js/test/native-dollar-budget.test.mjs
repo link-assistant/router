@@ -135,6 +135,53 @@ test('issue validates the budget fields and rotation carries the period spend to
   assert.deepEqual(Object.keys(await tokens.budgetUsages()).sort(), [raised.id, (await tokens.list()).find(record => record.budget?.limit_microusd === 3_000_000).id].sort());
 });
 
+test('managed client issuance returns the stored token ID and validates the ordinary dollar-budget rules', { timeout: 10_000 }, async t => {
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'router-client-budget-')));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+  const config = { token_secret: secret, token_admin_key: 'budget-operator', storage_policy: 'memory', data_dir: dir, providers: [], accounts: [] };
+  const core = await createRouterCore({ config, env: {} });
+  const router = createNativeRouter({ core, peer: '127.0.0.1' });
+  const management = (path, body, token = 'budget-operator') => router.fetch(new Request(`http://router/api/management/tokens${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }));
+
+  assert.equal((await management('/client', { client_kind: 'claude', budget_usd: 2.5 }, 'wrong-admin')).status, 401);
+  for (const budget of [{ budget_usd: 0 }, { budget_usd: -1 }, { budget_usd: 0.0000001 }, { budget_usd: '1' }, { budget_reset: 'none' }, { budget_usd: 1, budget_reset: 'weekly' }]) {
+    for (const [path, body] of [['', budget], ['/client', { client_kind: 'claude', ...budget }]]) {
+      assert.equal((await management(path, body)).status, 400);
+    }
+  }
+  assert.deepEqual(await core.tokens.list(), []);
+
+  const cases = [
+    [{ client_kind: 'claude-code', budget_usd: 2.5, budget_reset: 'daily' }, 'claude', 2_500_000, 'daily'],
+    [{ client_kind: 'codex', budget_usd: 1 }, 'codex', 1_000_000, 'none'],
+    [{ client_kind: 'codex' }, 'codex', null, null],
+  ];
+  for (const [body, client, limit, reset] of cases) {
+    const response = await management('/client', body);
+    assert.equal(response.status, 200, await response.clone().text());
+    const issued = await response.json();
+    const claims = await core.tokens.validate(issued.token);
+    assert.deepEqual([issued.id, issued.client_kind, issued.principal_id], [claims.sub, client, 'primary']);
+    assert.deepEqual([claims.client_kind, claims.principal_id], [client, 'primary']);
+    assert.deepEqual([issued.budget_usd, issued.budget_reset], [body.budget_usd ?? null, reset]);
+
+    const { data } = await (await management('')).json();
+    const record = data.find(record => record.id === issued.id);
+    assert.ok(record);
+    assert.deepEqual([record.budget?.limit_microusd ?? null, record.budget?.reset ?? null], [limit, reset]);
+    if (limit !== null) {
+      const admission = await core.tokens.admitSpending(issued.id, 0, () => limit + 1);
+      assert.equal(admission.verdict, 'budget_exceeded');
+    }
+    assert.equal((await management('/revoke', { id: issued.id })).status, 200);
+    await assert.rejects(core.tokens.validate(issued.token), /revoked/i);
+  }
+});
+
 test('the HTTP router refuses an exhausted token with 429 before any upstream call and reports the spend', { timeout: 30_000 }, async t => {
   const dir = await realpath(await mkdtemp(join(tmpdir(), 'router-dollar-budget-')));
   t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));

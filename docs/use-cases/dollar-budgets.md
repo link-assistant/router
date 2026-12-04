@@ -13,8 +13,28 @@ it reaches.
 
 ## 1. Issue a budgeted token
 
-Budgets are set through the management API. Send `budget_usd` with the
-administrator credential and optionally set `budget_reset` and `budget_basis`.
+Use `POST /api/management/tokens/client` to issue a Claude- or Codex-bound
+credential. Send `budget_usd` with the administrator credential and optionally
+set `budget_reset` and `budget_basis`.
+
+```bash
+curl -fsS -X POST http://localhost:8080/api/management/tokens/client \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"client_kind":"claude","label":"resume-app","budget_usd":5,"budget_reset":"daily"}' | jq .
+```
+
+Save the one-time `token` for the client and the response's `id` for management
+operations such as rotation or revocation. Use `--budget-usd` and
+`--budget-reset` in the CLI for local stores and selected remote routers. The
+CLI uses list prices and prints the token value to stdout.
+
+```bash
+router tokens issue --client claude --label resume-app --budget-usd 5 --budget-reset daily
+```
+
+For general inference credentials, use `POST /api/management/tokens` or omit
+`--client` from the CLI command. Both routes use the same budget fields.
 
 ```bash
 curl -s -X POST http://localhost:8080/api/management/tokens \

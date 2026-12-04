@@ -320,6 +320,15 @@ fn managed_client_token_issuance_validates_and_persists_the_signed_binding() {
         (r#"{"client_kind":"unknown"}"#, 400),
         (r#"{"client_kind":"cursor"}"#, 400),
         (r#"{"client_kind":"codex","ttl_hours":0}"#, 400),
+        (r#"{"client_kind":"codex","budget_usd":0}"#, 400),
+        (r#"{"client_kind":"codex","budget_usd":-5}"#, 400),
+        (r#"{"client_kind":"codex","budget_usd":0.0000001}"#, 400),
+        (r#"{"client_kind":"codex","budget_reset":"daily"}"#, 400),
+        (
+            r#"{"client_kind":"codex","budget_usd":5,"budget_reset":"weekly"}"#,
+            422,
+        ),
+        (r#"{"client_kind":"codex","budget_usd":"5"}"#, 422),
     ] {
         let (status, response) = ureq_post(
             &router.url("/api/management/tokens/client"),
@@ -338,11 +347,27 @@ fn managed_client_token_issuance_validates_and_persists_the_signed_binding() {
     .expect("should answer");
     assert_eq!(status, 200, "unexpected body: {defaulted}");
     assert!(token_from(&defaulted).starts_with("la_sk_"));
+    let defaulted: serde_json::Value =
+        serde_json::from_str(&strip_chunking(&defaulted)).expect("client token JSON");
+    assert!(defaulted["id"].as_str().is_some_and(|id| !id.is_empty()));
+    assert!(defaulted["budget_usd"].is_null());
+
+    let (status, codex) = ureq_post(
+        &router.url("/api/management/tokens/client"),
+        Some(&admin),
+        r#"{"client_kind":"codex","budget_usd":1.25}"#,
+    )
+    .expect("should answer");
+    assert_eq!(status, 200, "unexpected body: {codex}");
+    let codex: serde_json::Value =
+        serde_json::from_str(&strip_chunking(&codex)).expect("client token JSON");
+    assert_eq!(codex["budget_usd"], 1.25);
+    assert_eq!(codex["budget_reset"], "none");
 
     let (status, explicit) = ureq_post(
         &router.url("/api/management/tokens/client"),
         Some(&admin),
-        r#"{"client_kind":"claude","label":"managed-claude","ttl_hours":2,"max_requests":7,"sliding_expiry":true}"#,
+        r#"{"client_kind":"claude","label":"managed-claude","ttl_hours":2,"max_requests":7,"sliding_expiry":true,"budget_usd":2.5,"budget_reset":"daily"}"#,
     )
     .expect("should answer");
     assert_eq!(status, 200, "unexpected body: {explicit}");
@@ -351,6 +376,8 @@ fn managed_client_token_issuance_validates_and_persists_the_signed_binding() {
     assert_eq!(explicit["client_kind"], "claude");
     assert_eq!(explicit["principal_id"], "primary");
     assert_eq!(explicit["label"], "managed-claude");
+    assert_eq!(explicit["budget_usd"], 2.5);
+    assert_eq!(explicit["budget_reset"], "daily");
 
     let (status, listed) =
         ureq_get(&router.url("/api/management/tokens"), Some(&admin)).expect("should answer");
@@ -361,12 +388,23 @@ fn managed_client_token_issuance_validates_and_persists_the_signed_binding() {
         .as_array()
         .expect("token records")
         .iter()
-        .find(|record| record["label"] == "managed-claude")
+        .find(|record| record["id"] == explicit["id"])
         .expect("managed token record");
     assert_eq!(managed["client_kind"], "claude");
     assert_eq!(managed["principal_id"], "primary");
     assert_eq!(managed["account"], "primary");
     assert_eq!(managed["max_requests"], 7);
+    assert_eq!(managed["budget"]["limit_microusd"], 2_500_000);
+    assert_eq!(managed["budget"]["reset"], "daily");
+
+    let id = explicit["id"].as_str().expect("issued token id");
+    let (status, revoked) = ureq_post(
+        &router.url("/api/management/tokens/revoke"),
+        Some(&admin),
+        &serde_json::json!({"id": id}).to_string(),
+    )
+    .expect("should answer");
+    assert_eq!(status, 200, "unexpected body: {revoked}");
 }
 
 /// An admin-scoped token minted over HTTP works, and can rotate itself.

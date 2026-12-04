@@ -1468,6 +1468,9 @@
           "budget_reset": {},
           "budget_usd": {},
           "client_kind": {},
+          "id": {
+            "type": "string"
+          },
           "label": {},
           "model_policy": {},
           "principal_id": {},

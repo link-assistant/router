@@ -52,6 +52,7 @@ test('a server application reaches an OpenAI-compatible provider on the OpenAI m
   assert.equal(response.status, 200, await response.clone().text());
   const issued = await response.json();
   assert.equal(issued.client_kind, 'openai-chat');
+  assert.ok(issued.id);
   assert.equal(issued.budget_usd, 2.5);
   assert.equal(issued.budget_reset, 'daily');
   assert.equal(issued.budget_basis, 'actual');
@@ -73,7 +74,7 @@ test('a server application reaches an OpenAI-compatible provider on the OpenAI m
   assert.equal(clientBudget.spent_usd, 0.000004);
 
   response = await call('/api/management/usage', undefined, 'openai-chat-operator', 'GET');
-  const [usage] = Object.values((await response.json()).token_budgets);
+  const usage = (await response.json()).token_budgets[issued.id];
   assert.equal(usage.budget_usd, 2.5);
   assert.equal(usage.budget_basis, 'actual');
   assert.equal(usage.spent_usd, 0.000005);

@@ -209,6 +209,7 @@ export function createNativeRouter(options = {}) {
         ttl_hours: body.ttl_hours ?? 24,
         label: record?.label ?? body.label ?? '',
         ...(client ? {
+          id: result.id,
           client_kind: record?.client_kind ?? body.client_kind,
           principal_id: 'primary',
           model_policy: record?.model_policy ?? input.model_policy ?? {},

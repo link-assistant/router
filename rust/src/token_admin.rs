@@ -16,10 +16,11 @@ use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 
+use crate::clients::ClientKind;
 use crate::model_contract::ModelAccessPolicy;
 use crate::proxy::{AppState, error_response, extract_admin_bearer, is_admin_authorised};
-use crate::token::{ADMIN_SCOPE, IssueRequest, TokenError};
-use crate::token_budget::{BudgetBasis, BudgetReset, TokenBudget, limit_from_usd, microusd_to_usd};
+use crate::token::{ADMIN_SCOPE, IssueRequest, RUN_LEASE_TTL_SECONDS, TokenError};
+use crate::token_budget::{TokenBudget, microusd_to_usd, requested_budget};
 
 /// Token issuance endpoint.
 ///
@@ -125,33 +126,14 @@ pub async fn issue_token(
     }
 }
 
-/// The dollar budget an issuance request asked for (issue #835).
-///
-/// Shared by ordinary and client-bound issuance, so a server application
-/// bound to `openai-chat` holds one budgeted token like any other (#840).
-fn requested_budget(
-    budget_usd: Option<f64>,
-    budget_reset: Option<BudgetReset>,
-    budget_basis: Option<BudgetBasis>,
-) -> Result<Option<TokenBudget>, String> {
-    let Some(budget_usd) = budget_usd else {
-        return if budget_reset.is_some() {
-            Err("budget_reset needs budget_usd".to_string())
-        } else if budget_basis.is_some() {
-            Err("budget_basis needs budget_usd".to_string())
-        } else {
-            Ok(None)
-        };
-    };
-    let limit = limit_from_usd(budget_usd)?;
-    Ok(Some(
-        TokenBudget::new(
-            limit,
-            budget_reset.unwrap_or_default(),
-            crate::operation_context::now().timestamp(),
-        )
-        .with_basis(budget_basis.unwrap_or_default()),
-    ))
+pub(crate) fn bound_token_client(value: &str) -> Result<ClientKind, String> {
+    match ClientKind::from_str_opt(value) {
+        Some(ClientKind::Cursor) => {
+            Err("Cursor has no native Router adapter and cannot receive a bound token".into())
+        }
+        Some(client) => Ok(client),
+        None => Err("unknown Router client kind".into()),
+    }
 }
 
 /// The dollar budget fields every issuance response reports.
@@ -181,20 +163,12 @@ pub async fn issue_client_token(
             "missing or invalid admin Bearer key",
         );
     }
-    let Some(client) = crate::clients::ClientKind::from_str_opt(&req.client_kind) else {
-        return error_response(
-            StatusCode::BAD_REQUEST,
-            "invalid_request_error",
-            "unknown Router client kind",
-        );
+    let client = match bound_token_client(&req.client_kind) {
+        Ok(client) => client,
+        Err(message) => {
+            return error_response(StatusCode::BAD_REQUEST, "invalid_request_error", &message);
+        }
     };
-    if matches!(client, crate::clients::ClientKind::Cursor) {
-        return error_response(
-            StatusCode::BAD_REQUEST,
-            "invalid_request_error",
-            "Cursor has no native Router adapter and cannot receive a bound token",
-        );
-    }
     let budget = match requested_budget(req.budget_usd, req.budget_reset, req.budget_basis) {
         Ok(budget) => budget,
         Err(message) => {
@@ -244,26 +218,20 @@ pub async fn issue_client_token(
             "run_lease requires an ephemeral wrapper credential",
         );
     }
-    match if req.run_lease {
-        state
-            .token_manager
-            .issue_ephemeral_with_model_policy_and_run_lease(&request, &model_policy)
-    } else if req.ephemeral {
-        state
-            .token_manager
-            .issue_ephemeral_with_model_policy(&request, &model_policy)
-    } else {
-        state
-            .token_manager
-            .issue_with_model_policy(&request, &model_policy)
-    } {
-        Ok(token) => {
+    match state.token_manager.issue_with_id_and_model_policy(
+        &request,
+        req.ephemeral,
+        &model_policy,
+        req.run_lease.then_some(RUN_LEASE_TTL_SECONDS),
+    ) {
+        Ok((token, id)) => {
             state.metrics.record_token_issued();
             let (budget_usd, budget_reset, budget_basis) = budget_fields(request.budget.as_ref());
             (
                 StatusCode::OK,
                 axum::Json(serde_json::json!({
                     "token": token,
+                    "id": id,
                     "ttl_hours": ttl,
                     "label": label,
                     "client_kind": client.canonical_name(),
