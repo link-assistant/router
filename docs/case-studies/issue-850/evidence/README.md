@@ -33,3 +33,10 @@ The `d1977dd29` logs show the first four-stage aggregate, all 48 hosted lint cas
 The v1.29.0 JavaScript aggregate and exact-source audit logs record successful checks for the immutable source. The managed uv log and run receipt record successful service authorization with the same updater image as the earlier HTTP 403. The later success leaves the earlier job's credential failure cause unverified.
 
 The macOS Keychain log and step receipt record a cache miss, passing native tests and a skipped PR cache save. The main prerelease log traces the two orphan checks, creation of v1.29.0 and dispatch of its exact-tag publishing workflow. The initial release receipt was collected before tagged publishing finished.
+
+`original-cleanup-jobs-terminal.jsonl` captures each job in the terminal attempt of the original PR #844 cleanup. Count jobs that acquired a runner using `has_steps` and sum the intervals from each job's start to completion. The workflow elapsed interval is measured separately and includes queue time. From the evidence directory, run the following to obtain the counts and both timings in seconds.
+
+```bash
+jq -s '{jobs_with_steps: (map(select(.has_steps)) | length), skipped_jobs: (map(select(.conclusion == "skipped")) | length), runner_seconds: (map(select(.has_steps) | (.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)) | add)}' original-cleanup-jobs-terminal.jsonl
+jq '(map(.updated_at | fromdateiso8601) | max) - (map(.created_at | fromdateiso8601) | min)' runs-92f58a9b-final.json
+```

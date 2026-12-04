@@ -198,4 +198,6 @@ The original CodeQL Actions upload finished after the action's bounded processin
 
 ## Evidence and verification
 
-The [evidence index](evidence/README.md) records how to restore the complete logs and locate the baseline. The [terminal inventory](evidence/runs-92f58a9b-final.json) records all fourteen workflows triggered by the original cleanup. No local project tests, compilation or translation ran. The updated branch's hosted results, real placeholder cleanup, and a release from updated source still require verification.
+The original marker deletion triggered fourteen workflows. GitHub recorded 126 jobs that ran steps and 24 skipped jobs. The jobs with steps used a combined 496 minutes and 1 second of runner time. The interval from workflow creation to the final update was 143 minutes and 21 seconds. The [terminal run inventory](evidence/runs-92f58a9b-final.json) and [terminal job receipts](evidence/original-cleanup-jobs-terminal.jsonl) cover the fourteen completed first attempts.
+
+The [evidence index](evidence/README.md) records how to restore the complete logs, reproduce the timing totals and locate the baseline. No local project tests, compilation or translation ran. The updated branch's hosted results, real placeholder cleanup, and a release from updated source still require verification.
