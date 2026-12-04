@@ -135,6 +135,22 @@ function readPreviousRun(gh, repository, profile, eventName, previous, branch, h
   return run?.status === 'completed' && run.conclusion === 'success' ? run : undefined;
 }
 
+function verifiedMerge(git, receipts, previous, hasBenchmarkBase) {
+  if (receipts.length !== (hasBenchmarkBase ? 2 : 1)) return undefined;
+  const commits = receipts.map(receipt => requireSha(receipt.name.slice(-40)));
+  const matches = commits.filter((commit, index) => {
+    try {
+      git(['cat-file', '-e', `${commit}^{commit}`]);
+    } catch {
+      git(['fetch', '--no-tags', '--depth=2', '--filter=blob:none', 'origin', commit]);
+    }
+    const parents = git(['show', '-s', '--format=%P', commit]).trim().split(' ');
+    return parents.length === 2 && parents[1] === previous &&
+      (!hasBenchmarkBase || parents[0] === commits[1 - index]);
+  });
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 export function selectWork({ profile, eventName, event, sha, repository, git, gh, trace = () => {} }) {
   if (!scopedWorkflows.includes(profile)) throw new Error('unrecognized workflow profile');
   const full = reason => ({ selected: true, reason });
@@ -179,22 +195,16 @@ export function selectWork({ profile, eventName, event, sha, repository, git, gh
           trace(proving);
           return complete;
         }
-        // The Actions run's head SHA is the PR head, not the tested merge SHA.
-        // The mandatory TypeScript evidence artifact names the tested commit.
+        // TypeScript evidence names the tested commits. The benchmark workflow
+        // tests both the PR merge and its first parent, the comparison base.
         proving = 'TypeScript evidence artifact';
         const artifacts = gh(`repos/${repository}/actions/runs/${run.id}/artifacts?per_page=100`).artifacts;
         const receipts = artifacts.filter(artifact => !artifact.expired && /^node-case-deadlines-typescript-[0-9a-f]{40}$/.test(artifact.name));
-        if (receipts.length === 1) {
-          proving = 'previous tested merge commit and exact tree diff';
-          const tested = requireSha(receipts[0].name.slice(-40));
-          try {
-            git(['cat-file', '-e', `${tested}^{commit}`]);
-          } catch {
-            git(['fetch', '--no-tags', '--depth=2', '--filter=blob:none', 'origin', tested]);
-          }
-          const parents = git(['show', '-s', '--format=%P', tested]).trim().split(' ');
+        proving = 'previous tested merge commit and exact tree diff';
+        const tested = verifiedMerge(git, receipts, previous, profile === 'benchmarks.yml');
+        if (tested) {
           const mergeDelta = changedFiles(git, tested, sha);
-          if (parents.length === 2 && parents[1] === previous && !isRelevant(profile, mergeDelta, eventName)) {
+          if (!isRelevant(profile, mergeDelta, eventName)) {
             const reason = delta.every(entry => entry.placeholder)
               ? 'placeholder cleanup after a verified equivalent tree'
               : 'no changed workflow inputs since the previous verified merge';

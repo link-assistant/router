@@ -148,6 +148,25 @@ test('a late issue-solver placeholder cleanup reuses a completed successful work
   assert.equal(selectWork({ ...pullRequest(), gh: () => { throw new Error('API unavailable'); } }).selected, true);
 });
 
+test('benchmark reuse verifies that its two receipts name the previous tested merge and its base', () => {
+  const artifact = sha => ({ name: `node-case-deadlines-typescript-${sha}`, expired: false });
+  const benchmark = (artifacts, verifiedDelta = solverCleanup) => ({
+    ...pullRequest({ verifiedDelta }),
+    profile: 'benchmarks.yml',
+    gh: successfulHistory({ run: { path: '.github/workflows/benchmarks.yml' }, artifacts }),
+  });
+  for (const artifacts of [[artifact(base), artifact(tested)], [artifact(tested), artifact(base)]]) {
+    assert.deepEqual(selectWork(benchmark(artifacts)), {
+      selected: false, reason: 'placeholder cleanup after a verified equivalent tree',
+      compared: tested, previousRun: 357, files: 1,
+    });
+  }
+  for (const artifacts of [[artifact(tested)], [artifact(tested), artifact(head)], [artifact(base), artifact(base)]]) {
+    assert.equal(selectWork(benchmark(artifacts)).selected, true);
+  }
+  assert.equal(selectWork(benchmark([artifact(base), artifact(tested)], record('rust/benches/hot_paths.rs'))).selected, true);
+});
+
 test('late documentation edits can skip release but still select documentation and public links', () => {
   const docs = record('docs/guide.md');
   const input = pullRequest({ combined: record('rust/src/proxy.rs') + docs, delta: docs, verifiedDelta: docs });
