@@ -244,6 +244,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.29.0] - 2026-12-04
+
+### Added
+
+- Configure provider cost multipliers and enforce token budgets against list or actual spend. Management usage reports both totals.
+
 ## [1.28.1] - 2026-12-04
 
 ### Fixed
