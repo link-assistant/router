@@ -36,6 +36,8 @@ The macOS Keychain log and step receipt record a cache miss, passing native test
 
 `d1977-nix-linux-144880848557.log` and `d1977-nix-arm-linux-144880848621.log` preserve the hosted formatter's identical proposed edits on both Linux architectures. The x86_64 log also records the warning while packaging the pinned Rust toolchain. [Diagnostic report](https://github.com/NixOS/patchelf/issues/686).
 
+The v1.29.0 tagged JavaScript log records the active gate on the independent publishing dispatch. The `d1977dd29` required Workflow policy log records the successful selected-workflow verdict on the pull request.
+
 `original-cleanup-jobs-terminal.jsonl` captures each job in the terminal attempt of the original PR #844 cleanup. Count jobs that acquired a runner using `has_steps` and sum the intervals from each job's start to completion. The workflow elapsed interval is measured separately and includes queue time. From the evidence directory, run the following to obtain the counts and both timings in seconds.
 
 ```bash
