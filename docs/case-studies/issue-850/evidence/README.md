@@ -15,3 +15,5 @@ Compare the digest to `archives/uncompressed.sha256`. The case-study line number
 `pr-844-direct-merge-tree.diff` is the two-commit raw Git comparison of the archived tested merge `633273d7` and the final main merge `8baa0ad3`. It records the exact blob and mode removed. `v1.27.0-source.json` identifies the immutable tag source and the dependency version its audit reads. The two `codeql-analysis-*.json` receipts record processing and report counts for the prior PR and current main's Actions analyses.
 
 The managed Dependabot uv update records include the failed job's annotations and exact-head run receipt. The two raw job logs compare its failed update-job authorization with the successful response on the previous version commit using the same updater image.
+
+`github-status-ty2lj8g7ps5q.json` retains the GitHub Status incident updates and times that overlap the cancelled v1.28.1 source resolver.
