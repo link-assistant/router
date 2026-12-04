@@ -13,9 +13,30 @@ import unittest
 SPEC = importlib.util.spec_from_file_location('consolidate', Path(__file__).with_name('consolidate-evidence.py'))
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
+WARNING_SPEC = importlib.util.spec_from_file_location('warnings_inventory', Path(__file__).with_name('collect-workflow-log-warnings.py'))
+WARNINGS = importlib.util.module_from_spec(WARNING_SPEC)
+WARNING_SPEC.loader.exec_module(WARNINGS)
 
 
 class EvidenceTransport(unittest.TestCase):
+    def test_native_and_cli_escaped_warning_colors_remain_visible(self):
+        for prefix, suffix in [(b'\x1b[33m', b'\x1b[0m'), (b'^[[33m', b'^[[0m')]:
+            raw = b'job\tstep\t2026-12-04T00:00:00Z ' + prefix + b'warning' + suffix + b': dependency problem\n'
+            row = WARNINGS.warning_record(raw, 42)
+            self.assertEqual(row['line'], 42)
+            self.assertTrue(row['text'].endswith('warning: dependency problem'))
+        self.assertIn('Warnings:', WARNINGS.warning_record(b'Warnings:\n', 1)['text'])
+        self.assertIn('Unused model: DoctorReport', WARNINGS.warning_record(b'  - Unused model: DoctorReport\n', 2)['text'])
+
+    def test_large_warning_lines_keep_identity_and_bounded_review_context(self):
+        raw = b'job\t' + b'x' * 10000 + b' warning: diagnostic\n'
+        row = WARNINGS.warning_record(raw, 9)
+        self.assertTrue(row['excerpt'])
+        self.assertEqual(row['rawLineSha256'], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(row['rawLineBytes'], len(raw))
+        self.assertIn('warning: diagnostic', row['text'])
+        self.assertLess(len(row['text']), 4096)
+
     def test_exact_payloads_names_and_import_ancestry_survive_repacking(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -26,6 +47,8 @@ class EvidenceTransport(unittest.TestCase):
             packed = gzip.compress(raw, mtime=0)
             (root / 'runs/log.gz.part01').write_bytes(packed[:10])
             (root / 'runs/log.gz.part02').write_bytes(packed[10:])
+            history = b'{"originalSha":"unchanged","allPages":[1,2]}\n'
+            (root / 'runs/original-api.json').write_bytes(history)
             (root / 'evidence-index.json').write_text(json.dumps({'runs/log': {
                 'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw),
                 'gzipParts': ['runs/log.gz.part01', 'runs/log.gz.part02'],
@@ -41,6 +64,13 @@ class EvidenceTransport(unittest.TestCase):
             MODULE.consolidate(root)
             index = json.loads((root / 'evidence-index.json').read_text())['runs/log']
             self.assertEqual(packed, b''.join((root / name).read_bytes() for name in index['gzipParts']))
+            history_index = json.loads((root / 'evidence-index.json').read_text())['runs/historical-run-metadata.tar']
+            history_tar = gzip.decompress(b''.join((root / name).read_bytes() for name in history_index['gzipParts']))
+            self.assertEqual(hashlib.sha256(history_tar).hexdigest(), history_index['sha256'])
+            with tarfile.open(fileobj=io.BytesIO(history_tar), mode='r:') as archive:
+                self.assertEqual(archive.getnames(), ['original-api.json'])
+                self.assertEqual(archive.extractfile('original-api.json').read(), history)
+            self.assertFalse((root / 'runs/original-api.json').exists())
             bundle = json.loads((templates / 'js-closure-index.json').read_text())['bundle']
             payload = b''.join((templates / name).read_bytes() for name in bundle['parts'])
             self.assertEqual(hashlib.sha256(payload).hexdigest(), bundle['sha256'])

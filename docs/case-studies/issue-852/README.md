@@ -177,9 +177,9 @@ duplicates after matching both raw and retained compressed evidence hashes.
 | Finding | Exact second-cycle evidence | Coordinated source repair / open limit |
 | --- | --- | --- |
 | Actions identifies tool installation after checking out a release tag | Actions job `145211998278`, log lines 1425–1427; fingerprint `360cb39c677bff1d:1` | Install audit tools in the isolated workflow checkout before checking out the tag to a separate directory. Audit all three committed lock ecosystems from that tag directory. This is a real ordering repair, without a new finding exemption. |
-| Actions SARIF export prints 32 graph errors | Same job, lines 1358–1389: `got end node that does not appear in graph: Run Step` | Preserve the original reports. SARIF records successful invocations without these errors, so upload success is insufficient evidence. The fresh run must establish whether the ordering repair also removes this query/export defect; it is not claimed resolved. |
+| Actions SARIF export prints 32 flow-export errors | Same job, lines 1358–1389: an end-node flow-export error for `Run Step` | Preserve the original reports. SARIF records successful invocations without these errors, so upload success is insufficient evidence. The fresh run must establish whether the ordering repair also removes this query/export defect; it is not claimed resolved. |
 | Rust has 93 incomplete-analysis diagnostics, down from 112 | Rust job `145211998220`, line 1650 onward | Loading sibling fixtures removes both include failures, four macro failures and 13 unbound-source warnings. The remaining set is 90 unbound files, two macro warnings and one unlocated type warning. Broaden the existing VFS input to the complete translation source closure and expose all 28 real executable scripts through `rust-script --package` manifests pointing at original source. Shared `release-status.rs` retains its callers' actual imports. No local Rust invocation or invented source wrapper is used. |
-| The type-warning locator exceeds its fixed five-minute deadline | Same Rust job, lines 1769–1775: 52.1 seconds compiling a private query, then timeout | Decode the already computed diagnostic counts first; reuse the installed `TypeInferenceConsistency.ql` and CI's existing `CODEQL_RAM`/`CODEQL_THREADS` allocation. Decode every table and entity URL as JSON. Keep the original deadline and fatal result gate. Execution remains unverified. |
+| The type-warning locator exceeds its fixed five-minute deadline | Same Rust job, lines 1769–1775: 52.1 seconds compiling a private query, then timeout | Decode the already computed diagnostic counts first. The third cycle proves that the individual-results query is absent from the published pack, so restore the original focused locator against its installed libraries and CI's actual `CODEQL_RAM`/`CODEQL_THREADS` allocation. Keep all tables, entity URLs, the original deadline and fatal gate. Execution remains unverified. |
 | Two Rust macro warnings contradict valid native cases | `translation_active_conditional_source_draft.rs:25` and `translation_expression_block_scopes.rs:37`; Ubuntu native tests pass | The first deliberately disables `compile_error!` through `cfg(any())`; the second tests a const-block macro's explicit export. Preserve these regression cases and the warnings. No incomplete analysis is accepted as complete. |
 | Read-only compiler cache reports every miss as a failed write | Lint job `145214764310`, lines 2776 and 2787: 1,639 misses / 1,639 write errors | The pinned sccache v0.20.1 read-only backend intentionally rejects `put`. Use its documented `disk,gha` hierarchy with a 512 MiB writable ephemeral front cache. Read-only remote levels are skipped; `all` keeps real writable-backend errors fatal. The first normal main-push test attempt remains the only shared writer. Fresh CI must verify the statistics. |
 
@@ -189,6 +189,68 @@ and [`multilevel.rs`](https://github.com/mozilla/sccache/blob/v0.20.1/src/cache/
 plus its [configuration contract](https://github.com/mozilla/sccache/blob/v0.20.1/docs/Configuration.md).
 This explains the second-cycle read-only miss pattern; it does not retroactively
 prove the uncaptured first-cycle backend failure had that same cause.
+
+## Third checkpoint and complete-log warning audit
+
+The complete third cycle for `75bc753f6884b5bb93523fb7fe63c5627fe1cbbb`
+passes the four manual JavaScript stages, workflow policy, Linux and Windows
+native tests, coverage, all four Nix platforms, and Python/JavaScript CodeQL.
+The macOS job never acquired a runner: GitHub reports “The job was not acquired
+by Runner of type hosted even after multiple attempts,” plus an arm64 capacity
+notice. Preserve the platform and deadline; this is unfinished platform evidence.
+The draft-only supplemental workflows are skipped, which does not qualify them.
+
+The indexed `runs/third-checkpoint-job-logs.tar` retains complete Security logs,
+raw and readable failed-job logs, both original SARIF ZIPs, all job metadata,
+macOS annotations, and the focused-check output. Its metadata records the
+separate complete 211-member pipeline-log download and each member's exact
+hash; no macOS log exists. The cycle has these remaining failures:
+
+| Finding | Exact third-cycle evidence | Source repair / open limit |
+| --- | --- | --- |
+| Three terminology occurrences in new audit notes | Lint job `145247715604`, readable log lines 2057–2059 | Reword the notes; keep every original diagnostic in retained logs. |
+| Rust extraction has 17 fatal diagnostics | Rust job `145245794882`, readable log lines 1965–1982 | Expose twelve original experiment binary/test/library targets through their actual manifests and imports. Exclude only the two exact frozen foreign crate captures. Preserve both valid macro regressions and the unknown type warning as unresolved. |
+| The individual type query is not shipped | Same job, lines 2010–2013 | Restore the original focused query inside a temporary installed-pack directory, preserve aggregate counts first, and use CI's allocation with the unchanged five-minute deadline. |
+| Actions flags the gated tag audit | Actions job `145245794861`, lines 1430–1431, fingerprint `b7600be9b80a7d9e:1` | This source resolves repository-owned immutable tags and requires separate same-SHA gates. The audit executes tag dependencies; review that exact trust boundary without describing it as execution-free. No new exemption has been added. |
+| Actions omits paths while exporting results | Same job, lines 1364–1395: 32 export errors | Decode all original BQRS select/edge/node tables in the next CI run. This executes no new query, suppresses no original query, and does not qualify the incomplete analysis. |
+
+The cache repair has direct CI evidence: lint log lines 2084–2085 and
+2156–2157 report **zero cache errors and zero cache write errors**, including
+734 successful disk writes and 148 hits. The remote read-only level makes no
+write attempts. This resolves the second cycle's 1,639 failed writes.
+
+The separate indexed `github/main-workflow-log-warnings.json` inventories all
+**491,407 lines** from the sixteen pinned completed main workflows, with raw
+log hashes, sizes and every matching diagnostic. Readable ANSI and escaped
+ANSI colors are both handled. The full logs reveal warnings omitted from the
+annotation API:
+
+- Fuzz: two implicit-toolchain warnings and the native Gemini handler's nightly
+  auto-trait recursion warning. Select the installer toolchain explicitly; draft
+  an explicit boxed Send future boundary and an independent Axum Handler oracle.
+- Mutants: each of sixteen shards reports deprecated `filetime` usage and a
+  normal `test-log` dependency used only by tests. Patch the checksum-verified
+  original release to use the standard-library mtime API and move that binding
+  to development dependencies. Keep the committed locked graph and release pin.
+- Security: the root manifest does not contain `libfuzzer-sys`, so its NCSA
+  exception is unused. Keep that exception only in the separate fuzz policy;
+  preserve every other license/source restriction and both matrix checks.
+- Downstream contracts: all 60 unused-model recommendations refer to intentionally
+  exported CLI/report components. Preserve those public schemas and complete
+  validation. The upstream PHP generator's OpenAPI 3.1 beta notice also stays
+  visible; changing the public format would not establish generator support.
+- Negative CLI, login, model and deployment fixtures intentionally emit rejection
+  diagnostics inside passing cases. Preserve their outputs and assertions.
+
+These new Rust and Cargo-tool changes remain **unverified** until their actual
+CI jobs run. The published draft skips fuzz and mutation jobs; that is no
+qualification. Source-only application of the checksum-verified tool patch
+succeeds with zero fuzz, and independent mocked-installer/TOML cases pass.
+The first hook-equivalent check rejected whitespace in unified-diff blank
+context; a zero-context patch preserves the exact mutations and passes both
+source application and the configured whitespace check. No hook was bypassed.
+Historical run API envelopes are now stored as an indexed TAR with every
+original filename, byte and hash, keeping GitHub's full PR diff reviewable.
 
 ## Release recovery and dependency alerts
 
@@ -248,14 +310,14 @@ transport only, without removing source, logs, licenses or import ancestry.
 ## Verification record
 
 The complete implementation/regression draft preceded local checks. Under Node
-26.13.1, all **39 new focused tests pass**, run sequentially after the repair
+26.13.1, all **45 new focused tests pass**, run sequentially after the repair
 draft. Earlier runs exposed a repository-name
 validator accepting `../router` and a custom profile key escaping the manifest
 refusal. Both defects were fixed before the passing rerun. The manifest draft
 moves only the pinned generator's complete default release profile to the
 workspace root and refuses custom profiles, avoiding ignored-member warnings.
 Fifteen existing issue-805 cases and twelve scheduled-report/preflight cases also pass.
-The independent Python evidence-transport regression passes separately. The separate manual
+All three independent Python evidence/diagnostic cases pass separately. The separate manual
 workflow regression cannot load because the lockfile-installed `yaml` dependency
 is absent locally; this is recorded as an environment failure, not a pass. CI
 installs the existing lock before running it. No new local dependency tree was
@@ -263,7 +325,8 @@ created. All 22 workflow files parse with system Ruby YAML and pass the new
 numeric budget checker, including after merging main. The exact locked parser
 and every active manual JavaScript stage passed in first-checkpoint CI; the
 repair head still requires its own complete CI evidence. The second checkpoint
-also passes workflow policy, lint and coverage; its later repairs remain unverified.
+also passes workflow policy, lint and coverage. The complete third-cycle results
+and the still-unverified fourth repair batch are recorded above.
 
 No local Rust command, compilation, translation experiment or full suite was run.
 Configured hook equivalents and exact published-SHA CI/review evidence are

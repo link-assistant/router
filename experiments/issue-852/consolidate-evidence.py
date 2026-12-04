@@ -1,6 +1,7 @@
 """Consolidate evidence byte fragments without changing their original payloads."""
 
 import hashlib
+import gzip
 import io
 import json
 from pathlib import Path
@@ -25,6 +26,33 @@ def split_bytes(payload, base):
 def consolidate(data):
     index_path = data / 'evidence-index.json'
     records = json.loads(index_path.read_text())
+    # Keep historical API envelopes together so growing source repairs remain
+    # reviewable through GitHub's 300-file PR diff. Preserve every original
+    # filename and byte; this never removes workflow or case source.
+    metadata = sorted((data / 'runs').glob('*.json'))
+    if metadata:
+        name = 'runs/historical-run-metadata.tar'
+        if name in records:
+            raise ValueError('Refusing to overwrite retained historical metadata')
+        buffer = io.BytesIO()
+        members = []
+        with tarfile.open(fileobj=buffer, mode='w') as archive:
+            for path in metadata:
+                payload = path.read_bytes()
+                if len(payload) > 500 * 1024 or buffer.tell() + len(payload) > 16 * 1024 * 1024:
+                    raise ValueError('Historical metadata exceeds the bounded transport')
+                info = tarfile.TarInfo(path.name)
+                info.size, info.mode, info.mtime = len(payload), 0o644, 0
+                archive.addfile(info, io.BytesIO(payload))
+                members.append({'name': path.name, 'bytes': len(payload), 'sha256': hashlib.sha256(payload).hexdigest()})
+        payload = buffer.getvalue()
+        outputs = split_bytes(gzip.compress(payload, compresslevel=3, mtime=0), data / (name + '.gz'))
+        records[name] = {'sha256': hashlib.sha256(payload).hexdigest(), 'bytes': len(payload),
+                         'gzipParts': [str(path.relative_to(data)) for path in outputs], 'members': members}
+        # Verify the durable parts before removing only their task-owned inputs.
+        assert gzip.decompress(b''.join(path.read_bytes() for path in outputs)) == payload
+        for path in metadata:
+            path.unlink()
     for name, row in records.items():
         previous = [data / part for part in row['gzipParts']]
         if len(previous) < 2:

@@ -71,12 +71,52 @@ checkout; real original Rust-script packages replace unbound script analysis;
 translation VFS includes the complete sibling closure; the type-warning locator
 preserves counts before using the installed query and existing CI resources.
 The five-minute locator deadline is unchanged. Read-only sccache misses use a
-bounded writable disk front cache; real write errors remain fatal. All 39 new
+bounded writable disk front cache; real write errors remain reported. All 39 new
 Node cases pass sequentially. Every repair still needs its own complete CI cycle.
-Actions graph-export errors and the remaining Rust diagnostics are unresolved.
+Actions flow-export errors and the remaining Rust diagnostics are unresolved.
 
 The full second CI cycle is complete: only Security fails. All three native and
 all four Nix platforms pass. The follow-up preserves the pinned rust-script
 release profile at the workspace root and refuses every custom override. The
 initial custom-profile regression failed before that correction; all 39 new
 cases now pass. Original failure and final passing logs are both retained.
+
+Third-cycle inventory: Rust extraction falls to 17 fatal diagnostics after the
+real scripts and full translation VFS are loaded. Draft exact original contexts
+for all twelve standalone experiment targets and exclude only two frozen foreign
+crate captures. The two valid macro regressions and unlocated type inconsistency
+remain fatal. Restore the original locator query with CI's actual resource
+allocation: the supposedly installed individual-results query is not shipped.
+Actions still prints 32 flow-export errors and flags the tag lock audit. Keep
+these limitations explicit. Lint's new failure is three terminology occurrences
+in the audit notes; reword the notes. The multilevel cache has zero write errors.
+
+The complete logs of all sixteen pinned main workflows (491,407 lines) reveal
+warnings omitted from annotations. Source draft: explicit Cargo toolchain
+selection for cargo-fuzz; standard-library mtime migration and correct test-log
+scope in the checksum-verified cargo-mutants source; manifest-specific NCSA
+license policy; boxed Send boundary for native Gemini handler inference and an
+independent Axum handler oracle. Sixty OpenAPI unused-model recommendations
+describe intentionally exported CLI/report schemas; preserve those public
+contracts and full validation. Negative CLI/model/deployment diagnostics occur
+inside passing regression cases. All new Rust source and tool patches are
+UNVERIFIED; focused JavaScript/harness cases are drafted before execution.
+
+
+Fourth source batch: all 45 focused Node cases, three Python evidence/diagnostic
+cases and fifteen existing issue-805 cases pass sequentially. The original
+Cargo-tool source patch applies with zero fuzz; no real Cargo executable ran.
+All twelve third-cycle workflows are complete. Native Linux/Windows, coverage
+and all four Nix platforms pass; macOS acquired no hosted runner. Preserve its
+unfinished evidence. Read all three feedback endpoints after the review window:
+three conversation comments, zero inline comments and zero reviews; no new
+finding. Main remains 14360b554cfdb70a2e71e6b9a09c8d4176c0f61b.
+
+Decode the original Actions BQRS select/edge/node tables after analysis to
+locate omitted paths without rerunning or suppressing queries. The tag audit
+finding, 32 export errors, two valid Rust macro warnings and one unknown type
+warning remain unresolved. Native Send-boundary/tool/license/context changes
+remain UNVERIFIED until their actual CI runs. Historical v1.28.1 artifacts stay
+unfinished; its pending page is not successful publication. Every translation
+#759/#772 obligation remains OPEN/UNRUN. Publish this coherent batch only after
+preserving the entire completed third failure inventory.
