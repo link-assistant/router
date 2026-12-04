@@ -34,6 +34,10 @@ test('only the first normal main test attempt writes the shared compiler cache',
   const source = workflow('release.yml');
   const defaultEnvironment = source.slice(source.indexOf('\nenv:\n'), source.indexOf('\njobs:\n'));
   assert.match(defaultEnvironment, /SCCACHE_GHA_RW_MODE: READ_ONLY/);
+  assert.match(defaultEnvironment, /SCCACHE_MULTILEVEL_CHAIN: disk,gha/);
+  assert.match(defaultEnvironment, /SCCACHE_MULTILEVEL_WRITE_ERROR_POLICY: all/);
+  assert.match(defaultEnvironment, /SCCACHE_LOCAL_RW_MODE: READ_WRITE/);
+  assert.match(defaultEnvironment, /SCCACHE_CACHE_SIZE: 512M/);
   const testJob = source.split('\n  test:\n')[1].split('\n  coverage:\n')[0];
   assert.match(testJob, /SCCACHE_GHA_RW_MODE: \$\{\{ github.event_name == 'push' && github.ref == 'refs\/heads\/main' && github.run_attempt == 1 && 'READ_WRITE' \|\| 'READ_ONLY' \}\}/);
   assert.equal((source.match(/SCCACHE_GHA_RW_MODE:/g) || []).length, 2);

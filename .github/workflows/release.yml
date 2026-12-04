@@ -64,6 +64,13 @@ env:
   # Read-only by default: only the normal main test matrix populates the
   # compiler cache. PRs and parallel lint/audit/build jobs reuse those entries.
   SCCACHE_GHA_RW_MODE: READ_ONLY
+  # A single read-only backend reports every cache miss as a failed write.
+  # Keep a bounded, ephemeral writable front cache; the hierarchy explicitly
+  # skips read-only remote writes while preserving real write failures.
+  SCCACHE_MULTILEVEL_CHAIN: disk,gha
+  SCCACHE_MULTILEVEL_WRITE_ERROR_POLICY: all
+  SCCACHE_LOCAL_RW_MODE: READ_WRITE
+  SCCACHE_CACHE_SIZE: 512M
   # CARGO_REGISTRY_TOKEN is set only on the publishing steps, never here: a
   # workflow-level secret reaches every job, pull request tests included (issue #648).
   DOCKERHUB_IMAGE: konard/link-assistant-router
