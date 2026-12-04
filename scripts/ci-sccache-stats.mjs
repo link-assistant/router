@@ -3,7 +3,9 @@ import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export function formatCompilerCacheStats(stats) {
+export function formatCompilerCacheStats({ effective_cache_mode, stats }) {
+  // The pinned client returns empty counters if it cannot reach the server.
+  if (effective_cache_mode === null) return undefined;
   const total = counter => Object.values(counter.counts).reduce((sum, count) => sum + count, 0);
   const hits = total(stats.cache_hits);
   const misses = total(stats.cache_misses);
@@ -29,7 +31,11 @@ function main() {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     const stats = JSON.parse(raw);
-    const summary = formatCompilerCacheStats(stats.stats);
+    const summary = formatCompilerCacheStats(stats);
+    if (summary === undefined) {
+      console.log('::warning title=sccache stats::Compiler cache counters are unavailable because no sccache server responded');
+      return;
+    }
     console.log(`::notice title=sccache stats::${summary}`);
     console.log(`Compiler requests: ${stats.stats.compile_requests}`);
     for (const level of stats.stats.multi_level ?? []) {

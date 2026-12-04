@@ -464,7 +464,7 @@ test('parallel verification has a single writer for each dependency cache', () =
 
   const cacheSteps = job => job.steps.filter(step => step.uses?.startsWith('actions/cache'));
   const cargoCaches = job => cacheSteps(job).filter(step => step.with.path.includes('~/.cargo/registry'));
-  const release = parse(sources['release.yml']).jobs;
+  const { env: releaseEnv, jobs: release } = parse(sources['release.yml']);
   const [lint, ...otherLintCaches] = cargoCaches(release.lint);
   assert.equal(otherLintCaches.length, 0);
   assert.match(lint.uses, /^actions\/cache\/restore@/);
@@ -499,6 +499,8 @@ test('parallel verification has a single writer for each dependency cache', () =
   assert.match(benchmarkCache.uses, /^actions\/cache\/restore@/);
   assert.deepEqual(benchmarkCache.with, nativeTestCache.with);
   const compilationCacheJobs = ['lint', 'audit', 'test', 'build'];
+  const longestCacheJob = Math.max(...compilationCacheJobs.map(name => release[name]['timeout-minutes']));
+  assert.equal(Number(releaseEnv.SCCACHE_IDLE_TIMEOUT), longestCacheJob * 60);
   for (const [name, job] of Object.entries(release)) {
     const setup = job.steps?.findIndex(step => step.uses?.startsWith('mozilla-actions/sccache-action@')) ?? -1;
     const enable = job.steps?.findIndex(step => step.run?.includes('RUSTC_WRAPPER=sccache')) ?? -1;
@@ -584,16 +586,32 @@ test('compiler cache notices distinguish storage errors from failed requests', (
     cache_read_errors: 0,
     cache_write_errors: 565,
   };
-  assert.equal(formatCompilerCacheStats(stats),
+  assert.equal(formatCompilerCacheStats({ effective_cache_mode: 'ReadWrite', stats }),
     '0% hits (0 hits, 882 misses), 0 request errors, 0 read errors, 565 write errors');
   assert.equal(formatCompilerCacheStats({
-    ...stats,
-    cache_hits: { counts: { Rust: 11, C: 1 } },
-    cache_misses: { counts: { Rust: 4 } },
-    cache_errors: { counts: { Rust: 4 } },
-    cache_read_errors: 3,
-    cache_write_errors: 2,
+    effective_cache_mode: 'ReadWrite',
+    stats: {
+      ...stats,
+      cache_hits: { counts: { Rust: 11, C: 1 } },
+      cache_misses: { counts: { Rust: 4 } },
+      cache_errors: { counts: { Rust: 4 } },
+      cache_read_errors: 3,
+      cache_write_errors: 2,
+    },
   }), '60% hits (12 hits, 4 misses), 4 request errors, 3 read errors, 2 write errors');
+});
+
+test('compiler cache counters distinguish an unavailable server from zero activity', () => {
+  const stats = {
+    cache_hits: { counts: {} },
+    cache_misses: { counts: {} },
+    cache_errors: { counts: {} },
+    cache_read_errors: 0,
+    cache_write_errors: 0,
+  };
+  assert.equal(formatCompilerCacheStats({ effective_cache_mode: null, stats }), undefined);
+  assert.equal(formatCompilerCacheStats({ effective_cache_mode: 'ReadOnly', stats }),
+    '0% hits (0 hits, 0 misses), 0 request errors, 0 read errors, 0 write errors');
 });
 
 test('coverage uploads reports after generation even if the later ratchet fails', () => {
