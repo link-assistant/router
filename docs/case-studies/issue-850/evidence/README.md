@@ -48,6 +48,8 @@ The v1.29.0 tagged JavaScript log records the active gate on the independent pub
 
 `d1977-codeql-actions-144883457912.log` preserves the 31 Actions path export errors and the completed upload. `codeql-027bcdf8-analyses.json` records all four successful analysis submissions for the merge. The two check receipts for `144889746423` preserve the temporary missing-configuration warning and the later success. `v1.29.0-tagged-package-144891401487.log` records the successful tagged package validation using the restored release cache.
 
+`d1977-benchmarks-144891213448.log` and `d1977-benchmarks-artifacts.json` record the shared cache restore attempt, exact merge and base, benchmark verdict, and separate TypeScript artifacts for the two inputs. The artifacts were active when the receipts were collected.
+
 `original-cleanup-jobs-terminal.jsonl` captures each job in the terminal attempt of the original PR #844 cleanup. Count jobs that acquired a runner using `has_steps` and sum the intervals from each job's start to completion. The workflow elapsed interval is measured separately and includes queue time. From the evidence directory, run the following to obtain the counts and both timings in seconds.
 
 ```bash
