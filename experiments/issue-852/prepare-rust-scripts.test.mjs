@@ -19,14 +19,17 @@ test('script analysis uses package-only generation and retains original source b
   const calls = [];
   const count = prepareRustScriptProjects(root, (binary, args) => {
     calls.push([binary, ...args]);
-    writeFileSync(join(args[2], 'Cargo.toml'), '[dependencies]\noriginal = "1"\n');
+    writeFileSync(join(args[2], 'Cargo.toml'), '[dependencies]\noriginal = "1"\n\n[profile.release]\nstrip = true\n');
   });
   assert.equal(count, 1);
   assert.deepEqual(calls, [['rust-script', '--package', '--pkg-path',
     join(root, 'scripts/.router-codeql-manifests/tool'), join(root, 'scripts/tool.rs')]]);
   assert.equal(readFileSync(join(root, 'scripts/tool.rs'), 'utf8'), source);
   assert.match(readFileSync(join(root, 'scripts/Cargo.toml'), 'utf8'), /members = \[\n  ".router-codeql-manifests\/tool",\n\]/);
-  assert.match(readFileSync(join(root, 'scripts/.router-codeql-manifests/tool/Cargo.toml'), 'utf8'), /original = "1"/);
+  const member = readFileSync(join(root, 'scripts/.router-codeql-manifests/tool/Cargo.toml'), 'utf8');
+  assert.match(member, /original = "1"/);
+  assert.doesNotMatch(member, /\[profile/);
+  assert.match(readFileSync(join(root, 'scripts/Cargo.toml'), 'utf8'), /\[profile\.release\]\nstrip = true/);
   assert.throws(() => prepareRustScriptProjects(root), /overwrite/);
 });
 
@@ -46,4 +49,15 @@ test('analysis generation refuses source symlinks', { timeout: 5000 }, t => {
   const root = fixture(t, { 'real.txt': '#!/usr/bin/env rust-script\nfn main() {}\n' });
   symlinkSync(join(root, 'scripts/real.txt'), join(root, 'scripts/tool.rs'));
   assert.throws(() => prepareRustScriptProjects(root), /ordinary Rust script/);
+});
+
+test('joining script projects refuses custom profiles instead of dropping their behavior', { timeout: 5000 }, t => {
+  for (const profile of ['[profile.release]\nstrip = false\n', '[profile.release]\nstrip = true\nlto = true\n',
+    '[profile.release]\nstrip = true\n[profile.dev]\ndebug = false\n']) {
+    const root = fixture(t, { 'tool.rs': '#!/usr/bin/env rust-script\nfn main() {}\n' });
+    assert.throws(() => prepareRustScriptProjects(root, (_, args) => {
+      writeFileSync(join(args[2], 'Cargo.toml'), profile);
+    }), /Unreviewed/);
+    assert.equal(existsSync(join(root, 'scripts/Cargo.toml')), false);
+  }
 });
