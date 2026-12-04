@@ -203,6 +203,19 @@ test('workflow-specific and shared inputs select their consumers', () => {
   assert.throws(() => selectWork({ profile: 'unreviewed.yml', eventName: 'workflow_dispatch' }));
 });
 
+test('PRs that change Docker runtime inputs still select the native image build', () => {
+  for (const [path, selected] of [
+    ['Cargo.toml', true],
+    ['Dockerfile', true],
+    ['rust/benches/hot_paths.rs', true],
+    ['scripts/docker-cache-targets.py', true],
+    ['docs/reference.html', false],
+  ]) {
+    const input = pullRequest({ combined: record(path), action: 'opened' });
+    assert.equal(selectWork({ ...input, profile: 'docker-build.yml' }).selected, selected, path);
+  }
+});
+
 test('release flags use the integrated PR tree and keep build and audit inputs in scope', () => {
   const combined = record('rust/Cargo.toml') + record('rust/src/lib.rs') +
     record('.github/workflows/release.yml') + record('docs/provider-evidence/example.md') +
@@ -220,7 +233,7 @@ test('release flags use the integrated PR tree and keep build and audit inputs i
 test('release audit and changelog distinguish application HTML from documentation', () => {
   for (const [path, code] of [
     ['ui/index.html', true],
-    ['rust/ui/index.html', true],
+    ['rust/ui/dist/index.html', true],
     ['docs/reference.html', false],
     ['scripts/README.md', false],
   ]) {
