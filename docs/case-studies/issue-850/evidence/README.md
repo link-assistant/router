@@ -46,6 +46,8 @@ The v1.29.0 tagged JavaScript log records the active gate on the independent pub
 
 `d1977-mutants-144881735599.log` and `jobs-47267612551.json` record the shared Cargo restore and the skipped save in every PR shard. `d1977-docker-144886095260.log` records a shared cache import request and a local image export, with no GitHub Actions cache export. The shipped-command and real DNS/relay checks passed and the build record was still uploaded.
 
+`d1977-codeql-actions-144883457912.log` preserves the 31 Actions path export errors and the completed upload. `codeql-027bcdf8-analyses.json` records all four successful analysis submissions for the merge. The two check receipts for `144889746423` preserve the temporary missing-configuration warning and the later success. `v1.29.0-tagged-package-144891401487.log` records the successful tagged package validation using the restored release cache.
+
 `original-cleanup-jobs-terminal.jsonl` captures each job in the terminal attempt of the original PR #844 cleanup. Count jobs that acquired a runner using `has_steps` and sum the intervals from each job's start to completion. The workflow elapsed interval is measured separately and includes queue time. From the evidence directory, run the following to obtain the counts and both timings in seconds.
 
 ```bash
