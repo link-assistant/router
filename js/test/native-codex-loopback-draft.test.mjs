@@ -34,7 +34,41 @@ test('persistent owned Node daemon reuses verified state and cleanup stops only 
  await withCodexNativeBridge(paths,'https://remote.invalid',async backend=>{assert.equal(backend,first.backend);assert.equal(JSON.parse(await readFile(codexNativeBridgeStatePath(paths),'utf8')).pid,first.state.pid);});await stopCodexNativeBridge(paths);assert.equal(await optionalClientText(codexNativeBridgeStatePath(paths)),null);
 });
 test('new bridge callback failure rolls its child back while failure reusing an owned healthy bridge preserves that daemon',limits,async t=>{
- const paths=await home(t);t.after(()=>stopCodexNativeBridge(paths));await assert.rejects(withCodexNativeBridge(paths,'https://remote.invalid',async()=>{throw Error('injected new');}),/injected new/);assert.equal(await optionalClientText(codexNativeBridgeStatePath(paths)),null);await withCodexNativeBridge(paths,'https://remote.invalid',async()=>{});const before=await readFile(codexNativeBridgeStatePath(paths),'utf8');await assert.rejects(withCodexNativeBridge(paths,'https://remote.invalid',async()=>{throw Error('injected reuse');}),/injected reuse/);assert.equal(await readFile(codexNativeBridgeStatePath(paths),'utf8'),before);
+ const paths = await home(t);
+ const statePath = codexNativeBridgeStatePath(paths);
+ t.after(() => stopCodexNativeBridge(paths));
+ const originalTrace = process.env.ROUTER_CODEX_BRIDGE_TRACE;
+ const tracingInitially = (originalTrace ?? process.env.RUNNER_DEBUG) === '1';
+ const writeStderr = process.stderr.write;
+ const records = [];
+ const origin = 'https://remote.invalid';
+ process.stderr.write = (message, ...args) => {
+  if (typeof message === 'string' && message.startsWith('{"event":"router-codex-bridge-startup",')) {
+   records.push(JSON.parse(message));
+   if (!tracingInitially) return true;
+  }
+  return writeStderr.call(process.stderr, message, ...args);
+ };
+ let firstAttemptRecords;
+ try {
+  await assert.rejects(withCodexNativeBridge(paths, origin, async () => { throw Error('injected new'); }), /injected new/);
+  assert.equal(await optionalClientText(statePath), null);
+  firstAttemptRecords = records.length;
+  assert.equal(firstAttemptRecords, tracingInitially ? 1 : 0);
+  process.env.ROUTER_CODEX_BRIDGE_TRACE = '1';
+  await withCodexNativeBridge(paths, origin, async () => {});
+  const before = await readFile(statePath, 'utf8');
+  await assert.rejects(withCodexNativeBridge(paths, origin, async () => { throw Error('injected reuse'); }), /injected reuse/);
+  assert.equal(await readFile(statePath, 'utf8'), before);
+ } finally {
+  process.stderr.write = writeStderr;
+  if (originalTrace === undefined) delete process.env.ROUTER_CODEX_BRIDGE_TRACE;
+  else process.env.ROUTER_CODEX_BRIDGE_TRACE = originalTrace;
+ }
+ assert.equal(records.length, firstAttemptRecords + 1);
+ const {elapsedMs, ...record} = records[firstAttemptRecords];
+ assert.ok(Number.isInteger(elapsedMs) && elapsedMs >= 0);
+ assert.deepEqual(record, {event: 'router-codex-bridge-startup', result: 'ready', phase: 'ownership-probe'});
 });
 test('foreign engine malformed state and unhealthy live PID remain untouched rather than receiving termination signals',limits,async t=>{
  const paths=await home(t),path=codexNativeBridgeStatePath(paths);await mkdir(dirname(path),{recursive:true});for(const source of ['not JSON',JSON.stringify({engine:'foreign'})]){await writeFile(path,source,{mode:0o600});await assert.rejects(stopCodexNativeBridge(paths));assert.equal(await readFile(path,'utf8'),source);}const probeServer=createServer();await new Promise(resolve=>probeServer.listen(0,'127.0.0.1',resolve));const port=probeServer.address().port;await new Promise(resolve=>probeServer.close(resolve));const source=JSON.stringify({engine:'router-native-codex-loopback-v1',version:1,pid:process.pid,upstream_origin:'https://remote.invalid',loopback_origin:'http://127.0.0.1:'+port,nonce});await writeFile(path,source,{mode:0o600});await assert.rejects(stopCodexNativeBridge(paths),/live.*ownership/);assert.equal(await readFile(path,'utf8'),source);
