@@ -27,19 +27,11 @@ export function prepareRustScriptProjects(root, execute = execFileSync) {
     const member = `.router-codeql-manifests/${name.slice(0, -3)}`;
     const directory = join(scripts, member);
     mkdirSync(directory, { recursive: true });
-    if (/^\s*(?:pub )?(?:async )?fn main\s*\(/m.test(text)) {
-      execute('rust-script', ['--package', '--pkg-path', directory, source], { stdio: 'inherit' });
-      if (!existsSync(join(directory, 'Cargo.toml'))) throw new Error('rust-script did not generate a manifest');
-    } else {
-      // The one standalone library utility has no dependency header or main.
-      // Analyze the actual library file, without rust-script's main wrapper.
-      if (name !== 'rust-paths.rs' || text.includes('```cargo')) {
-        throw new Error('Unreviewed Rust script without a main function');
-      }
-      writeFileSync(join(directory, 'Cargo.toml'),
-        '[package]\nname = "router-script-paths-analysis"\nversion = "0.0.0"\nedition = "2021"\n' +
-        `\n[lib]\npath = ${JSON.stringify(source)}\n`);
+    if (!/^\s*(?:pub )?(?:async )?fn main\s*\(/m.test(text)) {
+      throw new Error('Unreviewed Rust script without a main function');
     }
+    execute('rust-script', ['--package', '--pkg-path', directory, source], { stdio: 'inherit' });
+    if (!existsSync(join(directory, 'Cargo.toml'))) throw new Error('rust-script did not generate a manifest');
     members.push(member);
   }
   if (!members.length) throw new Error('No Rust script packages discovered');

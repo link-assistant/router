@@ -36,13 +36,10 @@ test('a failed generator never publishes a partial analysis workspace', { timeou
   assert.equal(existsSync(join(root, 'scripts/Cargo.toml')), false);
 });
 
-test('only the reviewed dependency-free library utility may lack main', { timeout: 5000 }, t => {
-  const root = fixture(t, { 'rust-paths.rs': '#!/usr/bin/env rust-script\npub fn root() {}\n' });
-  assert.equal(prepareRustScriptProjects(root, () => assert.fail('library must use its original source')), 1);
-  const manifest = readFileSync(join(root, 'scripts/.router-codeql-manifests/rust-paths/Cargo.toml'), 'utf8');
-  assert.ok(manifest.includes(`[lib]\npath = ${JSON.stringify(join(root, 'scripts/rust-paths.rs'))}`));
-  const other = fixture(t, { 'unknown.rs': '#!/usr/bin/env rust-script\npub fn root() {}\n' });
-  assert.throws(() => prepareRustScriptProjects(other), /Unreviewed/);
+test('analysis refuses an unsupported script that would need a generated source wrapper', { timeout: 5000 }, t => {
+  const root = fixture(t, { 'unknown.rs': '#!/usr/bin/env rust-script\npub fn root() {}\n' });
+  assert.throws(() => prepareRustScriptProjects(root, () => assert.fail('must retain the original source')), /Unreviewed/);
+  assert.equal(existsSync(join(root, 'scripts/Cargo.toml')), false);
 });
 
 test('analysis generation refuses source symlinks', { timeout: 5000 }, t => {
