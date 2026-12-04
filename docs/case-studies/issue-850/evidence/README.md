@@ -27,3 +27,5 @@ The upgrade and Docker workflow job receipts for `ab6285f88` show the skipped PR
 `npm-cache-144766998850-annotations.json` retains the rate-limit warning from the otherwise successful bindings job. Its raw log and the successful Release dependency audit are in the archive.
 
 The four native test logs for `ab6285f88` show the passing Docker workflow regression and the failed assertion about the timing of the prerelease drift check. The Windows job log also records successful process ownership tests and the compiler cache's GitHub layer counters. The terminal workflow inventory, release job receipt, and complete Action log `run-47246876113.log` record all of the candidate's workflow outcomes.
+
+The `d1977dd29` logs show the first four-stage aggregate, all 48 hosted lint cases for the same merge, and the complete 258-path Release comparison. The v1.29.0 tag receipt and three main job logs identify the tested pre-tag package source, the successful commit and tag push, and the subsequent immutable resolver outputs. The resolver log uses the implementation already on main.
