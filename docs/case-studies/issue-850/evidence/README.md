@@ -36,6 +36,8 @@ The macOS Keychain log and step receipt record a cache miss, passing native test
 
 `d1977-nix-linux-144880848557.log` and `d1977-nix-arm-linux-144880848621.log` preserve the hosted formatter's identical proposed edits and the Nix build-user warnings on both Linux architectures. The x86_64 log also records the warning while packaging the pinned Rust toolchain. [Nix installer report](https://github.com/NixOS/nix/issues/16953), [patchelf diagnostic report](https://github.com/NixOS/patchelf/issues/686).
 
+`run-47267612559.log` preserves the full failed Nix workflow with both Darwin runs. `jobs-47267612559.json` records its terminal job conclusions. All four architectures reached the same formatting error. The full log locates the formatter output at raw lines 6232–6242, 8614–8624, 11500–11510 and 14847–14857.
+
 The v1.29.0 tagged JavaScript log records the active gate on the independent publishing dispatch. The `d1977dd29` logs record the successful required Workflow policy verdict and the active Release gate for merge `027bcdf8`.
 
 `d1977-change-detect-144884130725.log` records the successful Release input classification on that same merge. `d1977-bindings-npm-144880069737.log` and `jobs-144880069737.json` record the Linux Node 26 job's restore miss, successful checks and skipped npm cache save.
