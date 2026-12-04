@@ -61,6 +61,95 @@ fn codex_backend_request(
 }
 
 #[tokio::test]
+async fn codex_compaction_enforces_the_selected_budget_basis() {
+    use crate::token_budget::{BudgetBasis, BudgetReset, TokenBudget};
+
+    let calls = Arc::new(AtomicUsize::new(0));
+    let upstream_calls = Arc::clone(&calls);
+    let upstream = axum::Router::new().fallback(move || {
+        upstream_calls.fetch_add(1, Ordering::Relaxed);
+        async {
+            axum::Json(serde_json::json!({
+                "id": "resp_compacted",
+                "usage": {"input_tokens": 6, "output_tokens": 3}
+            }))
+        }
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, upstream).await.unwrap() });
+    let data = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let state = codex_apps_state(data.path(), home.path(), &origin);
+    let provider = SubscriptionProvider::Codex;
+    let account = crate::credential_recovery_store::PRIMARY_ACCOUNT;
+    state.model_catalogs.record_records_for_account(
+        provider,
+        account,
+        None,
+        vec![crate::model_catalog::CatalogRecord {
+            provider,
+            account: account.into(),
+            canonical_id: "compact-fixture".into(),
+            raw: serde_json::json!({
+                "id": "compact-fixture",
+                "pricing": {"input_per_mtok": 5, "output_per_mtok": 25}
+            })
+            .as_object()
+            .unwrap()
+            .clone(),
+            source_order: 0,
+            fetched_at: 0,
+            health_generation: "test".into(),
+            protocols: std::collections::BTreeSet::new(),
+        }],
+    );
+    let issue = |basis| {
+        let now = crate::operation_context::now().timestamp();
+        let (token, id) = state
+            .token_manager
+            .issue_with_id(&crate::token::IssueRequest {
+                ttl_hours: 1,
+                label: "Codex compaction fixture",
+                client_kind: Some(ClientKind::Codex.canonical_name()),
+                principal_id: Some("principal-a"),
+                budget: Some(TokenBudget::new(1, BudgetReset::None, now).with_basis(basis)),
+                ..crate::token::IssueRequest::default()
+            })
+            .unwrap();
+        (crate::token::codex_token_alias(&token).unwrap(), id)
+    };
+    let compact = |token: &str| {
+        codex_backend_request(
+            Method::POST,
+            "/api/services/codex/v1/responses/compact",
+            token,
+            r#"{"model":"compact-fixture","input":"hello"}"#,
+        )
+    };
+
+    let (list, _) = issue(BudgetBasis::List);
+    let denied = codex(State(state.clone()), compact(&list)).await;
+    assert_eq!(denied.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(calls.load(Ordering::Relaxed), 0);
+
+    let (actual, id) = issue(BudgetBasis::Actual);
+    let response = codex(State(state.clone()), compact(&actual)).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body: serde_json::Value =
+        serde_json::from_slice(&response.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(body["id"], "resp_compacted");
+    assert_eq!(calls.load(Ordering::Relaxed), 1);
+
+    let budget = state.token_manager.budget_for(&id).unwrap().unwrap();
+    assert_eq!(budget.spent_microusd, 105);
+    assert_eq!(budget.actual_spent(), 0);
+    assert_eq!(budget.reserved_microusd, 0);
+    assert_eq!(budget.remaining(), 1);
+    server.abort();
+}
+
+#[tokio::test]
 async fn created_workspace_plugin_lists_expose_only_the_router_principal() {
     let data = tempfile::tempdir().unwrap();
     let state = AppState::for_tests(data.path());

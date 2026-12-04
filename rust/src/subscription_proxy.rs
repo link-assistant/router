@@ -332,15 +332,27 @@ async fn forward_subscription_openai_inner(
         .map(str::to_string);
     // A dollar budget prices the client's selector, then the upstream model
     // it resolved to (issue #835).
-    let reservation =
-        match crate::spend_admission::admit_priced(state, &claims.sub, routing_body, None, || {
+    let upstream = match provider {
+        SubscriptionProvider::Claude => crate::config::UpstreamProvider::Anthropic,
+        SubscriptionProvider::Codex => crate::config::UpstreamProvider::Codex,
+        SubscriptionProvider::Gemini => crate::config::UpstreamProvider::Gemini,
+        SubscriptionProvider::Qwen => crate::config::UpstreamProvider::Qwen,
+    };
+    let reservation = match crate::spend_admission::admit_on_route(
+        state,
+        &claims.sub,
+        routing_body,
+        None,
+        crate::spend_admission::ProviderCost::upstream(upstream),
+        || {
             resolved_model
                 .as_deref()
                 .and_then(|model| crate::spend_admission::model_price(state, model))
-        }) {
-            Ok(reservation) => reservation,
-            Err(e) => return crate::token_http::budget_error_response(&e),
-        };
+        },
+    ) {
+        Ok(reservation) => reservation,
+        Err(e) => return crate::token_http::budget_error_response(&e),
+    };
     crate::audit::record_authorised_request_with_resolved_model_and_entitlement(
         state,
         &claims,

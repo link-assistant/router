@@ -36,6 +36,7 @@ async fn state_with_zai_health(
             encrypted_api_key: None,
             enabled: Some(true),
             subscriber_id: Some("owner-a".into()),
+            cost_multiplier: None,
             acknowledge_intermediary_risk: Some(true),
             acknowledge_unsupported_clients: Some(Vec::new()),
             if_absent: false,

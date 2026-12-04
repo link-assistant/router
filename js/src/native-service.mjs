@@ -8,6 +8,9 @@ import { responseContract, validateResponseCreate, responseReferences, responseN
 import { conversationContract, conversationNotFound, conversationUnsupported, conversationMethodNotAllowed, conversationAffinityError, conversationUpstreamError, conversationIds, validConversationId } from './response-contracts.mjs';
 import { captureSseId, captureJsonId, captureLocationId, resourceCaptureError } from './response-contracts.mjs';
 import {retryCodexCapacity} from './codex-capacity.mjs';
+import {estimateRequestBudget} from './token-reservation.mjs';
+import {routeSpending} from './route-spending.mjs';
+import {spendingError} from './tokens.mjs';
 
 const transport = new Set(['authorization','x-api-key','x-goog-api-key','anthropic-auth-token','proxy-authorization','proxy-authenticate','host','connection','proxy-connection','keep-alive','transfer-encoding','upgrade','te','trailer','content-length','accept-encoding','cookie','chatgpt-account-id','sec-websocket-key','sec-websocket-version','sec-websocket-extensions','sec-websocket-accept']);
 const ingress = new Set(['forwarded','x-original-forwarded-for','x-real-ip','x-client-ip','x-cluster-client-ip','cf-connecting-ip','cf-connecting-ipv6','cf-pseudo-ipv4','true-client-ip','fastly-client-ip','fly-client-ip','x-envoy-external-address','x-azure-clientip','x-appengine-user-ip','cloudfront-viewer-address']);
@@ -280,7 +283,7 @@ function resourceFor(path, method, headers) {
 }
 
 /** Opaque vendor operations: preserve bytes and bind owner resources to an exact account. */
-export function createNativeService({core,authorize,routingContext,admitInference,fetch:upstreamFetch=globalThis.fetch,maxBodyBytes=4*1024*1024,maxResponseBytes=32*1024*1024,timeoutMs=120000,affinities=core.affinities ?? new NativeAffinityStore(),identityResponse=false}) {
+export function createNativeService({core,authorize,routingContext,configuration=()=>core.config ?? {},fetch:upstreamFetch=globalThis.fetch,maxBodyBytes=4*1024*1024,maxResponseBytes=32*1024*1024,timeoutMs=120000,affinities=core.affinities ?? new NativeAffinityStore(),identityResponse=false}) {
   async function select(request, claims, service, document, exact) {
     const pathModel = /\/publishers\/anthropic\/models\/([^/:]+)(?:\/count-tokens)?:(?:rawPredict|streamRawPredict)$/.exec(new URL(request.url).pathname)?.[1];
     const context = {...routingContext(request,claims),service,model:document?.model ?? (pathModel ? decodeURIComponent(pathModel) : undefined),protocol:['anthropic','bedrock','vertex'].includes(service) ? 'anthropic' : 'chat'};
@@ -317,7 +320,7 @@ export function createNativeService({core,authorize,routingContext,admitInferenc
       if(id){const namespace=`/api/services/${service}/v1/realtime/calls`,record=await affinities.get(namespace,owner,id);if(!record)throw new ProtocolError('Realtime call not found',404);exact=record.destination;}
       const candidate=await select(request,claims,service,{model:url.searchParams.get('model') ?? undefined},exact),selected=destination(candidate);
       if(service === 'openai' && selected.provider_kind !== 'openai-compatible')throw new ProtocolError('Selected provider does not implement native OpenAI resource APIs',503);
-      return {url:nativeURL(selected.base_url,service,path,url.search),headers:nativeRequestHeaders(request.headers,candidate),claims,codexResponses:path === '/api/services/codex/v1/responses'};
+      return {url:nativeURL(selected.base_url,service,path,url.search),headers:nativeRequestHeaders(request.headers,candidate),claims,candidate,model:url.searchParams.get('model'),codexResponses:path === '/api/services/codex/v1/responses'};
     },
     async fetch(request) {
       const url = new URL(request.url), path = url.pathname;
@@ -351,14 +354,15 @@ export function createNativeService({core,authorize,routingContext,admitInferenc
       if (conversationDestination?.destination_kind === 'subscription' && (claims.account ?? 'primary') !== conversationDestination.account) return responseNotFound();
       const identityRoute=path === '/api/services/codex/v1/user-auth-credential/whoami' || path === '/api/services/codex/backend-api/wham/accounts/check';
       const tokenId=claims.sub ?? claims.id;
+      const responses = responseContract(request.method,path);
       const tracksUsage=request.method === 'POST' && /\/(?:responses(?:\/compact)?|images\/(?:generations|edits|variations)|audio\/(?:speech|transcriptions|translations)|alpha\/search)$/.test(path);
-      if(!identityRoute && !(tracksUsage && admitInference) && tokenId && core.tokens?.admit){const admitted=await core.tokens.admit(tokenId,0);if(admitted === false || typeof admitted === 'string' && admitted !== 'admitted')throw new ProtocolError(typeof admitted === 'string'?admitted:'Token budget exceeded',429);}
+      const admitsSpending = tracksUsage && tokenId && core.tokens?.admitSpending;
+      if(!identityRoute && !tracksUsage && tokenId && core.tokens?.admit){const admitted=await core.tokens.admit(tokenId,0);if(admitted === false || typeof admitted === 'string' && admitted !== 'admitted')throw new ProtocolError(typeof admitted === 'string'?admitted:'Token budget exceeded',429);}
       let bytes = await boundedBytes(request,maxBodyBytes);
       const privateInference = geolocationInferencePath(path) && !sharesGeolocation(request.headers);
       if (privateInference && !['','identity'].includes(request.headers.get('content-encoding') ?? '')) throw new ProtocolError('Encoded inference requires a supported decoder before location metadata can be protected',415);
       let document; try { document = bytes.length ? JSON.parse(Buffer.from(bytes).toString('utf8')) : undefined; } catch { /* opaque multipart/binary bodies are forwarded */ }
       if (privateInference && sanitizeGeolocation(document)) bytes = Buffer.from(JSON.stringify(document));
-      const responses = responseContract(request.method,path);
       try { validateResponseCreate(responses,document); }
       catch (error) {
         if (!(error instanceof ProtocolError)) throw error;
@@ -408,9 +412,30 @@ export function createNativeService({core,authorize,routingContext,admitInferenc
         const body=path.endsWith('/whoami') ? {email:null,chatgpt_user_id:user,chatgpt_account_id:account,chatgpt_plan_type:plan,chatgpt_account_is_fedramp:metadata?.chatgpt_account_is_fedramp === true}:{accounts:[{id:account,plan_type:plan,workspace_backend_origin:new URL(selected.base_url).protocol === 'https:' ? new URL(selected.base_url).origin:'https://chatgpt.com',account_routing_override:'NO_CONSTRAINT'}],account_ordering:[account],default_account_id:account};
         return Response.json(body);
       }
-      const spending = tracksUsage && admitInference ? await admitInference(tokenId, {
-        ...document, model: document?.model ?? candidate.model ?? resourceRecord?.model,
-      }) : undefined;
+      const model = document?.model ?? candidate.model ?? resourceRecord?.model ?? candidate.default_model;
+      const estimate = tracksUsage && estimateRequestBudget({ ...document, model });
+      const spending = estimate && routeSpending(core, configuration().pricing, model, candidate, estimate);
+      const priced = spending && spending.priced;
+      const reserve = tracksUsage && typeof model === 'string' && model.trim() ? estimate.total : 0;
+      const admission = admitsSpending && await core.tokens.admitSpending(tokenId, reserve, spending.quoteList, spending.quote);
+      if (tracksUsage && !admitsSpending && tokenId && core.tokens?.admit) {
+        const denial = await core.tokens.admit(tokenId, reserve);
+        if (typeof denial === 'string' && denial !== 'admitted' || denial === false) {
+          const error = new ProtocolError(typeof denial === 'string' ? denial : 'Token budget exceeded', 429);
+          error.code = typeof denial === 'string' ? denial : 'token_limit_exceeded';
+          throw error;
+        }
+      }
+      if (admission && admission.verdict !== 'admitted') throw spendingError(admission, model);
+      let settlement;
+      const receipt = spending && {
+        priced,
+        settle: usage => settlement ??= (async () => {
+          const money = admission?.budgeted ? spending.settlement(admission.reserved_microusd, usage) : undefined;
+          if (tokenId) await core.tokens?.settle?.(tokenId, reserve, usage?.total ?? 0, money);
+          return spending.receipt(usage, claims.record?.budget?.basis, money);
+        })(),
+      };
       const controller = new AbortController(), abort = () => controller.abort(request.signal.reason);
       request.signal.addEventListener('abort',abort,{once:true});
       if (request.signal.aborted) abort();
@@ -420,7 +445,7 @@ export function createNativeService({core,authorize,routingContext,admitInferenc
       const codexCreate = request.method === 'POST' && path === '/api/services/codex/v1/responses';
       const codexCompact = request.method === 'POST' && path === '/api/services/codex/v1/responses/compact';
       const upstreamHeaders = nativeRequestHeaders(request.headers,candidate);
-      if (identityResponse || codexCreate || codexCompact || spending?.rate) upstreamHeaders.set('accept-encoding','identity');
+      if (identityResponse || codexCreate || codexCompact || receipt?.priced) upstreamHeaders.set('accept-encoding','identity');
       try {
         const endpoint = nativeURL(selected.base_url,service,conversation?.forwardPath ?? path,url.search);
         const send = signal => upstreamFetch(endpoint,{method:request.method,headers:upstreamHeaders,...(['GET','HEAD'].includes(request.method) ? {} : {body:bytes}),signal,redirect:'manual'});
@@ -428,9 +453,9 @@ export function createNativeService({core,authorize,routingContext,admitInferenc
           ? await retryCodexCapacity(send,controller.signal,codexCreate)
           : await send(controller.signal);
       }
-      catch { cleanup(); await spending?.settle(); throw new ProtocolError('Native upstream request failed',502); }
+      catch { cleanup(); await receipt?.settle(); throw new ProtocolError('Native upstream request failed',502); }
       const headers = nativeResponseHeaders(upstream.headers);
-      if (!upstream.ok || !upstream.body) await spending?.settle();
+      if (!upstream.ok || !upstream.body) await receipt?.settle();
       if (conversation) {
         let raw;
         try { raw = await boundedBytes(upstream,maxBodyBytes); }
@@ -481,32 +506,32 @@ export function createNativeService({core,authorize,routingContext,admitInferenc
         }
         return new Response([204,205,304].includes(upstream.status) ? null : raw,{status:upstream.status,headers});
       }
-      if(tracksUsage && upstream.ok && upstream.body && (spending || tokenId && core.tokens?.settle)) {
+      if (receipt && upstream.ok && upstream.body) {
         const contentType = upstream.headers.get('content-type')?.toLowerCase() ?? '';
         const responseStream = contentType.includes('text/event-stream') || codexCreate && document?.stream;
         const usage = new UsageTracker({ maxBytes: maxResponseBytes });
-        if (spending?.rate && !responseStream && /(?:\/|\+)json(?:;|$)/.test(contentType)) {
+        if (receipt.priced && !responseStream && /(?:\/|\+)json(?:;|$)/.test(contentType)) {
           let inspected;
-          try { inspected = await inspectNativeJson(upstream.body, maxResponseBytes, spending.settle); }
+          try { inspected = await inspectNativeJson(upstream.body, maxResponseBytes, receipt.settle); }
           catch {
             cleanup();
-            await spending.settle();
+            await receipt.settle();
             throw new ProtocolError('Upstream response could not be read', 502);
           }
           if (inspected.raw) {
             try { usage.observe(JSON.parse(inspected.raw.toString('utf8'))); } catch { /* Leave malformed bodies for the existing relay validation. */ }
-            const usd = await spending.settle(usage.pricedSettlement());
+            const usd = await receipt.settle(usage.pricedSettlement());
             if (usd !== undefined) headers.set('x-router-cost-usd', String(usd));
           }
           upstream = new Response(inspected.raw ?? inspected.stream, { status: upstream.status, headers: upstream.headers });
-        } else if (spending && responseStream) {
+        } else if (responseStream) {
           const limit = path.includes('/images/') ? maxResponseBytes : Math.min(maxResponseBytes, 1024 * 1024);
-          const stream = settleNativeResponseStream(upstream.body, usage, spending, limit);
+          const stream = settleNativeResponseStream(upstream.body, usage, receipt, limit);
           if (!contentType.includes('text/event-stream')) headers.set('content-type', 'text/event-stream');
           upstream = new Response(stream, { status: upstream.status, headers });
         } else {
-          const reader=upstream.body.getReader();let settled=false;
-          const settle=async()=>{if(settled)return;settled=true;if(spending)await spending.settle(usage.pricedSettlement());else await core.tokens.settle(tokenId,0,usage.finish().tokens);};
+          const reader=upstream.body.getReader();
+          const settle=()=>receipt.settle(usage.pricedSettlement());
           const measured=new ReadableStream({async pull(c){try{const {done,value}=await reader.read();if(done){await settle();reader.releaseLock();c.close();}else{usage.feed(value);c.enqueue(value);}}catch(error){await settle();c.error(error);}},async cancel(reason){await settle();await reader.cancel(reason);reader.releaseLock();}});
           upstream=new Response(measured,{status:upstream.status,headers:upstream.headers});
         }

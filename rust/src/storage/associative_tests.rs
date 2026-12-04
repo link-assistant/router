@@ -157,8 +157,10 @@ fn a_token_budget_roundtrips_through_text_and_links() {
         5_000_000,
         crate::token_budget::BudgetReset::Daily,
         1_700_006_400,
-    );
+    )
+    .with_basis(crate::token_budget::BudgetBasis::Actual);
     budget.spent_microusd = 1_250_000;
+    budget.spent_actual_microusd = Some(1_000_000);
     budget.reserved_microusd = 75;
     record.budget = Some(budget);
 

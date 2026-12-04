@@ -1,5 +1,5 @@
 use super::{
-    BudgetReset, DAY_SECONDS, ModelPrice, PricedUsage, TokenBudget, limit_from_usd,
+    BudgetBasis, BudgetReset, DAY_SECONDS, ModelPrice, PricedUsage, TokenBudget, limit_from_usd,
     microusd_to_usd, usd_to_microusd,
 };
 
@@ -160,4 +160,23 @@ fn reported_usage_is_priced_per_part() {
         15_000,
         "an unsplit total is charged at the dearest rate"
     );
+}
+
+#[test]
+fn an_old_budget_carries_historical_list_spend_into_the_actual_ledger() {
+    let mut budget: TokenBudget = serde_json::from_value(serde_json::json!({
+        "limit_microusd": 1000, "spent_microusd": 700, "reset": "daily",
+        "period_started_at": 86400
+    }))
+    .expect("legacy record");
+    assert_eq!(budget.basis, BudgetBasis::List);
+    assert_eq!(budget.actual_spent(), 700);
+    budget = budget.with_basis(BudgetBasis::Actual);
+    budget.settle_both(86_500, 0, 200, 80);
+    assert_eq!(budget.spent_microusd, 900);
+    assert_eq!(budget.actual_spent(), 780);
+    assert_eq!(budget.remaining(), 220);
+    budget.roll(172_800);
+    assert_eq!(budget.spent_microusd, 0);
+    assert_eq!(budget.actual_spent(), 0);
 }

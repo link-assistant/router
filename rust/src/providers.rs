@@ -97,6 +97,10 @@ pub struct ProviderRecord {
     /// Subscriber allowed to spend this personal Coding Plan credential.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subscriber_id: Option<String>,
+    /// Factor used to calculate actual inference cost from list price.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "Option<f64>")]
+    pub cost_multiplier: Option<crate::token_budget::CostMultiplier>,
     /// Explicit acknowledgement that z.ai has not documented intermediary use.
     #[serde(default)]
     pub intermediary_risk_acknowledged: bool,
@@ -124,6 +128,7 @@ impl ProviderRecord {
             has_encrypted_api_key: self.encrypted_api_key.is_some(),
             enabled: self.enabled,
             subscriber_id: self.subscriber_id.clone(),
+            cost_multiplier: self.cost_multiplier,
             intermediary_risk_acknowledged: self.intermediary_risk_acknowledged,
             unsupported_clients: self.unsupported_clients.clone(),
         }
@@ -166,6 +171,10 @@ pub struct RedactedProviderRecord {
     pub enabled: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub subscriber_id: Option<String>,
+    /// Factor used to calculate actual inference cost from list price.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "Option<f64>")]
+    pub cost_multiplier: Option<crate::token_budget::CostMultiplier>,
     pub intermediary_risk_acknowledged: bool,
     pub unsupported_clients: Vec<String>,
 }
@@ -194,6 +203,10 @@ pub struct ProviderUpsert {
     pub enabled: Option<bool>,
     #[serde(default)]
     pub subscriber_id: Option<String>,
+    /// Factor used to calculate actual inference cost from list price.
+    #[serde(default)]
+    #[schemars(with = "Option<f64>")]
+    pub cost_multiplier: Option<crate::token_budget::CostMultiplier>,
     #[serde(default, alias = "intermediary_risk_acknowledged")]
     pub acknowledge_intermediary_risk: Option<bool>,
     #[serde(default, alias = "unsupported_clients")]
@@ -214,6 +227,8 @@ pub struct ResolvedProvider {
     pub supported_clients: Vec<String>,
     pub api_key: Option<String>,
     pub subscriber_id: Option<String>,
+    /// Factor used to calculate actual inference cost from list price.
+    pub cost_multiplier: Option<crate::token_budget::CostMultiplier>,
     pub intermediary_risk_acknowledged: bool,
     pub unsupported_clients: Vec<String>,
 }
@@ -553,6 +568,7 @@ impl ProviderStore {
             supported_clients,
             api_key,
             subscriber_id: record.subscriber_id.clone(),
+            cost_multiplier: record.cost_multiplier,
             intermediary_risk_acknowledged: record.intermediary_risk_acknowledged,
             unsupported_clients: record.unsupported_clients.clone(),
         })
@@ -658,6 +674,7 @@ impl ProviderStore {
             encrypted_api_key,
             enabled,
             subscriber_id,
+            cost_multiplier: input.cost_multiplier,
             intermediary_risk_acknowledged,
             unsupported_clients,
         })

@@ -20,6 +20,7 @@ test('openai-chat is a bindable client kind with a dollar budget', async () => {
   const issued = await tokens.issue({ client_kind: ' OpenAI-Chat ', principal_id: 'primary', account: 'primary', budget_usd: 2.5, budget_reset: 'daily' });
   assert.equal(issued.record.client_kind, 'openai-chat');
   assert.equal(issued.record.budget.reset, 'daily');
+  assert.equal(issued.record.budget.basis, 'list');
   await assert.rejects(tokens.issue({ client_kind: 'openai-chat-x', principal_id: 'primary', account: 'primary' }), /invalid client\/principal\/account binding/);
 });
 
@@ -37,7 +38,7 @@ test('a server application reaches an OpenAI-compatible provider on the OpenAI m
   t.after(() => new Promise(resolve => { upstream.close(resolve); upstream.closeAllConnections(); }));
   const config = {
     token_secret: secret, token_admin_key: 'openai-chat-operator', storage_policy: 'memory', data_dir: dir,
-    providers: [{ name: 'neuraldeep', kind: 'openai-compatible', base_url: `http://127.0.0.1:${upstream.address().port}/v1`, api_key: 'upstream-key', models: ['gpt-oss-120b'], supported_clients: ['openai-chat'] }],
+    providers: [{ name: 'neuraldeep', kind: 'openai-compatible', base_url: `http://127.0.0.1:${upstream.address().port}/v1`, api_key: 'upstream-key', models: ['gpt-oss-120b'], supported_clients: ['openai-chat'], cost_multiplier: 0.8 }],
     accounts: [{ name: 'primary', provider: 'neuraldeep' }],
     // A budgeted token only reaches a model with a known price (issue #835).
     pricing: { model: [{ name: 'gpt-oss-120b', 'input-per-mtok': 1, 'output-per-mtok': 2 }] },
@@ -45,12 +46,15 @@ test('a server application reaches an OpenAI-compatible provider on the OpenAI m
   const core = await createRouterCore({ config, env: {} }), router = createNativeRouter({ core, peer: '127.0.0.1' });
   const call = (path, body, token, method = 'POST') => router.fetch(new Request(`http://router${path}`, { method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'user-agent': 'python-httpx/0.28.1' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }));
 
-  let response = await call('/api/management/tokens/client', { client_kind: 'openai-chat', ttl_hours: 1, budget_usd: 2.5, budget_reset: 'daily' }, 'openai-chat-operator');
+  let response = await call('/api/management/tokens/client', {
+    client_kind: 'openai-chat', ttl_hours: 1, budget_usd: 2.5, budget_reset: 'daily', budget_basis: 'actual',
+  }, 'openai-chat-operator');
   assert.equal(response.status, 200, await response.clone().text());
   const issued = await response.json();
   assert.equal(issued.client_kind, 'openai-chat');
   assert.equal(issued.budget_usd, 2.5);
   assert.equal(issued.budget_reset, 'daily');
+  assert.equal(issued.budget_basis, 'actual');
 
   response = await call('/api/services/openai/v1/models', undefined, issued.token, 'GET');
   assert.equal(response.status, 200, await response.clone().text());
@@ -71,7 +75,10 @@ test('a server application reaches an OpenAI-compatible provider on the OpenAI m
   response = await call('/api/management/usage', undefined, 'openai-chat-operator', 'GET');
   const [usage] = Object.values((await response.json()).token_budgets);
   assert.equal(usage.budget_usd, 2.5);
-  assert.ok(usage.spent_usd > 0, JSON.stringify(usage));
+  assert.equal(usage.budget_basis, 'actual');
+  assert.equal(usage.spent_usd, 0.000005);
+  assert.equal(usage.spent_list_usd, 0.000005);
+  assert.equal(usage.spent_actual_usd, 0.000004);
 
   for (const path of ['/api/services/codex/v1/chat/completions', '/api/services/qwen/v1/chat/completions']) {
     response = await call(path, chat, issued.token);

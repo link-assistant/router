@@ -10,6 +10,7 @@ const add = (left, right) => Math.min(MAX, left + right);
 const sub = (left, right) => Math.max(0, left - right);
 
 export const BUDGET_RESETS = ['none', 'daily'];
+export const BUDGET_BASES = ['list', 'actual'];
 export const parseBudgetReset = raw => {
   const value = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
   return BUDGET_RESETS.includes(value) ? value : null;
@@ -18,8 +19,8 @@ export const parseBudgetReset = raw => {
 export const periodStart = (reset, now) => reset === 'daily' ? now - (((now % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS) : now;
 
 /** A fresh budget whose first period contains `now`. */
-export const newBudget = (limit_microusd, reset = 'none', now) => ({
-  limit_microusd, reset, spent_microusd: 0, reserved_microusd: 0, period_started_at: periodStart(reset, now),
+export const newBudget = (limit_microusd, reset = 'none', now, basis = 'list') => ({
+  limit_microusd, reset, basis, spent_microusd: 0, spent_actual_microusd: 0, reserved_microusd: 0, period_started_at: periodStart(reset, now),
 });
 
 export const resetAt = budget => budget.reset === 'daily' ? add(budget.period_started_at ?? 0, DAY_SECONDS) : null;
@@ -27,26 +28,55 @@ export const resetAt = budget => budget.reset === 'daily' ? add(budget.period_st
 /** Start a new period when the current one has ended; reservations stay. */
 export function roll(budget, now) {
   const end = resetAt(budget);
-  if (end != null && now >= end) { budget.spent_microusd = 0; budget.period_started_at = periodStart(budget.reset, now); }
+  if (end != null && now >= end) {
+    budget.spent_microusd = 0;
+    budget.spent_actual_microusd = 0;
+    budget.period_started_at = periodStart(budget.reset, now);
+  }
   return budget;
 }
 
-export const committed = budget => add(budget.spent_microusd ?? 0, budget.reserved_microusd ?? 0);
-export const remaining = budget => sub(budget.limit_microusd, committed(budget));
-/** `>= limit` keeps an exhausted budget refusing even a free request. */
-export const fits = (budget, quote) => committed(budget) < budget.limit_microusd && add(committed(budget), quote) <= budget.limit_microusd;
+const listSpent = budget => budget.spent_microusd ?? 0;
+const actualSpent = budget => budget.spent_actual_microusd ?? listSpent(budget);
+const basisAmount = (budget, list, actual) => budget.basis === 'actual' ? actual : list;
 
-export function settleBudget(budget, now, reserved, actual) {
+/** Reconcile token store projections without giving back money already spent. */
+export function mergeBudgets(current, other) {
+  const currentPeriod = current.period_started_at ?? 0;
+  const otherPeriod = other.period_started_at ?? 0;
+  if (otherPeriod > currentPeriod) {
+    current.period_started_at = otherPeriod;
+    current.spent_microusd = listSpent(other);
+    current.spent_actual_microusd = actualSpent(other);
+  } else if (otherPeriod === currentPeriod) {
+    current.spent_actual_microusd = Math.max(actualSpent(current), actualSpent(other));
+    current.spent_microusd = Math.max(listSpent(current), listSpent(other));
+  }
+  current.reserved_microusd = Math.max(current.reserved_microusd ?? 0, other.reserved_microusd ?? 0);
+  current.limit_microusd = Math.min(current.limit_microusd, other.limit_microusd);
+}
+
+export const committed = (budget, release = 0) => add(basisAmount(budget, listSpent(budget), actualSpent(budget)), sub(budget.reserved_microusd ?? 0, release));
+export const remaining = (budget, release = 0) => sub(budget.limit_microusd, committed(budget, release));
+/** `>= limit` keeps an exhausted budget refusing even a free request. */
+export const fits = (budget, quote, release = 0) => {
+  const held = committed(budget, release);
+  return held < budget.limit_microusd && quote <= budget.limit_microusd - held;
+};
+
+export function settleBudget(budget, now, reserved, list, actual = list) {
   roll(budget, now);
   budget.reserved_microusd = sub(budget.reserved_microusd ?? 0, reserved);
-  budget.spent_microusd = add(budget.spent_microusd ?? 0, actual);
+  budget.spent_actual_microusd = add(actualSpent(budget), actual);
+  budget.spent_microusd = add(listSpent(budget), list);
 }
 
 /** The budget a rotated token's replacement inherits; the period spend carries over. */
-export function carried(budget, limit, reset, now) {
+export function carried(budget, limit, reset, now, basis) {
   const next = roll(structuredClone(budget), now);
   next.reserved_microusd = 0;
   if (limit != null) next.limit_microusd = limit;
+  if (basis != null) next.basis = basis;
   if (reset != null && reset !== next.reset) { next.reset = reset; next.period_started_at = periodStart(reset, now); }
   return next;
 }
@@ -57,6 +87,8 @@ export function usdToMicrousd(usd) {
   return Number.isFinite(micro) && micro >= 0 && micro <= MAX ? micro : null;
 }
 export const microusdToUsd = micro => micro / MICROUSD_PER_USD;
+export const validCostMultiplier = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+export const multipliedCost = (micro, multiplier) => Math.min(MAX, Math.round(micro * multiplier));
 
 /** A finite dollar amount above zero, in micro-USD; throws the Rust wording otherwise. */
 export function limitFromUsd(usd) {
@@ -135,7 +167,27 @@ export function compilePrices(pricing = {}) {
     if (prefix != null) prefixes.push([prefix, value]); else exact.set(name, value);
   }
   prefixes.sort((left, right) => right[0].length - left[0].length);
-  return model => exact.get(model) ?? prefixes.find(([prefix]) => model.startsWith(prefix))?.[1] ?? null;
+  const providers = new Map();
+  for (const entry of pricing?.provider ?? []) {
+    const name = typeof entry?.name === 'string' ? entry.name.trim() : '';
+    if (!name || Object.keys(entry).some(key => !['name', 'cost-multiplier'].includes(key)) || !validCostMultiplier(entry['cost-multiplier'])) {
+      throw new Error('pricing provider entries need a name and a finite, non-negative cost-multiplier');
+    }
+    if (providers.has(name)) throw new Error('pricing lists a provider more than once');
+    providers.set(name, entry['cost-multiplier']);
+  }
+  const lookup = model => exact.get(model) ?? prefixes.find(([prefix]) => model.startsWith(prefix))?.[1] ?? null;
+  lookup.providerMultiplier = name => providers.get(name);
+  return lookup;
+}
+
+function spendingQuote(budget, quote, release = 0) {
+  const selected = typeof quote === 'object' && quote != null ? basisAmount(budget, quote.list, quote.actual) : quote;
+  if (selected == null) return { verdict: 'budget_price_unknown' };
+  if (!fits(budget, selected, release)) {
+    return { verdict: 'budget_exceeded', remaining_microusd: remaining(budget, release), reset_at: resetAt(budget) };
+  }
+  return { verdict: 'admitted', reserved_microusd: selected };
 }
 
 /**
@@ -145,15 +197,26 @@ export function compilePrices(pricing = {}) {
  */
 export function admitSpending(record, now, quoteMicrousd, admitRequest) {
   const budget = record?.budget;
+  let reservation;
   if (budget) {
     roll(budget, now);
-    if (quoteMicrousd == null) return { verdict: 'budget_price_unknown' };
-    if (!fits(budget, quoteMicrousd)) return { verdict: 'budget_exceeded', remaining_microusd: remaining(budget), reset_at: resetAt(budget) };
+    reservation = spendingQuote(budget, quoteMicrousd);
+    if (reservation.verdict !== 'admitted') return reservation;
   }
   const verdict = admitRequest();
-  const budgeted = verdict === 'admitted' && !!budget && quoteMicrousd != null;
-  if (budgeted) budget.reserved_microusd = add(budget.reserved_microusd ?? 0, quoteMicrousd);
-  return { verdict, budgeted };
+  if (verdict !== 'admitted' || !reservation) return { verdict, budgeted: false };
+  budget.reserved_microusd = add(budget.reserved_microusd ?? 0, reservation.reserved_microusd);
+  return { ...reservation, budgeted: true };
+}
+
+/** Reprice an admitted request before retrying it on another route. */
+export function replaceSpending(budget, now, quote, previous) {
+  roll(budget, now);
+  const reservation = spendingQuote(budget, quote, previous);
+  if (reservation.verdict === 'admitted') {
+    budget.reserved_microusd = add(sub(budget.reserved_microusd ?? 0, previous), reservation.reserved_microusd);
+  }
+  return reservation;
 }
 
 export const rfc3339 = seconds => new Date(seconds * 1000).toISOString().replace('.000Z', '+00:00');
@@ -169,12 +232,22 @@ export function budgetExceededMessage(facts) {
 
 /** One token's figures for `GET /api/management/usage` (budget_usage.rs). */
 export function budgetUsage(label, budget) {
-  return { label: label ?? '', budget_reset: budget.reset, ...clientBudgetUsage(budget) };
+  const spend = microusdToUsd(listSpent(budget));
+  return {
+    ...clientBudgetUsage(budget), label: label ?? '', budget_reset: budget.reset,
+    budget_basis: budget.basis ?? 'list', spent_usd: spend,
+    spent_list_usd: spend, spent_actual_usd: microusdToUsd(actualSpent(budget)),
+  };
 }
 
 /** The dollar figures visible to the token itself. */
 export function clientBudgetUsage(budget) {
   if (!budget) return { budget_usd: null, spent_usd: 0, reserved_usd: 0, remaining_usd: null, reset_at: null };
   const end = resetAt(budget);
-  return { budget_usd: microusdToUsd(budget.limit_microusd), spent_usd: microusdToUsd(budget.spent_microusd ?? 0), reserved_usd: microusdToUsd(budget.reserved_microusd ?? 0), remaining_usd: microusdToUsd(remaining(budget)), reset_at: end == null ? null : rfc3339(end) };
+  return {
+    budget_usd: microusdToUsd(budget.limit_microusd),
+    spent_usd: microusdToUsd(basisAmount(budget, listSpent(budget), actualSpent(budget))),
+    reserved_usd: microusdToUsd(budget.reserved_microusd ?? 0), remaining_usd: microusdToUsd(remaining(budget)),
+    reset_at: end == null ? null : rfc3339(end),
+  };
 }

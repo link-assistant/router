@@ -9,14 +9,14 @@ use std::collections::HashMap;
 use serde::Serialize;
 
 use crate::token::TokenManager;
-use crate::token_budget::{BudgetReset, TokenBudget, microusd_to_usd};
+use crate::token_budget::{BudgetBasis, BudgetReset, TokenBudget, microusd_to_usd};
 
 /// Dollar figures visible to an authenticated token.
 #[derive(Debug, Default, PartialEq, Serialize, schemars::JsonSchema)]
 pub struct ClientBudgetUsage {
     /// Spending limit, or null when the token has no dollar budget.
     pub budget_usd: Option<f64>,
-    /// Settled cost during the current period.
+    /// Settled cost during the current period on the enforced basis.
     pub spent_usd: f64,
     /// Cost reserved by requests still in flight.
     pub reserved_usd: f64,
@@ -30,7 +30,7 @@ impl ClientBudgetUsage {
     fn new(budget: &TokenBudget) -> Self {
         Self {
             budget_usd: Some(microusd_to_usd(budget.limit_microusd)),
-            spent_usd: microusd_to_usd(budget.spent_microusd),
+            spent_usd: microusd_to_usd(budget.spent_for_basis()),
             reserved_usd: microusd_to_usd(budget.reserved_microusd),
             remaining_usd: Some(microusd_to_usd(budget.remaining())),
             reset_at: budget.reset_at().map(rfc3339),
@@ -69,9 +69,18 @@ pub struct TokenBudgetUsage {
     pub budget_usd: f64,
     /// When the spent amount resets.
     pub budget_reset: BudgetReset,
-    /// Cost settled during the current period, in USD.
+    /// Ledger enforced by the limit.
+    #[schemars(default)]
+    pub budget_basis: BudgetBasis,
+    /// List cost settled during the current period, in USD.
     pub spent_usd: f64,
-    /// Cost reserved by requests still in flight, in USD.
+    /// List cost settled during the current period, in USD.
+    #[schemars(default)]
+    pub spent_list_usd: f64,
+    /// Cost settled at the selected providers' rates, in USD.
+    #[schemars(default)]
+    pub spent_actual_usd: f64,
+    /// Cost reserved by requests still in flight on the enforced basis, in USD.
     pub reserved_usd: f64,
     /// What new requests may still reserve this period, in USD.
     pub remaining_usd: f64,
@@ -89,7 +98,10 @@ impl TokenBudgetUsage {
             label: label.to_string(),
             budget_usd: microusd_to_usd(budget.limit_microusd),
             budget_reset: budget.reset,
+            budget_basis: budget.basis,
             spent_usd: microusd_to_usd(budget.spent_microusd),
+            spent_list_usd: microusd_to_usd(budget.spent_microusd),
+            spent_actual_usd: microusd_to_usd(budget.actual_spent()),
             reserved_usd: microusd_to_usd(budget.reserved_microusd),
             remaining_usd: microusd_to_usd(budget.remaining()),
             reset_at: budget.reset_at().map(rfc3339),

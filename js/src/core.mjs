@@ -112,6 +112,7 @@ export class RouterCore {
       provider:provider.name,kind:provider.kind,account:account.name,base_url:provider.base_url,baseUrl:provider.base_url,
       api_key:account.api_key ?? provider.api_key,apiKey:account.api_key ?? provider.api_key,protocol:provider.protocol,
       headers:{...account.policy.headers},supported_clients:provider.supported_clients,default_model:provider.default_model,
+      cost_multiplier:provider.cost_multiplier,
     })));
     for (const candidate of candidates) {
       const subscription = !['openai-compatible','openai','litellm'].includes(candidate.kind);

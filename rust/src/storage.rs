@@ -659,6 +659,7 @@ pub use dual::DualTokenStore;
 #[path = "storage_spend.rs"]
 mod spend;
 pub use spend::{RecordUpdate, Spend, SpendAdmission, admit_request_spending, settle_spending};
+pub(crate) use spend::{SpendQuote, admit_priced_request, settle_priced_spending};
 
 /// Crash-recoverable dual-format store used by the default persistence mode.
 /// A journal containing the complete target state is synced before either

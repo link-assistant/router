@@ -197,7 +197,7 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
         )
         .await
         {
-            Ok((target, _)) => target,
+            Ok((target, _, _)) => target,
             Err(response) => return response,
         };
         let Ok(policy) = crate::proxy::model_policy_for_claims(&state, &claims) else {
@@ -288,7 +288,7 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
         Ok(destination) => destination,
         Err(response) => return response,
     };
-    let (mut target, destination) = match target(
+    let (mut target, destination, multiplier) = match target(
         &state,
         &headers,
         &claims,
@@ -362,20 +362,46 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
         body
     };
     let usage = if tracks_usage {
+        use crate::spend_admission::ProviderCost;
+
+        let pricing = match &destination {
+            AffinityDestination::StoredProvider {
+                name,
+                provider_kind,
+                ..
+            } => ProviderCost::registered(name, *provider_kind, multiplier),
+            AffinityDestination::Subscription { .. } => {
+                ProviderCost::upstream(crate::config::UpstreamProvider::Codex)
+            }
+        };
         let document = body
             .routing_bytes()
             .and_then(|bytes| serde_json::from_slice(bytes).ok())
             .unwrap_or(serde_json::Value::Null);
-        if document
+        let has_model = document
             .get("model")
             .and_then(serde_json::Value::as_str)
-            .is_some_and(|model| !model.trim().is_empty())
-        {
-            let reservation =
-                match crate::spend_admission::admit(&state, &claims.sub, &document, None) {
-                    Ok(reservation) => reservation,
-                    Err(error) => return crate::token_http::budget_error_response(&error),
-                };
+            .is_some_and(|model| !model.trim().is_empty());
+        let prices_request = if !has_model && path.ends_with("/responses/compact") {
+            match state.token_manager.budget_for(&claims.sub) {
+                Ok(budget) => budget.is_some(),
+                Err(error) => return crate::token_http::budget_error_response(&error),
+            }
+        } else {
+            has_model
+        };
+        if prices_request {
+            let reservation = match crate::spend_admission::admit_on_route(
+                &state,
+                &claims.sub,
+                &document,
+                None,
+                pricing,
+                || None,
+            ) {
+                Ok(reservation) => reservation,
+                Err(error) => return crate::token_http::budget_error_response(&error),
+            };
             if reservation.is_priced() {
                 target.headers.insert(
                     axum::http::header::ACCEPT_ENCODING,
@@ -389,7 +415,7 @@ async fn forward(state: AppState, request: Request, service: Service) -> Respons
             }
             Some(crate::usage::UsageTracker::new(
                 state.token_manager.clone(),
-                claims.sub,
+                &claims.sub,
             ))
         }
     } else {

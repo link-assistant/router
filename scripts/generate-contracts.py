@@ -80,6 +80,13 @@ def generate(catalog):
     ref = lambda name: {'$ref': '#/components/schemas/' + name}
     issue = obj({key: {} for key in ['token', 'ttl_hours', 'label', 'account', 'max_requests', 'max_tokens', 'rate_limit_per_minute', 'scope', 'budget_usd', 'budget_reset']}, ['token'])
     issue['properties']['token'] = STRING
+    issue['properties']['budget_basis'] = {
+        'anyOf': [ref('IssueTokenRequest_BudgetBasis'), {'type': 'null'}],
+    }
+    client_issue = obj({key:{} for key in ['token','ttl_hours','label','client_kind','principal_id','model_policy','budget_usd','budget_reset']}, ['token','client_kind','principal_id'])
+    client_issue['properties']['budget_basis'] = {
+        'anyOf': [ref('IssueClientTokenRequest_BudgetBasis'), {'type': 'null'}],
+    }
     components.update({
         'Output': OUTPUT,
         'Version': obj({'version': STRING, 'source_commit': {'type': 'string', 'pattern': '^([a-f0-9]{40}|unknown)$'}}, ['version', 'source_commit']),
@@ -90,7 +97,7 @@ def generate(catalog):
         'OpaqueVendorPayload': {'description':'Native vendor payload passed through unchanged. Vendor-defined extensions are intentional.', 'x-router-opaque-vendor-payload':True},
         'ProviderProvisionResponse': obj({**components['ProviderRecord']['properties'], 'outcome':{'enum':['created','replaced','already_present']}}, [*components['ProviderRecord'].get('required',[]), 'outcome']),
         'TokenIssued': issue,
-        'ClientTokenIssued': obj({key:{} for key in ['token','ttl_hours','label','client_kind','principal_id','model_policy','budget_usd','budget_reset']}, ['token','client_kind','principal_id']),
+        'ClientTokenIssued': client_issue,
         'AdminSummary': obj({key:{} for key in ['version','upstream_provider','upstream_base_url','accounts','claude_credential','subscription','login_api_enabled','admin','emergency_auth','management_bans']}, ['version','admin']),
         'Accounts': obj({'accounts':array(obj({key:{} for key in ['name','home','healthy','credential','used','request_limit','remaining_requests','last_error','cooldown_remaining_seconds','cooldown_reason','cooldown_until_unix','model_cooldowns','paused','pause','windows','routing_policy','routing_policy_error']}, ['name','healthy'])), 'credentials':array(obj({'name':STRING,'home':STRING,'credential':STRING,'healthy':BOOL}, ['name','healthy'])), 'note':STRING}, ['accounts']),
         'AccountPause': obj({'account':STRING,'paused':BOOL,'until_unix':{'type':['integer','null']}}, ['account','paused']),
@@ -231,7 +238,7 @@ def generate(catalog):
             if method == 'POST' and re.search(r'/(?:chat/completions|messages|responses(?:/compact)?|images/(?:generations|edits|variations)|audio/(?:transcriptions|translations|speech)|alpha/search)$|:(?:generateContent|streamGenerateContent)$', path):
                 op['responses']['200']['headers'] = {'x-router-cost-usd': {
                     'schema': {'type': 'number', 'minimum': 0},
-                    'description': 'Settled USD cost when a model price and non-streamed usage are available.',
+                    'description': 'Settled USD cost on the token’s budget basis (list by default), when a model price and non-streamed usage are available.',
                 }}
             if route['auth'] == 'ConfigWrite':
                 if method == 'PATCH':
@@ -263,11 +270,13 @@ def generate(catalog):
     nullable_amount = {'type': ['number', 'null'], 'minimum': 0}
     amount = {'type': 'number', 'minimum': 0}
     budget_fields = {
-        'budget_usd': nullable_amount, 'spent_usd': amount, 'reserved_usd': amount,
+        'budget_usd': nullable_amount,
+        'spent_usd': {**amount, 'description': 'Settled USD during the current period on the enforced basis.'},
+        'reserved_usd': amount,
         'remaining_usd': nullable_amount, 'reset_at': {'type': ['string', 'null'], 'format': 'date-time'},
     }
     spec['components']['schemas'] = {**components, 'ClientBudgetUsage': obj(budget_fields, budget_fields)}
-    spec['x-router-streams']['sse']['cost_usd'] = 'Settled USD cost in the final usage object when a model price and final usage are available.'
+    spec['x-router-streams']['sse']['cost_usd'] = 'Settled USD cost on the token’s budget basis (list by default) in the final usage object, when a model price and final usage are available.'
     write('openapi/router.yaml',spec)
     embedded = ['//! Generated offline contracts; regenerate with scripts/generate-contracts.py.', '#[rustfmt::skip]', 'pub(super) const CLI_SCHEMAS: &[(&str, &str)] = &[']
     for operation in catalog['operations'] + [{'name':'cli-error'}]:

@@ -9,7 +9,7 @@ import { translateStream, monitorNativeStream } from './streams.mjs';
 import { ResponsesStore, responseOwner, normalizeResponseInput } from './responses.mjs';
 import { createNativeService,boundedBytes,isIngressNetworkHeader } from './native-service.mjs';
 import {estimateRequestBudget} from './token-reservation.mjs';
-import { compilePrices, cost, microusdToUsd, pricedUsage, quote } from './token-budget.mjs';
+import { routeSpending } from './route-spending.mjs';
 import { spendingError } from './tokens.mjs';
 import {requestErrorAction,retryableStatus} from './accounts.mjs';
 import {managementOperation} from './http-management.mjs';
@@ -27,17 +27,6 @@ import {isGeolocationHeader,sharesGeolocation,sanitizeGeolocation} from './geolo
 import {createSensitiveDataProtection,opaqueSensitiveDataRoute,protectsSensitiveData} from './sensitive-data.mjs';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
-// Compiled `pricing` overrides, recompiled only when the runtime document changes.
-const compiledPrices = new WeakMap();
-const modelPrices = pricing => {
-  if (!pricing || typeof pricing !== 'object') return () => null;
-  if (!compiledPrices.has(pricing)) {
-    try { compiledPrices.set(pricing, compilePrices(pricing)); }
-    catch (error) { throw new ProtocolError(`Invalid pricing configuration: ${error.message}`, 500); }
-  }
-  return compiledPrices.get(pricing);
-};
-const priceNames = model => { const name = typeof model === 'string' ? model.trim() : ''; const bare = name.startsWith('models/') ? name.slice(7) : ''; return [name, bare].filter(Boolean); };
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...headers } });
 const redactedKeys = /(?:api[_-]?key|password|secret|authorization|credential|cookie|(?:access|refresh|id)[_-]?token|^token$)/i;
 export function redact(value) {
@@ -175,7 +164,7 @@ export function createNativeRouter(options = {}) {
     if (pin !== undefined && (typeof pin !== 'string' || !pin)) throw new ProtocolError('Configured service provider pin is invalid', 500);
     return { client, principalAccount: claims.account ?? undefined, provider: pin, service, path };
   }
-  const nativeService = createNativeService({core,authorize,routingContext,admitInference,fetch:upstreamFetch,maxBodyBytes,maxResponseBytes,timeoutMs,affinities:options.affinities ?? core.affinities,identityResponse:privacy !== null});
+  const nativeService = createNativeService({core,authorize,routingContext,configuration,fetch:upstreamFetch,maxBodyBytes,maxResponseBytes,timeoutMs,affinities:options.affinities ?? core.affinities,identityResponse:privacy !== null});
   async function models(request, claims) {
     if ((claims.sub ?? claims.id) && !claims.record && !(claims.label==='emergency-bypass' && claims.sub?.startsWith('emergency-bypass-'))) throw new ProtocolError('Durable model authority is unavailable', 403);
     const context = routingContext(request, claims);
@@ -213,7 +202,26 @@ export function createNativeRouter(options = {}) {
       if(body.sliding_expiry)input.sliding_window_seconds=(body.ttl_hours ?? 24)*3600;
       if(body.run_lease)input.run_lease_seconds=body.run_lease_seconds ?? 120;
       const result = await core.tokens.issue(input);
-      return json({token:typeof result === 'string' ? result : result.token,ttl_hours:body.ttl_hours ?? 24,label:result.record?.label ?? body.label ?? '',...(client ? {client_kind:result.record?.client_kind ?? body.client_kind,principal_id:'primary',model_policy:result.record?.model_policy ?? input.model_policy ?? {}} : {account:body.account ?? null,max_requests:body.max_requests ?? null,max_tokens:body.max_tokens ?? null,rate_limit_per_minute:body.rate_limit_per_minute ?? null,scope:body.scope ?? ''}),budget_usd:result.record?.budget ? microusdToUsd(result.record.budget.limit_microusd) : null,budget_reset:result.record?.budget?.reset ?? null});
+      const record = result.record, budget = record?.budget;
+      return json({
+        token: typeof result === 'string' ? result : result.token,
+        ttl_hours: body.ttl_hours ?? 24,
+        label: record?.label ?? body.label ?? '',
+        ...(client ? {
+          client_kind: record?.client_kind ?? body.client_kind,
+          principal_id: 'primary',
+          model_policy: record?.model_policy ?? input.model_policy ?? {},
+        } : {
+          account: body.account ?? null,
+          max_requests: body.max_requests ?? null,
+          max_tokens: body.max_tokens ?? null,
+          rate_limit_per_minute: body.rate_limit_per_minute ?? null,
+          scope: body.scope ?? '',
+        }),
+        budget_usd: budget ? microusdToUsd(budget.limit_microusd) : null,
+        budget_reset: budget?.reset ?? null,
+        budget_basis: budget ? budget.basis ?? 'list' : null,
+      });
     }
     if (path === '/api/management/tokens/revoke' && method === 'POST') {const id=body.id ?? body.token_id;await core.tokens.revoke(id);return json({revoked:id});}
     if (['/api/management/tokens/rotate','/api/management/tokens/rotate-client'].includes(path) && method === 'POST') {
@@ -267,33 +275,6 @@ export function createNativeRouter(options = {}) {
     if (path === '/api/management/usage' && method === 'GET') return json({ ...counters, token_budgets: await core.tokens?.budgetUsages?.() ?? {} });
     throw new ProtocolError('Route not found', 404);
   }
-  async function admitInference(tokenId, body) {
-    const estimate = estimateRequestBudget(body);
-    const reserve = typeof body.model === 'string' && body.model.trim() ? estimate.total : 0;
-    // Dollar budgets (issue #835, src/spend_admission.rs): an operator
-    // `pricing` override wins over the catalog price the core reports, for
-    // the model as sent and then without a Gemini-style `models/` prefix.
-    let rate;
-    const priceOf = () => rate === undefined ? (rate = priceNames(body.model).map(modelPrices(configuration().pricing)).find(Boolean) ?? priceNames(body.model).map(name => core.modelPrice?.(name)).find(Boolean) ?? null) : rate;
-    let budgeted = false, quoted = 0;
-    if (tokenId && core.tokens?.admitSpending) {
-      const admission = await core.tokens.admitSpending(tokenId, reserve, () => { const price = priceOf(); quoted = price ? quote(price, estimate.input, estimate.output) : 0; return price ? quoted : null; });
-      if (admission.verdict !== 'admitted') throw spendingError(admission, body.model, Math.floor(clock()/1000));
-      budgeted = admission.budgeted;
-    } else if (tokenId && core.tokens?.admit) {
-      const denial = await core.tokens.admit(tokenId, reserve);
-      if (typeof denial === 'string' && denial !== 'admitted' || denial === false) { const error = new ProtocolError(typeof denial === 'string' ? denial : 'Token budget exceeded', 429); error.code = typeof denial === 'string' ? denial : 'token_limit_exceeded'; throw error; }
-    }
-    const rateForRequest = priceOf();
-    let settlement;
-    const settle = measured => settlement ??= (async () => {
-      const actual = rateForRequest && measured ? cost(rateForRequest, pricedUsage(measured)) : null;
-      const money = budgeted ? [{ budgeted, reserved_microusd: quoted, actual_microusd: actual ?? 0 }] : [];
-      if (tokenId && core.tokens?.settle) await core.tokens.settle(tokenId, reserve, measured?.total ?? 0, ...money);
-      return actual !== null && measured.reported ? microusdToUsd(actual) : undefined;
-    })();
-    return { rate: rateForRequest, settle };
-  }
   async function inference(request, source, body) {
     if (typeof body.model !== 'string' || !body.model.trim()) throw new ProtocolError('model must be a nonempty string');
     if (['chat','anthropic'].includes(source) && !Array.isArray(body.messages)) throw new ProtocolError('messages must be an array');
@@ -317,20 +298,54 @@ export function createNativeRouter(options = {}) {
     const context = { ...routingContext(request, claims), model: body.model, protocol: source, sessionKey: request.headers.get('x-router-session') ?? undefined, exclude: [] };
     const candidates = core.candidates ? await core.candidates(context) : [await core.route(context)];
     if (!candidates?.length) throw new ProtocolError('No eligible upstream account for this model', 503);
-    const { rate: rateForRequest, settle } = await admitInference(claims.sub ?? claims.id, body);
-    let finalError,finalResponse,capacityBudget;
+    const estimate = estimateRequestBudget(body), reserve = estimate.total;
+    const tokenId = claims.sub ?? claims.id;
+    const basis = claims.record?.budget?.basis;
+    let admitted = false, budgeted = false, reservedMoney, spending;
+    if (tokenId && !core.tokens?.admitSpending && core.tokens?.admit) {
+      const denial = await core.tokens.admit(tokenId, reserve);
+      if (typeof denial === 'string' && denial !== 'admitted' || denial === false) { const error = new ProtocolError(typeof denial === 'string' ? denial : 'Token budget exceeded', 429); error.code = typeof denial === 'string' ? denial : 'token_limit_exceeded'; throw error; }
+      admitted = true;
+    }
+    let settlement;
+    const settle = usage => settlement ??= (async () => {
+      const money = budgeted ? spending.settlement(reservedMoney, usage) : undefined;
+      if (tokenId && (admitted || !core.tokens?.admitSpending) && core.tokens?.settle) {
+        await core.tokens.settle(tokenId, reserve, usage?.total ?? 0, ...(money ? [money] : []));
+      }
+      return spending?.receipt(usage, basis, money);
+    })();
+    let finalError,finalResponse,capacityBudget,budgetError;
     try {
       const retryOverride=core.accounts?.records?.get(candidates[0].account)?.policy?.request_retry;
       const principalBound=context.principalAccount && !['openai-compatible','openai','litellm','lefine','z.ai-coding-plan'].includes(candidates[0].kind ?? candidates[0].provider_kind);
       const attemptLimit = context.pinnedAccount || principalBound || retryOverride===0 || configuration().account_failover === false && !(retryOverride>0) ? 1 : retryOverride!=null?retryOverride+1:Math.max(1, Math.min(100, maxAttempts));
       for (const rawCandidate of candidates.slice(0, attemptLimit)) {
+        const nextSpend = routeSpending(core, configuration().pricing, body.model, rawCandidate, estimate);
+        if (tokenId && core.tokens?.admitSpending && (!admitted || budgeted && core.tokens.replaceSpending)) {
+          const admission = admitted
+            ? await core.tokens.replaceSpending(tokenId, reservedMoney ?? 0, nextSpend.quote)
+            : await core.tokens.admitSpending(tokenId, reserve, nextSpend.quoteList, nextSpend.quote);
+          if (admission.verdict !== 'admitted') {
+            const error = spendingError(admission, body.model, Math.floor(clock()/1000));
+            if (!['budget_exceeded', 'budget_price_unknown'].includes(admission.verdict)) throw error;
+            budgetError = error;
+            continue;
+          }
+          budgeted = admitted || admission.budgeted;
+          admitted = true;
+          reservedMoney = admission.reserved_microusd;
+          spending = nextSpend;
+          budgetError = undefined;
+        }
+        if (!budgeted) spending = nextSpend;
         let candidate = rawCandidate;
         try { candidate = core.prepareCandidate ? await core.prepareCandidate(rawCandidate) : rawCandidate; }
         catch (error) { finalError = new ProtocolError('Upstream credential is unavailable', error.status ?? 502); await core.reportFailure?.(rawCandidate, { status: finalError.status, scope: 'account' }); continue; }
         let protocol, payload;
         try {
           protocol = protocolOf(candidate); payload = translateRequest(body, source, protocol, candidate.model ?? body.model);
-          if (body.stream && protocol === 'chat' && rateForRequest) payload.stream_options = { ...payload.stream_options, include_usage: true };
+          if (body.stream && protocol === 'chat' && spending?.priced) payload.stream_options = { ...payload.stream_options, include_usage: true };
         }
         catch (error) { if (!(error instanceof ProtocolError)) throw error; finalError = error; continue; }
         const controller = new AbortController(), abort = () => controller.abort(request.signal.reason);
@@ -431,6 +446,7 @@ export function createNativeRouter(options = {}) {
         if (retain) responseStore.save(namespace, owner, result, responseInput);
         return json(result, response.status, headers);
       }
+      if (budgetError) throw budgetError;
       if(finalResponse){await settle();return finalResponse;}
       throw finalError ?? new ProtocolError('All upstream accounts are unavailable', 503);
     } catch (error) { await settle(); throw error; }
@@ -592,7 +608,7 @@ export function createNativeRouter(options = {}) {
           const policy = await privacy.protect(request,bearer(headers) ?? headers.get('x-goog-api-key'),maxBodyBytes,true);
           return {...await nativeService.websocketTarget(policy.request),privacy:policy};
         };
-        relayWebSocket(incoming,socket,head,{target,authorize:model=>authorize(request,false,model),core,maxMessageBytes:maxBodyBytes,timeoutMs:Math.min(timeoutMs,15000)}).catch(()=>socket.destroy());
+        relayWebSocket(incoming,socket,head,{target,authorize:model=>authorize(request,false,model),core,configuration,maxMessageBytes:maxBodyBytes,timeoutMs:Math.min(timeoutMs,15000)}).catch(()=>socket.destroy());
       });
       try { await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, host, () => { server.off('error', reject); resolve(); }); }); }
       catch (error) { server = undefined; throw error; }

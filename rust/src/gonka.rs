@@ -416,10 +416,8 @@ pub fn provider_error(status: StatusCode, message: &crate::translation_core::Str
         .into_response()
 }
 
-/// Forward an `OpenAI`-dialect request to the Gonka upstream.
-///
-/// Client auth stays on the router's own `la_sk_...` tokens; the upstream call
-/// uses the separately configured broker API key.
+/// Forward an `OpenAI` request to Gonka using the configured broker API key.
+/// Router client credentials are validated locally.
 pub(crate) async fn forward_openai(
     state: &AppState,
     headers: &HeaderMap,
@@ -448,11 +446,17 @@ pub(crate) async fn forward_openai(
         .filter(|model| !model.is_empty())
         .unwrap_or(&gonka.model)
         .to_string();
-    let mut reservation =
-        match crate::spend_admission::admit(state, &claims.sub, &body, Some(&priced_model)) {
-            Ok(reservation) => reservation,
-            Err(e) => return crate::token_http::budget_error_response(&e),
-        };
+    let mut reservation = match crate::spend_admission::admit_on_route(
+        state,
+        &claims.sub,
+        &body,
+        Some(&priced_model),
+        crate::spend_admission::ProviderCost::upstream(crate::config::UpstreamProvider::Gonka),
+        || None,
+    ) {
+        Ok(reservation) => reservation,
+        Err(e) => return crate::token_http::budget_error_response(&e),
+    };
     crate::audit::record_authorised_request(state, &claims, surface, path, Some(&body));
 
     let mut body = with_default_model(body, &gonka.model);

@@ -649,7 +649,7 @@ async fn native_http_usage_is_settled_without_rewriting_the_response() {
         },
         Some(crate::usage::UsageTracker::new(
             state.token_manager.clone(),
-            token_id.clone(),
+            &token_id,
         )),
         false,
     )

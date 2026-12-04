@@ -78,7 +78,10 @@ curl -s -X POST http://localhost:8080/api/management/tokens/client \
        "budget_usd":5,"budget_reset":"daily"}' | jq .
 ```
 
-The response echoes `client_kind`, `budget_usd` and `budget_reset`.
+The response echoes `client_kind`, `budget_usd`, `budget_reset` and
+`budget_basis`. The default basis is `"list"`. Set `"budget_basis":"actual"`
+in the issuance request to enforce the provider-adjusted amount.
+See [dollar budgets](dollar-budgets.md).
 `allowed_models` pins the token to exact model ids, as for any client token.
 `POST /api/management/tokens/rotate-client` replaces the token and carries the
 current period's spend over.

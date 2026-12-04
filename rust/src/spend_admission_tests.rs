@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::*;
 use crate::model_catalog::CatalogRecord;
 use crate::subscription::SubscriptionProvider;
-use crate::token_budget::{BudgetReset, TokenBudget};
+use crate::token_budget::{BudgetBasis, BudgetReset, TokenBudget};
 
 /// $5 input, $0.50 cached input, $25 output per million tokens.
 const PRICED: ModelPrice = ModelPrice {
@@ -97,7 +97,7 @@ async fn http_cost_matches_the_stream_and_the_calling_tokens_budget() {
 
     let root = tempfile::tempdir().expect("data dir");
     let state = state(root.path());
-    let make_token = |limit| {
+    let make_token = |limit, basis| {
         let bearer = state
             .token_manager
             .issue_token(1, "spender")
@@ -109,18 +109,35 @@ async fn http_cost_matches_the_stream_and_the_calling_tokens_budget() {
             .sub;
         state
             .token_manager
-            .set_budget(&id, Some(&TokenBudget::new(limit, BudgetReset::None, 0)))
+            .set_budget(
+                &id,
+                Some(&TokenBudget::new(limit, BudgetReset::None, 0).with_basis(basis)),
+            )
             .expect("set budget");
         (bearer, id)
     };
-    let (bearer, id) = make_token(1_000_000);
-    let (other, other_id) = make_token(2_000_000);
+    let (bearer, _) = make_token(1_000_000, BudgetBasis::List);
+    let (discounted, discounted_id) = make_token(1_000_000, BudgetBasis::Actual);
+    let (other, other_id) = make_token(2_000_000, BudgetBasis::List);
     let inference = {
         let app_state = state.clone();
-        let id = id.clone();
         move |request: Request<Body>| async move {
-            let reservation =
-                admit(&app_state, &id, &body("priced-model"), None).expect("admitted");
+            let claims = crate::proxy::authenticate_client_error(&app_state, request.headers())
+                .unwrap_or_else(|error| panic!("inference authentication: {}", error.message));
+            let destination = ProviderCost::registered(
+                "discounted",
+                ProviderKind::OpenAICompatible,
+                Some(CostMultiplier::try_from(0.8).expect("valid multiplier")),
+            );
+            let reservation = admit_on_route(
+                &app_state,
+                &claims.sub,
+                &body("priced-model"),
+                None,
+                destination,
+                || None,
+            )
+            .expect("admitted");
             let usage = json!({"prompt_tokens": 100, "completion_tokens": 20,
                 "prompt_tokens_details": {"cached_tokens": 40}});
             if request.uri().path() == "/stream" {
@@ -166,29 +183,33 @@ async fn http_cost_matches_the_stream_and_the_calling_tokens_budget() {
         app.clone()
             .oneshot(request.body(Body::empty()).expect("request"))
     };
-    let response = call("POST", "/json", None).await.expect("json response");
-    let cost = response.headers()["x-router-cost-usd"]
-        .to_str()
-        .expect("cost");
-    assert_eq!(cost.parse::<f64>().expect("amount"), 0.00082);
-    let response = call("POST", "/stream", None)
-        .await
-        .expect("stream response");
-    assert!(!response.headers().contains_key("x-router-cost-usd"));
-    let bytes = to_bytes(response.into_body(), 4096)
-        .await
-        .expect("SSE body");
-    let sse = std::str::from_utf8(&bytes).expect("SSE text");
-    let frame: Value = serde_json::from_str(
-        sse.lines()
-            .next()
-            .expect("first frame")
-            .strip_prefix("data: ")
-            .expect("data"),
-    )
-    .expect("usage JSON");
-    assert_eq!(frame["usage"]["cost_usd"], json!(0.00082));
-    assert!(sse.contains("data: [DONE]\n\n"));
+    for (token, expected) in [(bearer.as_str(), 0.00082), (discounted.as_str(), 0.000_656)] {
+        let response = call("POST", "/json", Some(token))
+            .await
+            .expect("json response");
+        let cost = response.headers()["x-router-cost-usd"]
+            .to_str()
+            .expect("cost");
+        assert_eq!(cost.parse::<f64>().expect("amount"), expected);
+        let response = call("POST", "/stream", Some(token))
+            .await
+            .expect("stream response");
+        assert!(!response.headers().contains_key("x-router-cost-usd"));
+        let bytes = to_bytes(response.into_body(), 4096)
+            .await
+            .expect("SSE body");
+        let sse = std::str::from_utf8(&bytes).expect("SSE text");
+        let frame: Value = serde_json::from_str(
+            sse.lines()
+                .next()
+                .expect("first frame")
+                .strip_prefix("data: ")
+                .expect("data"),
+        )
+        .expect("usage JSON");
+        assert_eq!(frame["usage"]["cost_usd"], json!(expected));
+        assert!(sse.contains("data: [DONE]\n\n"));
+    }
     let response = call("GET", "/api/usage/budget", None)
         .await
         .expect("anonymous");
@@ -198,14 +219,28 @@ async fn http_cost_matches_the_stream_and_the_calling_tokens_budget() {
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response.headers()["cache-control"], "private, no-store");
     let bytes = to_bytes(response.into_body(), 4096).await.expect("budget");
-    let budget: Value = serde_json::from_slice(&bytes).expect("JSON");
+    let client_budget: Value = serde_json::from_slice(&bytes).expect("JSON");
     assert_eq!(
-        budget,
+        client_budget,
         json!({
             "budget_usd": 1.0, "spent_usd": 0.00164, "reserved_usd": 0.0,
             "remaining_usd": 0.99836, "reset_at": null
         })
     );
+    let response = call("GET", "/api/usage/budget", Some(&discounted))
+        .await
+        .expect("discounted budget");
+    let bytes = to_bytes(response.into_body(), 4096).await.expect("budget");
+    let client_budget: Value = serde_json::from_slice(&bytes).expect("JSON");
+    assert_eq!(
+        client_budget,
+        json!({
+            "budget_usd": 1.0, "spent_usd": 0.001_312, "reserved_usd": 0.0,
+            "remaining_usd": 0.998_688, "reset_at": null
+        })
+    );
+    let ledgers = budget(&state, &discounted_id);
+    assert_eq!((ledgers.spent_microusd, ledgers.actual_spent()), (1_640, 1_312));
     let response = call("GET", "/api/usage/budget", Some(&other))
         .await
         .expect("other budget");
@@ -349,4 +384,88 @@ fn a_bare_token_count_settles_at_the_dearest_rate() {
     );
     let record = state.token_manager.store().get(&id).expect("read");
     assert_eq!(record.expect("stored").used_tokens, 300);
+}
+
+#[test]
+fn providers_charge_the_same_list_price_and_distinct_actual_prices() {
+    let root = tempfile::tempdir().expect("data dir");
+    let state = state(root.path());
+    let id = token(&state, Some(1_000_000));
+    let now = crate::operation_context::now().timestamp();
+    state
+        .token_manager
+        .set_budget(
+            &id,
+            Some(&TokenBudget::new(5_000, BudgetReset::None, now).with_basis(BudgetBasis::Actual)),
+        )
+        .expect("set actual budget");
+    let request = body("priced-model");
+    let paid = ProviderCost::registered("paid", ProviderKind::OpenAICompatible, None);
+    let discounted = ProviderCost::registered(
+        "discounted",
+        ProviderKind::OpenAICompatible,
+        Some(CostMultiplier::try_from(0.8).expect("valid multiplier")),
+    );
+    let subscription = ProviderCost::upstream(UpstreamProvider::Codex);
+
+    let estimate = crate::token_reservation::estimate(&request);
+    assert!(matches!(
+        admit_on_route(&state, &id, &request, None, paid, || None),
+        Err(TokenError::BudgetExceeded(_))
+    ));
+    let guard = admit_on_route(&state, &id, &request, None, discounted, || None)
+        .expect("the discounted worst case fits");
+    assert_eq!(
+        budget(&state, &id).reserved_microusd,
+        (PRICED.quote(estimate.input, estimate.output) * 8 + 5) / 10
+    );
+
+    let usage = json!({"usage": {"input_tokens": 60,
+        "cache_read_input_tokens": 40, "output_tokens": 100}});
+    guard.settle_response(&usage);
+    let guard = admit_on_route(&state, &id, &request, None, subscription, || None)
+        .expect("a subscription has a zero-dollar quote");
+    guard.settle_response(&usage);
+
+    let budget = budget(&state, &id);
+    assert_eq!(budget.spent_microusd, 5_640);
+    assert_eq!(budget.actual_spent(), 2_256);
+    assert_eq!(budget.remaining(), 2_744);
+    let report = crate::budget_usage::TokenBudgetUsage::new("spender", &budget);
+    assert_eq!(
+        serde_json::to_value(report).expect("serialize usage"),
+        json!({
+            "label": "spender", "budget_usd": 0.005, "budget_reset": "none",
+            "budget_basis": "actual", "spent_usd": 0.00564, "spent_list_usd": 0.00564,
+            "spent_actual_usd": 0.002_256, "reserved_usd": 0.0, "remaining_usd": 0.002_744,
+            "reset_at": null
+        })
+    );
+}
+
+#[test]
+fn only_actual_basis_can_admit_a_free_provider_without_list_price() {
+    let root = tempfile::tempdir().expect("data dir");
+    let state = state(root.path());
+    let id = token(&state, Some(1_000));
+    let request = body("unpriced-model");
+    let subscription = ProviderCost::upstream(UpstreamProvider::Codex);
+    assert!(matches!(
+        admit_on_route(&state, &id, &request, None, subscription, || None),
+        Err(TokenError::BudgetPriceUnknown(_))
+    ));
+    let now = crate::operation_context::now().timestamp();
+    state
+        .token_manager
+        .set_budget(
+            &id,
+            Some(&TokenBudget::new(1_000, BudgetReset::Daily, now).with_basis(BudgetBasis::Actual)),
+        )
+        .expect("set actual budget");
+    let guard = admit_on_route(&state, &id, &request, None, subscription, || None)
+        .expect("free route requires no list price on actual basis");
+    assert!(!guard.is_priced());
+    guard.settle_response(&json!({"usage": {"input_tokens": 60, "output_tokens": 100}}));
+    let budget = budget(&state, &id);
+    assert_eq!((budget.spent_microusd, budget.actual_spent()), (0, 0));
 }

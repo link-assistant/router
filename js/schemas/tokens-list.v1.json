@@ -170,6 +170,21 @@
       "title": "TokenRecord",
       "type": "object"
     },
+    "TokenRecord_BudgetBasis": {
+      "description": "Which ledger a dollar limit enforces.",
+      "oneOf": [
+        {
+          "const": "list",
+          "description": "Enforce the model's list price.",
+          "type": "string"
+        },
+        {
+          "const": "actual",
+          "description": "Enforce the price after applying the selected provider's multiplier.",
+          "type": "string"
+        }
+      ]
+    },
     "TokenRecord_BudgetReset": {
       "description": "When a token's spent amount returns to zero.",
       "oneOf": [
@@ -213,6 +228,11 @@
       "additionalProperties": false,
       "description": "A token's dollar limit and what the current period has spent against it.",
       "properties": {
+        "basis": {
+          "$ref": "#/$defs/TokenRecord_BudgetBasis",
+          "default": "list",
+          "description": "Which ledger is enforced by the limit."
+        },
         "limit_microusd": {
           "description": "The limit, in micro-USD.",
           "format": "uint64",
@@ -227,7 +247,7 @@
         },
         "reserved_microusd": {
           "default": 0,
-          "description": "Cost reserved by admitted requests that have not settled yet.",
+          "description": "Cost reserved on the selected basis by requests that have yet to settle.",
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
@@ -237,9 +257,18 @@
           "default": "none",
           "description": "When the spent amount resets."
         },
+        "spent_actual_microusd": {
+          "description": "Actual cost in micro-USD. Old records use their historical list spend.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "spent_microusd": {
           "default": 0,
-          "description": "Cost settled during the current period, in micro-USD.",
+          "description": "List cost settled during the current period, in micro-USD.",
           "format": "uint64",
           "minimum": 0,
           "type": "integer"

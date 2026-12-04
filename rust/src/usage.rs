@@ -19,8 +19,10 @@
 use serde_json::Value;
 
 use crate::token::TokenManager;
-use crate::token_budget::{ModelPrice, PricedUsage};
+use crate::token_budget::{BudgetBasis, CostMultiplier, ModelPrice, PricedUsage};
 use crate::usage_cost::{CostParts, MoneyReservation};
+
+type PricedReservation = (MoneyReservation, CostMultiplier, BudgetBasis);
 
 const MAX_SSE_DATA_BYTES: usize = 32 * 1024 * 1024;
 
@@ -244,7 +246,7 @@ pub struct UsageTracker {
     /// Usage split by price class, for a dollar budget (issue #835).
     cost: CostParts,
     /// The dollar reservation, when the token has a dollar budget.
-    money: Option<MoneyReservation>,
+    money: Option<PricedReservation>,
     price: Option<ModelPrice>,
     receipt: Option<crate::cost_response::Receipt>,
     reported: bool,
@@ -292,10 +294,13 @@ impl UsageTracker {
     /// Settle a dollar reservation along with the token one (issue #835).
     #[must_use]
     pub const fn with_money(mut self, money: Option<MoneyReservation>) -> Self {
-        self.money = money;
         if let Some(money) = money {
             self.price = Some(money.price);
         }
+        self.money = match money {
+            Some(money) => Some((money, CostMultiplier::LIST, BudgetBasis::List)),
+            None => None,
+        };
         self
     }
 
@@ -437,7 +442,7 @@ pub struct ReservationGuard {
     manager: TokenManager,
     token_id: String,
     reserved_tokens: u64,
-    money: Option<MoneyReservation>,
+    money: Option<PricedReservation>,
     price: Option<ModelPrice>,
     receipt: Option<crate::cost_response::Receipt>,
 }
@@ -457,9 +462,16 @@ impl ReservationGuard {
 
     /// Hold a dollar reservation too (issue #835).
     #[must_use]
-    pub const fn with_money(mut self, money: Option<MoneyReservation>) -> Self {
+    pub const fn with_money(self, money: Option<MoneyReservation>) -> Self {
+        self.with_priced_money(match money {
+            Some(money) => Some((money, CostMultiplier::LIST, BudgetBasis::List)),
+            None => None,
+        })
+    }
+
+    pub(crate) const fn with_priced_money(mut self, money: Option<PricedReservation>) -> Self {
         self.money = money;
-        if let Some(money) = money {
+        if let Some((money, _, _)) = money {
             self.price = Some(money.price);
         }
         self
@@ -487,8 +499,8 @@ impl ReservationGuard {
     pub fn into_tracker(mut self) -> UsageTracker {
         let reserved = std::mem::take(&mut self.reserved_tokens);
         let mut tracker =
-            UsageTracker::with_reservation(self.manager.clone(), self.token_id.clone(), reserved)
-                .with_money(self.money.take());
+            UsageTracker::with_reservation(self.manager.clone(), self.token_id.clone(), reserved);
+        tracker.money = self.money.take();
         tracker.price = self.price.take();
         tracker.receipt = self.receipt.take();
         tracker
@@ -565,24 +577,32 @@ fn settle(
     token_id: &str,
     reserved_tokens: u64,
     actual_tokens: u64,
-    money: Option<MoneyReservation>,
+    money: Option<PricedReservation>,
     cost: Option<u64>,
 ) -> Option<u64> {
-    let result = match money {
-        Some(money) => manager.settle_spending(
-            token_id,
-            crate::storage::Spend {
-                reserved_tokens,
-                actual_tokens,
-                reserved_microusd: money.reserved_microusd,
-                actual_microusd: cost.unwrap_or_default(),
-            },
-            true,
-        ),
-        None if reserved_tokens > 0 || actual_tokens > 0 => {
-            manager.settle_token_usage(token_id, reserved_tokens, actual_tokens)
+    let (result, cost) = match money {
+        Some((money, multiplier, basis)) => {
+            let list = cost.unwrap_or_default();
+            let actual = multiplier.apply(list);
+            let result = manager.settle_priced_spending(
+                token_id,
+                crate::storage::Spend {
+                    reserved_tokens,
+                    actual_tokens,
+                    reserved_microusd: money.reserved_microusd,
+                    actual_microusd: actual,
+                },
+                list,
+            );
+            (result, cost.map(|_| basis.select(list, actual)))
         }
-        None => Ok(()),
+        None if reserved_tokens > 0 || actual_tokens > 0 => {
+            (
+                manager.settle_token_usage(token_id, reserved_tokens, actual_tokens),
+                cost,
+            )
+        }
+        None => (Ok(()), cost),
     };
     if let Err(error) = result {
         tracing::warn!(token_id = %token_id, "failed to persist token usage: {error}");

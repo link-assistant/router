@@ -13,6 +13,7 @@ fn provider_input(base_url: String) -> ProviderUpsert {
         encrypted_api_key: None,
         enabled: Some(true),
         subscriber_id: None,
+        cost_multiplier: None,
         acknowledge_intermediary_risk: None,
         acknowledge_unsupported_clients: None,
         if_absent: false,
@@ -268,6 +269,7 @@ async fn ordinary_provider_catalog_is_authenticated_exact_filtered_and_cached() 
         supported_clients: vec!["codex".into()],
         api_key: Some("upstream-secret".into()),
         subscriber_id: None,
+        cost_multiplier: None,
         intermediary_risk_acknowledged: false,
         unsupported_clients: Vec::new(),
     };
@@ -324,6 +326,7 @@ fn resolved_catalog_provider(name: &str, base_url: String) -> ResolvedProvider {
         supported_clients: vec!["codex".into()],
         api_key: None,
         subscriber_id: None,
+        cost_multiplier: None,
         intermediary_risk_acknowledged: false,
         unsupported_clients: Vec::new(),
     }
