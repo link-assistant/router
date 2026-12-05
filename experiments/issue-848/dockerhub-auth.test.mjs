@@ -151,6 +151,29 @@ test('delete permission is not required for either publishing credential', { tim
   assert.match(result.detail, /Cleanup returned HTTP 401/);
 });
 
+test('cleanup diagnostics recognize only a delete challenge for the current image', { timeout: 5000 }, async () => {
+  for (const trusted of [true, false]) {
+    for (const [status, scope, expected] of [
+      [401, 'repository:example/router:pull,push,delete', true],
+      [401, 'repository:another/image:pull,push,delete', false],
+      [401, 'repository:example/router:pull,push', false],
+      [403, 'repository:example/router:delete', false],
+    ]) {
+      const { fetch } = fixture((url, options) => options.method === 'DELETE' ?
+        new Response(null, { status, headers: {
+          'WWW-Authenticate': `Bearer realm="https://private.example/?signed=secret",scope="${scope}"`,
+        } }) : undefined);
+      const result = await resolveDockerHubCredentials({
+        ...env, DOCKERHUB_OIDC_CONNECTIONID: trusted ? env.DOCKERHUB_OIDC_CONNECTIONID : '',
+      }, fetch);
+      assert.equal(result.method, trusted ? 'trusted publishing' : 'validated token fallback');
+      assert.equal(result.detail.includes('requested delete permission for the current image'), expected);
+      assert.match(result.detail, new RegExp(`Cleanup returned HTTP ${status}`));
+      assert.doesNotMatch(result.detail, /private\.example|signed=secret|repository:|another\/image/);
+    }
+  }
+});
+
 test('selected credentials are masked and exported only after proof', { timeout: 5000 }, async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-dockerhub-output-'));
   const output = path.join(directory, 'output');

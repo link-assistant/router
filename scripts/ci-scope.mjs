@@ -54,9 +54,11 @@ const workflowTools = new Set([
   'experiments/issue-827/extract-artifacts-test.py',
   'experiments/issue-827/release-preflight.test.mjs',
   'scripts/bootstrap-npm-package.sh',
+  'scripts/dockerhub-auth.mjs',
   'scripts/extract-artifacts.py',
   'scripts/prepare-registry-retry.py',
   'scripts/publish-crate.rs',
+  'scripts/registry-access.mjs',
   'scripts/registry-distributions.py',
 ]);
 
@@ -77,7 +79,7 @@ const matchers = {
   'documentation.yml': path => documentation.test(path) && !archivedDocumentation.test(path) ||
     docTools.test(path) || path === 'scripts/check-terminology.rs',
   'links.yml': path => /^docs\//.test(path) && !evidence.test(path) || /^(?:(?:lychee\.toml|\.lycheeignore)$|scripts\/(?:install-ci-lychee\.sh|check-web-archive\.mjs|recheck-broken-links\.mjs|public-link-response\.mjs)$|experiments\/issue-760\/)/.test(path),
-  'workflows.yml': path => workflowTools.has(path) || /^(?:\.github\/|scripts\/(?:ci|test)\/|scripts\/.*(?:workflow|ci-|release)|\.pre-commit-config\.yaml$)/.test(path),
+  'workflows.yml': path => workflowTools.has(path) || /^(?:\.github\/|scripts\/(?:ci|test)\/|scripts\/.*(?:workflow|ci-|release)|experiments\/issue-848\/|docs\/ci-cd\/template-drafts\/|\.pre-commit-config\.yaml$)/.test(path),
 };
 
 export const scopedWorkflows = Object.freeze(Object.keys(matchers));
