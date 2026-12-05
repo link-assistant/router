@@ -1,0 +1,57 @@
+{
+  "repository": "link-foundation/java-ai-driven-development-pipeline-template",
+  "commit": "ee25497cdc38c06c03352fced8822c5f7f44416c",
+  "parts": 7,
+  "textFiles": 212,
+  "nontext": [],
+  "splitParts": {},
+  "archiveTransforms": [
+    "mvnw.cmd"
+  ],
+  "nonRegular": [],
+  "bundle": {
+    "format": "tar",
+    "bytes": 378880,
+    "sha256": "9b1984b441a162025e5feb519512f21dccfce7dedae43b5893f2215f1d380cbd",
+    "parts": [
+      "java-closure.tar.part01"
+    ],
+    "members": [
+      {
+        "name": "java-closure-01.json.gz",
+        "bytes": 54965,
+        "sha256": "f4a130a5852d777f0a938b3774dae8117cbc208c2c5e6950849311b0c77c26a3"
+      },
+      {
+        "name": "java-closure-02.json.gz",
+        "bytes": 70592,
+        "sha256": "edddd6fcccbcc8cb143ddb0a1707bdac88ba9510fd002f295ef9ec2b3aaecd5a"
+      },
+      {
+        "name": "java-closure-03.json.gz",
+        "bytes": 50571,
+        "sha256": "29902a56cd7e3c68163d561fd1b1ef3db48125c4079311a0c8d974cc9c29beba"
+      },
+      {
+        "name": "java-closure-04.json.gz",
+        "bytes": 85708,
+        "sha256": "3f8dd204a5bb073bceef94c9d9a66d840e99bc75200899198f791c5ff33c6f36"
+      },
+      {
+        "name": "java-closure-05.json.gz",
+        "bytes": 16531,
+        "sha256": "c08c5b1448892a73b0bba37eb4ba677cfd5769f683a48417e2db06cc456d0a12"
+      },
+      {
+        "name": "java-closure-06.json.gz",
+        "bytes": 51720,
+        "sha256": "40b3d8952d53959f10043cf6cf6b44888339ee369faa2b4bd4a6bcb8e2e02bcc"
+      },
+      {
+        "name": "java-closure-07.json.gz",
+        "bytes": 33429,
+        "sha256": "3595f4769f5ef754c974855842e3eb1685e0b376978585e0357032c8e477a62a"
+      }
+    ]
+  }
+}

@@ -12,6 +12,7 @@ import {
 } from '../manual-development-policy.mjs';
 import { runManualDevelopment } from '../check-manual-development-local.mjs';
 import { auditWorkflows, STAGES } from '../check-js-first-workflows.mjs';
+import './supplemental-trigger.test.mjs';
 import { isCiObserverJob } from '../ci-observer-jobs.mjs';
 import { formatCompilerCacheStats } from '../ci-sccache-stats.mjs';
 import { SECRET_SCAN_WORKFLOW, SCOPE_WORKFLOW, usesScope } from '../ci-scope-policy.mjs';
@@ -31,11 +32,10 @@ function mutation(file, change) {
   return auditManualDevelopment(next);
 }
 
-test('all CodeQL languages select full analysis at the compare API limit', () => {
+test('all CodeQL languages select full analysis at every pull request size', () => {
   const { codeql } = parse(sources['security.yml']).jobs;
   assert.deepEqual(codeql.strategy.matrix.language, ['rust', 'python', 'javascript-typescript', 'actions']);
-  assert.equal(codeql.env.CODEQL_ACTION_DIFF_INFORMED_QUERIES,
-    "${{ github.event_name == 'pull_request' && github.event.pull_request.changed_files >= 300 && 'false' || '' }}");
+  assert.equal(codeql.env.CODEQL_ACTION_DIFF_INFORMED_QUERIES, 'false');
 });
 
 test('documentation checks terminology through the same-commit gate', () => {
@@ -562,7 +562,7 @@ test('parallel verification has a single writer for each dependency cache', () =
   assert.match(lint.uses, /^actions\/cache\/restore@/);
   const [nativeTestCache] = cargoCaches(release.test);
   assert.equal(lint.with.key, nativeTestCache.with.key);
-  assert.match(lint.with.key, /-cargo-test-dependencies-/);
+  assert.match(lint.with.key, /-cargo-sources-v2-/);
   assert.doesNotMatch(lint.with.path, /^target$/m);
   assert.doesNotMatch(nativeTestCache.with.path, /^target$/m);
 
@@ -951,7 +951,6 @@ test('lane-introduced lint checks always run on the caller commit and elsewhere 
     doc => { runnerDiagnostics(doc).if = '${{ always() }}'; },
   ]) assert.ok(mutation(MANUAL_WORKFLOW, change).length);
 });
-
 test('malformed and duplicate YAML keys fail closed', { timeout: 30_000 }, () => {
   for (const source of ['jobs: [', 'jobs: {}\njobs: {}\n', 'null\n']) {
     assert.ok(auditManualDevelopment({ ...sources, [MANUAL_WORKFLOW]: source }).length);
@@ -985,7 +984,6 @@ test('aggregate admits Rust only after all stages pass, rejecting failed, cancel
     }
   } finally { fs.rmSync(directory, { recursive: true, force: true }); }
 });
-
 test('local runner executes all active commands and cannot produce strict parity evidence', () => {
   const visited = [];
   const report = runManualDevelopment({ run: (id, command) => { visited.push([id, command]); return { status: 0 }; } });

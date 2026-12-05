@@ -167,7 +167,6 @@ dependencies = [
  "cp_r",
  "ctrlc",
  "fastrand",
- "filetime",
  "flickzeug",
  "fs2",
  "globset",

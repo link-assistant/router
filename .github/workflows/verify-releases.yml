@@ -92,21 +92,12 @@ jobs:
       # newest publication timestamp, so `gh release view` with no tag answered
       # for that one — and it legitimately has no assets, because the artifact
       # jobs ran for the version being released at the time. Asking for the
-      # newest *version* is what this job's name has always meant.
+      # newest stable version excludes draft and incomplete prerelease pages.
       - name: Resolve the latest published release
         id: latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          version="$(gh release list --repo "${{ github.repository }}" --limit 1000 \
-            --json tagName --jq '.[].tagName' \
-            | sed 's/^v//' | sort -V | tail -1)"
-          if [ -z "$version" ]; then
-            echo "::error::no published releases found"
-            exit 1
-          fi
-          echo "resolved v$version" >> "$GITHUB_STEP_SUMMARY"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+        run: node scripts/select-stable-release.mjs
 
       - name: Download the published release assets
         env:

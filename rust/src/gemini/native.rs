@@ -530,20 +530,21 @@ async fn forward_native(
     } else {
         None
     };
-    Box::pin(forward_native_authorized_after_route(
-        routed,
-        headers,
-        path,
-        NativeRequest {
-            model,
-            authorized_selector,
-            streaming,
-            body,
-            from_thinking_suffix,
-            entitlement,
-        },
-    ))
-    .await
+    let response: futures_util::future::BoxFuture<'_, Response> =
+        Box::pin(forward_native_authorized_after_route(
+            routed,
+            headers,
+            path,
+            NativeRequest {
+                model,
+                authorized_selector,
+                streaming,
+                body,
+                from_thinking_suffix,
+                entitlement,
+            },
+        ));
+    response.await
 }
 
 #[cfg(test)]
@@ -573,20 +574,21 @@ async fn forward_native_authorized(
         Ok(routed) => routed,
         Err(response) => return response,
     };
-    Box::pin(forward_native_authorized_after_route(
-        routed,
-        headers,
-        path,
-        NativeRequest {
-            model: model.clone(),
-            authorized_selector: model,
-            streaming,
-            body,
-            from_thinking_suffix,
-            entitlement: None,
-        },
-    ))
-    .await
+    let response: futures_util::future::BoxFuture<'_, Response> =
+        Box::pin(forward_native_authorized_after_route(
+            routed,
+            headers,
+            path,
+            NativeRequest {
+                model: model.clone(),
+                authorized_selector: model,
+                streaming,
+                body,
+                from_thinking_suffix,
+                entitlement: None,
+            },
+        ));
+    response.await
 }
 
 struct NativeRequest {

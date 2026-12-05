@@ -1,0 +1,39 @@
+--- a/src/copy_tree.rs
++++ b/src/copy_tree.rs
+@@ -44 +44 @@
+-                filetime::set_file_mtime(dest, filetime::FileTime::now())
++                fs::set_times(dest, fs::FileTimes::new().set_modified(std::time::SystemTime::now()))
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -87,3 +86,0 @@
+-[dependencies.filetime]
+-version = "0.2.27"
+-
+@@ -173 +170,13 @@
+-[dependencies.test-log]
++[dependencies.toml]
++version = "1.1.2"
++
++[dependencies.tracing]
++version = "0.1.41"
++
++[dependencies.tracing-subscriber]
++version = "0.3.20"
++
++[dependencies.whoami]
++version = "1.5"
++
++[dev-dependencies.test-log]
+@@ -176,12 +184,0 @@
+-
+-[dependencies.toml]
+-version = "1.1.2"
+-
+-[dependencies.tracing]
+-version = "0.1.41"
+-
+-[dependencies.tracing-subscriber]
+-version = "0.3.20"
+-
+-[dependencies.whoami]
+-version = "1.5"

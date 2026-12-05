@@ -1,0 +1,82 @@
+{
+  "repository": "link-foundation/rust-ai-driven-development-pipeline-template",
+  "commit": "3af758dde8762d0380f3ef5c79344129e3a29939",
+  "parts": 6,
+  "textFiles": 349,
+  "nontext": [
+    "dev/log/issues/247/pulls/248/evidence/actionlint-queue-before.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/audit-minimal-repro.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/baseline-action-test.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/baseline-script-tests.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/batch-2-report-links.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/batch-2-script-validation.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/branch-desktop-43557817327.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/branch-security-43557817309.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/candidate-lints-audits.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/candidate-validation.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/cargo-audit-before.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/links-43562957275.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/main-pipeline-43556886816.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/main-security-43556886733.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/npm-full-validation.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/pipeline-43562957241.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/policy-regression-before.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/python-full-validation.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/release-sync-tests.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/rust-full-validation.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/script-tests.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/standalone-after.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/standalone-before.log.gz",
+    "dev/log/issues/247/pulls/248/evidence/workflow-lints.log.gz",
+    "docs/case-studies/issue-19/ci-logs/ci-run-20885464993.log.gz",
+    "docs/case-studies/issue-19/pr-114-data/solution-draft-log-1.txt.gz",
+    "docs/case-studies/issue-19/pr-114-data/solution-draft-log-2.txt.gz",
+    "docs/case-studies/issue-38/raw-data/downstream-meta-after-run-24985948212.log.gz",
+    "docs/case-studies/issue-38/raw-data/downstream-meta-before-run-24983875003.log.gz",
+    "docs/case-studies/issue-38/raw-data/main-run-24465255225.log.gz",
+    "docs/case-studies/issue-38/raw-data/pr-run-25212295127.log.gz",
+    "docs/screenshots/desktop-download-page.png"
+  ],
+  "nonRegular": [],
+  "bundle": {
+    "format": "tar",
+    "bytes": 665600,
+    "sha256": "e8c1a41fdec1ae8757f999d861bafb2ed5db86696d1e11a0f0469cc5a6ef739b",
+    "parts": [
+      "rust-closure.tar.part01",
+      "rust-closure.tar.part02"
+    ],
+    "members": [
+      {
+        "name": "rust-closure-01.json.gz",
+        "bytes": 90795,
+        "sha256": "d977c2d83f8cad0e6e513cdfadf9ef8b985add3a364243f1aee723ceae0c2db1"
+      },
+      {
+        "name": "rust-closure-02.json.gz",
+        "bytes": 76838,
+        "sha256": "42a150c746311b7e1a4518c6960e5b92a8453c593664e4c80577d95985bf770e"
+      },
+      {
+        "name": "rust-closure-03.json.gz",
+        "bytes": 74769,
+        "sha256": "bcef8b00a726d9a973ff0b217806a7e389e8db6c4c6485d73c1bb3fa2e188fe6"
+      },
+      {
+        "name": "rust-closure-04.json.gz",
+        "bytes": 116815,
+        "sha256": "6ff296072958b6c7a47156bfdee79cef4de2ebc1f144ab0fcc2c557a636b9d6e"
+      },
+      {
+        "name": "rust-closure-05.json.gz",
+        "bytes": 153501,
+        "sha256": "db009164d711c849b957c7cf4a633f22827397cdb67f178fbf7d4d297d830520"
+      },
+      {
+        "name": "rust-closure-06.json.gz",
+        "bytes": 138104,
+        "sha256": "4b0a1c066244fd727b04ef272b24c229683abeb5030585521b49671272bcf777"
+      }
+    ]
+  }
+}

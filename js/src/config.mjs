@@ -1,3 +1,4 @@
+import { stripTrailingSlashes } from './url-text.mjs';
 import { readFile } from 'node:fs/promises';
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
@@ -56,7 +57,7 @@ export function normalizeProvider(record, env = process.env) {
   const defaultClients = {anthropic:['claude'],codex:['codex'],gemini:['gemini'],qwen:['qwen'],lefine:['grok','opencode','qwen'],'z.ai-coding-plan':['claude','codex','opencode']};
   const clients = ['lefine','z.ai-coding-plan'].includes(kind) ? [...defaultClients[kind],...(kind === 'z.ai-coding-plan' ? record.unsupported_clients ?? record.acknowledge_unsupported_clients ?? [] : [])] : record.supported_clients ?? defaultClients[kind] ?? [];
   if (!Array.isArray(clients) || clients.some(client => typeof client !== 'string' || !client.trim())) throw new RouterError('invalid_provider','supported_clients must contain exact client names');
-  return { ...record, name, kind, base_url:base.replace(/\/+$/,''), models:[...new Set(models)], supported_clients:[...new Set(clients)].sort(), enabled:record.enabled !== false,
+  return { ...record, name, kind, base_url:stripTrailingSlashes(base), models:[...new Set(models)], supported_clients:[...new Set(clients)].sort(), enabled:record.enabled !== false,
     protocol:record.protocol ?? ({anthropic:'anthropic',codex:'responses',gemini:'gemini',vertex:'vertex',bedrock:'bedrock','z.ai-coding-plan':'anthropic'}[kind] ?? 'openai'),
     api_key:record.api_key ?? record.apiKey ?? (record.api_key_env ? env[record.api_key_env] : null) ?? null };
 }

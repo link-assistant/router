@@ -40,10 +40,15 @@ jobs:
     needs: [javascript]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    # The compare API caps its response at 300 files. Select full analysis
-    # when the PR reaches that limit and let CodeQL handle smaller diffs.
     env:
-      CODEQL_ACTION_DIFF_INFORMED_QUERIES: ${{ github.event_name == 'pull_request' && github.event.pull_request.changed_files >= 300 && 'false' || '' }}
+      # Audit the complete source, including findings outside the PR diff.
+      CODEQL_ACTION_DIFF_INFORMED_QUERIES: 'false'
+      # Dense Router source/tests exceed the extractor's average-line heuristic.
+      CODEQL_EXTRACTOR_JAVASCRIPT_ALLOW_MINIFIED_FILES: 'true'
+      # Cargo's package source root excludes sibling translation sources used by native
+      # include!/#[path] oracles. Load that existing source into the analyzer's
+      # VFS without excluding tests or changing their build configuration.
+      CODEQL_EXTRACTOR_RUST_OPTION_EXTRA_INCLUDES: ${{ github.workspace }}/tools/translation
     permissions:
       contents: read
       security-events: write
@@ -55,12 +60,69 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        if: matrix.language == 'rust'
+        with:
+          toolchain: 1.100.1
+      - name: Install the lock-audited script manifest generator
+        if: matrix.language == 'rust'
+        run: bash scripts/install-ci-cargo-tool.sh rust-script
+      - name: Expose the real CI script projects to Rust analysis
+        if: matrix.language == 'rust'
+        timeout-minutes: 5
+        run: node scripts/prepare-codeql-rust-scripts.mjs
+      - name: Prepare the reviewed Rust analysis views
+        if: matrix.language == 'rust'
+        run: node scripts/codeql-rust-analysis-view.mjs prepare "$RUNNER_TEMP/router-codeql-analysis-view.json"
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        id: codeql-init
         with:
           languages: ${{ matrix.language }}
+          # No immutable same-SHA TRAP cache writes on scheduled/repeated runs.
+          trap-caching: false
           build-mode: none
           config-file: ./.github/codeql/router.yml
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        env:
+          # A successful SARIF upload can omit CLI path-export errors.
+          CODEQL_ACTION_EXTRA_OPTIONS: '{"database":{"interpret-results":["--logdir=${{ runner.temp }}/router-codeql-interpretation"]}}'
+        with:
+          output: codeql-results
+          # Retain the upload separately; PR post-processing can remove findings.
+          post-processed-sarif-path: codeql-reviewed
+      - name: Retain and validate original Actions result tables
+        if: ${{ !cancelled() && matrix.language == 'actions' }}
+        timeout-minutes: 5
+        env:
+          CODEQL_BINARY: ${{ steps.codeql-init.outputs.codeql-path }}
+          CODEQL_LANGUAGE: actions
+        run: node experiments/issue-852/locate-rust-codeql.mjs
+      - name: Reject unresolved findings and incomplete extraction
+        id: result-gate
+        if: ${{ !cancelled() }}
+        run: node scripts/check-codeql-results.mjs codeql-results .github/codeql/accepted-findings.json "$RUNNER_TEMP/router-codeql-interpretation"
+      - name: Locate Rust analyzer type warnings
+        if: ${{ !cancelled() && matrix.language == 'rust' && steps.result-gate.outcome == 'failure' }}
+        timeout-minutes: 5
+        env:
+          CODEQL_BINARY: ${{ steps.codeql-init.outputs.codeql-path }}
+        run: node experiments/issue-852/locate-rust-codeql.mjs
+      - name: Restore the original native regression sources
+        if: ${{ !cancelled() && matrix.language == 'rust' }}
+        run: node scripts/codeql-rust-analysis-view.mjs restore "$RUNNER_TEMP/router-codeql-analysis-view.json"
+      - name: Retain CodeQL evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: codeql-results-${{ matrix.language }}
+          path: |
+            codeql-results/
+            ${{ runner.temp }}/router-codeql-analysis-view.json
+            codeql-reviewed/
+            ${{ runner.temp }}/router-codeql-diagnostics/
+            ${{ runner.temp }}/router-codeql-interpretation/
+          if-no-files-found: error
+          retention-days: 7
 
   dependency-review:
     name: Dependency Review
@@ -99,7 +161,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        manifest: [Cargo.toml, rust/fuzz/Cargo.toml]
+        include:
+          - manifest: Cargo.toml
+            config: deny.toml
+          - manifest: rust/fuzz/Cargo.toml
+            config: rust/fuzz/deny.toml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -108,5 +174,5 @@ jobs:
         with:
           rust-version: '1.100.1'
           manifest-path: ${{ matrix.manifest }}
-          arguments: --all-features --locked --config deny.toml
+          arguments: --all-features --locked --config ${{ matrix.config }}
           command-arguments: licenses sources

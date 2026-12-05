@@ -3,7 +3,7 @@
 // the deploy JSON, and fails verification when anything required is unproven.
 if (process.env.VERIFY_PROFILE) {
   const profile = JSON.parse(process.env.VERIFY_PROFILE);
-  const removedRoutes = @@REMOVED_ROUTES@@;
+  const removedRoutes = __ROUTER_REMOVED_ROUTES__;
   const started = Date.now();
   const result = {status:"passed", failures:[], timings:{}};
   const timed = async (name, action) => {

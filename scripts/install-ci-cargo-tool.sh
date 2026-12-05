@@ -45,6 +45,11 @@ download_crate() {
 
 download_crate "$tool" "$version" "$checksum"
 case "$tool" in
+  cargo-mutants)
+    # Keep the published release and reviewed dependency graph. This patch
+    # migrates its mtime call to std and makes test-log a test dependency.
+    patch --fuzz=0 -f -p1 -d "$work/$archive_name" < "$tool_dir/cargo-mutants-27.1.0.patch"
+    ;;
   cargo-audit|cargo-semver-checks)
     # Both tools request faster-hex's std feature. Cargo still resolves its
     # unused no-alloc heapless dependency because target cfgs ignore features.
@@ -59,4 +64,8 @@ EOF
 esac
 cp -- "$tool_dir/$tool/Cargo.lock" "$work/$archive_name/Cargo.lock"
 # The restored binary can have the same tool version but a different lock.
-cargo install --path "$work/$archive_name" --locked --force "$@"
+toolchain_args=()
+if [[ -n "${ROUTER_CARGO_TOOLCHAIN:-}" ]]; then
+  toolchain_args+=("+$ROUTER_CARGO_TOOLCHAIN")
+fi
+cargo "${toolchain_args[@]}" install --path "$work/$archive_name" --locked --force "$@"

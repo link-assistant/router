@@ -4,7 +4,7 @@
 # budget settlement or log redaction that no test notices.
 #
 #   cargo install cargo-mutants --locked
-#   cargo mutants --in-place --file rust/src/token_validate.rs   # one module
+#   gh workflow run mutants.yml -f file=rust/src/token_validate.rs # one module
 #   cargo mutants                                          # every module below
 
 examine_globs = [

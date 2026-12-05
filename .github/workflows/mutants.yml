@@ -100,7 +100,10 @@ jobs:
             git diff "$BASE_SHA"...HEAD > "$RUNNER_TEMP/pr.diff"
             args+=(--in-diff "$RUNNER_TEMP/pr.diff")
           elif [ -n "$ONLY_FILE" ]; then
-            args+=(--file "$ONLY_FILE")
+            # --file combines with examine_globs rather than replacing it.
+            # Override only that field and retain every other security policy.
+            python3 scripts/prepare-mutation-target.py "$ONLY_FILE" "$RUNNER_TEMP/only-file-mutants.toml"
+            args+=(--config "$RUNNER_TEMP/only-file-mutants.toml")
           fi
           # List the shard's mutants and print every outcome as it lands, so
           # a runner that is lost mid-shard (and uploads no report) still

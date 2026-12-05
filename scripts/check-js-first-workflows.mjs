@@ -29,9 +29,13 @@ const manualBaseCoverageInput = {
   default: false,
 };
 
-function reviewedSupplementTrigger(name, workflow, reviewed, scoped) {
+export function reviewedSupplementTrigger(name, workflow, reviewed, scoped) {
   const expected = structuredClone(reviewed.on);
   if (scoped) delete expected.pull_request.paths;
+  else if (name === 'mutants.yml') {
+    const paths = expected.pull_request.paths;
+    paths.splice(paths.indexOf('.github/workflows/mutants.yml'), 0, 'scripts/prepare-mutation-target.py');
+  }
   if (name !== 'benchmarks.yml') return exact(workflow.on, expected);
   const coverageMode = workflow.jobs?.compare?.env?.MEASURE_BASE_COVERAGE;
   const dispatchInputs = workflow.on?.workflow_dispatch?.inputs ?? {};

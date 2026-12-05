@@ -1,9 +1,10 @@
+import { stripTrailingSlashes } from './url-text.mjs';
 /** Secret-free observations and routing precedence for all eight client integrations. */
 import {parseClientTomlSource} from './client-toml-cst.mjs';
 import {clientPaths,optionalClientText,preferredClientPath,clientObject,readClientEnvironment,clientCommandExists,clientFailure} from './client-files.mjs';
 const modelKeys=['ANTHROPIC_MODEL','ANTHROPIC_DEFAULT_OPUS_MODEL','ANTHROPIC_DEFAULT_SONNET_MODEL','ANTHROPIC_DEFAULT_HAIKU_MODEL','CLAUDE_CODE_SUBAGENT_MODEL'];
 const claudePrecedence=['ANTHROPIC_AUTH_TOKEN','ANTHROPIC_API_KEY',...modelKeys,'CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY','CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC'];
-const strip=value=>value?.replace(/\/+$/,'');
+const strip=value=>value == null ? undefined : stripTrailingSlashes(value);
 const text=value=>typeof value==='string' ? value : null;
 const safeOrigin=value=>{try {const url=new URL(value);return ['http:','https:'].includes(url.protocol) ? url.origin : null;}catch{return null;}};
 function publicDocument(client,source) {

@@ -5,7 +5,7 @@ on:
     branches:
       - main
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
   schedule:
     - cron: '13 5 * * *'
   workflow_dispatch:
@@ -61,6 +61,16 @@ env:
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
   RUSTFLAGS: -Dwarnings
+  # Read-only by default: only the normal main test matrix populates the
+  # compiler cache. PRs and parallel lint/audit/build jobs reuse those entries.
+  SCCACHE_GHA_RW_MODE: READ_ONLY
+  # A single read-only backend reports every cache miss as a failed write.
+  # Keep a bounded, ephemeral writable front cache; the hierarchy explicitly
+  # skips read-only remote writes while preserving real write failures.
+  SCCACHE_MULTILEVEL_CHAIN: disk,gha
+  SCCACHE_MULTILEVEL_WRITE_ERROR_POLICY: all
+  SCCACHE_LOCAL_RW_MODE: READ_WRITE
+  SCCACHE_CACHE_SIZE: 512M
   # Native tests can run more than ten minutes after the last compiler request.
   # Preserve daemon counters for the longest job that reports them (45 minutes).
   SCCACHE_IDLE_TIMEOUT: '2700'
@@ -94,6 +104,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (github.event_name == 'push' || github.event_name == 'pull_request'))
+    permissions:
+      contents: read
+      actions: read
     outputs:
       rs-changed: ${{ steps.changes.outputs.rs-changed }}
       toml-changed: ${{ steps.changes.outputs.toml-changed }}
@@ -269,9 +282,9 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-          key: ${{ runner.os }}-cargo-test-dependencies-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-sources-v2-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-test-dependencies-
+            ${{ runner.os }}-cargo-sources-v2-
 
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -440,11 +453,9 @@ jobs:
         with:
           toolchain: 1.100.1
 
-      # Compilation-level cache, complementing the artifact cache below.
-      # `actions/cache` is keyed on `Cargo.lock`, so a single dependency bump
-      # misses the whole `target/` directory; sccache keys on each compilation
-      # unit and still hits. Its GHA backend stores in the same Actions cache,
-      # so no extra infrastructure is involved.
+      # Cache compilation units with sccache. Cargo source caches below omit
+      # target/: archiving that directory exhausted hosted runner disk space.
+      # A separate namespace prevents restoring the old oversized archives.
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
@@ -536,6 +547,8 @@ jobs:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    env:
+      SCCACHE_GHA_RW_MODE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && 'READ_WRITE' || 'READ_ONLY' }}
     needs: [javascript, detect-changes, changelog]
     # On a PR, only a successful detector can establish that a skipped changelog check is expected.
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.detect-changes.result == 'success' && (needs.changelog.result == 'success' || needs.changelog.result == 'skipped')))))
@@ -595,9 +608,9 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-          key: ${{ runner.os }}-cargo-test-dependencies-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-sources-v2-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-test-dependencies-
+            ${{ runner.os }}-cargo-sources-v2-
 
       # --no-fail-fast still fails the step, but runs every test binary so one
       # CI run reports all failing targets instead of stopping at the first.
@@ -817,6 +830,10 @@ jobs:
             ~/.cargo/git
           key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
+      - name: Verify the reviewed CodeQL views with the independent native assertions
+        shell: bash
+        run: node experiments/issue-852/verify-codeql-analysis-view.mjs
+
       - name: Report compiler cache statistics
         if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}
         run: node scripts/ci-sccache-stats.mjs
@@ -958,11 +975,9 @@ jobs:
         with:
           toolchain: 1.100.1
 
-      # Compilation-level cache, complementing the artifact cache below.
-      # `actions/cache` is keyed on `Cargo.lock`, so a single dependency bump
-      # misses the whole `target/` directory; sccache keys on each compilation
-      # unit and still hits. Its GHA backend stores in the same Actions cache,
-      # so no extra infrastructure is involved.
+      # Cache compilation units with sccache. Cargo source caches below omit
+      # target/: archiving that directory exhausted hosted runner disk space.
+      # A separate namespace prevents restoring the old oversized archives.
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
@@ -990,10 +1005,9 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-build-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-build-sources-v2-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-build-
+            ${{ runner.os }}-cargo-build-sources-v2-
 
       - name: Build release
         run: cargo build --locked --release --verbose
@@ -1008,7 +1022,6 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
           key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
       - name: Report compiler cache statistics
@@ -1313,6 +1326,10 @@ jobs:
           retention-days: 1
 
   publish-docker-manifests:
+    concurrency:
+      group: release-docker-channels
+      cancel-in-progress: false
+      queue: max
     name: Publish Multi-Platform Docker Manifests
     needs: [javascript, release-javascript, resolve-release-source, create-github-release, publish-docker-images]
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.publish-docker-images.result == 'success')))
@@ -1351,6 +1368,8 @@ jobs:
           sparse-checkout: |
             .github/actions/download-artifact/action.yml
             scripts/extract-artifacts.py
+            scripts/release-channels.mjs
+            scripts/select-stable-release.mjs
             scripts/dockerhub-auth.mjs
             scripts/registry-access.mjs
             scripts/install-ci-cargo-tool.sh
@@ -1393,7 +1412,15 @@ jobs:
           path: /tmp/digests/runtime
           merge-multiple: true
 
+      - name: Select consumer channels without moving them backward
+        id: channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .router-ci-tools/scripts/release-channels.mjs
+
       - name: Create multi-platform manifests
+        env:
+          PROMOTE_LATEST: ${{ steps.channel.outputs.latest }}
         shell: bash
         run: |
           ghcr_runtime=()
@@ -1413,15 +1440,18 @@ jobs:
                 --repository "${{ github.repository }}" --image "$reference"
               digest="$(jq -er '.digest | select(startswith("sha256:"))' /tmp/existing-manifest.json)"
               # Retain the immutable version identity. Only latest is movable.
-              docker buildx imagetools create -t "${registry}:latest" "${registry}@${digest}"
+              if [ "$PROMOTE_LATEST" = true ]; then
+                docker buildx imagetools create -t "${registry}:latest" "${registry}@${digest}"
+              fi
             else
               # A network/auth failure cannot authorize replacing a version.
               grep -Eqi 'manifest unknown|not found' /tmp/manifest-error.log || {
                 cat /tmp/manifest-error.log >&2
                 return 1
               }
-              docker buildx imagetools create \
-                -t "${registry}:latest" -t "$reference" "$@"
+              tags=(-t "$reference")
+              if [ "$PROMOTE_LATEST" = true ]; then tags+=(-t "${registry}:latest"); fi
+              docker buildx imagetools create "${tags[@]}" "$@"
             fi
           }
           publish_manifest "ghcr.io/${{ github.repository }}" "${ghcr_runtime[@]}"
@@ -1442,7 +1472,17 @@ jobs:
 
       # Post-publication guard: re-resolve the annotated tag and compare it against the
       # revision every published platform manifest claims.
+      - name: Verify exact-version image provenance
+        run: |
+          rust-script scripts/check-release-provenance.rs \
+            --release-version "${RELEASE_VERSION}" \
+            --expected-commit "${RELEASE_COMMIT}" \
+            --repository "${{ github.repository }}" \
+            --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
+            --image "${{ env.DOCKERHUB_IMAGE }}:${RELEASE_VERSION}"
+
       - name: Verify published image provenance
+        if: steps.channel.outputs.latest == 'true'
         run: |
           rust-script scripts/check-release-provenance.rs \
             --release-version "${RELEASE_VERSION}" \
@@ -1552,25 +1592,21 @@ jobs:
         if: env.RELEASE_SHA != github.sha
         with:
           python-version: '3.15.2'
-      - name: Audit the release's committed locks independently of the caller's locks # zizmor: ignore[adhoc-packages]
+      - name: Install audit tools from the workflow checkout # zizmor: ignore[adhoc-packages]
         if: env.RELEASE_SHA != github.sha
+        working-directory: .router-ci-tools
+        run: |
+          bash scripts/install-ci-cargo-tool.sh cargo-audit
+          npm install --global npm@12.2.3 --ignore-scripts
+          python3 -m pip install uv==0.13.10
+      - name: Audit the release's committed locks independently of the caller's locks
+        if: env.RELEASE_SHA != github.sha
+        working-directory: .router-ci-tools
         run: |
           status=0
-          if bash .router-ci-tools/scripts/install-ci-cargo-tool.sh cargo-audit; then
-            bash .router-ci-tools/scripts/audit-ci-lockfiles.sh rust || status=1
-          else
-            status=1
-          fi
-          if npm install --global npm@12.2.3 --ignore-scripts; then
-            bash .router-ci-tools/scripts/audit-ci-lockfiles.sh npm || status=1
-          else
-            status=1
-          fi
-          if python3 -m pip install uv==0.13.10; then
-            bash .router-ci-tools/scripts/audit-ci-lockfiles.sh python || status=1
-          else
-            status=1
-          fi
+          bash scripts/audit-ci-lockfiles.sh rust || status=1
+          bash scripts/audit-ci-lockfiles.sh npm || status=1
+          bash scripts/audit-ci-lockfiles.sh python || status=1
           exit "$status"
 
   release-preflight:
@@ -2171,6 +2207,10 @@ jobs:
 
   # === STABLE PUBLICATION ===
   publish-npm:
+    concurrency:
+      group: release-npm-channel
+      cancel-in-progress: false
+      queue: max
     name: Publish verified npm package
     needs: [javascript, release-audit, create-github-release, verify-release-provenance, verify-macos-client-lifecycle, prepare-registry-retry]
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success')))
@@ -2190,6 +2230,7 @@ jobs:
         with:
           node-version: '26.13.1'
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
       - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
       - name: Download and verify exact tagged package
         env:
@@ -2209,11 +2250,18 @@ jobs:
         env:
           SOURCE_RUN: ${{ inputs.source_run }}
         run: python3 scripts/registry-distributions.py npm --version "$RELEASE_VERSION" --assets . --publish-preflight
+      - name: Select the npm publication channel
+        id: channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-channels.mjs
       - name: Publish the attested npm distribution
         if: steps.registry.outputs.present != 'true'
         # OIDC only: the job exchanges its GitHub identity for a short-lived
         # npm token, so no access-token secret is read here.
-        run: npm publish "link-assistant-router-${RELEASE_VERSION}.tgz" --access public --provenance
+        env:
+          NPM_RELEASE_TAG: ${{ steps.channel.outputs.npm_tag }}
+        run: npm publish "link-assistant-router-${RELEASE_VERSION}.tgz" --access public --provenance --tag "$NPM_RELEASE_TAG"
       - name: Verify npm hashes and ordinary exact-version install
         run: python3 scripts/registry-distributions.py npm --version "$RELEASE_VERSION" --assets .
 
@@ -2256,6 +2304,10 @@ jobs:
         run: python3 scripts/registry-distributions.py python --version "$RELEASE_VERSION" --assets dist
 
   finalize-release:
+    concurrency:
+      group: release-github-channel
+      cancel-in-progress: false
+      queue: max
     name: Publish complete stable release
     needs: [javascript, release-javascript, resolve-release-source, release-audit, create-github-release, publish-docker-manifests, publish-release-artifacts, verify-release-provenance, verify-macos-client-lifecycle, publish-npm, publish-python, prepare-registry-retry]
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.resolve-release-source.result == 'success' && needs.release-audit.result == 'success' && ((needs.create-github-release.result == 'success' && needs.publish-docker-manifests.result == 'success' && needs.publish-release-artifacts.result == 'success' && needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success') && needs.publish-npm.result == 'success' && needs.publish-python.result == 'success')))
@@ -2296,10 +2348,31 @@ jobs:
         run: rust-script scripts/publish-crate.rs
       - name: Wait for Crate availability on Crates.io
         run: rust-script scripts/wait-for-crate.rs --release-version "${RELEASE_VERSION}"
+      - name: Check out channel policy from the workflow commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: .router-ci-tools
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/release-channels.mjs
+            scripts/select-stable-release.mjs
+          sparse-checkout-cone-mode: false
+      - name: Select the GitHub release channel
+        id: channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .router-ci-tools/scripts/release-channels.mjs
       - name: Promote verified release to stable and latest
+        if: steps.channel.outputs.latest == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release edit "v${RELEASE_VERSION}" --repo "${{ github.repository }}" --prerelease=false --latest
+      - name: Publish an older verified release without changing latest
+        if: steps.channel.outputs.latest != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "v${RELEASE_VERSION}" --repo "${{ github.repository }}" --prerelease=false --latest=false
       - name: Verify GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

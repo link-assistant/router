@@ -1,0 +1,118 @@
+{
+  "repository": "link-foundation/js-ai-driven-development-pipeline-template",
+  "commit": "45c1edecd368202ba12969b4592c06ff56133ad4",
+  "parts": 16,
+  "textFiles": 555,
+  "nontext": [
+    "docs/case-studies/issue-212/validation/baseline-regressions.log.gz",
+    "docs/case-studies/issue-212/validation/bun-tests.log.gz",
+    "docs/case-studies/issue-212/validation/checks-and-release-37557125805.log.gz",
+    "docs/case-studies/issue-212/validation/commit-message-crlf-after.log.gz",
+    "docs/case-studies/issue-212/validation/commit-message-crlf-before.log.gz",
+    "docs/case-studies/issue-212/validation/deno-tests.log.gz",
+    "docs/case-studies/issue-212/validation/node-tests.log.gz",
+    "docs/case-studies/issue-212/validation/security-37555257997.log.gz",
+    "docs/case-studies/issue-23/data/hive-mind-ci.yml",
+    "docs/case-studies/issue-56/artifacts/universal-app-mobile.png",
+    "docs/case-studies/issue-56/artifacts/universal-app-web.png",
+    "docs/screenshots/example-app/example-app-en-dark.png",
+    "docs/screenshots/example-app/example-app-en-light.png",
+    "docs/screenshots/example-app/example-app-ru-dark.png",
+    "docs/screenshots/example-app/example-app-ru-light.png",
+    "docs/screenshots/example-app/example-app.png"
+  ],
+  "nonRegular": [],
+  "bundle": {
+    "format": "tar",
+    "bytes": 1525760,
+    "sha256": "ea72ec2d7d2d86d206edd4ebcd3cfc6c42b6c7ff37aa515a077a92c9466a01f8",
+    "parts": [
+      "js-closure.tar.part01",
+      "js-closure.tar.part02",
+      "js-closure.tar.part03",
+      "js-closure.tar.part04"
+    ],
+    "members": [
+      {
+        "name": "js-closure-01.json.gz",
+        "bytes": 152174,
+        "sha256": "35ff95a63387b037cca1a8214261a30b26b0d99f5d74001bd73a302c537a43ff"
+      },
+      {
+        "name": "js-closure-02.json.gz",
+        "bytes": 79894,
+        "sha256": "76f51dd82d23f674378f83cec36f2aba7765b331c03cadda40922732ce9b8005"
+      },
+      {
+        "name": "js-closure-03.json.gz",
+        "bytes": 77578,
+        "sha256": "98d666b940bbc4805eeb5849f17c26023a317d238cded1446f244564df37fec6"
+      },
+      {
+        "name": "js-closure-04.json.gz",
+        "bytes": 90835,
+        "sha256": "5428385d246cc163de76256346407a75e6a34554b9e67c3c3f577bcd11b64b50"
+      },
+      {
+        "name": "js-closure-05.json.gz",
+        "bytes": 5155,
+        "sha256": "2cba9403ba3ffbcb894f436af2151041d8d9bbb48fdf5c68bfbb4f6a9c50b767"
+      },
+      {
+        "name": "js-closure-06.json.gz",
+        "bytes": 98851,
+        "sha256": "fd2a9fa73825e19c489e604427836e7fa7cec649d4a368ad5b925652b529eb20"
+      },
+      {
+        "name": "js-closure-07.json.gz",
+        "bytes": 107629,
+        "sha256": "f8e52fa9de33ccd51b7ad18c47061229e99a656f5b3ed33cb156653dac6a1a22"
+      },
+      {
+        "name": "js-closure-08.json.gz",
+        "bytes": 31001,
+        "sha256": "5b6cc6a924f851dab589dd0c076d7eb918ec0eb9688e232f84b0db433098aa1a"
+      },
+      {
+        "name": "js-closure-09.json.gz",
+        "bytes": 119776,
+        "sha256": "a9f21b006e83a29bccb3b8aa5f34e164a2c11b2d7c037ffe51d92fac772778df"
+      },
+      {
+        "name": "js-closure-10.json.gz",
+        "bytes": 113315,
+        "sha256": "c0a5a72d48d39f1823222421e3ca0924be6d85589b7cba9e2d4008c663ea9080"
+      },
+      {
+        "name": "js-closure-11.json.gz",
+        "bytes": 43816,
+        "sha256": "b9c15b6eae9745cd18543cae7a89bef0f1bb39d633613847a0210e451f6fbc7a"
+      },
+      {
+        "name": "js-closure-12.json.gz",
+        "bytes": 130912,
+        "sha256": "fbed09e181a65fce1763cac619cc7d5f280098b4ea90922646a186ba8aafa66e"
+      },
+      {
+        "name": "js-closure-13.json.gz",
+        "bytes": 136530,
+        "sha256": "97ff1be69e9781ebf7c76bac1ae0c9bec619978cba813df5b724a0b3481cf2c0"
+      },
+      {
+        "name": "js-closure-14.json.gz",
+        "bytes": 151073,
+        "sha256": "ef5337542f92eaa4976acd118e94dc0c2d72890370f23aa0979779dc10fa0178"
+      },
+      {
+        "name": "js-closure-15.json.gz",
+        "bytes": 126486,
+        "sha256": "ff0b8d4b33952beb05c616e1a54c904e70a3b3e0e8d0583573f9416fbfad1cd2"
+      },
+      {
+        "name": "js-closure-16.json.gz",
+        "bytes": 36728,
+        "sha256": "89411259db1a6ac00b16ee34ff94828f82ef7c8392066e964eddb71d204d6bc1"
+      }
+    ]
+  }
+}

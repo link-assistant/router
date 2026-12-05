@@ -1,0 +1,94 @@
+{
+  "benchmarks.yml/compare": {
+    "minutes": 60,
+    "reason": "Complete base/head benchmark comparison with recorded distributions; existing cap."
+  },
+  "bindings.yml/bindings": {
+    "minutes": 45,
+    "reason": "Complete Node/Python binding compatibility matrix with native compilation; existing cap."
+  },
+  "bindings.yml/semver": {
+    "minutes": 45,
+    "reason": "Compile current and baseline crates for public API compatibility; existing cap."
+  },
+  "docker-build.yml/runtime": {
+    "minutes": 45,
+    "reason": "Ready-PR runtime image and DNS/entrypoint regression build on a cold runner; existing cap."
+  },
+  "fuzz.yml/fuzz": {
+    "minutes": 60,
+    "reason": "Finite scheduled fuzz workload plus instrumented compilation; existing cap."
+  },
+  "javascript-first.yml/owned-profile-matrix": {
+    "minutes": 60,
+    "reason": "Suspended strict lane: separate owned-definition platform matrix commands remain preserved."
+  },
+  "javascript-first.yml/parity": {
+    "minutes": 240,
+    "reason": "Suspended strict lane: preserve its original complete parity command and deadline; no parity certification."
+  },
+  "javascript-first.yml/profile-matrix": {
+    "minutes": 60,
+    "reason": "Suspended strict lane: full platform matrix commands and original deadlines remain preserved."
+  },
+  "javascript-first.yml/translation": {
+    "minutes": 60,
+    "reason": "Suspended strict lane: whole-file Node shard commands and original case deadlines remain preserved."
+  },
+  "javascript-first.yml/translation-freshness": {
+    "minutes": 60,
+    "reason": "Suspended strict lane: complete canonical forward freshness commands remain preserved."
+  },
+  "live-tier.yml/live-tier": {
+    "minutes": 45,
+    "reason": "Explicitly dispatched, credential-gated live-provider acceptance; existing cap."
+  },
+  "macos-keychain.yml/keychain": {
+    "minutes": 45,
+    "reason": "Native macOS keychain lifecycle and isolation acceptance; existing cap."
+  },
+  "mutants.yml/mutants": {
+    "minutes": 240,
+    "reason": "Finite scheduled mutation campaign including native compilation; existing cap."
+  },
+  "nix.yml/package": {
+    "minutes": 45,
+    "reason": "Explicit Nix package derivation on a cold runner; existing cap."
+  },
+  "release.yml/auto-release": {
+    "minutes": 60,
+    "reason": "Serialized metadata writer, dependency publication visibility, native artifacts and release recovery; existing cap."
+  },
+  "release.yml/coverage": {
+    "minutes": 45,
+    "reason": "Preserve complete instrumented Rust coverage and original deadline."
+  },
+  "release.yml/manual-release": {
+    "minutes": 60,
+    "reason": "Serialized manual release writer and registry visibility; existing cap."
+  },
+  "release.yml/publish-docker-images": {
+    "minutes": 45,
+    "reason": "Native architecture release image compilation and attested upload; existing cap."
+  },
+  "release.yml/publish-integration-artifacts": {
+    "minutes": 45,
+    "reason": "Native integration distribution build, checksums and attestation; existing cap."
+  },
+  "release.yml/publish-release-artifacts": {
+    "minutes": 90,
+    "reason": "Existing Linux 30 / Darwin 90 minute matrix budgets; preserve all native release artifacts."
+  },
+  "release.yml/test": {
+    "minutes": 45,
+    "reason": "Preserve the complete three-platform Rust suite and original deadline; cold compilation plus integration cases."
+  },
+  "soak.yml/soak": {
+    "minutes": 90,
+    "reason": "Bounded scheduled long-duration soak acceptance; existing cap."
+  },
+  "upgrade-matrix.yml/build": {
+    "minutes": 45,
+    "reason": "Cold native build for each dependency-upgrade matrix member; existing cap."
+  }
+}

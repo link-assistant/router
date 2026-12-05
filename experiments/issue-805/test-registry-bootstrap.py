@@ -185,9 +185,15 @@ class Workflow(unittest.TestCase):
     def test_finalize_publishes_the_crate_of_the_requested_release(self):
         workflow = (ROOT / '.github/workflows/release.yml').read_text()
         job = workflow.split('  finalize-release:', 1)[1].split('  changelog-pr:', 1)[0]
-        self.assertIn('needs.resolve-release-source.outputs.sha', job)
+        crate_checkout = job.split('      - name: Setup Rust', 1)[0]
+        self.assertIn('ref: ${{ needs.resolve-release-source.outputs.sha }}', crate_checkout)
         self.assertIn('needs.release-javascript.result', job)
-        self.assertNotIn('ref: ${{ github.sha }}', job)
+        self.assertNotIn('ref: ${{ github.sha }}', crate_checkout)
+        # A later isolated checkout may supply current channel policy; it must
+        # neither replace the crate checkout nor run before crate publication.
+        policy_checkout = job.index('      - name: Check out channel policy')
+        self.assertLess(job.index('run: rust-script scripts/publish-crate.rs'), policy_checkout)
+        self.assertIn('path: .router-ci-tools', job[policy_checkout:])
         source = workflow.split('  resolve-release-source:', 1)[1].split('  release-javascript:', 1)[0]
         self.assertIn('inputs.release_mode == \'retry-registries\'', source)
         self.assertIn('needs.prepare-registry-retry.outputs.release-version', source)

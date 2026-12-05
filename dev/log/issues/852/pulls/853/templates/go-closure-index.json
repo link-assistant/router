@@ -1,0 +1,25 @@
+{
+  "repository": "link-foundation/go-ai-driven-development-pipeline-template",
+  "commit": "bcb024b9e0b071f6b6667a4610b9f1389bf797b5",
+  "parts": 1,
+  "textFiles": 40,
+  "nontext": [],
+  "splitParts": {},
+  "archiveTransforms": [],
+  "nonRegular": [],
+  "bundle": {
+    "format": "tar",
+    "bytes": 51200,
+    "sha256": "56e0cf80f593229f8c794e800cab426777c7c3455dda6541eb4de01d5ac6e115",
+    "parts": [
+      "go-closure.tar.part01"
+    ],
+    "members": [
+      {
+        "name": "go-closure-01.json.gz",
+        "bytes": 47852,
+        "sha256": "c09ed9e846198c49cbd4c9576c3e14c1754f7d458b09781da4e8ab1b4e18ceb2"
+      }
+    ]
+  }
+}

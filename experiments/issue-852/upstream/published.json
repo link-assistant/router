@@ -1,0 +1,51 @@
+[
+  {
+    "report": "go-change-detection",
+    "repository": "link-foundation/go-ai-driven-development-pipeline-template",
+    "result": "https://github.com/link-foundation/go-ai-driven-development-pipeline-template/issues/29",
+    "error": "",
+    "exitCode": 0
+  },
+  {
+    "report": "php-change-detection",
+    "repository": "link-foundation/php-ai-driven-development-pipeline-template",
+    "result": "https://github.com/link-foundation/php-ai-driven-development-pipeline-template/issues/57",
+    "error": "",
+    "exitCode": 0
+  },
+  {
+    "report": "python-change-detection",
+    "repository": "link-foundation/python-ai-driven-development-pipeline-template",
+    "result": "https://github.com/link-foundation/python-ai-driven-development-pipeline-template/issues/187",
+    "error": "",
+    "exitCode": 0
+  },
+  {
+    "report": "php-codeql-gate",
+    "repository": "link-foundation/php-ai-driven-development-pipeline-template",
+    "result": "https://github.com/link-foundation/php-ai-driven-development-pipeline-template/issues/58",
+    "error": "",
+    "exitCode": 0
+  },
+  {
+    "report": "rust-prior-run",
+    "repository": "link-foundation/rust-ai-driven-development-pipeline-template",
+    "result": "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/295",
+    "error": "",
+    "exitCode": 0
+  },
+  {
+    "report": "python-codeql-cache",
+    "repository": "link-foundation/python-ai-driven-development-pipeline-template",
+    "result": "https://github.com/link-foundation/python-ai-driven-development-pipeline-template/issues/188",
+    "error": "",
+    "exitCode": 0
+  },
+  {
+    "report": "rust-codeql-cache",
+    "repository": "link-foundation/rust-ai-driven-development-pipeline-template",
+    "result": "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/296",
+    "error": "",
+    "exitCode": 0
+  }
+]

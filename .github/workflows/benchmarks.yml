@@ -111,9 +111,9 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-          key: ${{ runner.os }}-cargo-test-dependencies-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-sources-v2-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-test-dependencies-
+            ${{ runner.os }}-cargo-sources-v2-
 
       - name: Install rust-script
         if: env.MEASURE_BASE_COVERAGE != 'true'
