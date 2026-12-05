@@ -323,7 +323,7 @@ focused checks. No local Rust, compilation or dependency installation.
 - [x] Report both CodeQL limitations upstream with original minimal sources and
   distinguish the analysis workaround from a repaired upstream extractor.
   Published https://github.com/github/codeql/issues/23369 with original CI evidence.
-- [ ] Run focused Node checks and hook equivalents; publish the coherent batch.
+- [x] Run focused Node checks and hook equivalents; publish the coherent batch.
 - [ ] Read the complete current-SHA CI cycle and review window; repair every
   observed failure together. Reassess historical packaging and external notices.
 
@@ -340,3 +340,59 @@ count. Retain the verified installer, daemon, all platforms and host policy.
 Draft independent policy/collision/refusal/wiring cases before executing them.
 This Nix workaround is UNVERIFIED by receiving CI. Wait for the complete first
 integration cycle before publishing repairs.
+
+Second integrated head b39d7fef5 passes all four manual JavaScript stages,
+workflow policy, documentation, links, secret scanning and Dependabot health.
+Actions retains twelve original/upload findings and Python retains one; both
+source-bound fatal gates pass. Rust/JavaScript extraction and all native/Nix
+platforms still need their complete receiving results.
+
+Native lint job 145616835871 finds three stale release-checker strings at raw
+log lines 2990–2993. The integrated audit uses a workflow-owned checkout and
+immutable dependency snapshots, while the native guard still requires the
+old second-checkout commands. Draft the current three audit commands plus
+explicit snapshot, workflow-SHA and working-directory requirements. Draft an
+independent JavaScript integration check for the entire native snippet inventory
+against the actual workflow; it reads Rust declarations without executing Rust.
+This repair remains UNVERIFIED. Collect the entire second integration cycle
+before focused checks and coordinated publication; do not cancel native jobs.
+
+Draft a bounded, read-only x86_64 Linux CI ELF metadata collector for the two
+remaining patchelf warnings. Record installed immutable toolchain file hashes,
+section counts and invalid ordinary symbol references with their actual table,
+ordinal and name. Preserve undefined/reserved index semantics, refuse malformed
+or excessive tables, and never execute or mutate toolchain binaries. Draft
+independent hand-laid-out ELF and local-CLI refusal cases. Receiving CI must
+identify the affected real file before choosing any binary or upstream patch.
+This evidence collector is UNVERIFIED and does not repair malformed ELF data.
+
+The entire second integration cycle is terminal: seven active workflows pass,
+one fails only the stale native release guard, and nine draft-gated workflows
+skip. Draft a lossless bundle for unreferenced loose evidence to restore full
+GitHub diff reviewability; retain original names, empty files, bytes and hashes,
+and preserve every existing direct fragment reference. All known changes in
+this coordinated batch are source drafted before focused checks begin.
+
+Focused verification now passes: all 66 issue Node cases, 16 scope cases and
+four Python evidence-transport cases. No native compiler or full local suite
+runs. Receiving CI still must qualify the native guard and ELF collector.
+
+Finish reviewing the complete second cycle before publication: all four CodeQL
+fatal gates pass, and original/upload findings agree (Actions 12, Python 1,
+Rust 148, JavaScript 119). There are no warning/error extraction notifications.
+All three native platforms pass the original full sweeps and the additional
+analysis-view assertions. All four Nix platforms pass; both Linux installations
+avoid the previous system-UID warnings. The only active workflow failure is
+the stale native release guard. Nine workflows skip because the PR is a draft;
+marking it ready is needed to admit those acceptance checks and does not assert
+that unfinished criteria are complete.
+
+Retain the complete failed native-lint log, original four CodeQL ZIPs, all
+4,499 diagnostic matches with full workflow raw hashes, job metadata and focused
+check results in the indexed second-cycle archive. The native assertion excerpt
+retains its original line range and full-log hash; the complete downloaded
+workflow/native logs remain task-local. Review all genuine diagnostics: the
+two toolchain ELF warnings, Intel Nix deprecation, generator notices and main's
+Chrono unmaintained advisory remain visible and unfinished. Chrono removal also
+requires Router's public clock/schema contract and the upstream logger backend;
+do not hide the warning or claim a compatible migration has been implemented.

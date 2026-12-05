@@ -678,3 +678,52 @@ execution is intentional, permissions remain read-only and no caches are used.
 Bind the existing precise record to the reviewed current bytes and immutable
 source link. Other changed fixture reviews stay stale unless new analysis
 actually finds an occurrence; main now supplies Secure/HttpOnly fake cookies.
+
+At integrated head `b39d7fef5`, [Rust CodeQL job 145616755164](https://github.com/link-assistant/router/actions/runs/47501281555/job/145616755164)
+passes its unchanged fatal gate. Original and upload SARIF each contain all
+148 reviewed findings and no warning/error notifications. Its receipt binds
+both original source hashes and both analysis hashes; the log confirms both
+original sources are restored after the gate. Independent replay of the retained
+original SARIF and interpretation log passes. The Ubuntu native job first runs
+the original complete sweep, then passes both transformed targets against their
+unchanged assertions (raw job log lines 15202–15244). Other platforms still need
+their receiving results; this does not establish upstream extractor support.
+
+Both [x86_64 Linux](https://github.com/link-assistant/router/actions/runs/47501281546/job/145616589830)
+and [aarch64 Linux](https://github.com/link-assistant/router/actions/runs/47501281546/job/145616589814)
+Nix jobs pass installation, the locked flake checks and both CLI entrypoints.
+They allocate the unchanged eight builders at UIDs 113–120 and 112–119,
+respectively, without the previous `useradd`/`SYS_UID_MAX` warnings. The verified
+workaround is documented in the [upstream report](https://github.com/NixOS/nix/issues/16953#issuecomment-7435424271).
+The two Rust-toolchain ELF diagnostics remain visible on x86_64 Linux. Darwin
+results, the complete cycle, and any subsequent repair still need qualification.
+
+The native release guard fails on three stale `../.router-ci-tools` audit
+commands after the immutable-snapshot merge (job 145616835871, raw log lines
+2990–2993). Draft the actual audit commands and explicit workflow-SHA,
+snapshot and working-directory invariants. Add an independent JavaScript check
+of every declared native snippet against the real workflow, without running
+Rust locally. This repair remains UNVERIFIED pending focused checks and CI.
+
+The completed integrated cycle qualifies all three native platforms, including
+the additional analysis-view assertions, and all four Nix platforms. All four
+CodeQL fatal gates pass. Independent artifact replay preserves original/upload
+counts of Actions 12, Python 1, Rust 148 and JavaScript 119, with no extraction
+warning/error notifications. Main's Secure/HttpOnly cookie fixtures remove six
+previous JavaScript findings. No new accepted fingerprint is added for them.
+Seven active workflows pass; the pipeline fails only its stale native guard,
+and nine draft-only workflows skip. The subsequent repair's 66 focused Node,
+16 scope and four evidence-transport cases pass. Its native receiving result
+and bounded ELF evidence collector remain UNVERIFIED.
+
+`continuation-20261205/integration-cycle-two.tar` in the central evidence index
+retains the complete failed lint log, all four original CodeQL ZIPs, job/run
+metadata, the complete diagnostic-match inventory and its classification, local
+checks, and the native assertion excerpt with original lines/full-log hash.
+All eight complete workflow logs are downloaded and hashed locally; the index
+retains those raw hashes and all 4,499 matches. Genuine remaining notices include
+the two Rust-toolchain ELF references, Intel Nix deprecation, generator beta/
+public-model notices, and main's Chrono advisory in both lockfiles. The latter
+is already reported in [log-lazy#12](https://github.com/link-foundation/log-lazy/issues/12)
+and needs a compatible public clock/schema and logger migration. It remains
+visible; neither an allowed audit warning nor an upstream report repairs it.

@@ -19,6 +19,41 @@ WARNING_SPEC.loader.exec_module(WARNINGS)
 
 
 class EvidenceTransport(unittest.TestCase):
+    def test_loose_records_keep_complete_names_bytes_and_existing_part_references(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'runs').mkdir()
+            (root / 'templates').mkdir()
+            (root / 'continuation-20261205').mkdir()
+            originals = {'runs/old.failed.log': b'original failure\n', 'runs/empty.failed.log': b'',
+                         'templates/js-tree.json': b'{"tree":[]}\n',
+                         'continuation-20261205/focused-node.log': b'original passing cases\n'}
+            for name, payload in originals.items():
+                (root / name).write_bytes(payload)
+            retained = root / 'runs/retained.zip'
+            retained.write_bytes(b'original directly referenced part')
+            original_record = {'gzipParts': ['runs/retained.zip'], 'sha256': 'original'}
+            (root / 'evidence-index.json').write_text(json.dumps({'original': original_record}))
+            MODULE.consolidate_loose_evidence(root)
+            index = json.loads((root / 'evidence-index.json').read_text())
+            self.assertEqual(index['original'], original_record)
+            self.assertTrue(retained.exists())
+            record = index['runs/initial-loose-evidence.tar']
+            packed = b''.join((root / part).read_bytes() for part in record['gzipParts'])
+            raw = gzip.decompress(packed)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), record['sha256'])
+            self.assertEqual(hashlib.sha256(packed).hexdigest(), record['gzipSha256'])
+            with tarfile.open(fileobj=io.BytesIO(raw), mode='r:') as archive:
+                self.assertEqual(set(archive.getnames()), set(originals))
+                for member in record['members']:
+                    expected = originals[member['name']]
+                    self.assertEqual(archive.extractfile(member['name']).read(), expected)
+                    self.assertEqual(member['bytes'], len(expected))
+                    self.assertEqual(member['sha256'], hashlib.sha256(expected).hexdigest())
+                    self.assertFalse((root / member['name']).exists())
+            MODULE.consolidate_loose_evidence(root)
+            self.assertEqual(json.loads((root / 'evidence-index.json').read_text()), index)
+
     def test_native_and_cli_escaped_warning_colors_remain_visible(self):
         for prefix, suffix in [(b'\x1b[33m', b'\x1b[0m'), (b'^[[33m', b'^[[0m')]:
             raw = b'job\tstep\t2026-12-04T00:00:00Z ' + prefix + b'warning' + suffix + b': dependency problem\n'

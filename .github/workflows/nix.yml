@@ -80,3 +80,15 @@ jobs:
         run: |
           nix run --no-update-lock-file .#router -- --version
           nix run --no-update-lock-file .#with-router -- --help
+      - name: Record immutable Rust ELF metadata for the upstream section warning
+        id: elf-evidence
+        if: runner.os == 'Linux' && runner.arch == 'X64'
+        run: node experiments/issue-852/collect-nix-rust-elf.mjs "$RUNNER_TEMP/nix-rust-elf.json"
+      - name: Retain the original toolchain file hashes and invalid symbol references
+        if: ${{ !cancelled() && steps.elf-evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: nix-rust-elf-${{ github.sha }}
+          path: ${{ runner.temp }}/nix-rust-elf.json
+          if-no-files-found: error
+          retention-days: 7

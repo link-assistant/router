@@ -12,6 +12,14 @@ DATA = ROOT / 'dev/log/issues/852/pulls/853'
 LIMIT = 480 * 1024
 
 
+def write_index(path, records):
+    # One complete record per line keeps the growing machine-readable index
+    # below the repository's file-length limit without changing any field.
+    entries = [f'  {json.dumps(key)}: {json.dumps(value, separators=(",", ":"))}'
+               for key, value in records.items()]
+    path.write_text('{\n' + ',\n'.join(entries) + '\n}\n')
+
+
 def split_bytes(payload, base):
     if len(payload) > 64 * 1024 * 1024:
         raise ValueError('Evidence container exceeds the bounded repacking limit')
@@ -67,7 +75,7 @@ def consolidate(data):
         row['gzipSha256'] = hashlib.sha256(payload).hexdigest()
         for path in set(previous) - set(outputs):
             path.unlink()
-    index_path.write_text(json.dumps(records, indent=2) + '\n')
+    write_index(index_path, records)
 
     templates = data / 'templates'
     for index_path in sorted(templates.glob('*-closure-index.json')):
@@ -104,6 +112,52 @@ def consolidate(data):
         index_path.write_text(json.dumps(index, indent=2) + '\n')
         for path in previous:
             path.unlink()
+
+    consolidate_loose_evidence(data)
+
+
+def consolidate_loose_evidence(data):
+    """Keep old, unreferenced evidence members below GitHub's file-count limit."""
+    index_path = data / 'evidence-index.json'
+    records = json.loads(index_path.read_text())
+    name = 'runs/initial-loose-evidence.tar'
+    if name in records:
+        return
+    referenced = {part for record in records.values() for part in record.get('gzipParts', [])}
+    selections = {
+        'runs': ['*.failed.log', '*.txt', '*.tsv', '*.zip'],
+        'templates': ['*-tree.json', '*-open-issues.json'],
+        'continuation-20261205': ['*.log'],
+    }
+    paths = sorted({path for directory, patterns in selections.items() for pattern in patterns
+                    for path in (data / directory).glob(pattern)
+                    if str(path.relative_to(data)) not in referenced})
+    if not paths:
+        return
+    buffer, members = io.BytesIO(), []
+    with tarfile.open(fileobj=buffer, mode='w') as archive:
+        for path in paths:
+            if not path.is_file() or path.is_symlink() or path.stat().st_size > 500 * 1024:
+                raise ValueError('Unexpected loose evidence member')
+            payload = path.read_bytes()
+            if buffer.tell() + len(payload) + 1024 > 16 * 1024 * 1024:
+                raise ValueError('Loose evidence exceeds the bounded transport')
+            info = tarfile.TarInfo(str(path.relative_to(data)))
+            info.size, info.mode, info.mtime = len(payload), 0o644, 0
+            archive.addfile(info, io.BytesIO(payload))
+            members.append({'name': info.name, 'bytes': len(payload),
+                            'sha256': hashlib.sha256(payload).hexdigest()})
+    payload = buffer.getvalue()
+    packed = gzip.compress(payload, compresslevel=9, mtime=0)
+    outputs = split_bytes(packed, data / (name + '.gz'))
+    if gzip.decompress(b''.join(path.read_bytes() for path in outputs)) != payload:
+        raise ValueError('Durable loose evidence bytes differ')
+    records[name] = {'sha256': hashlib.sha256(payload).hexdigest(), 'bytes': len(payload),
+                     'gzipSha256': hashlib.sha256(packed).hexdigest(),
+                     'gzipParts': [str(path.relative_to(data)) for path in outputs], 'members': members}
+    write_index(index_path, records)
+    for path in paths:
+        path.unlink()
 
 
 if __name__ == '__main__':

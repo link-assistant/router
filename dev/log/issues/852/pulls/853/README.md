@@ -20,6 +20,20 @@ their original filenames and exact bytes. Its evidence-index entry records each
 member's size and hash. The current workflow inventory remains directly readable
 for the collectors; historical API records are read from the archive.
 
+`runs/initial-loose-evidence.tar` retains the initial failure logs, original
+CodeQL ZIPs, template tree/open-issue inventories and early continuation check
+logs. Its manifest records each full original relative name, size and SHA256,
+including empty failure logs. Read named members after joining/decompressing
+the indexed parts; no original byte or existing direct fragment is discarded.
+This bundle keeps the complete PR below GitHub's 300-file diff limit.
+
+`continuation-20261205/integration-cycle-two.tar` records head `b39d7fef5`:
+25 members retain the full failed lint log, four original CodeQL artifacts,
+all-workflow diagnostic/hash metadata, targeted native evidence and current
+66 Node, 16 scope and four Python results. Join its five indexed gzip parts.
+Complete downloaded workflow logs remain task-local; the manifest distinguishes
+those full-log hashes from the retained native line excerpt.
+
 Local focused verification: Node 26.13.1, Python 3.15.2, system Ruby YAML parser.
 All 51 focused Node cases pass sequentially; 12 existing scheduled-report/preflight cases
 and all 15 existing issue-805 cases pass.

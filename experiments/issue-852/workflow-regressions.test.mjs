@@ -140,6 +140,25 @@ test('release audit installs workflow tooling and reads only immutable dependenc
   assert.doesNotMatch(audit, /cargo install|npm install|pip install/);
 });
 
+test('the native release guard accepts the integrated immutable-snapshot workflow', () => {
+  // Read its declaration as data: no Rust compiler or rust-script runs here.
+  // This catches a stale native guard before native CI admission, including
+  // the old ../.router-ci-tools commands left over from a second checkout.
+  const guard = readFileSync(new URL('../../scripts/check-release-workflow.rs', import.meta.url), 'utf8');
+  const declaration = guard.split('let required_snippets = [')[1].split('\n    ];')[0];
+  const snippets = [...declaration.matchAll(/^\s*("(?:\\.|[^"\\])*"),?\s*$/gm)].map(match => JSON.parse(match[1]));
+  assert.ok(snippets.length > 70, 'retain the complete native required-snippet inventory');
+  const source = workflow('release.yml');
+  assert.deepEqual(snippets.filter(snippet => !source.includes(snippet)), []);
+  assert.ok(snippets.includes('bash scripts/audit-ci-lockfiles.sh snapshot "$RELEASE_SHA" "$inputs"'));
+  assert.ok(snippets.includes('test "$(git rev-parse HEAD)" = "$GITHUB_SHA"'));
+  assert.ok(snippets.includes('working-directory: .router-ci-tools'));
+  for (const ecosystem of ['rust', 'npm', 'python']) {
+    assert.ok(snippets.includes(`bash scripts/audit-ci-lockfiles.sh ${ecosystem}`));
+    assert.ok(!snippets.includes(`bash ../.router-ci-tools/scripts/audit-ci-lockfiles.sh ${ecosystem}`));
+  }
+});
+
 
 test('Cargo tool installation preserves checksum and lock refusals with an explicit toolchain', () => {
   // The existing harness replaces Cargo and curl with local stand-ins; no
