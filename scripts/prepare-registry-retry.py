@@ -16,10 +16,16 @@ def validate_run(record, jobs, repository, version, commit):
         raise ValueError("source run must be this repository's exact tagged release workflow")
     if record.get("head_branch") != f"v{version}" or record.get("event") != "workflow_dispatch":
         raise ValueError("source run must use the immutable release tag")
-    for required in ["Verify published release provenance", "Verify macOS client lifecycle"]:
-        matching = [job for job in jobs if job.get("name") == required]
+
+    def require_success(entries, name):
+        matching = [entry for entry in entries if entry.get("name") == name]
         if len(matching) != 1 or matching[0].get("conclusion") != "success":
-            raise ValueError(f"source run did not successfully complete {required}")
+            raise ValueError(f"source run did not successfully complete {name}")
+        return matching[0]
+
+    require_success(jobs, "Verify published release provenance")
+    lifecycle = require_success(jobs, "Verify macOS client lifecycle")
+    require_success(lifecycle.get("steps") or [], "Exercise shipped host CLI against the forwarded router")
 
 
 def main():

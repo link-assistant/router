@@ -111,6 +111,8 @@ const ALLOWED_PHRASES: &[&str] = &[
     "check-dependency-graph.sh",
     "dependency-graph.test.js",
     "test_check_dependency_graph.py",
+    // GitHub's documentation path for its dependency inventory.
+    "/supply-chain-security/dependency-graph",
     "workflow graph",
     "module graph",
     "call graph",
@@ -293,6 +295,7 @@ mod tests {
         assert!(violations("tests/dependency-graph.test.js").is_empty());
         assert!(violations("tests/test_check_dependency_graph.py").is_empty());
         assert_eq!(violations("check-dependency-graph.sh scans the graph").len(), 1);
+        assert!(violations("/supply-chain-security/dependency-graph").is_empty());
         assert!(violations("View the workflow graph in GitHub Actions").is_empty());
         assert!(violations("Sourcegraph uses sourcegraph-access-token").is_empty());
         assert!(violations("compiler/rustc_resolve/src/build_reduced_graph.rs").is_empty());

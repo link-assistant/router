@@ -303,3 +303,30 @@ duplicated in the aggregate log, are external and remain unfinished. Review the
 latest pinned cache action and all supported inputs; do not suppress those logs
 or claim its service has been repaired. Preserve the whole-cycle evidence before
 publishing the reviewed JavaScript records. Main 14360b554 remains an ancestor.
+
+
+2026-12-05 continuation: the maintainer explicitly authorizes upstream patches
+and workarounds in comment 7434800335. Source draft the entire new batch before
+focused checks. No local Rust, compilation or dependency installation.
+
+- [x] Read the complete current issue/PR conversations and all review endpoints;
+  there are no required sub-issues, inline comments or reviews.
+- [x] Inspect recovery a6984ea0: its metadata is already retained in indexed
+  historical archives and the collector has a later safer implementation.
+- [x] Integrate main 7e98e02de while preserving scope selection, source-only cache
+  ownership, all native platforms, immutable declaration snapshots and gates.
+- [x] Draft exact-hash, reversible Rust analysis views for the two fixed oracles,
+  retaining their original native sweep and all independent assertions. Run
+  both analysis forms against those assertions in the already admitted native
+  matrix. Preserve original sources and both analysis hashes in CI receipts.
+- [x] Draft refusal/restore/compiler-failure regressions without native execution.
+- [x] Report both CodeQL limitations upstream with original minimal sources and
+  distinguish the analysis workaround from a repaired upstream extractor.
+  Published https://github.com/github/codeql/issues/23369 with original CI evidence.
+- [ ] Run focused Node checks and hook equivalents; publish the coherent batch.
+- [ ] Read the complete current-SHA CI cycle and review window; repair every
+  observed failure together. Reassess historical packaging and external notices.
+
+New continuation changes are UNVERIFIED until the checks execute. An analysis
+view is limited to these two constant expressions, not whole-Rust translation
+or proof that the original extractor supports these syntax forms.

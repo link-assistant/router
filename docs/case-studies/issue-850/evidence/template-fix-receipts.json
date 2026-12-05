@@ -1,0 +1,59 @@
+[
+  {
+    "url": "https://github.com/link-foundation/js-ai-driven-development-pipeline-template/pull/343",
+    "title": "fix: report registry cancellation separately and classify placeholders from raw merge-tree records",
+    "state": "MERGED",
+    "mergedAt": "2026-12-04T04:19:38Z",
+    "headRefOid": "8b374b69805532593e0538c3f05246b58c1a2ea1",
+    "mergeCommit": {
+      "oid": "45c1edecd368202ba12969b4592c06ff56133ad4"
+    },
+    "closingIssuesReferences": [
+      "https://github.com/link-foundation/js-ai-driven-development-pipeline-template/issues/334",
+      "https://github.com/link-foundation/js-ai-driven-development-pipeline-template/issues/335",
+      "https://github.com/link-foundation/js-ai-driven-development-pipeline-template/issues/342"
+    ]
+  },
+  {
+    "url": "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/pull/288",
+    "title": "fix(ci): harden validation and release gates",
+    "state": "MERGED",
+    "mergedAt": "2026-12-03T23:32:18Z",
+    "headRefOid": "43822727fa72213153b0b951add6bbd0044b0fb7",
+    "mergeCommit": {
+      "oid": "65788ac233d28d873f03e56cde7daa4338d841e0"
+    },
+    "closingIssuesReferences": [
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/268",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/269",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/270",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/271",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/272",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/273",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/274",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/275",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/282",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/283",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/284",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/285",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/286",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/287"
+    ]
+  },
+  {
+    "url": "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/pull/294",
+    "title": "fix(ci): harden release preflight, Git pushes, and Cargo caches",
+    "state": "MERGED",
+    "mergedAt": "2026-12-04T04:31:08Z",
+    "headRefOid": "9404888a2a6efe3f3930187239c4cccda493b2c6",
+    "mergeCommit": {
+      "oid": "50c8734c1c663ef9a5ade1f61476f2e0bbf1d0f2"
+    },
+    "closingIssuesReferences": [
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/289",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/290",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/291",
+      "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/293"
+    ]
+  }
+]

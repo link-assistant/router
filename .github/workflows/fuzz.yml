@@ -7,13 +7,6 @@ name: Fuzz
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'rust/src/**'
-      - 'rust/fuzz/**'
-      - 'Cargo.toml'
-      - 'rust/Cargo.toml'
-      - 'Cargo.lock'
-      - '.github/workflows/fuzz.yml'
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
@@ -35,8 +28,18 @@ env:
   ROUTER_RUST_NIGHTLY: nightly-2026-11-30
 
 jobs:
-  javascript:
+  scope:
     if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
+    uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
+    with:
+      profile: fuzz.yml
+    permissions:
+      actions: read
+      contents: read
+
+  javascript:
+    needs: [scope]
+    if: ${{ (github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false') && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:

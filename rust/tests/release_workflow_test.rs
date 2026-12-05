@@ -81,7 +81,8 @@ fn release_workflow_prepares_artifacts_before_stable_publication() {
     assert!(workflow.contains("--prerelease=false --latest"));
     // Packaging jobs build the commit the release tag names, resolved once.
     assert!(workflow.contains("ref: ${{ needs.resolve-release-source.outputs.sha }}"));
-    let tag_commit = r#"git rev-parse --verify "refs/tags/v${RELEASE_VERSION}^{commit}""#;
+    let tag_commit =
+        r#"gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/v${RELEASE_VERSION}" --jq .sha"#;
     assert!(workflow.contains(tag_commit));
 }
 
@@ -126,37 +127,37 @@ fn release_workflows_detect_missing_github_releases() {
     );
 }
 
-/// A tag left without a release by an earlier run is unrelated to the version being
-/// published now. It must not block that version's Docker images, and whatever the
-/// release run does check has to run *before* the release is created, never between
-/// release creation and image build. See issue #128.
+/// Verify the current version after creating its prerelease and before dispatching
+/// packaging. Earlier orphan tags are reported as warnings. See issues #128 and #850.
 #[test]
 fn historical_orphan_tags_do_not_block_the_current_release() {
     let workflow = read_lf(".github/workflows/release.yml");
-
-    let drift_report = workflow
-        .find("- name: Report pre-existing release drift")
-        .expect("the release job should report pre-existing orphan tags");
-    let create_release = workflow
+    let prerelease = workflow
+        .split_once("\n  create-github-release:\n")
+        .expect("release workflow should prepare a prerelease")
+        .1
+        .split_once("\n  publish-release-artifacts:\n")
+        .expect("release workflow should publish the verified artifacts")
+        .0;
+    let create_release = prerelease
         .find("- name: Create GitHub Release\n        env:")
         .expect("the release job should create the GitHub release");
-    assert!(
-        drift_report < create_release,
-        "orphan tags should be reported before a release is published, not after"
-    );
-
-    let drift_step = &workflow[drift_report..create_release];
-    assert!(
-        drift_step.contains("--historical-orphans warn"),
-        "the pre-release drift report should warn, not fail, on unrelated orphan tags"
-    );
-
-    let verification = workflow
+    let verification = prerelease
         .find("--release-version \"${RELEASE_VERSION}\" --historical-orphans warn")
-        .expect("the post-release verification should be scoped to the published version");
+        .expect("reconciliation should verify the current version and warn on other orphans");
+    let dispatch = prerelease
+        .find("- name: Dispatch publishing with the release tag as source")
+        .expect("the prerelease should dispatch packaging");
     assert!(
-        create_release < verification,
-        "the scoped verification should confirm the release that was just created"
+        create_release < verification && verification < dispatch,
+        "the prerelease should be created and checked before packaging"
+    );
+    assert_eq!(
+        prerelease
+            .matches("scripts/check-github-releases.rs")
+            .count(),
+        1,
+        "the prerelease should be checked once for both current and earlier releases"
     );
 }
 
@@ -451,12 +452,11 @@ fn release_workflows_pin_actions_tools_and_artifact_identity() {
         "the release must exercise the client lifecycle on macOS"
     );
     assert!(
-        release.contains("ROUTER_HOST_CLI_TESTS")
-            && release.contains("cargo test --locked --test host_client_lifecycle_test"),
-        "the macOS job must run the host CLI lifecycle test"
+        release.contains("node scripts/check-release-macos-lifecycle.mjs dist/package"),
+        "the macOS job must test the extracted release binaries"
     );
     assert!(
-        release.contains("-L \"18080:${ROUTER_REMOTE_ADDRESS}\""),
+        release.contains("-L \"127.0.0.1:18080:${ROUTER_REMOTE_ADDRESS}\""),
         "the macOS lifecycle must reach the remote router over an SSH forward"
     );
     assert!(release.contains("subject-path: dist/*"));

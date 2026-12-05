@@ -1,0 +1,15 @@
+{
+  "name": "Configured Graph Update: uv in /packages/python #1754215859",
+  "event": "dynamic",
+  "headSha": "62d22eebac5605faad80aec67d18f6c510685cb2",
+  "status": "completed",
+  "conclusion": "failure",
+  "url": "https://github.com/link-assistant/router/actions/runs/47240675379",
+  "jobs": [
+    {
+      "databaseId": 144731192748,
+      "name": "update-uv-graph",
+      "conclusion": "failure"
+    }
+  ]
+}

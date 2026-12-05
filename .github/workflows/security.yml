@@ -16,7 +16,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  scope:
+    uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
+    with:
+      profile: security.yml
+    permissions:
+      actions: read
+      contents: read
+
   javascript:
+    needs: [scope]
+    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
@@ -61,6 +71,9 @@ jobs:
         if: matrix.language == 'rust'
         timeout-minutes: 5
         run: node scripts/prepare-codeql-rust-scripts.mjs
+      - name: Prepare the reviewed Rust analysis views
+        if: matrix.language == 'rust'
+        run: node scripts/codeql-rust-analysis-view.mjs prepare "$RUNNER_TEMP/router-codeql-analysis-view.json"
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         id: codeql-init
         with:
@@ -94,6 +107,9 @@ jobs:
         env:
           CODEQL_BINARY: ${{ steps.codeql-init.outputs.codeql-path }}
         run: node experiments/issue-852/locate-rust-codeql.mjs
+      - name: Restore the original native regression sources
+        if: ${{ !cancelled() && matrix.language == 'rust' }}
+        run: node scripts/codeql-rust-analysis-view.mjs restore "$RUNNER_TEMP/router-codeql-analysis-view.json"
       - name: Retain CodeQL evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -101,6 +117,7 @@ jobs:
           name: codeql-results-${{ matrix.language }}
           path: |
             codeql-results/
+            ${{ runner.temp }}/router-codeql-analysis-view.json
             codeql-reviewed/
             ${{ runner.temp }}/router-codeql-diagnostics/
             ${{ runner.temp }}/router-codeql-interpretation/

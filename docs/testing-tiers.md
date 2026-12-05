@@ -257,6 +257,34 @@ Docker host, and are not run this way: they are proven by the manual
 [live tier](#in-ci) workflow or on a disposable Linux host. `zai-only-entitlements`
 also runs in that workflow, so a release can show it proven without a Mac.
 
+### macOS release lifecycle
+
+The tagged release checks the downloaded arm64 archive and exercises its
+`router` and `with-router` commands through an SSH-forwarded localhost port.
+It checks setup, reachability and removal for Codex, Claude Code, OpenCode,
+Qwen Code and Agent. The OpenCode wrapper launches a repository-owned fixture
+with its minted run token and generated configuration. Vendor binaries stay
+out of the release test's executable search path.
+
+Configure these Actions secrets before starting a release.
+
+| Secret | Value |
+| --- | --- |
+| `ROUTER_SSH_TARGET` | SSH destination in `user@host` form. |
+| `ROUTER_SSH_KEY` | Dedicated SSH identity permitted to forward the QA Router port. |
+| `ROUTER_SSH_KNOWN_HOSTS` | The SSH server's verified `known_hosts` entry. |
+| `ROUTER_REMOTE_ADDRESS` | The private QA Router address in `host:port` form, as reached from the SSH server. It must serve health, management and inference through this forward. |
+| `ROUTER_HOST_CLI_TOKEN` | Administrative credential for that QA Router. It must be able to mint and revoke client-bound tokens for the five integrations. |
+
+Use a dedicated QA deployment with healthy models for each client dialect.
+The doctor commands each make one bounded inference request. The workflow
+uses isolated configuration roots, revokes the setup credentials and puts a
+one-hour expiry on every credential it requests. Pull requests exercise the
+same commands against a credential-free loopback fixture after native tests
+build them. Releases with missing secrets fail before packaging, and registry
+retries require a successful shipped-binary lifecycle step from the exact
+source run.
+
 A downstream can then drop its copies of these areas and keep only the
 assertions that are its own: SSH tunnels, its entitlement choices, and its
 deployment.

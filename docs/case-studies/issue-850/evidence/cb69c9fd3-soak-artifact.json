@@ -1,0 +1,50 @@
+[
+  {
+    "id": 15901023425,
+    "name": "soak-macos-15",
+    "size_in_bytes": 6658,
+    "digest": "sha256:4e6c9368919271295c097798830e2a2195c804ffcd0d9d397ff2757989715dde",
+    "workflow_run": {
+      "id": 47441526479,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0"
+    },
+    "created_at": "2026-12-04T23:53:19Z",
+    "expires_at": "2027-03-04T22:49:13Z",
+    "archive": "cb69c9fd3-soak-macos-15-15901023425.zip",
+    "crc_verified": true,
+    "members": [
+      {
+        "path": "soak.log",
+        "bytes": 38089,
+        "crc32": "9ab05037"
+      }
+    ]
+  },
+  {
+    "id": 15901060830,
+    "name": "soak-ubuntu-24.04",
+    "size_in_bytes": 6564,
+    "digest": "sha256:0b883a9dafe2460d628a984576c2696768a080941974d10e934db2dcf186abe1",
+    "workflow_run": {
+      "id": 47441526479,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0"
+    },
+    "created_at": "2026-12-04T23:31:59Z",
+    "expires_at": "2027-03-04T22:49:13Z",
+    "archive": "cb69c9fd3-soak-ubuntu-24.04-15901060830.zip",
+    "crc_verified": true,
+    "members": [
+      {
+        "path": "soak.log",
+        "bytes": 37205,
+        "crc32": "ccc6c00c"
+      }
+    ]
+  }
+]

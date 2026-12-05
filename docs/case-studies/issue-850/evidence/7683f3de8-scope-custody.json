@@ -1,0 +1,414 @@
+[
+  {
+    "cycle": {
+      "pr_head": "cb69c9fd30c4a21d21418af587023d868d656ac0",
+      "tested_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+      "parents": [
+        "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+        "cb69c9fd30c4a21d21418af587023d868d656ac0"
+      ],
+      "tree": "a38958a938fd436c61b12fb835544355c8a0d5d8",
+      "changed_paths": 425
+    },
+    "profiles": [
+      {
+        "workflow": "benchmarks.yml",
+        "selected": true,
+        "baseline_run": 47441526556,
+        "baseline_job": 145420213684,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526556,
+        "scope_job": 145420213684,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "bindings.yml",
+        "selected": true,
+        "baseline_run": 47441526504,
+        "baseline_job": 145420213473,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526504,
+        "scope_job": 145420213473,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "dependabot-health.yml",
+        "selected": true,
+        "baseline_run": 47441526486,
+        "baseline_job": 145420212749,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526486,
+        "scope_job": 145420212749,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "docker-build.yml",
+        "selected": true,
+        "baseline_run": 47441526384,
+        "baseline_job": 145420212104,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526384,
+        "scope_job": 145420212104,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "documentation.yml",
+        "selected": true,
+        "baseline_run": 47441526379,
+        "baseline_job": 145420212042,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526379,
+        "scope_job": 145420212042,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "fuzz.yml",
+        "selected": true,
+        "baseline_run": 47441526434,
+        "baseline_job": 145420212225,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526434,
+        "scope_job": 145420212225,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "links.yml",
+        "selected": true,
+        "baseline_run": 47441526271,
+        "baseline_job": 145420211753,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526271,
+        "scope_job": 145420211753,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "macos-keychain.yml",
+        "selected": true,
+        "baseline_run": 47441526515,
+        "baseline_job": 145420213597,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526515,
+        "scope_job": 145420213597,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "mutants.yml",
+        "selected": true,
+        "baseline_run": 47441526483,
+        "baseline_job": 145420212234,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526483,
+        "scope_job": 145420212234,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "nix.yml",
+        "selected": true,
+        "baseline_run": 47441526501,
+        "baseline_job": 145420213394,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526501,
+        "scope_job": 145420213394,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "real-clients.yml",
+        "selected": true,
+        "baseline_run": 47441526476,
+        "baseline_job": 145420212781,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526476,
+        "scope_job": 145420212781,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "release.yml",
+        "selected": true,
+        "baseline_run": 47441526627,
+        "baseline_job": 145420214931,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526627,
+        "scope_job": 145420214931,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "security.yml",
+        "selected": true,
+        "baseline_run": 47441526496,
+        "baseline_job": 145420213299,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526496,
+        "scope_job": 145420213299,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "soak.yml",
+        "selected": true,
+        "baseline_run": 47441526479,
+        "baseline_job": 145420213638,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526479,
+        "scope_job": 145420213638,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "upgrade-matrix.yml",
+        "selected": true,
+        "baseline_run": 47441526422,
+        "baseline_job": 145420212095,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526422,
+        "scope_job": 145420212095,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      },
+      {
+        "workflow": "workflows.yml",
+        "selected": true,
+        "baseline_run": 47441526444,
+        "baseline_job": 145420212739,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47441526444,
+        "scope_job": 145420212739,
+        "scope_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "files": 425,
+        "reason": "complete PR merge diff"
+      }
+    ]
+  },
+  {
+    "cycle": {
+      "pr_head": "7683f3de8657d2883cec16c889290e8835892caa",
+      "tested_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+      "parents": [
+        "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+        "7683f3de8657d2883cec16c889290e8835892caa"
+      ],
+      "tree": "a7c40b882f2a0f3dbf7f54f429df30c226ee86d4",
+      "changed_paths": 424
+    },
+    "profiles": [
+      {
+        "workflow": "benchmarks.yml",
+        "selected": false,
+        "baseline_run": 47441526556,
+        "baseline_job": 145420213684,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720349,
+        "scope_job": 145454919173,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "bindings.yml",
+        "selected": false,
+        "baseline_run": 47441526504,
+        "baseline_job": 145420213473,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720357,
+        "scope_job": 145454920468,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "dependabot-health.yml",
+        "selected": false,
+        "baseline_run": 47441526486,
+        "baseline_job": 145420212749,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720347,
+        "scope_job": 145454920216,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "docker-build.yml",
+        "selected": false,
+        "baseline_run": 47441526384,
+        "baseline_job": 145420212104,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720363,
+        "scope_job": 145454919312,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "documentation.yml",
+        "selected": false,
+        "baseline_run": 47441526379,
+        "baseline_job": 145420212042,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720355,
+        "scope_job": 145454920187,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "fuzz.yml",
+        "selected": false,
+        "baseline_run": 47441526434,
+        "baseline_job": 145420212225,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720386,
+        "scope_job": 145454920418,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "links.yml",
+        "selected": false,
+        "baseline_run": 47441526271,
+        "baseline_job": 145420211753,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720320,
+        "scope_job": 145454918571,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "macos-keychain.yml",
+        "selected": false,
+        "baseline_run": 47441526515,
+        "baseline_job": 145420213597,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720321,
+        "scope_job": 145454918500,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "mutants.yml",
+        "selected": false,
+        "baseline_run": 47441526483,
+        "baseline_job": 145420212234,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720374,
+        "scope_job": 145454920050,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "nix.yml",
+        "selected": false,
+        "baseline_run": 47441526501,
+        "baseline_job": 145420213394,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720343,
+        "scope_job": 145454919893,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "real-clients.yml",
+        "selected": false,
+        "baseline_run": 47441526476,
+        "baseline_job": 145420212781,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720346,
+        "scope_job": 145454920305,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "release.yml",
+        "selected": false,
+        "baseline_run": 47441526627,
+        "baseline_job": 145420214931,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720390,
+        "scope_job": 145454920329,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "security.yml",
+        "selected": false,
+        "baseline_run": 47441526496,
+        "baseline_job": 145420213299,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720426,
+        "scope_job": 145454919539,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "soak.yml",
+        "selected": false,
+        "baseline_run": 47441526479,
+        "baseline_job": 145420213638,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720330,
+        "scope_job": 145454919897,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "upgrade-matrix.yml",
+        "selected": false,
+        "baseline_run": 47441526422,
+        "baseline_job": 145420212095,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720429,
+        "scope_job": 145454920524,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      },
+      {
+        "workflow": "workflows.yml",
+        "selected": false,
+        "baseline_run": 47441526444,
+        "baseline_job": 145420212739,
+        "baseline_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+        "scope_run": 47451720291,
+        "scope_job": 145454919689,
+        "scope_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+        "files": 1,
+        "reason": "placeholder cleanup after a verified equivalent tree"
+      }
+    ]
+  }
+]

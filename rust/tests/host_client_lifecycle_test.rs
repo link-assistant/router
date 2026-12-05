@@ -1,10 +1,10 @@
-//! Opt-in host-CLI lifecycle against a real router, used by the macOS release
-//! job from issue #188.
+//! Opt-in vendor host-CLI lifecycle against a real router on a host where the
+//! verification safety policy permits vendor binaries.
 //!
 //! Everything here runs the shipped binaries the way a workstation user does:
 //! a native process, an isolated configuration root, and a token that never
-//! appears in argv. The router is reached at `ROUTER_HOST_CLI_URL`, which the
-//! release job points at an SSH-forwarded localhost port of a remote router.
+//! appears in argv. The router is reached at `ROUTER_HOST_CLI_URL`. The macOS
+//! release uses a separate shipped-binary lifecycle with a controlled client.
 
 use std::io::{Seek as _, Write as _};
 use std::path::Path;

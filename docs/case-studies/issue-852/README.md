@@ -600,3 +600,52 @@ reviewed inputs expose no retry/backoff override. Preserve this transient
 external diagnostic as unfinished, alongside the previously recorded external
 limits. No service-warning suppression or weakened acceptance claim is added.
 The entire seventh cycle and review window finish before the next publication.
+
+## December 5 workaround and main integration
+
+The maintainer's [latest instruction](https://github.com/link-assistant/router/pull/853#issuecomment-7434800335)
+authorizes upstream patches and workarounds. The current continuation merges
+main `7e98e02de` without discarding its scope selector, immutable audit-input
+snapshots, macOS release lifecycle, native process checks, or cache reporting.
+The snapshot audit supersedes the earlier second checkout: it reads only
+committed dependency declarations and runs tooling from the workflow commit.
+Mutation-helper changes remain relevant to the scoped workflow. All new changes
+remain UNVERIFIED by receiving CI until its complete current-SHA cycle finishes.
+
+`scripts/codeql-rust-analysis-view.mjs` provides an explicit analysis workaround
+for exactly two immutable test sources. It expands the literal always-active
+`cfg_attr(all(), cfg(any()), ...)` to `cfg(any())` and moves the capture-free,
+argument-free macro returning `11_u8` to crate scope. The native original still
+tests export from the constant body. Every independent assertion is unchanged;
+line counts stay fixed. These equivalences are specific to those expressions.
+The script refuses changed source hashes, ambiguous substitutions, source
+symlinks, existing receipts, altered receipts and concurrent source edits.
+
+CodeQL analyzes the equivalent views and retains original source bytes, both
+hashes and the reason in `router-codeql-analysis-view.json`. It restores the
+original sources after analysis, including a failed result gate. No query,
+diagnostic, source file, native test or platform is excluded. Its unchanged
+fatal gate must still reject any unresolved finding or extraction warning.
+This workaround does not establish native support in the released extractor;
+it also does not qualify arbitrary Rust source transformation or translation.
+
+After the full original native sweep, each admitted native matrix member runs
+the two transformed targets against their original independent assertions and
+restores the original bytes even when Cargo fails. This step uses the existing
+build and same-SHA JavaScript admission. No local Rust tool runs. Five focused
+Node cases pass initially; all 57 existing/new issue-852 Node cases pass after
+the first integration draft. The expanded manual policy remains CI-only because
+its lockfile-installed YAML package is absent locally; no dependency tree was
+installed. Later focused results and actual receiving evidence must be recorded
+separately. Pre-commit is unavailable and no hook is installed; any commit must
+record the manually performed equivalents and disclose a bypass if one is used.
+
+The final focused draft has 58 passing Node cases, including all six analysis-view
+cases and the independent parsed-workflow wiring check. Original CLI diagnostics
+are reported in [CodeQL issue 23369](https://github.com/github/codeql/issues/23369);
+its report retains the original failing CI and distinguishes the two small
+source-reviewed reproductions from a separately executed native reproduction.
+
+Configured hook equivalents pass across the 992 staged integration paths before
+publication (Ruby YAML, Python AST/TOML, whitespace, EOF, size, conflict and Git
+diff checks). No hook bypass is used. Full same-SHA CI is still required.

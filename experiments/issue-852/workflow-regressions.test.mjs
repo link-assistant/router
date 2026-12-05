@@ -127,20 +127,19 @@ test('all mutable release defaults have serialized, version-aware writers', () =
 });
 
 
-test('release audit installs tools in the workflow checkout before reading a tag', () => {
+test('release audit installs workflow tooling and reads only immutable dependency declarations', () => {
   const source = workflow('release.yml').split('\n  release-audit:\n')[1].split('\n  release-preflight:\n')[0];
-  const install = source.indexOf('name: Install audit tools before checking out the release source');
-  const checkout = source.indexOf('name: Check out the separately gated release source');
-  assert.ok(install > 0 && install < checkout);
-  assert.match(source.slice(install, checkout), /working-directory: \.router-ci-tools/);
-  assert.match(source.slice(checkout), /path: \.router-release-source/);
+  assert.match(source, /name: Install audit tools from the workflow checkout/);
+  assert.match(source, /working-directory: \.router-ci-tools/);
+  assert.match(source, /bash scripts\/audit-ci-lockfiles\.sh snapshot "\$RELEASE_SHA" "\$inputs"/);
+  assert.doesNotMatch(source, /path: \.router-release-source/);
   const audit = source.slice(source.indexOf("name: Audit the release's committed locks"));
-  assert.match(audit, /working-directory: \.router-release-source/);
   for (const ecosystem of ['rust', 'npm', 'python']) {
-    assert.ok(audit.includes(`bash ../.router-ci-tools/scripts/audit-ci-lockfiles.sh ${ecosystem} || status=1`));
+    assert.ok(audit.includes(`bash scripts/audit-ci-lockfiles.sh ${ecosystem} || status=1`));
   }
   assert.doesNotMatch(audit, /cargo install|npm install|pip install/);
 });
+
 
 test('Cargo tool installation preserves checksum and lock refusals with an explicit toolchain', () => {
   // The existing harness replaces Cargo and curl with local stand-ins; no

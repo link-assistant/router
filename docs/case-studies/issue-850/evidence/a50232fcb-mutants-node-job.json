@@ -1,0 +1,119 @@
+{
+  "id": 145291568965,
+  "run_id": 47404202479,
+  "run_attempt": 1,
+  "name": "JavaScript first (same commit) / node-tests",
+  "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5",
+  "status": "completed",
+  "conclusion": "success",
+  "runner_id": 1000326100,
+  "started_at": "2026-12-04T20:18:02Z",
+  "completed_at": "2026-12-04T20:19:36Z",
+  "steps": [
+    {
+      "name": "Set up job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 1,
+      "started_at": "2026-12-04T20:18:03Z",
+      "completed_at": "2026-12-04T20:18:04Z"
+    },
+    {
+      "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 2,
+      "started_at": "2026-12-04T20:18:04Z",
+      "completed_at": "2026-12-04T20:18:08Z"
+    },
+    {
+      "name": "Run npm install --global npm@12.2.3 --ignore-scripts",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 3,
+      "started_at": "2026-12-04T20:18:08Z",
+      "completed_at": "2026-12-04T20:18:12Z"
+    },
+    {
+      "name": "Prepare the benchmark base's compatible TypeScript toolchain",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 4,
+      "started_at": "2026-12-04T20:18:12Z",
+      "completed_at": "2026-12-04T20:18:12Z"
+    },
+    {
+      "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 5,
+      "started_at": "2026-12-04T20:18:12Z",
+      "completed_at": "2026-12-04T20:19:00Z"
+    },
+    {
+      "name": "Verify immutable source commit",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 6,
+      "started_at": "2026-12-04T20:19:00Z",
+      "completed_at": "2026-12-04T20:19:00Z"
+    },
+    {
+      "name": "Run npm ci --prefix js --ignore-scripts",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 7,
+      "started_at": "2026-12-04T20:19:00Z",
+      "completed_at": "2026-12-04T20:19:01Z"
+    },
+    {
+      "name": "Apply the verified compiler to the benchmark base",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 8,
+      "started_at": "2026-12-04T20:19:01Z",
+      "completed_at": "2026-12-04T20:19:01Z"
+    },
+    {
+      "name": "Run npm run native:test --prefix js",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 9,
+      "started_at": "2026-12-04T20:19:01Z",
+      "completed_at": "2026-12-04T20:19:34Z"
+    },
+    {
+      "name": "Collect runner scheduling diagnostics",
+      "status": "completed",
+      "conclusion": "skipped",
+      "number": 10,
+      "started_at": "2026-12-04T20:19:34Z",
+      "completed_at": "2026-12-04T20:19:34Z"
+    },
+    {
+      "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 19,
+      "started_at": "2026-12-04T20:19:34Z",
+      "completed_at": "2026-12-04T20:19:34Z"
+    },
+    {
+      "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 20,
+      "started_at": "2026-12-04T20:19:34Z",
+      "completed_at": "2026-12-04T20:19:34Z"
+    },
+    {
+      "name": "Complete job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 21,
+      "started_at": "2026-12-04T20:19:34Z",
+      "completed_at": "2026-12-04T20:19:34Z"
+    }
+  ],
+  "html_url": "https://github.com/link-assistant/router/actions/runs/47404202479/job/145291568965"
+}

@@ -14,10 +14,10 @@ test('remote origin policy retains native localhost IPv4/IPv6 distinctions and r
 });
 test('request headers keep exact caller auth/cookies but strip transport forwarding and Connection-nominated fields',limits,()=>{
  const actual=codexBridgeHeaders({authorization:'Bearer client-token',cookie:'user-cookie','x-link-assistant-client':'codex',connection:'upgrade, x-private-hop','x-private-hop':'drop',host:'local',forwarded:'for=forged','x-forwarded-for':'forged','sec-websocket-key':'drop','sec-websocket-protocol':'chosen','x-request-id':'request-a'});assert.equal(actual.authorization,'Bearer client-token');assert.equal(actual.cookie,'user-cookie');assert.equal(actual['x-link-assistant-client'],'codex');assert.equal(actual['sec-websocket-protocol'],'chosen');for(const key of ['connection','x-private-hop','host','forwarded','x-forwarded-for','sec-websocket-key'])assert.equal(actual[key],undefined);
- const response=codexBridgeHeaders({'set-cookie':'secret',authorization:'secret','proxy-authorization':'secret','x-link-assistant-token':'secret','x-request-id':'request-a','x-ratelimit-remaining':'7'},true);assert.deepEqual(response,{'x-request-id':'request-a','x-ratelimit-remaining':'7'});
+ const response=codexBridgeHeaders({'set-cookie':'fixture-session=synthetic-secret; HttpOnly; Secure',authorization:'secret','proxy-authorization':'secret','x-link-assistant-token':'secret','x-request-id':'request-a','x-ratelimit-remaining':'7'},true);assert.deepEqual(response,{'x-request-id':'request-a','x-ratelimit-remaining':'7'});
 });
 test('actual HTTP bridge preserves method query payload status streaming and safe headers within the backend namespace',limits,async t=>{
- const calls=[],upstream=await listen(t,async(req,res)=>{const chunks=[];for await(const chunk of req)chunks.push(chunk);calls.push({method:req.method,path:req.url,headers:req.headers,body:Buffer.concat(chunks).toString()});res.writeHead(201,{'x-request-id':'request-a','set-cookie':'upstream-secret','x-link-assistant-token':'upstream-secret','content-type':'text/plain'});res.write('first');res.end('second');}),bridge=await startCodexLoopbackTransport({upstreamOrigin:upstream.origin,nonce});t.after(()=>bridge.close());
+ const calls=[],upstream=await listen(t,async(req,res)=>{const chunks=[];for await(const chunk of req)chunks.push(chunk);calls.push({method:req.method,path:req.url,headers:req.headers,body:Buffer.concat(chunks).toString()});res.writeHead(201,{'x-request-id':'request-a','set-cookie':'fixture-session=upstream-secret; HttpOnly; Secure','x-link-assistant-token':'upstream-secret','content-type':'text/plain'});res.write('first');res.end('second');}),bridge=await startCodexLoopbackTransport({upstreamOrigin:upstream.origin,nonce});t.after(()=>bridge.close());
  const response=await fetch(bridge.backendBaseURL+'/responses?mode=exact',{method:'POST',headers:{authorization:'Bearer client-token',cookie:'caller-cookie','content-type':'application/json','x-forwarded-for':'forged'},body:'{"model":"model-a"}'});assert.equal(response.status,201);assert.equal(await response.text(),'firstsecond');assert.equal(response.headers.get('x-request-id'),'request-a');assert.equal(response.headers.get('set-cookie'),null);assert.equal(response.headers.get('x-link-assistant-token'),null);assert.deepEqual(calls.map(call=>[call.method,call.path,call.body]),[['POST',CODEX_BRIDGE_BACKEND+'/responses?mode=exact','{"model":"model-a"}']]);assert.equal(calls[0].headers.authorization,'Bearer client-token');assert.equal(calls[0].headers.cookie,'caller-cookie');assert.equal(calls[0].headers['x-forwarded-for'],undefined);for(const path of ['/api/management/tokens','/api/models'])assert.equal((await fetch(bridge.loopbackOrigin+path)).status,404);assert.equal(calls.length,1);const health=await fetch(bridge.healthURL);assert.equal(health.headers.get('x-link-assistant-router-codex-bridge'),nonce);assert.equal(await health.text(),'ok');
 });
 test('HTTP request body refuses beyond eight MiB without forwarding an oversized backend request',limits,async t=>{
@@ -34,7 +34,41 @@ test('persistent owned Node daemon reuses verified state and cleanup stops only 
  await withCodexNativeBridge(paths,'https://remote.invalid',async backend=>{assert.equal(backend,first.backend);assert.equal(JSON.parse(await readFile(codexNativeBridgeStatePath(paths),'utf8')).pid,first.state.pid);});await stopCodexNativeBridge(paths);assert.equal(await optionalClientText(codexNativeBridgeStatePath(paths)),null);
 });
 test('new bridge callback failure rolls its child back while failure reusing an owned healthy bridge preserves that daemon',limits,async t=>{
- const paths=await home(t);t.after(()=>stopCodexNativeBridge(paths));await assert.rejects(withCodexNativeBridge(paths,'https://remote.invalid',async()=>{throw Error('injected new');}),/injected new/);assert.equal(await optionalClientText(codexNativeBridgeStatePath(paths)),null);await withCodexNativeBridge(paths,'https://remote.invalid',async()=>{});const before=await readFile(codexNativeBridgeStatePath(paths),'utf8');await assert.rejects(withCodexNativeBridge(paths,'https://remote.invalid',async()=>{throw Error('injected reuse');}),/injected reuse/);assert.equal(await readFile(codexNativeBridgeStatePath(paths),'utf8'),before);
+ const paths = await home(t);
+ const statePath = codexNativeBridgeStatePath(paths);
+ t.after(() => stopCodexNativeBridge(paths));
+ const originalTrace = process.env.ROUTER_CODEX_BRIDGE_TRACE;
+ const tracingInitially = (originalTrace ?? process.env.RUNNER_DEBUG) === '1';
+ const writeStderr = process.stderr.write;
+ const records = [];
+ const origin = 'https://remote.invalid';
+ process.stderr.write = (message, ...args) => {
+  if (typeof message === 'string' && message.startsWith('{"event":"router-codex-bridge-startup",')) {
+   records.push(JSON.parse(message));
+   if (!tracingInitially) return true;
+  }
+  return writeStderr.call(process.stderr, message, ...args);
+ };
+ let firstAttemptRecords;
+ try {
+  await assert.rejects(withCodexNativeBridge(paths, origin, async () => { throw Error('injected new'); }), /injected new/);
+  assert.equal(await optionalClientText(statePath), null);
+  firstAttemptRecords = records.length;
+  assert.equal(firstAttemptRecords, tracingInitially ? 1 : 0);
+  process.env.ROUTER_CODEX_BRIDGE_TRACE = '1';
+  await withCodexNativeBridge(paths, origin, async () => {});
+  const before = await readFile(statePath, 'utf8');
+  await assert.rejects(withCodexNativeBridge(paths, origin, async () => { throw Error('injected reuse'); }), /injected reuse/);
+  assert.equal(await readFile(statePath, 'utf8'), before);
+ } finally {
+  process.stderr.write = writeStderr;
+  if (originalTrace === undefined) delete process.env.ROUTER_CODEX_BRIDGE_TRACE;
+  else process.env.ROUTER_CODEX_BRIDGE_TRACE = originalTrace;
+ }
+ assert.equal(records.length, firstAttemptRecords + 1);
+ const {elapsedMs, ...record} = records[firstAttemptRecords];
+ assert.ok(Number.isInteger(elapsedMs) && elapsedMs >= 0);
+ assert.deepEqual(record, {event: 'router-codex-bridge-startup', result: 'ready', phase: 'ownership-probe'});
 });
 test('foreign engine malformed state and unhealthy live PID remain untouched rather than receiving termination signals',limits,async t=>{
  const paths=await home(t),path=codexNativeBridgeStatePath(paths);await mkdir(dirname(path),{recursive:true});for(const source of ['not JSON',JSON.stringify({engine:'foreign'})]){await writeFile(path,source,{mode:0o600});await assert.rejects(stopCodexNativeBridge(paths));assert.equal(await readFile(path,'utf8'),source);}const probeServer=createServer();await new Promise(resolve=>probeServer.listen(0,'127.0.0.1',resolve));const port=probeServer.address().port;await new Promise(resolve=>probeServer.close(resolve));const source=JSON.stringify({engine:'router-native-codex-loopback-v1',version:1,pid:process.pid,upstream_origin:'https://remote.invalid',loopback_origin:'http://127.0.0.1:'+port,nonce});await writeFile(path,source,{mode:0o600});await assert.rejects(stopCodexNativeBridge(paths),/live.*ownership/);assert.equal(await readFile(path,'utf8'),source);
