@@ -147,9 +147,12 @@ test('the immutable manifest checkout retains authentication and channel helper 
   assert.deepEqual(missing(selection), []);
   // Either side of the actual merge conflict omits the other entry point's
   // import closure. Exercise both incomplete predecessor selections.
-  for (const entry of ['scripts/dockerhub-auth.mjs', 'scripts/release-channels.mjs']) {
-    assert.ok(required.has(entry));
-    assert.deepEqual(missing(selection.filter(path => path !== entry)), [entry]);
+  for (const omitted of [
+    ['scripts/dockerhub-auth.mjs', 'scripts/registry-access.mjs'],
+    ['scripts/release-channels.mjs', 'scripts/select-stable-release.mjs'],
+  ]) {
+    assert.ok(omitted.every(path => required.has(path)));
+    assert.deepEqual(missing(selection.filter(path => !omitted.includes(path))), omitted);
   }
 });
 
