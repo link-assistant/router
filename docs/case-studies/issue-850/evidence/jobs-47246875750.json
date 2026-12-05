@@ -1,0 +1,681 @@
+[
+  {
+    "id": 144752270084,
+    "name": "scope / Select checks from the event diff",
+    "conclusion": "success",
+    "started_at": "2026-12-04T01:52:40Z",
+    "completed_at": "2026-12-04T01:52:53Z",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T01:52:41Z"
+      },
+      {
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T01:52:46Z"
+      },
+      {
+        "name": "Record workflow selection",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T01:52:51Z"
+      },
+      {
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T01:52:51Z"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T01:52:51Z"
+      }
+    ]
+  },
+  {
+    "id": 144753393896,
+    "name": "JavaScript first (same commit) / bun-tests",
+    "conclusion": "success",
+    "started_at": "2026-12-04T02:07:16Z",
+    "completed_at": "2026-12-04T02:09:13Z",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:07:18Z"
+      },
+      {
+        "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:07:19Z"
+      },
+      {
+        "name": "Run oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:07:20Z"
+      },
+      {
+        "name": "Run npm install --global npm@12.2.3 --ignore-scripts",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:07:24Z"
+      },
+      {
+        "name": "Prepare the benchmark base's compatible TypeScript toolchain",
+        "conclusion": "skipped",
+        "completed_at": "2026-12-04T02:07:24Z"
+      },
+      {
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:19Z"
+      },
+      {
+        "name": "Verify immutable source commit",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:19Z"
+      },
+      {
+        "name": "Run npm ci --prefix js --ignore-scripts",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:20Z"
+      },
+      {
+        "name": "Apply the verified compiler to the benchmark base",
+        "conclusion": "skipped",
+        "completed_at": "2026-12-04T02:08:20Z"
+      },
+      {
+        "name": "Run npm run native:test:bun --prefix js",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:10Z"
+      },
+      {
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:10Z"
+      },
+      {
+        "name": "Post Run oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:10Z"
+      },
+      {
+        "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:10Z"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:10Z"
+      }
+    ]
+  },
+  {
+    "id": 144753393914,
+    "name": "JavaScript first (same commit) / lint",
+    "conclusion": "success",
+    "started_at": "2026-12-04T02:05:57Z",
+    "completed_at": "2026-12-04T02:08:45Z",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:00Z"
+      },
+      {
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:48Z"
+      },
+      {
+        "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:52Z"
+      },
+      {
+        "name": "Run oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:53Z"
+      },
+      {
+        "name": "Verify immutable source commit",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:53Z"
+      },
+      {
+        "name": "Run npm install --global npm@12.2.3 --ignore-scripts",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:58Z"
+      },
+      {
+        "name": "Run npm ci --prefix scripts/ci --ignore-scripts",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:58Z"
+      },
+      {
+        "name": "Run npm ci --prefix js --ignore-scripts",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:59Z"
+      },
+      {
+        "name": "Run node scripts/sync-rust-assets.mjs --check",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:59Z"
+      },
+      {
+        "name": "Run node scripts/lint-js-first.mjs",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:34Z"
+      },
+      {
+        "name": "Run node --test scripts/test/manual-development.test.mjs",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:40Z"
+      },
+      {
+        "name": "Run node scripts/check-manual-development-workflows.mjs",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:40Z"
+      },
+      {
+        "name": "Run node --test tools/translation/test/matrix-trace-writer.test.mjs",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:40Z"
+      },
+      {
+        "name": "Run bun test tools/translation/test/matrix-trace-writer.test.mjs",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:41Z"
+      },
+      {
+        "name": "Post Run oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:41Z"
+      },
+      {
+        "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:41Z"
+      },
+      {
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:41Z"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:41Z"
+      }
+    ]
+  },
+  {
+    "id": 144753393947,
+    "name": "JavaScript first (same commit) / node-tests",
+    "conclusion": "success",
+    "started_at": "2026-12-04T02:05:07Z",
+    "completed_at": "2026-12-04T02:06:35Z",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:05:08Z"
+      },
+      {
+        "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:05:11Z"
+      },
+      {
+        "name": "Run npm install --global npm@12.2.3 --ignore-scripts",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:05:16Z"
+      },
+      {
+        "name": "Prepare the benchmark base's compatible TypeScript toolchain",
+        "conclusion": "skipped",
+        "completed_at": "2026-12-04T02:05:16Z"
+      },
+      {
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:00Z"
+      },
+      {
+        "name": "Verify immutable source commit",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:01Z"
+      },
+      {
+        "name": "Run npm ci --prefix js --ignore-scripts",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:02Z"
+      },
+      {
+        "name": "Apply the verified compiler to the benchmark base",
+        "conclusion": "skipped",
+        "completed_at": "2026-12-04T02:06:02Z"
+      },
+      {
+        "name": "Run npm run native:test --prefix js",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:33Z"
+      },
+      {
+        "name": "Collect runner scheduling diagnostics",
+        "conclusion": "skipped",
+        "completed_at": "2026-12-04T02:06:33Z"
+      },
+      {
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:33Z"
+      },
+      {
+        "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:33Z"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:06:33Z"
+      }
+    ]
+  },
+  {
+    "id": 144753394003,
+    "name": "JavaScript first (same commit) / typescript",
+    "conclusion": "success",
+    "started_at": "2026-12-04T02:07:59Z",
+    "completed_at": "2026-12-04T02:09:32Z",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:01Z"
+      },
+      {
+        "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:07Z"
+      },
+      {
+        "name": "Run oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:08Z"
+      },
+      {
+        "name": "Run npm install --global npm@11.21.3 --ignore-scripts",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:08:11Z"
+      },
+      {
+        "name": "Prepare the benchmark base's compatible TypeScript toolchain",
+        "conclusion": "skipped",
+        "completed_at": "2026-12-04T02:08:11Z"
+      },
+      {
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:04Z"
+      },
+      {
+        "name": "Verify immutable source commit",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:04Z"
+      },
+      {
+        "name": "Run npm ci --prefix js --ignore-scripts",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:05Z"
+      },
+      {
+        "name": "Apply the verified compiler to the benchmark base",
+        "conclusion": "skipped",
+        "completed_at": "2026-12-04T02:09:05Z"
+      },
+      {
+        "name": "Run npm ci --prefix ui --ignore-scripts",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:08Z"
+      },
+      {
+        "name": "Run node scripts/run-node-tests.mjs --outer-timeout-ms=180000 scripts/test/node-case-deadlines.test.mjs",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:15Z"
+      },
+      {
+        "name": "Run npm run typecheck --prefix js",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:15Z"
+      },
+      {
+        "name": "Run npm run native:typecheck --prefix js",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:15Z"
+      },
+      {
+        "name": "Run node scripts/check-native-typescript.mjs",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:23Z"
+      },
+      {
+        "name": "Run node js/node_modules/typescript/bin/tsc -p tools/translation/tsconfig.json",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:28Z"
+      },
+      {
+        "name": "Run node scripts/build-js-first-ui.mjs",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:28Z"
+      },
+      {
+        "name": "Preserve complete Node deadline audit and raw streams",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:29Z"
+      },
+      {
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:30Z"
+      },
+      {
+        "name": "Post Run oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:30Z"
+      },
+      {
+        "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:30Z"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T02:09:30Z"
+      }
+    ]
+  },
+  {
+    "id": 144760900424,
+    "name": "JavaScript first (same commit) / JavaScript fully green",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:07:22Z",
+    "completed_at": "2026-12-04T03:07:26Z",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:07:23Z"
+      },
+      {
+        "name": "Require every active development stage; report suspended checks",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:07:23Z"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:07:23Z"
+      }
+    ]
+  },
+  {
+    "id": 144785935864,
+    "name": "Build router",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:09:39Z",
+    "completed_at": "2026-12-04T03:13:02Z",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:09:40Z"
+      },
+      {
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:10:27Z"
+      },
+      {
+        "name": "Setup Rust",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:10:36Z"
+      },
+      {
+        "name": "Restore Cargo cache",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:10:42Z"
+      },
+      {
+        "name": "Build",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:12:53Z"
+      },
+      {
+        "name": "Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:13:01Z"
+      },
+      {
+        "name": "Save Cargo cache on main",
+        "conclusion": "skipped",
+        "completed_at": "2026-12-04T03:13:01Z"
+      },
+      {
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:13:01Z"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:13:01Z"
+      }
+    ]
+  },
+  {
+    "id": 144785935935,
+    "name": "Pick releases",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:10:28Z",
+    "completed_at": "2026-12-04T03:10:37Z",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:10:29Z"
+      },
+      {
+        "name": "Run tags=\"$(gh release list --repo \"$GITHUB_REPOSITORY\" --exclude-drafts --exclude-pre-releases \\",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:10:36Z"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:10:36Z"
+      }
+    ]
+  },
+  {
+    "id": 144788368486,
+    "name": "Upgrade from v1.26.4",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:17:29Z",
+    "completed_at": "2026-12-04T03:18:31Z",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:17:32Z"
+      },
+      {
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:18:15Z"
+      },
+      {
+        "name": "Run ./.github/actions/download-artifact",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:18:22Z"
+      },
+      {
+        "name": "Download v1.26.4",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:18:25Z"
+      },
+      {
+        "name": "Seed state with v1.26.4",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:18:27Z"
+      },
+      {
+        "name": "Verify with this commit",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:18:30Z"
+      },
+      {
+        "name": "Upload server log",
+        "conclusion": "skipped",
+        "completed_at": "2026-12-04T03:18:30Z"
+      },
+      {
+        "name": "Post Run ./.github/actions/download-artifact",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:18:30Z"
+      },
+      {
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:18:30Z"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:18:30Z"
+      }
+    ]
+  },
+  {
+    "id": 144788368511,
+    "name": "Upgrade from v1.26.6",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:21:25Z",
+    "completed_at": "2026-12-04T03:22:22Z",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:21:26Z"
+      },
+      {
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:22:10Z"
+      },
+      {
+        "name": "Run ./.github/actions/download-artifact",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:22:15Z"
+      },
+      {
+        "name": "Download v1.26.6",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:22:17Z"
+      },
+      {
+        "name": "Seed state with v1.26.6",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:22:19Z"
+      },
+      {
+        "name": "Verify with this commit",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:22:20Z"
+      },
+      {
+        "name": "Upload server log",
+        "conclusion": "skipped",
+        "completed_at": "2026-12-04T03:22:20Z"
+      },
+      {
+        "name": "Post Run ./.github/actions/download-artifact",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:22:21Z"
+      },
+      {
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:22:21Z"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:22:21Z"
+      }
+    ]
+  },
+  {
+    "id": 144788368555,
+    "name": "Upgrade from v1.26.5",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:25:09Z",
+    "completed_at": "2026-12-04T03:26:20Z",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:25:13Z"
+      },
+      {
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:26:00Z"
+      },
+      {
+        "name": "Run ./.github/actions/download-artifact",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:26:10Z"
+      },
+      {
+        "name": "Download v1.26.5",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:26:14Z"
+      },
+      {
+        "name": "Seed state with v1.26.5",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:26:16Z"
+      },
+      {
+        "name": "Verify with this commit",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:26:17Z"
+      },
+      {
+        "name": "Upload server log",
+        "conclusion": "skipped",
+        "completed_at": "2026-12-04T03:26:17Z"
+      },
+      {
+        "name": "Post Run ./.github/actions/download-artifact",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:26:17Z"
+      },
+      {
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:26:17Z"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success",
+        "completed_at": "2026-12-04T03:26:17Z"
+      }
+    ]
+  }
+]

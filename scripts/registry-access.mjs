@@ -114,7 +114,16 @@ export async function imageProbe({ image, registry, auth, service, username, pas
     if (deleted.status === 204) {
       return { verdict: 'verified', detail: 'Registry accepted and cancelled an empty upload session' };
     }
-    return { verdict: 'verified', detail: `${accepted}. Cleanup returned HTTP ${deleted.status}` };
+    const detail = `${accepted}. Cleanup returned HTTP ${deleted.status}`;
+    if (deleted.status === 401) {
+      const challenge = deleted.headers.get('www-authenticate') ?? '';
+      const scopes = challenge.match(/(?:^Bearer\s+|,\s*)scope\s*=\s*"([^"]*)"/i)?.[1].split(/\s+/) ?? [];
+      const imageScope = `repository:${image}:`;
+      if (scopes.some(scope => scope.startsWith(imageScope) && scope.slice(imageScope.length).split(',').includes('delete'))) {
+        return { verdict: 'verified', detail: `${detail} and requested delete permission for the current image` };
+      }
+    }
+    return { verdict: 'verified', detail };
   } catch {
     return { verdict: 'verified', detail: `${accepted}. Cleanup endpoint unreachable` };
   }

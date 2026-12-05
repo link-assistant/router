@@ -199,7 +199,7 @@ fn update_cargo_lock(
 }
 
 fn check_tag_exists(version: &str) -> bool {
-    exec_check("git", &["rev-parse", &format!("v{}", version)])
+    exec_check("git", &["rev-parse", "--verify", &format!("refs/tags/v{version}")])
 }
 
 fn strip_frontmatter(content: &str) -> String {
@@ -302,6 +302,61 @@ fn collect_changelog(changelog_dir: &str, changelog_file: &str, version: &str) {
     );
 }
 
+fn read_remote_main() -> Result<String, String> {
+    let output = exec("git", &["ls-remote", "--exit-code", "origin", "refs/heads/main"])?;
+    let (sha, reference) = output
+        .split_once('\t')
+        .ok_or_else(|| "origin did not return the main branch SHA".to_string())?;
+    if reference.trim() != "refs/heads/main"
+        || sha.len() != 40
+        || !sha.bytes().all(|byte| byte.is_ascii_hexdigit())
+    {
+        return Err("origin returned an invalid main branch reference".to_string());
+    }
+    Ok(sha.to_string())
+}
+
+fn current_release_head(expected: &str) -> bool {
+    match read_remote_main() {
+        Ok(actual) if actual == expected => true,
+        Ok(actual) => {
+            println!("::notice::Main advanced to {actual}; the pending fragments remain on main.");
+            set_output("superseded", "true");
+            false
+        }
+        Err(error) => {
+            eprintln!("Cannot verify origin/main before publishing: {error}");
+            exit(1);
+        }
+    }
+}
+
+fn release_is_on_main(tag_ref: &str) -> Result<bool, String> {
+    let local_tag = exec("git", &["rev-parse", tag_ref])?;
+    let remote_tag = exec("git", &["ls-remote", "--refs", "origin", tag_ref])?;
+    if remote_tag != format!("{local_tag}\t{tag_ref}") {
+        return Ok(false);
+    }
+    let remote_main = read_remote_main()?;
+    let commit = format!("{remote_main}^{{commit}}");
+    if !exec_check("git", &["cat-file", "-e", &commit]) {
+        exec(
+            "git",
+            &[
+                "fetch",
+                "--no-tags",
+                "--filter=blob:none",
+                "origin",
+                &remote_main,
+            ],
+        )?;
+    }
+    Ok(exec_check(
+        "git",
+        &["merge-base", "--is-ancestor", "HEAD", &remote_main],
+    ))
+}
+
 fn main() {
     let bump_type = match get_arg("bump-type") {
         Some(bt) => bt,
@@ -319,6 +374,17 @@ fn main() {
             bump_type
         );
         exit(1);
+    }
+
+    let expected_main = get_arg("expected-main-sha");
+    if let Some(expected) = &expected_main {
+        if exec("git", &["rev-parse", "HEAD"]).as_deref().map(str::trim) != Ok(expected.as_str()) {
+            eprintln!("Release checkout does not match the verified main commit");
+            exit(1);
+        }
+        if !current_release_head(expected) {
+            return;
+        }
     }
 
     let description = get_arg("description");
@@ -360,6 +426,12 @@ fn main() {
 
     // Check if this version was already released
     if check_tag_exists(&new_version) {
+        if expected_main.is_some() {
+            eprintln!(
+                "Tag v{new_version} already exists while the verified main commit still requires a version bump. Reconcile this tag before publishing."
+            );
+            exit(1);
+        }
         println!("Tag v{} already exists", new_version);
         set_output("already_released", "true");
         set_output("new_version", &new_version);
@@ -480,15 +552,47 @@ fn main() {
     }
     println!("Created tag v{}", new_version);
 
-    // Push changes and tag
-    if let Err(e) = exec("git", &["push"]) {
-        eprintln!("Error pushing: {}", e);
-        exit(1);
-    }
-
-    if let Err(e) = exec("git", &["push", "--tags"]) {
-        eprintln!("Error pushing tags: {}", e);
-        exit(1);
+    if let Some(expected) = &expected_main {
+        let tag_ref = format!("refs/tags/v{new_version}");
+        let tag_update = format!("{tag_ref}:{tag_ref}");
+        let main_lease = format!("--force-with-lease=refs/heads/main:{expected}");
+        if let Err(error) = exec(
+            "git",
+            &[
+                "push",
+                "--atomic",
+                &main_lease,
+                "origin",
+                "HEAD:refs/heads/main",
+                &tag_update,
+            ],
+        ) {
+            // A disconnected reply can leave an atomic update visible remotely.
+            let published = match release_is_on_main(&tag_ref) {
+                Ok(published) => published,
+                Err(check_error) => {
+                    eprintln!("Error publishing the release commit and tag: {error}");
+                    eprintln!("Cannot reconcile the remote release refs: {check_error}");
+                    exit(1);
+                }
+            };
+            if !published {
+                if !current_release_head(expected) {
+                    return;
+                }
+                eprintln!("Error publishing the release commit and tag: {error}");
+                exit(1);
+            }
+        }
+    } else {
+        if let Err(error) = exec("git", &["push"]) {
+            eprintln!("Error pushing: {error}");
+            exit(1);
+        }
+        if let Err(error) = exec("git", &["push", "--tags"]) {
+            eprintln!("Error pushing tags: {error}");
+            exit(1);
+        }
     }
     println!("Pushed changes and tags");
 
@@ -655,7 +759,7 @@ version = "1.2.3"
         fs::remove_dir_all(&root).expect("clean up");
     }
 
-    /// The release commit records the fragment removals.
+    /// The published tag and main branch agree on the release commit.
     ///
     /// `collect_changelog` deletes the fragments it consumed, but a commit
     /// that does not stage those deletions leaves them in the tree, so the
@@ -664,7 +768,7 @@ version = "1.2.3"
     /// because staging is a property of the commit, not of the collector, so
     /// this drives a real repository.
     #[test]
-    fn a_release_commit_stages_consumed_fragments_and_synchronized_locks() {
+    fn a_release_publishes_one_commit_and_refuses_a_superseded_head() {
         let nonce = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .expect("clock")
@@ -706,31 +810,77 @@ version = "1.2.3"
                 .output()
                 .expect("run git")
         };
-        git(&["init", "-q"]);
+        git(&["init", "-q", "-b", "main"]);
         git(&["config", "user.email", "test@example.com"]);
         git(&["config", "user.name", "test"]);
         git(&["add", "-A"]);
         git(&["commit", "-qm", "initial"]);
+        let initial = String::from_utf8(git(&["rev-parse", "HEAD"]).stdout).expect("initial SHA");
+        let initial = initial.trim();
+        let origin = root.join(".git/release-origin.git");
+        let origin = origin.to_str().expect("bare repository path");
+        assert!(git(&["init", "--bare", "-q", origin]).status.success());
+        assert!(git(&["remote", "add", "origin", origin]).status.success());
+        assert!(git(&["push", "-q", "origin", "main"]).status.success());
 
         // This file's own path: `CARGO_MANIFEST_DIR` points at rust-script's
         // cache rather than the repository when it runs a script.
         let script = std::path::Path::new(file!())
             .canonicalize()
             .expect("this script's path");
-        let released = std::process::Command::new("rust-script")
-            .args([
-                script.to_str().expect("a printable path"),
-                "--bump-type",
-                "minor",
-            ])
-            .current_dir(&root)
-            .output()
-            .expect("run the release script");
+        let release = || {
+            std::process::Command::new("rust-script")
+                .args([
+                    script.to_str().expect("a printable path"),
+                    "--bump-type",
+                    "minor",
+                    "--expected-main-sha",
+                    initial,
+                ])
+                .env_remove("GITHUB_OUTPUT")
+                .current_dir(&root)
+                .output()
+                .expect("run the release script")
+        };
+        let tag_ref = "refs/tags/v0.2.0";
         assert!(
-            String::from_utf8_lossy(&released.stdout).contains("Committed version"),
-            "the release must commit: {}",
+            git(&["--git-dir", origin, "update-ref", tag_ref, initial])
+                .status
+                .success()
+        );
+        let collision = release();
+        assert!(!collision.status.success());
+        assert!(
+            String::from_utf8_lossy(&collision.stderr)
+                .contains("Error publishing the release commit and tag")
+        );
+        let unchanged = git(&["--git-dir", origin, "rev-parse", "main", tag_ref]);
+        assert!(unchanged.status.success());
+        assert_eq!(unchanged.stdout, format!("{initial}\n{initial}\n").into_bytes());
+        assert!(
+            git(&["--git-dir", origin, "update-ref", "-d", tag_ref])
+                .status
+                .success()
+        );
+        assert!(git(&["reset", "--hard", initial]).status.success());
+        let local_collision = release();
+        assert!(!local_collision.status.success());
+        assert!(
+            String::from_utf8_lossy(&local_collision.stderr)
+                .contains("Reconcile this tag before publishing")
+        );
+        assert!(git(&["tag", "-d", "v0.2.0"]).status.success());
+
+        let released = release();
+        assert!(
+            released.status.success(),
+            "the release must publish: {}",
             String::from_utf8_lossy(&released.stderr)
         );
+        let published = git(&["--git-dir", origin, "rev-parse", "main", "v0.2.0^{}"]);
+        let expected = git(&["rev-parse", "HEAD", "HEAD"]);
+        assert!(published.status.success());
+        assert_eq!(published.stdout, expected.stdout);
         let tracked = git(&["ls-tree", "HEAD", "--name-only", "changelog.d/"]);
         let tracked = String::from_utf8_lossy(&tracked.stdout);
         assert!(
@@ -749,6 +899,18 @@ version = "1.2.3"
                 "{lock} must record the released version"
             );
         }
+
+        assert!(git(&["reset", "--hard", initial]).status.success());
+        let stale = release();
+        assert!(stale.status.success());
+        assert!(String::from_utf8_lossy(&stale.stdout).contains("Output: superseded=true"));
+        let current = String::from_utf8(git(&["rev-parse", "HEAD"]).stdout).expect("current SHA");
+        assert_eq!(current.trim(), initial);
+        assert!(root.join("changelog.d/20260101_000000_first.md").is_file());
+        assert_eq!(
+            git(&["--git-dir", origin, "rev-parse", "main", "v0.2.0^{}"]).stdout,
+            published.stdout
+        );
 
         fs::remove_dir_all(&root).expect("clean up");
     }

@@ -11,8 +11,18 @@ concurrency:
   group: bindings-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
-  javascript:
+  scope:
     if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
+    uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
+    with:
+      profile: bindings.yml
+    permissions:
+      actions: read
+      contents: read
+
+  javascript:
+    needs: [scope]
+    if: ${{ (github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false') && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
@@ -41,11 +51,23 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: ${{ matrix.node }}
-          # setup-node's npm cache key is shared across Node versions.
-          # Give the newest Node job on each OS the sole write.
-          cache: ${{ matrix.node == '26.13.1' && 'npm' || '' }}
           package-manager-cache: false
-          cache-dependency-path: js/package-lock.json
+      # The npm cache key is shared across Node versions on each platform.
+      - name: Locate the npm cache
+        if: matrix.node == '26.13.1'
+        id: npm-cache-path
+        shell: bash
+        run: |
+          cache_path=$(npm config get cache)
+          cache_arch=$(node -p 'process.arch')
+          printf 'path=%s\narch=%s\n' "$cache_path" "$cache_arch" >> "$GITHUB_OUTPUT"
+      - name: Restore the shared npm cache
+        if: matrix.node == '26.13.1'
+        id: npm-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-cache-path.outputs.path }}
+          key: node-cache-${{ runner.os }}-${{ steps.npm-cache-path.outputs.arch }}-npm-${{ hashFiles('js/package-lock.json') }}
       - run: npm install --global "npm@$NPM_VERSION" --ignore-scripts # zizmor: ignore[adhoc-packages]
         env:
           NPM_VERSION: ${{ matrix.node == '20.20.2' && '11.21.3' || '12.2.3' }}
@@ -83,7 +105,15 @@ jobs:
       - name: Verify distributions
         run: |
           (cd js && npm pack --dry-run)
-          uv run --project packages/python --python "$(command -v python)" --locked python -m build packages/python
+          uv run --project packages/python --python "$(command -v python)" --locked python -m build --outdir "$RUNNER_TEMP/router-python-dist" packages/python
+          python scripts/check-python-distribution-metadata.py \
+            "$RUNNER_TEMP/router-python-dist/"*.whl "$RUNNER_TEMP/router-python-dist/"*.tar.gz
+      - name: Save the npm cache on main
+        if: github.ref == 'refs/heads/main' && matrix.node == '26.13.1' && steps.npm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-cache-path.outputs.path }}
+          key: ${{ steps.npm-cache.outputs.cache-primary-key }}
   semver:
     needs: [javascript]
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (github.event_name == 'pull_request'))

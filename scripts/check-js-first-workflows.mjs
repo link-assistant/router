@@ -8,6 +8,8 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { parityCheckBudgets } from './parity-check-budgets.mjs';
 import { isCiObserverJob } from './ci-observer-jobs.mjs';
+import { auditScopeWorkflow, auditScopedGate, auditSecretScan, SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW, usesScope } from './ci-scope-policy.mjs';
+import { scopedWorkflows } from './ci-scope.mjs';
 import {DRAFT_SUPPLEMENTS,DRAFT_SUPPLEMENT_CONDITION,DRAFT_SUPPLEMENT_PR_TYPES,readFixedNineDraftWorkflowSources} from './fixed-nine-draft-policy.mjs';
 const require = createRequire(new URL('./ci/package.json', import.meta.url));
 const { parseDocument } = require('yaml');
@@ -27,23 +29,29 @@ const manualBaseCoverageInput = {
   default: false,
 };
 
-function reviewedSupplementTrigger(name, workflow, reviewed) {
-  if (name !== 'benchmarks.yml') return exact(workflow.on, reviewed.on);
+function reviewedSupplementTrigger(name, workflow, reviewed, scoped) {
+  const expected = structuredClone(reviewed.on);
+  if (scoped) delete expected.pull_request.paths;
+  if (name !== 'benchmarks.yml') return exact(workflow.on, expected);
   const coverageMode = workflow.jobs?.compare?.env?.MEASURE_BASE_COVERAGE;
   const dispatchInputs = workflow.on?.workflow_dispatch?.inputs ?? {};
   if (!Object.hasOwn(dispatchInputs, 'measure_base_coverage')) {
-    return exact(workflow.on, reviewed.on) && coverageMode === undefined;
+    return exact(workflow.on, expected) && coverageMode === undefined;
   }
-  const expected = structuredClone(reviewed.on);
   expected.workflow_dispatch.inputs.measure_base_coverage = manualBaseCoverageInput;
   return exact(workflow.on, expected) &&
     coverageMode === "${{ github.event_name == 'workflow_dispatch' && inputs.measure_base_coverage }}";
 }
 
-function auditDraftSupplement(name,workflow,errors){
+function auditDraftSupplement(name,workflow,errors,scoped){
  const reviewed=reviewedDraftSupplementals.get(name),trigger=workflow.on?.pull_request;
- if(!exact(trigger?.types,DRAFT_SUPPLEMENT_PR_TYPES)||!reviewedSupplementTrigger(name,workflow,reviewed))errors.push(`${name}: fixed-nine reviewed PR activities/paths and other triggers differ`);
- if(workflow.jobs?.javascript?.if!==DRAFT_SUPPLEMENT_CONDITION||!exact(workflow.jobs?.javascript,reviewed.jobs.javascript))errors.push(`${name}/javascript: exact fixed-nine draft caller gate missing`);
+ if(!exact(trigger?.types,DRAFT_SUPPLEMENT_PR_TYPES)||!reviewedSupplementTrigger(name,workflow,reviewed,scoped))errors.push(`${name}: fixed-nine reviewed PR activities/paths and other triggers differ`);
+ const javascript = { ...workflow.jobs?.javascript };
+ if (scoped) {
+   delete javascript.needs;
+   javascript.if = DRAFT_SUPPLEMENT_CONDITION;
+ }
+ if (!exact(javascript,reviewed.jobs.javascript)) errors.push(`${name}/javascript: exact fixed-nine draft caller gate missing`);
 }
 
 const success = (id) => `needs.${id}.result == 'success'`;
@@ -218,8 +226,15 @@ export function auditWorkflows(sources) {
     if (Object.keys(gate.jobs ?? {}).some(id => ![...STAGES, 'complete'].includes(id))) errors.push(`${gateName}: unreviewed gate job`);
   }
   for(const name of [...DRAFT_SUPPLEMENTS,'release.yml'])if(!documents.has(name))errors.push(`${name}: missing reviewed required workflow`);
+  const scopeEnabled = documents.has(SCOPE_WORKFLOW);
+  if (scopeEnabled && !auditScopeWorkflow(documents.get(SCOPE_WORKFLOW))) errors.push(`${SCOPE_WORKFLOW}: exact read-only Git scope workflow required`);
+  if (scopeEnabled && !auditSecretScan(documents.get(SECRET_SCAN_WORKFLOW))) errors.push(`${SECRET_SCAN_WORKFLOW}: exact independent history scan required`);
+  if (scopeEnabled) for (const name of scopedWorkflows) {
+    if (!documents.has(name)) errors.push(`${name}: missing reviewed required workflow`);
+  }
   for (const [name, workflow] of documents) {
     if (name === gateName) continue;
+    if (name === SCOPE_WORKFLOW || scopeEnabled && name === SECRET_SCAN_WORKFLOW) continue;
     if (!workflow.jobs || !Object.keys(workflow.jobs).length) { errors.push(`${name}: jobs missing`); continue; }
     if (!workflow.concurrency?.group || workflow.concurrency?.['cancel-in-progress'] !== false) errors.push(`${name}: Rust workflows must set cancel-in-progress: false`);
     if (Object.hasOwn(workflow.on ?? {}, 'push') && workflow.concurrency?.queue !== 'max' &&
@@ -228,10 +243,17 @@ export function auditWorkflows(sources) {
     }
     const js = workflow.jobs.javascript;
     const draftSupplement=draftSupplementNames.has(name);
-    if(draftSupplement)auditDraftSupplement(name,workflow,errors);
-    if (!js || js.uses !== './.github/workflows/javascript-first.yml' || js.with?.sha !== '${{ github.sha }}' || (draftSupplement?js.if!==DRAFT_SUPPLEMENT_CONDITION:Object.hasOwn(js, 'if')) || js.needs || js['continue-on-error'] || js.strategy) errors.push(`${name}/javascript: ${draftSupplement?'exact fixed-nine draft-selected':'unconditional'} same-SHA reusable gate missing`);
+    const scoped = scopeEnabled && scopedWorkflows.includes(name);
+    if (scoped && (!usesScope(name, workflow.jobs) || ['pull_request', 'push', 'merge_group'].some(event => {
+      const trigger = workflow.on?.[event];
+      return trigger && (Object.hasOwn(trigger, 'paths') || Object.hasOwn(trigger, 'paths-ignore'));
+    }))) errors.push(`${name}: exact complete-diff scope caller and unfiltered workflow triggers required`);
+    if(draftSupplement)auditDraftSupplement(name,workflow,errors,scoped);
+    const gateCondition = scoped ? auditScopedGate(name, js) :
+      !js?.needs && (draftSupplement ? js?.if === DRAFT_SUPPLEMENT_CONDITION : !Object.hasOwn(js ?? {}, 'if'));
+    if (!js || js.uses !== './.github/workflows/javascript-first.yml' || js.with?.sha !== '${{ github.sha }}' || !gateCondition || js['continue-on-error'] || js.strategy) errors.push(`${name}/javascript: ${scoped ? 'exact scope-selected' : draftSupplement ? 'exact fixed-nine draft-selected' : 'unconditional'} same-SHA reusable gate missing`);
     for (const [id, job] of Object.entries(workflow.jobs)) {
-      if (id === 'javascript' || isCiObserverJob(name, id, job)) continue;
+      if (id === 'javascript' || scoped && id === 'scope' && usesScope(name, workflow.jobs) || isCiObserverJob(name, id, job)) continue;
       if (Object.hasOwn(job, 'continue-on-error') && job['continue-on-error'] !== false) errors.push(`${name}/${id}: gated verification must not ignore failures`);
       for (const step of job.steps ?? []) if (Object.hasOwn(step, 'continue-on-error') && step['continue-on-error'] !== false) errors.push(`${name}/${id}: gated verification step must not ignore failures`);
       if (job.concurrency?.['cancel-in-progress'] !== undefined && job.concurrency['cancel-in-progress'] !== false) errors.push(`${name}/${id}: job cancellation bypass`);

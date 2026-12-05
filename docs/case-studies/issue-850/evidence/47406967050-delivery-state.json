@@ -1,0 +1,28 @@
+{
+  "artifact_error": null,
+  "artifacts_verified": false,
+  "asset_digests": null,
+  "image_digest": null,
+  "mutation_performed": false,
+  "reason": "no main delivery run for this revision completed successfully; inspect the recorded conclusions",
+  "recovery": "gh workflow run release.yml --repo link-assistant/router --ref main -f release_mode=recover -f bump_type=patch",
+  "release_contains_source": false,
+  "release_revision": "b0a749f785fa71671ccd84538fef34ad74666a18",
+  "release_stable": true,
+  "runs": [
+    {
+      "conclusion": "failure",
+      "created_at": "2026-12-04T16:12:23Z",
+      "event": "push",
+      "head_sha": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "id": 47373311298,
+      "status": "completed",
+      "url": "https://github.com/link-assistant/router/actions/runs/47373311298"
+    }
+  ],
+  "schema": "link-assistant-router/delivery/v1",
+  "source_revision": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+  "state": "merged",
+  "version": "1.30.0",
+  "workflow_state": "active"
+}

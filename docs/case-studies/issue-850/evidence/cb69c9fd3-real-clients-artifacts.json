@@ -1,0 +1,177 @@
+[
+  {
+    "id": 15899811564,
+    "name": "verification-claude-newer-release-0",
+    "size_in_bytes": 2473,
+    "digest": "sha256:bcc005232fdaeee3f054d5e8376dd9432b82e3844ab33de93dc8d233445a90b3",
+    "workflow_run": {
+      "id": 47441526476,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0"
+    },
+    "created_at": "2026-12-04T23:17:27Z",
+    "expires_at": "2027-03-04T22:49:12Z",
+    "archive": "cb69c9fd3-verification-claude-newer-release-0-15899811564.zip",
+    "crc_verified": true,
+    "members": [
+      {
+        "path": "clients.json",
+        "bytes": 259,
+        "crc32": "770c01e8"
+      },
+      {
+        "path": "real-clients.log",
+        "bytes": 4961,
+        "crc32": "b013b834"
+      },
+      {
+        "path": "result.json",
+        "bytes": 1812,
+        "crc32": "84d410cd"
+      }
+    ]
+  },
+  {
+    "id": 15900225852,
+    "name": "verification-claude-newer-release-1",
+    "size_in_bytes": 2467,
+    "digest": "sha256:5b5b2f5406d6c15a78b75bd95b9204209c0a96aada873b14bb4b41fea4ed2b5a",
+    "workflow_run": {
+      "id": 47441526476,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0"
+    },
+    "created_at": "2026-12-04T23:14:53Z",
+    "expires_at": "2027-03-04T22:49:12Z",
+    "archive": "cb69c9fd3-verification-claude-newer-release-1-15900225852.zip",
+    "crc_verified": true,
+    "members": [
+      {
+        "path": "clients.json",
+        "bytes": 259,
+        "crc32": "cc4ad5e0"
+      },
+      {
+        "path": "real-clients.log",
+        "bytes": 4961,
+        "crc32": "11f4ed86"
+      },
+      {
+        "path": "result.json",
+        "bytes": 1812,
+        "crc32": "f41f9e4b"
+      }
+    ]
+  },
+  {
+    "id": 15899277785,
+    "name": "verification-claude-newer-release-2",
+    "size_in_bytes": 2479,
+    "digest": "sha256:708aac0bdb569eb477751b4d4c35b2052317ae6e1bb2cbf100d1c67488c958d1",
+    "workflow_run": {
+      "id": 47441526476,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0"
+    },
+    "created_at": "2026-12-04T23:14:22Z",
+    "expires_at": "2027-03-04T22:49:12Z",
+    "archive": "cb69c9fd3-verification-claude-newer-release-2-15899277785.zip",
+    "crc_verified": true,
+    "members": [
+      {
+        "path": "clients.json",
+        "bytes": 259,
+        "crc32": "cc4ad5e0"
+      },
+      {
+        "path": "real-clients.log",
+        "bytes": 4961,
+        "crc32": "3db58fff"
+      },
+      {
+        "path": "result.json",
+        "bytes": 1812,
+        "crc32": "ebd3dd51"
+      }
+    ]
+  },
+  {
+    "id": 15899094133,
+    "name": "verification-codex-newer-release-0",
+    "size_in_bytes": 2386,
+    "digest": "sha256:1a965dd0d0093ac1e8571f6b8eac7f09562ce9d5d1c6afc2904b5e9a3bf93d38",
+    "workflow_run": {
+      "id": 47441526476,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0"
+    },
+    "created_at": "2026-12-04T23:18:18Z",
+    "expires_at": "2027-03-04T22:49:12Z",
+    "archive": "cb69c9fd3-verification-codex-newer-release-0-15899094133.zip",
+    "crc_verified": true,
+    "members": [
+      {
+        "path": "clients.json",
+        "bytes": 258,
+        "crc32": "1a22afe0"
+      },
+      {
+        "path": "result.json",
+        "bytes": 1809,
+        "crc32": "65a4f1c2"
+      },
+      {
+        "path": "real-clients.log",
+        "bytes": 4833,
+        "crc32": "6089229d"
+      }
+    ]
+  },
+  {
+    "id": 15898294415,
+    "name": "verification-real-client-capture-0",
+    "size_in_bytes": 3216,
+    "digest": "sha256:cfe650e5fd1550ff5380fed440145985c264f841c7d89b4ed314a5b593f13056",
+    "workflow_run": {
+      "id": 47441526476,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0"
+    },
+    "created_at": "2026-12-04T23:16:24Z",
+    "expires_at": "2027-03-04T22:49:12Z",
+    "archive": "cb69c9fd3-verification-real-client-capture-0-15898294415.zip",
+    "crc_verified": true,
+    "members": [
+      {
+        "path": "clients.json",
+        "bytes": 772,
+        "crc32": "0197af7a"
+      },
+      {
+        "path": "real-clients.log",
+        "bytes": 5865,
+        "crc32": "81ae7f65"
+      },
+      {
+        "path": "real-clients.skips",
+        "bytes": 143,
+        "crc32": "d25ba9e8"
+      },
+      {
+        "path": "result.json",
+        "bytes": 2556,
+        "crc32": "fe80ccf3"
+      }
+    ]
+  }
+]

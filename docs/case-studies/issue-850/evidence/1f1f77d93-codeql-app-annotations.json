@@ -1,0 +1,18 @@
+[
+  {
+    "path": "js/test/native-codex-loopback-draft.test.mjs",
+    "start_line": 20,
+    "end_line": 20,
+    "annotation_level": "warning",
+    "title": "Sensitive server cookie exposed to the client",
+    "message": "Sensitive server cookie is missing 'httpOnly' flag."
+  },
+  {
+    "path": "js/test/native-codex-loopback-draft.test.mjs",
+    "start_line": 20,
+    "end_line": 20,
+    "annotation_level": "warning",
+    "title": "Clear text transmission of sensitive cookie",
+    "message": "Sensitive cookie sent without enforcing SSL encryption."
+  }
+]

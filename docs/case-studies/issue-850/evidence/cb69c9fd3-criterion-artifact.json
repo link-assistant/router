@@ -1,0 +1,741 @@
+[
+  {
+    "id": 15899979866,
+    "name": "criterion",
+    "size_in_bytes": 61467,
+    "digest": "sha256:32a7f040ff23e343bafbf03b63e912b5a0fafc7b61f55bf8ea39d16931aa9cc1",
+    "workflow_run": {
+      "id": 47441526556,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0"
+    },
+    "created_at": "2026-12-04T23:41:14Z",
+    "expires_at": "2027-03-04T22:49:13Z",
+    "archive": "cb69c9fd3-criterion-15899979866.zip",
+    "crc_verified": true,
+    "members": [
+      {
+        "path": "request/anthropic_reply_to_chat/new/sample.json",
+        "bytes": 1025,
+        "crc32": "c7105382"
+      },
+      {
+        "path": "request/anthropic_reply_to_chat/new/tukey.json",
+        "bytes": 74,
+        "crc32": "c5299949"
+      },
+      {
+        "path": "request/anthropic_reply_to_chat/new/estimates.json",
+        "bytes": 979,
+        "crc32": "b4f034a4"
+      },
+      {
+        "path": "request/anthropic_reply_to_chat/new/benchmark.json",
+        "bytes": 234,
+        "crc32": "f7901e11"
+      },
+      {
+        "path": "request/anthropic_reply_to_chat/pr-base/benchmark.json",
+        "bytes": 234,
+        "crc32": "f7901e11"
+      },
+      {
+        "path": "request/anthropic_reply_to_chat/pr-base/estimates.json",
+        "bytes": 984,
+        "crc32": "6a427486"
+      },
+      {
+        "path": "request/anthropic_reply_to_chat/pr-base/sample.json",
+        "bytes": 1024,
+        "crc32": "5438b577"
+      },
+      {
+        "path": "request/anthropic_reply_to_chat/pr-base/tukey.json",
+        "bytes": 75,
+        "crc32": "b14cf6c6"
+      },
+      {
+        "path": "request/anthropic_reply_to_chat/pr-head/benchmark.json",
+        "bytes": 234,
+        "crc32": "f7901e11"
+      },
+      {
+        "path": "request/anthropic_reply_to_chat/pr-head/estimates.json",
+        "bytes": 979,
+        "crc32": "b4f034a4"
+      },
+      {
+        "path": "request/anthropic_reply_to_chat/pr-head/sample.json",
+        "bytes": 1025,
+        "crc32": "c7105382"
+      },
+      {
+        "path": "request/anthropic_reply_to_chat/pr-head/tukey.json",
+        "bytes": 74,
+        "crc32": "c5299949"
+      },
+      {
+        "path": "request/chat_to_anthropic/new/benchmark.json",
+        "bytes": 210,
+        "crc32": "794bc253"
+      },
+      {
+        "path": "request/chat_to_anthropic/new/sample.json",
+        "bytes": 959,
+        "crc32": "0f667ab2"
+      },
+      {
+        "path": "request/chat_to_anthropic/new/estimates.json",
+        "bytes": 974,
+        "crc32": "882b14aa"
+      },
+      {
+        "path": "request/chat_to_anthropic/new/tukey.json",
+        "bytes": 72,
+        "crc32": "b6079f52"
+      },
+      {
+        "path": "request/chat_to_anthropic/pr-base/benchmark.json",
+        "bytes": 210,
+        "crc32": "794bc253"
+      },
+      {
+        "path": "request/chat_to_anthropic/pr-base/estimates.json",
+        "bytes": 974,
+        "crc32": "eff8ccb2"
+      },
+      {
+        "path": "request/chat_to_anthropic/pr-base/sample.json",
+        "bytes": 957,
+        "crc32": "cd1c8247"
+      },
+      {
+        "path": "request/chat_to_anthropic/pr-base/tukey.json",
+        "bytes": 73,
+        "crc32": "d8eaa173"
+      },
+      {
+        "path": "request/chat_to_anthropic/pr-head/benchmark.json",
+        "bytes": 210,
+        "crc32": "794bc253"
+      },
+      {
+        "path": "request/chat_to_anthropic/pr-head/tukey.json",
+        "bytes": 72,
+        "crc32": "b6079f52"
+      },
+      {
+        "path": "request/chat_to_anthropic/pr-head/estimates.json",
+        "bytes": 974,
+        "crc32": "882b14aa"
+      },
+      {
+        "path": "request/chat_to_anthropic/pr-head/sample.json",
+        "bytes": 959,
+        "crc32": "0f667ab2"
+      },
+      {
+        "path": "request/chat_to_responses/new/benchmark.json",
+        "bytes": 210,
+        "crc32": "c8cd67b5"
+      },
+      {
+        "path": "request/chat_to_responses/new/estimates.json",
+        "bytes": 979,
+        "crc32": "299472b3"
+      },
+      {
+        "path": "request/chat_to_responses/new/sample.json",
+        "bytes": 958,
+        "crc32": "35e395ba"
+      },
+      {
+        "path": "request/chat_to_responses/new/tukey.json",
+        "bytes": 71,
+        "crc32": "99e443e5"
+      },
+      {
+        "path": "request/chat_to_responses/pr-base/benchmark.json",
+        "bytes": 210,
+        "crc32": "c8cd67b5"
+      },
+      {
+        "path": "request/chat_to_responses/pr-base/estimates.json",
+        "bytes": 976,
+        "crc32": "4b69c962"
+      },
+      {
+        "path": "request/chat_to_responses/pr-base/tukey.json",
+        "bytes": 72,
+        "crc32": "72c9186a"
+      },
+      {
+        "path": "request/chat_to_responses/pr-base/sample.json",
+        "bytes": 958,
+        "crc32": "f8cec3bc"
+      },
+      {
+        "path": "request/chat_to_responses/pr-head/benchmark.json",
+        "bytes": 210,
+        "crc32": "c8cd67b5"
+      },
+      {
+        "path": "request/chat_to_responses/pr-head/estimates.json",
+        "bytes": 979,
+        "crc32": "299472b3"
+      },
+      {
+        "path": "request/chat_to_responses/pr-head/sample.json",
+        "bytes": 958,
+        "crc32": "35e395ba"
+      },
+      {
+        "path": "request/chat_to_responses/pr-head/tukey.json",
+        "bytes": 71,
+        "crc32": "99e443e5"
+      },
+      {
+        "path": "request/responses_to_anthropic/new/benchmark.json",
+        "bytes": 230,
+        "crc32": "4b37a5e5"
+      },
+      {
+        "path": "request/responses_to_anthropic/new/estimates.json",
+        "bytes": 971,
+        "crc32": "7e6e0819"
+      },
+      {
+        "path": "request/responses_to_anthropic/new/sample.json",
+        "bytes": 956,
+        "crc32": "7e5c97d5"
+      },
+      {
+        "path": "request/responses_to_anthropic/new/tukey.json",
+        "bytes": 73,
+        "crc32": "f57e536a"
+      },
+      {
+        "path": "request/responses_to_anthropic/pr-base/benchmark.json",
+        "bytes": 230,
+        "crc32": "4b37a5e5"
+      },
+      {
+        "path": "request/responses_to_anthropic/pr-base/estimates.json",
+        "bytes": 973,
+        "crc32": "b4ac0290"
+      },
+      {
+        "path": "request/responses_to_anthropic/pr-base/sample.json",
+        "bytes": 955,
+        "crc32": "bc393b69"
+      },
+      {
+        "path": "request/responses_to_anthropic/pr-base/tukey.json",
+        "bytes": 73,
+        "crc32": "5a099857"
+      },
+      {
+        "path": "request/responses_to_anthropic/pr-head/benchmark.json",
+        "bytes": 230,
+        "crc32": "4b37a5e5"
+      },
+      {
+        "path": "request/responses_to_anthropic/pr-head/estimates.json",
+        "bytes": 971,
+        "crc32": "7e6e0819"
+      },
+      {
+        "path": "request/responses_to_anthropic/pr-head/sample.json",
+        "bytes": 956,
+        "crc32": "7e5c97d5"
+      },
+      {
+        "path": "request/responses_to_anthropic/pr-head/tukey.json",
+        "bytes": 73,
+        "crc32": "f57e536a"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_chat/new/estimates.json",
+        "bytes": 978,
+        "crc32": "ef7750d1"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_chat/new/benchmark.json",
+        "bytes": 240,
+        "crc32": "70fb049b"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_chat/new/sample.json",
+        "bytes": 967,
+        "crc32": "75b09cbb"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_chat/new/tukey.json",
+        "bytes": 73,
+        "crc32": "f03c076e"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_chat/pr-base/benchmark.json",
+        "bytes": 240,
+        "crc32": "70fb049b"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_chat/pr-base/estimates.json",
+        "bytes": 979,
+        "crc32": "07773cca"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_chat/pr-base/sample.json",
+        "bytes": 966,
+        "crc32": "b5fed0d5"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_chat/pr-base/tukey.json",
+        "bytes": 72,
+        "crc32": "264d4579"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_chat/pr-head/benchmark.json",
+        "bytes": 240,
+        "crc32": "70fb049b"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_chat/pr-head/estimates.json",
+        "bytes": 978,
+        "crc32": "ef7750d1"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_chat/pr-head/sample.json",
+        "bytes": 967,
+        "crc32": "75b09cbb"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_chat/pr-head/tukey.json",
+        "bytes": 73,
+        "crc32": "f03c076e"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_responses/new/benchmark.json",
+        "bytes": 260,
+        "crc32": "6928aedd"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_responses/new/estimates.json",
+        "bytes": 983,
+        "crc32": "13538548"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_responses/new/sample.json",
+        "bytes": 964,
+        "crc32": "c31642e0"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_responses/new/tukey.json",
+        "bytes": 75,
+        "crc32": "701deffa"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_responses/pr-base/benchmark.json",
+        "bytes": 260,
+        "crc32": "6928aedd"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_responses/pr-base/estimates.json",
+        "bytes": 974,
+        "crc32": "dae3203a"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_responses/pr-base/sample.json",
+        "bytes": 964,
+        "crc32": "85eddc7c"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_responses/pr-base/tukey.json",
+        "bytes": 73,
+        "crc32": "e984c36f"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_responses/pr-head/benchmark.json",
+        "bytes": 260,
+        "crc32": "6928aedd"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_responses/pr-head/estimates.json",
+        "bytes": 983,
+        "crc32": "13538548"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_responses/pr-head/sample.json",
+        "bytes": 964,
+        "crc32": "c31642e0"
+      },
+      {
+        "path": "sse/anthropic_cassette_to_responses/pr-head/tukey.json",
+        "bytes": 75,
+        "crc32": "701deffa"
+      },
+      {
+        "path": "sse/anthropic_long_to_chat/new/benchmark.json",
+        "bytes": 226,
+        "crc32": "e98a2939"
+      },
+      {
+        "path": "sse/anthropic_long_to_chat/new/estimates.json",
+        "bytes": 976,
+        "crc32": "3d7b41d7"
+      },
+      {
+        "path": "sse/anthropic_long_to_chat/new/sample.json",
+        "bytes": 880,
+        "crc32": "4c451d70"
+      },
+      {
+        "path": "sse/anthropic_long_to_chat/new/tukey.json",
+        "bytes": 72,
+        "crc32": "2340d24e"
+      },
+      {
+        "path": "sse/anthropic_long_to_chat/pr-base/benchmark.json",
+        "bytes": 226,
+        "crc32": "e98a2939"
+      },
+      {
+        "path": "sse/anthropic_long_to_chat/pr-base/estimates.json",
+        "bytes": 970,
+        "crc32": "f364dc1e"
+      },
+      {
+        "path": "sse/anthropic_long_to_chat/pr-base/sample.json",
+        "bytes": 880,
+        "crc32": "f74ba442"
+      },
+      {
+        "path": "sse/anthropic_long_to_chat/pr-base/tukey.json",
+        "bytes": 77,
+        "crc32": "915f83f5"
+      },
+      {
+        "path": "sse/anthropic_long_to_chat/pr-head/benchmark.json",
+        "bytes": 226,
+        "crc32": "e98a2939"
+      },
+      {
+        "path": "sse/anthropic_long_to_chat/pr-head/estimates.json",
+        "bytes": 976,
+        "crc32": "3d7b41d7"
+      },
+      {
+        "path": "sse/anthropic_long_to_chat/pr-head/sample.json",
+        "bytes": 880,
+        "crc32": "4c451d70"
+      },
+      {
+        "path": "sse/anthropic_long_to_chat/pr-head/tukey.json",
+        "bytes": 72,
+        "crc32": "2340d24e"
+      },
+      {
+        "path": "sse/anthropic_long_to_responses/new/benchmark.json",
+        "bytes": 246,
+        "crc32": "3b83af75"
+      },
+      {
+        "path": "sse/anthropic_long_to_responses/new/estimates.json",
+        "bytes": 983,
+        "crc32": "e743a2fe"
+      },
+      {
+        "path": "sse/anthropic_long_to_responses/new/sample.json",
+        "bytes": 879,
+        "crc32": "f51e633a"
+      },
+      {
+        "path": "sse/anthropic_long_to_responses/new/tukey.json",
+        "bytes": 76,
+        "crc32": "025f4d21"
+      },
+      {
+        "path": "sse/anthropic_long_to_responses/pr-base/benchmark.json",
+        "bytes": 246,
+        "crc32": "3b83af75"
+      },
+      {
+        "path": "sse/anthropic_long_to_responses/pr-base/estimates.json",
+        "bytes": 982,
+        "crc32": "1e3f7d2f"
+      },
+      {
+        "path": "sse/anthropic_long_to_responses/pr-base/sample.json",
+        "bytes": 878,
+        "crc32": "12190af2"
+      },
+      {
+        "path": "sse/anthropic_long_to_responses/pr-base/tukey.json",
+        "bytes": 76,
+        "crc32": "4ce38d77"
+      },
+      {
+        "path": "sse/anthropic_long_to_responses/pr-head/benchmark.json",
+        "bytes": 246,
+        "crc32": "3b83af75"
+      },
+      {
+        "path": "sse/anthropic_long_to_responses/pr-head/estimates.json",
+        "bytes": 983,
+        "crc32": "e743a2fe"
+      },
+      {
+        "path": "sse/anthropic_long_to_responses/pr-head/sample.json",
+        "bytes": 879,
+        "crc32": "f51e633a"
+      },
+      {
+        "path": "sse/anthropic_long_to_responses/pr-head/tukey.json",
+        "bytes": 76,
+        "crc32": "025f4d21"
+      },
+      {
+        "path": "sse/chat_cassette_to_anthropic/new/benchmark.json",
+        "bytes": 240,
+        "crc32": "cddaa11e"
+      },
+      {
+        "path": "sse/chat_cassette_to_anthropic/new/estimates.json",
+        "bytes": 982,
+        "crc32": "781f4234"
+      },
+      {
+        "path": "sse/chat_cassette_to_anthropic/new/sample.json",
+        "bytes": 982,
+        "crc32": "ccaa76b2"
+      },
+      {
+        "path": "sse/chat_cassette_to_anthropic/new/tukey.json",
+        "bytes": 74,
+        "crc32": "568cb978"
+      },
+      {
+        "path": "sse/chat_cassette_to_anthropic/pr-base/benchmark.json",
+        "bytes": 240,
+        "crc32": "cddaa11e"
+      },
+      {
+        "path": "sse/chat_cassette_to_anthropic/pr-base/estimates.json",
+        "bytes": 978,
+        "crc32": "0e13dd86"
+      },
+      {
+        "path": "sse/chat_cassette_to_anthropic/pr-base/sample.json",
+        "bytes": 982,
+        "crc32": "a98e1e24"
+      },
+      {
+        "path": "sse/chat_cassette_to_anthropic/pr-base/tukey.json",
+        "bytes": 77,
+        "crc32": "e4c7506a"
+      },
+      {
+        "path": "sse/chat_cassette_to_anthropic/pr-head/benchmark.json",
+        "bytes": 240,
+        "crc32": "cddaa11e"
+      },
+      {
+        "path": "sse/chat_cassette_to_anthropic/pr-head/estimates.json",
+        "bytes": 982,
+        "crc32": "781f4234"
+      },
+      {
+        "path": "sse/chat_cassette_to_anthropic/pr-head/sample.json",
+        "bytes": 982,
+        "crc32": "ccaa76b2"
+      },
+      {
+        "path": "sse/chat_cassette_to_anthropic/pr-head/tukey.json",
+        "bytes": 74,
+        "crc32": "568cb978"
+      },
+      {
+        "path": "sse/responses_cassette_to_chat/new/benchmark.json",
+        "bytes": 240,
+        "crc32": "3a50d749"
+      },
+      {
+        "path": "sse/responses_cassette_to_chat/new/estimates.json",
+        "bytes": 984,
+        "crc32": "30b46988"
+      },
+      {
+        "path": "sse/responses_cassette_to_chat/new/sample.json",
+        "bytes": 968,
+        "crc32": "1d656e53"
+      },
+      {
+        "path": "sse/responses_cassette_to_chat/new/tukey.json",
+        "bytes": 76,
+        "crc32": "695144ca"
+      },
+      {
+        "path": "sse/responses_cassette_to_chat/pr-base/benchmark.json",
+        "bytes": 240,
+        "crc32": "3a50d749"
+      },
+      {
+        "path": "sse/responses_cassette_to_chat/pr-base/estimates.json",
+        "bytes": 981,
+        "crc32": "abd6bc40"
+      },
+      {
+        "path": "sse/responses_cassette_to_chat/pr-base/sample.json",
+        "bytes": 968,
+        "crc32": "2d5a53f8"
+      },
+      {
+        "path": "sse/responses_cassette_to_chat/pr-base/tukey.json",
+        "bytes": 74,
+        "crc32": "12ecf867"
+      },
+      {
+        "path": "sse/responses_cassette_to_chat/pr-head/benchmark.json",
+        "bytes": 240,
+        "crc32": "3a50d749"
+      },
+      {
+        "path": "sse/responses_cassette_to_chat/pr-head/estimates.json",
+        "bytes": 984,
+        "crc32": "30b46988"
+      },
+      {
+        "path": "sse/responses_cassette_to_chat/pr-head/sample.json",
+        "bytes": 968,
+        "crc32": "1d656e53"
+      },
+      {
+        "path": "sse/responses_cassette_to_chat/pr-head/tukey.json",
+        "bytes": 76,
+        "crc32": "695144ca"
+      },
+      {
+        "path": "token/reject_forged/new/benchmark.json",
+        "bytes": 186,
+        "crc32": "878af977"
+      },
+      {
+        "path": "token/reject_forged/new/estimates.json",
+        "bytes": 980,
+        "crc32": "82b629c9"
+      },
+      {
+        "path": "token/reject_forged/new/sample.json",
+        "bytes": 1057,
+        "crc32": "27acd022"
+      },
+      {
+        "path": "token/reject_forged/new/tukey.json",
+        "bytes": 72,
+        "crc32": "887bf0b5"
+      },
+      {
+        "path": "token/reject_forged/pr-base/benchmark.json",
+        "bytes": 186,
+        "crc32": "878af977"
+      },
+      {
+        "path": "token/reject_forged/pr-base/estimates.json",
+        "bytes": 981,
+        "crc32": "085bfaec"
+      },
+      {
+        "path": "token/reject_forged/pr-base/sample.json",
+        "bytes": 1056,
+        "crc32": "853991ee"
+      },
+      {
+        "path": "token/reject_forged/pr-base/tukey.json",
+        "bytes": 73,
+        "crc32": "ef60d7d2"
+      },
+      {
+        "path": "token/reject_forged/pr-head/benchmark.json",
+        "bytes": 186,
+        "crc32": "878af977"
+      },
+      {
+        "path": "token/reject_forged/pr-head/estimates.json",
+        "bytes": 980,
+        "crc32": "82b629c9"
+      },
+      {
+        "path": "token/reject_forged/pr-head/sample.json",
+        "bytes": 1057,
+        "crc32": "27acd022"
+      },
+      {
+        "path": "token/reject_forged/pr-head/tukey.json",
+        "bytes": 72,
+        "crc32": "887bf0b5"
+      },
+      {
+        "path": "token/validate/new/benchmark.json",
+        "bytes": 166,
+        "crc32": "975330c4"
+      },
+      {
+        "path": "token/validate/new/estimates.json",
+        "bytes": 987,
+        "crc32": "2a2366aa"
+      },
+      {
+        "path": "token/validate/new/sample.json",
+        "bytes": 1042,
+        "crc32": "f77e4225"
+      },
+      {
+        "path": "token/validate/new/tukey.json",
+        "bytes": 77,
+        "crc32": "a9497234"
+      },
+      {
+        "path": "token/validate/pr-base/benchmark.json",
+        "bytes": 166,
+        "crc32": "975330c4"
+      },
+      {
+        "path": "token/validate/pr-base/estimates.json",
+        "bytes": 984,
+        "crc32": "57ba6201"
+      },
+      {
+        "path": "token/validate/pr-base/sample.json",
+        "bytes": 1042,
+        "crc32": "2872d3e0"
+      },
+      {
+        "path": "token/validate/pr-base/tukey.json",
+        "bytes": 73,
+        "crc32": "3b998aa7"
+      },
+      {
+        "path": "token/validate/pr-head/benchmark.json",
+        "bytes": 166,
+        "crc32": "975330c4"
+      },
+      {
+        "path": "token/validate/pr-head/estimates.json",
+        "bytes": 987,
+        "crc32": "2a2366aa"
+      },
+      {
+        "path": "token/validate/pr-head/sample.json",
+        "bytes": 1042,
+        "crc32": "f77e4225"
+      },
+      {
+        "path": "token/validate/pr-head/tukey.json",
+        "bytes": 77,
+        "crc32": "a9497234"
+      }
+    ]
+  }
+]

@@ -4,6 +4,8 @@
 //! [dependencies]
 //! serde_json = "1.0.154"
 //! tracing = "0.1.44"
+//! [target.'cfg(unix)'.dependencies]
+//! rustix = { version = "1.1.6", features = ["process"] }
 //! [target.'cfg(windows)'.dependencies]
 //! process-wrap = { version = "11.0.0", default-features = false, features = ["std", "job-object"] }
 //! ```

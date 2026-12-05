@@ -1,0 +1,32 @@
+{
+  "observed_at": "2026-12-04T19:42:01Z",
+  "job": {
+    "id": 145290298445,
+    "run_id": 47404202913,
+    "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5",
+    "name": "scope / Select checks from the event diff",
+    "labels": [
+      "ubuntu-24.04"
+    ],
+    "status": "queued",
+    "conclusion": null,
+    "runner_id": 0,
+    "created_at": "2026-12-04T19:03:11Z",
+    "started_at": "2026-12-04T19:03:11Z",
+    "completed_at": null,
+    "steps": 0,
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47404202913/job/145290298445"
+  },
+  "pending_deployments": 0,
+  "public_status": {
+    "status": "All Systems Operational",
+    "actions": [
+      {
+        "name": "Actions",
+        "status": "operational",
+        "updated_at": "2026-12-04T01:31:01.712Z"
+      }
+    ],
+    "incidents": []
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "observed_at": "2026-12-04T20:14:18Z",
+  "scopes": [
+    {
+      "workflow": "mutants.yml",
+      "event": "pull_request",
+      "sha": "b0809cdc1642ea2542ba2f8b0b4518ef29539a4e",
+      "selected": true,
+      "reason": "complete PR merge diff",
+      "compared": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "files": 425,
+      "run": 47404202479,
+      "job": 145290295553,
+      "started_at": "2026-12-04T19:04:57Z",
+      "completed_at": "2026-12-04T19:05:12Z"
+    },
+    {
+      "workflow": "benchmarks.yml",
+      "event": "pull_request",
+      "sha": "b0809cdc1642ea2542ba2f8b0b4518ef29539a4e",
+      "selected": true,
+      "reason": "complete PR merge diff",
+      "compared": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "files": 425,
+      "run": 47404202618,
+      "job": 145290295850,
+      "started_at": "2026-12-04T19:36:52Z",
+      "completed_at": "2026-12-04T19:36:57Z"
+    },
+    {
+      "workflow": "real-clients.yml",
+      "event": "pull_request",
+      "sha": "b0809cdc1642ea2542ba2f8b0b4518ef29539a4e",
+      "selected": true,
+      "reason": "complete PR merge diff",
+      "compared": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "files": 425,
+      "run": 47404202481,
+      "job": 145290295788,
+      "started_at": "2026-12-04T19:58:55Z",
+      "completed_at": "2026-12-04T19:59:03Z"
+    },
+    {
+      "workflow": "security.yml",
+      "event": "pull_request",
+      "sha": "b0809cdc1642ea2542ba2f8b0b4518ef29539a4e",
+      "selected": true,
+      "reason": "complete PR merge diff",
+      "compared": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "files": 425,
+      "run": 47404202442,
+      "job": 145290295766,
+      "started_at": "2026-12-04T20:00:40Z",
+      "completed_at": "2026-12-04T20:00:49Z"
+    },
+    {
+      "workflow": "dependabot-health.yml",
+      "event": "pull_request",
+      "sha": "b0809cdc1642ea2542ba2f8b0b4518ef29539a4e",
+      "selected": true,
+      "reason": "complete PR merge diff",
+      "compared": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "files": 425,
+      "run": 47404202568,
+      "job": 145290295982,
+      "started_at": "2026-12-04T20:02:54Z",
+      "completed_at": "2026-12-04T20:03:14Z"
+    },
+    {
+      "workflow": "macos-keychain.yml",
+      "event": "pull_request",
+      "sha": "b0809cdc1642ea2542ba2f8b0b4518ef29539a4e",
+      "selected": true,
+      "reason": "complete PR merge diff",
+      "compared": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "files": 425,
+      "run": 47404202474,
+      "job": 145290296046,
+      "started_at": "2026-12-04T20:03:16Z",
+      "completed_at": "2026-12-04T20:03:32Z"
+    },
+    {
+      "workflow": "links.yml",
+      "event": "pull_request",
+      "sha": "b0809cdc1642ea2542ba2f8b0b4518ef29539a4e",
+      "selected": true,
+      "reason": "complete PR merge diff",
+      "compared": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "files": 425,
+      "run": 47404202541,
+      "job": 145290296129,
+      "started_at": "2026-12-04T20:11:28Z",
+      "completed_at": "2026-12-04T20:11:34Z"
+    }
+  ]
+}

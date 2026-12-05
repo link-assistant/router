@@ -1,0 +1,74 @@
+[
+  {
+    "id": 2319259860,
+    "ref": "refs/pull/851/merge",
+    "commit_sha": "f675e004b98aefff75f83ac3e45ef962840d1abe",
+    "analysis_key": ".github/workflows/security.yml:codeql",
+    "category": ".github/workflows/security.yml:codeql/language:rust",
+    "created_at": "2026-12-04T18:16:22Z",
+    "error": "",
+    "warning": "",
+    "results_count": 148,
+    "rules_count": 27,
+    "tool": {
+      "name": "CodeQL",
+      "guid": null,
+      "version": "2.27.6"
+    },
+    "url": "https://api.github.com/repos/link-assistant/router/code-scanning/analyses/2319259860"
+  },
+  {
+    "id": 2319238152,
+    "ref": "refs/pull/851/merge",
+    "commit_sha": "f675e004b98aefff75f83ac3e45ef962840d1abe",
+    "analysis_key": ".github/workflows/security.yml:codeql",
+    "category": ".github/workflows/security.yml:codeql/language:javascript-typescript",
+    "created_at": "2026-12-04T18:13:40Z",
+    "error": "",
+    "warning": "",
+    "results_count": 85,
+    "rules_count": 87,
+    "tool": {
+      "name": "CodeQL",
+      "guid": null,
+      "version": "2.27.6"
+    },
+    "url": "https://api.github.com/repos/link-assistant/router/code-scanning/analyses/2319238152"
+  },
+  {
+    "id": 2319154589,
+    "ref": "refs/pull/851/merge",
+    "commit_sha": "f675e004b98aefff75f83ac3e45ef962840d1abe",
+    "analysis_key": ".github/workflows/security.yml:codeql",
+    "category": ".github/workflows/security.yml:codeql/language:actions",
+    "created_at": "2026-12-04T18:03:04Z",
+    "error": "",
+    "warning": "",
+    "results_count": 11,
+    "rules_count": 17,
+    "tool": {
+      "name": "CodeQL",
+      "guid": null,
+      "version": "2.27.6"
+    },
+    "url": "https://api.github.com/repos/link-assistant/router/code-scanning/analyses/2319154589"
+  },
+  {
+    "id": 2319142409,
+    "ref": "refs/pull/851/merge",
+    "commit_sha": "f675e004b98aefff75f83ac3e45ef962840d1abe",
+    "analysis_key": ".github/workflows/security.yml:codeql",
+    "category": ".github/workflows/security.yml:codeql/language:python",
+    "created_at": "2026-12-04T18:01:35Z",
+    "error": "",
+    "warning": "",
+    "results_count": 1,
+    "rules_count": 43,
+    "tool": {
+      "name": "CodeQL",
+      "guid": null,
+      "version": "2.27.6"
+    },
+    "url": "https://api.github.com/repos/link-assistant/router/code-scanning/analyses/2319142409"
+  }
+]

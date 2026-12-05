@@ -106,6 +106,8 @@ const ALLOWED_PHRASES: &[&str] = &[
     "object graph",
     // Build and CI vocabulary for things that are not our data structure.
     "dependency graph",
+    // GitHub's documentation path for its dependency inventory.
+    "/supply-chain-security/dependency-graph",
     "workflow graph",
     "module graph",
     "call graph",
@@ -284,6 +286,7 @@ mod tests {
         assert!(violations("the GraphQL endpoint").is_empty());
         assert!(violations("the router holds no object graph").is_empty());
         assert!(violations("fell behind the dependency graph").is_empty());
+        assert!(violations("/supply-chain-security/dependency-graph").is_empty());
         assert!(violations("View the workflow graph in GitHub Actions").is_empty());
         assert!(violations("Sourcegraph uses sourcegraph-access-token").is_empty());
         assert!(violations("compiler/rustc_resolve/src/build_reduced_graph.rs").is_empty());

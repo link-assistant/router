@@ -1,0 +1,18 @@
+[
+  {
+    "name": "CodeQL",
+    "id": 145252016248,
+    "head_sha": "1f1f77d9322c0af9a6ff4232b780a3dd5837ed37",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/link-assistant/router/runs/145252016248",
+    "completed_at": "2026-12-04T18:01:38Z",
+    "output": {
+      "title": "2 new alerts including 2 medium severity security vulnerabilities",
+      "summary": "### New alerts in code changed by this pull request\n\nSecurity Alerts:\n * 2 medium\n\n\n_Alerts not introduced by this pull request might have been detected because the code changes were too large._\n\nSee annotations below for details.\n\n[View all branch alerts](/link-assistant/router/security/code-scanning?query=pr%3A851+tool%3ACodeQL+is%3Aopen).",
+      "text": null,
+      "annotations_count": 2,
+      "annotations_url": "https://api.github.com/repos/link-assistant/router/check-runs/145252016248/annotations"
+    }
+  }
+]

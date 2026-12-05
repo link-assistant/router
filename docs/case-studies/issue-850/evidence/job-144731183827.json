@@ -1,0 +1,11 @@
+{
+  "id": 144731183827,
+  "status": "completed",
+  "conclusion": "cancelled",
+  "started_at": "2026-12-04T01:12:57Z",
+  "completed_at": "2026-12-04T01:20:18Z",
+  "runner_name": "GitHub Actions 1000321741",
+  "check_run_url": "https://api.github.com/repos/link-assistant/router/check-runs/144731183827",
+  "html_url": "https://github.com/link-assistant/router/actions/runs/47222313154/job/144731183827",
+  "steps": []
+}

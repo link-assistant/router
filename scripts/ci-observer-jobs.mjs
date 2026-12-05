@@ -34,9 +34,10 @@ export function isCiObserverJob(workflow, id, job) {
     });
   }
   if (workflow !== 'workflows.yml' || id !== 'required') return false;
+  const scoped = Array.isArray(job.needs) && job.needs.includes('scope');
   return isDeepStrictEqual(job, {
     name: 'Workflow policy required',
-    needs: ['javascript', 'actionlint', 'zizmor', 'tooling'],
+    needs: [...(scoped ? ['scope'] : []), 'javascript', 'actionlint', 'zizmor', 'tooling'],
     if: '${{ !cancelled() }}',
     'runs-on': 'ubuntu-24.04',
     'timeout-minutes': 5,
@@ -47,7 +48,15 @@ export function isCiObserverJob(workflow, id, job) {
         'node --input-type=module -e "',
         '  const results = JSON.parse(process.env.CHECK_RESULTS);',
         "  const expected = ['javascript', 'actionlint', 'zizmor', 'tooling'];",
-        "  if (expected.some(job => results[job]?.result !== 'success')) {",
+        ...(scoped ? [
+          '  const scope = results.scope;',
+          '  const selected = scope?.outputs?.selected;',
+          "  const valid = scope?.result === 'success' && (",
+          "    selected === 'true' && expected.every(job => results[job]?.result === 'success') ||",
+          "    selected === 'false' && expected.every(job => results[job]?.result === 'skipped')",
+          '  );',
+          '  if (!valid) {',
+        ] : ["  if (expected.some(job => results[job]?.result !== 'success')) {"]),
         "    console.error('Workflow policy checks failed:', process.env.CHECK_RESULTS);",
         '    process.exitCode = 1;',
         '  }',

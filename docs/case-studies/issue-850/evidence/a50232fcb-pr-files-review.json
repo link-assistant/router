@@ -1,0 +1,10 @@
+{
+  "pull_request": 851,
+  "head": "a50232fcb3e17684d900804ab48ede58b65918a5",
+  "tested_merge": "b0809cdc1642ea2542ba2f8b0b4518ef29539a4e",
+  "base": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+  "aggregate_diff_error": "could not find pull request diff: HTTP 406: Sorry, the diff exceeded the maximum number of files (300). Consider using 'List pull requests files' API or locally cloning the repository instead. (https://api.github.com/repos/link-assistant/router/pulls/851)\nPullRequest.diff too_large\n",
+  "paginated_files_accepted": 425,
+  "local_git_paths": 425,
+  "compared_manifest_sha256": "bd8cdb7a9a50df43a1cdb9c2bc200ae6a74a7b3bbdf03e74743053e9017dbe58"
+}

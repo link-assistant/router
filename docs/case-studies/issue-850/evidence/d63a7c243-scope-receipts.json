@@ -1,0 +1,146 @@
+[
+  {
+    "workflow": "benchmarks.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "bindings.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "dependabot-health.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "docker-build.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "documentation.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "fuzz.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "links.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "macos-keychain.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "mutants.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "nix.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "real-clients.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "release.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "security.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "soak.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "upgrade-matrix.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  },
+  {
+    "workflow": "workflows.yml",
+    "event": "pull_request",
+    "sha": "2f65c3510f2398aecdf76a0d67162fd444b641a0",
+    "selected": true,
+    "reason": "complete PR merge diff",
+    "compared": "89e22fd3791878c6737ce3f8df2ece965b275492",
+    "files": 382
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "id": 47404202474,
+  "event": "pull_request",
+  "status": "completed",
+  "conclusion": "failure",
+  "run_attempt": 1,
+  "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5",
+  "created_at": "2026-12-04T19:03:10Z",
+  "updated_at": "2026-12-04T21:52:34Z",
+  "html_url": "https://github.com/link-assistant/router/actions/runs/47404202474"
+}

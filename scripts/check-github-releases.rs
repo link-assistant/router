@@ -47,18 +47,14 @@ fn missing_releases(tags: &str, releases: &str) -> Vec<String> {
         .collect()
 }
 
-/// Human-readable remediation, so a failing log alone explains how to unblock releases.
-fn remediation(tags: &[String]) -> String {
-    let first = tags
-        .first()
-        .map(String::as_str)
-        .unwrap_or("<tag>")
-        .to_string();
+/// Direct release maintainers to the gated workflow that produces the assets.
+fn remediation(repository: &str) -> String {
     format!(
-        "Resolve each orphan tag by either creating the missing release\n  \
-         gh release create {first} --title {first} --notes-from-tag\n\
-         or deleting the tag if that version was never meant to ship\n  \
-         git push origin :refs/tags/{first}"
+        "Review the failed publication for each listed tag at\n  \
+         https://github.com/{repository}/actions/workflows/release.yml\n\
+         For an intended release, verify the existing tag's source and resume the gated \
+         publication workflow for that exact tag. Verify the assets and registry delivery.\n\
+         For an abandoned version, ask a release maintainer to review and remove the tag."
     )
 }
 
@@ -114,7 +110,7 @@ fn check(
         let report = format!(
             "pre-existing tags without a GitHub Release:\n{}\n{}",
             historical.join("\n"),
-            remediation(&historical)
+            remediation(repository)
         );
         if fail_on_historical {
             return Err(report);
@@ -126,7 +122,7 @@ fn check(
         return Err(format!(
             "the version being released has no GitHub Release:\n{}\n{}",
             current.join("\n"),
-            remediation(&current)
+            remediation(repository)
         ));
     }
 
@@ -196,11 +192,13 @@ mod tests {
     }
 
     #[test]
-    fn remediation_names_both_ways_out_for_the_reported_tag() {
-        let message = remediation(&["v0.56.0".to_string()]);
+    fn remediation_requires_gated_delivery_or_maintainer_review() {
+        let message = remediation("owner/project");
 
-        assert!(message.contains("gh release create v0.56.0"));
-        assert!(message.contains("git push origin :refs/tags/v0.56.0"));
+        assert!(message.contains("https://github.com/owner/project/actions/workflows/release.yml"));
+        assert!(message.contains("publication workflow for that exact tag"));
+        assert!(message.contains("Verify the assets and registry delivery"));
+        assert!(message.contains("release maintainer to review and remove the tag"));
     }
 
     #[test]

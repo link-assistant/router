@@ -1,0 +1,85 @@
+{
+  "pr_head": "cb69c9fd30c4a21d21418af587023d868d656ac0",
+  "tested_merge": "85d09b68ba2c33711f754e451100753356d8baef",
+  "jobs": [
+    {
+      "id": 145422714216,
+      "run_id": 47441526627,
+      "run_attempt": 1,
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0",
+      "name": "JavaScript first (same commit) / node-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-04T23:08:26Z",
+      "completed_at": "2026-12-04T23:10:25Z",
+      "html_url": "https://github.com/link-assistant/router/actions/runs/47441526627/job/145422714216"
+    },
+    {
+      "id": 145422714247,
+      "run_id": 47441526627,
+      "run_attempt": 1,
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0",
+      "name": "JavaScript first (same commit) / lint",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-04T23:08:36Z",
+      "completed_at": "2026-12-04T23:11:27Z",
+      "html_url": "https://github.com/link-assistant/router/actions/runs/47441526627/job/145422714247"
+    },
+    {
+      "id": 145422714264,
+      "run_id": 47441526627,
+      "run_attempt": 1,
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0",
+      "name": "JavaScript first (same commit) / typescript",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-04T23:08:24Z",
+      "completed_at": "2026-12-04T23:09:35Z",
+      "html_url": "https://github.com/link-assistant/router/actions/runs/47441526627/job/145422714264"
+    },
+    {
+      "id": 145422714356,
+      "run_id": 47441526627,
+      "run_attempt": 1,
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0",
+      "name": "JavaScript first (same commit) / bun-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-04T23:08:36Z",
+      "completed_at": "2026-12-04T23:10:19Z",
+      "html_url": "https://github.com/link-assistant/router/actions/runs/47441526627/job/145422714356"
+    },
+    {
+      "id": 145430962227,
+      "run_id": 47441526627,
+      "run_attempt": 1,
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0",
+      "name": "JavaScript first (same commit) / JavaScript fully green",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-04T23:18:22Z",
+      "completed_at": "2026-12-04T23:18:24Z",
+      "html_url": "https://github.com/link-assistant/router/actions/runs/47441526627/job/145430962227"
+    }
+  ],
+  "typescript_deadlines": {
+    "id": 15897948867,
+    "name": "node-case-deadlines-typescript-85d09b68ba2c33711f754e451100753356d8baef",
+    "size_in_bytes": 121755,
+    "digest": "sha256:b6515e2766b99d50eba4a428fc92a368c1d483b1d82a44a48a5061af8e151697",
+    "workflow_run": {
+      "id": 47441526627,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "cb69c9fd30c4a21d21418af587023d868d656ac0"
+    },
+    "created_at": "2026-12-04T23:09:32Z",
+    "expires_at": "2026-12-11T23:09:30Z",
+    "workflow": "release.yml",
+    "archive": "cb69c9fd3-release-merge-deadlines-15897948867.zip",
+    "deadline_bundles": 7,
+    "crc_verified": true
+  }
+}

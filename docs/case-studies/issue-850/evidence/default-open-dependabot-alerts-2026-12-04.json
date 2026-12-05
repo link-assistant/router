@@ -1,0 +1,52 @@
+[
+  {
+    "number": 6,
+    "created_at": "2026-12-04T01:38:51Z",
+    "manifest": "docs/case-studies/issue-759/raw/sources/formal-ai/files/package.json",
+    "dependency": "dompurify",
+    "advisory": "GHSA-hrxw-jjj6-2g2j",
+    "severity": "high",
+    "vulnerable": "< 3.5.0",
+    "patched": "3.5.0"
+  },
+  {
+    "number": 5,
+    "created_at": "2026-12-03T18:53:37Z",
+    "manifest": "docs/case-studies/issue-759/raw/sources/formal-ai/files/package.json",
+    "dependency": "dompurify",
+    "advisory": "GHSA-qm7q-q8h9-jg8q",
+    "severity": "medium",
+    "vulnerable": "< 3.4.18",
+    "patched": "3.4.18"
+  },
+  {
+    "number": 3,
+    "created_at": "2026-11-30T19:34:39Z",
+    "manifest": "docs/case-studies/issue-759/raw/sources/formal-ai/files/package.json",
+    "dependency": "dompurify",
+    "advisory": "GHSA-cg2g-xh64-v4q7",
+    "severity": "low",
+    "vulnerable": ">= 3.4.4, <= 3.4.16",
+    "patched": "3.4.17"
+  },
+  {
+    "number": 2,
+    "created_at": "2026-11-30T19:34:38Z",
+    "manifest": "docs/case-studies/issue-759/raw/sources/formal-ai/files/package.json",
+    "dependency": "dompurify",
+    "advisory": "GHSA-mrv2-3pqr-j5jr",
+    "severity": "low",
+    "vulnerable": "<= 3.4.16",
+    "patched": "3.4.17"
+  },
+  {
+    "number": 1,
+    "created_at": "2026-11-30T19:34:38Z",
+    "manifest": "docs/case-studies/issue-759/raw/sources/formal-ai/files/package.json",
+    "dependency": "dompurify",
+    "advisory": "GHSA-c6gr-qvv4-5v3f",
+    "severity": "low",
+    "vulnerable": "<= 3.4.16",
+    "patched": "3.4.17"
+  }
+]

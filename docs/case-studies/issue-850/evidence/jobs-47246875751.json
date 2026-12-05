@@ -1,0 +1,128 @@
+[
+  {
+    "id": 144752270019,
+    "name": "scope / Select checks from the event diff",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T01:53:40Z",
+    "completed_at": "2026-12-04T01:53:50Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144752270019"
+  },
+  {
+    "id": 144753828595,
+    "name": "JavaScript first (same commit) / bun-tests",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T02:10:52Z",
+    "completed_at": "2026-12-04T02:12:41Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144753828595"
+  },
+  {
+    "id": 144753828616,
+    "name": "JavaScript first (same commit) / lint",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T02:12:12Z",
+    "completed_at": "2026-12-04T02:15:02Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144753828616"
+  },
+  {
+    "id": 144753828671,
+    "name": "JavaScript first (same commit) / typescript",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T02:11:10Z",
+    "completed_at": "2026-12-04T02:12:34Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144753828671"
+  },
+  {
+    "id": 144753828767,
+    "name": "JavaScript first (same commit) / node-tests",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T02:13:42Z",
+    "completed_at": "2026-12-04T02:15:23Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144753828767"
+  },
+  {
+    "id": 144763504429,
+    "name": "JavaScript first (same commit) / JavaScript fully green",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:10:33Z",
+    "completed_at": "2026-12-04T03:10:40Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144763504429"
+  },
+  {
+    "id": 144787351366,
+    "name": "Rust license and source policy (rust/fuzz/Cargo.toml)",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:17:08Z",
+    "completed_at": "2026-12-04T03:18:42Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144787351366"
+  },
+  {
+    "id": 144787351408,
+    "name": "Dependency Review",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:44:04Z",
+    "completed_at": "2026-12-04T03:44:12Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144787351408"
+  },
+  {
+    "id": 144787351454,
+    "name": "CodeQL (python)",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:26:25Z",
+    "completed_at": "2026-12-04T03:28:12Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144787351454"
+  },
+  {
+    "id": 144787351458,
+    "name": "Rust license and source policy (Cargo.toml)",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:17:56Z",
+    "completed_at": "2026-12-04T03:19:41Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144787351458"
+  },
+  {
+    "id": 144787351469,
+    "name": "CodeQL (rust)",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:31:36Z",
+    "completed_at": "2026-12-04T03:42:31Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144787351469"
+  },
+  {
+    "id": 144787351474,
+    "name": "CodeQL (javascript-typescript)",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:24:10Z",
+    "completed_at": "2026-12-04T03:33:31Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144787351474"
+  },
+  {
+    "id": 144787351475,
+    "name": "CodeQL (actions)",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T03:13:45Z",
+    "completed_at": "2026-12-04T03:15:08Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144787351475"
+  },
+  {
+    "id": 144787354549,
+    "name": "Weekly Cargo audit",
+    "status": "completed",
+    "conclusion": "skipped",
+    "started_at": "2026-12-04T03:10:40Z",
+    "completed_at": "2026-12-04T03:10:40Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47246875751/job/144787354549"
+  }
+]

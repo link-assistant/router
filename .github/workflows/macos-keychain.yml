@@ -12,16 +12,6 @@ name: macOS Keychain
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'rust/src/platform_keychain*.rs'
-      - 'rust/src/subscription.rs'
-      - 'rust/src/subscription/**'
-      - 'rust/src/deploy_local/claude_share.rs'
-      - 'rust/src/deploy_local/host_runtime.rs'
-      - 'rust/src/deploy_local/host_login_tests.rs'
-      - 'rust/src/auth_cli.rs'
-      - 'rust/tests/macos_keychain_test.rs'
-      - '.github/workflows/macos-keychain.yml'
   schedule:
     - cron: '9 5 * * 1'
   workflow_dispatch:
@@ -37,8 +27,18 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  javascript:
+  scope:
     if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
+    uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
+    with:
+      profile: macos-keychain.yml
+    permissions:
+      actions: read
+      contents: read
+
+  javascript:
+    needs: [scope]
+    if: ${{ (github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false') && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
@@ -62,8 +62,9 @@ jobs:
         with:
           toolchain: 1.100.1
 
-      - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore the shared Cargo cache
+        id: cargo-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -148,3 +149,13 @@ jobs:
             security delete-keychain "$ROUTER_CI_KEYCHAIN" || true
           fi
           rm -f "$HOME/.claude/.credentials.json"
+
+      - name: Save the Cargo cache on main
+        if: github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}

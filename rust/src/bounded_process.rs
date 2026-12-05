@@ -2,6 +2,7 @@
 
 use std::io::{Error, ErrorKind, Read, Result};
 use std::process::{Command, ExitStatus, Output, Stdio};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 #[cfg(not(windows))]
@@ -53,11 +54,12 @@ impl Drop for Owned {
     fn drop(&mut self) {
         // A dedicated group includes wrappers and their vendor grandchildren.
         #[cfg(unix)]
-        let _ = Command::new("/bin/kill")
-            .args(["-KILL", "--", &format!("-{}", self.0.id())])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+        {
+            use rustix::process::{Pid, Signal, kill_process_group};
+            if let Err(error) = kill_process_group(Pid::from_child(&self.0), Signal::KILL) {
+                tracing::debug!(%error, "diagnostic process group could not be signalled");
+            }
+        }
         #[cfg(not(windows))]
         {
             let _ = self.0.kill();
@@ -84,6 +86,25 @@ fn drain(mut reader: impl Read, limit: usize) -> Result<Vec<u8>> {
         // Keep draining after the cap, so a noisy child never blocks its pipes.
         let remaining = limit.saturating_sub(saved.len());
         saved.extend_from_slice(&bytes[..read.min(remaining)]);
+    }
+}
+
+fn start_drain(reader: impl Read + Send + 'static, limit: usize) -> Receiver<Result<Vec<u8>>> {
+    let (sender, receiver) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = sender.send(drain(reader, limit));
+    });
+    receiver
+}
+
+fn read_before(receiver: &Receiver<Result<Vec<u8>>>, end: Instant) -> Result<Vec<u8>> {
+    match receiver.recv_timeout(end.saturating_duration_since(Instant::now())) {
+        Ok(result) => result,
+        Err(RecvTimeoutError::Timeout) => Err(Error::new(
+            ErrorKind::TimedOut,
+            "diagnostic deadline exceeded while draining output",
+        )),
+        Err(RecvTimeoutError::Disconnected) => Err(Error::other("diagnostic output reader failed")),
     }
 }
 
@@ -145,8 +166,8 @@ fn capture(
         }
     };
     let (stdout, stderr) = child.pipes();
-    let stdout = std::thread::spawn(move || drain(stdout, retained));
-    let stderr = std::thread::spawn(move || drain(stderr, retained));
+    let stdout = start_drain(stdout, retained);
+    let stderr = start_drain(stderr, retained);
     let status = loop {
         if let Some(status) = child.try_wait()? {
             break Some(status);
@@ -157,15 +178,11 @@ fn capture(
         std::thread::sleep(Duration::from_millis(20));
     };
     drop(child);
-    let stdout = stdout
-        .join()
-        .map_err(|_| std::io::Error::other("stdout reader failed"))??;
-    let stderr = stderr
-        .join()
-        .map_err(|_| std::io::Error::other("stderr reader failed"))??;
     let status = status.ok_or_else(|| {
         std::io::Error::new(std::io::ErrorKind::TimedOut, "diagnostic deadline exceeded")
     })?;
+    let stdout = read_before(&stdout, end)?;
+    let stderr = read_before(&stderr, end)?;
     if reject_oversize && (stdout.len() > maximum || stderr.len() > maximum) {
         return Err(Error::new(
             ErrorKind::InvalidData,
@@ -227,7 +244,20 @@ mod tests {
         )
         .unwrap_err();
         assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
-        assert!(start.elapsed() < Duration::from_secs(2));
+        let elapsed = start.elapsed();
+        assert!(elapsed < Duration::from_secs(2), "cleanup took {elapsed:?}");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_finished_leader_can_leave_a_descendant_holding_the_pipes() {
+        let result = output(
+            Command::new("sh").args(["-c", "sleep 30 & printf complete"]),
+            Duration::from_secs(2),
+        )
+        .unwrap();
+        assert!(result.status.success());
+        assert_eq!(result.stdout, b"complete");
     }
 
     #[test]

@@ -43,17 +43,19 @@ fn crate_and_stable_release_wait_for_verified_artifacts() {
 
 #[test]
 fn pull_requests_build_the_real_amd64_runtime_without_pushing() {
-    let workflow =
-        std::fs::read_to_string(repository::path(".github/workflows/docker-build.yml")).unwrap();
-    for input in [
-        "Cargo.toml",
-        "Dockerfile",
-        "benches/**",
-        "scripts/docker-cache-targets.py",
-    ] {
-        assert!(workflow.contains(input), "{input}");
-    }
-    assert!(workflow.contains("platforms: linux/amd64"));
-    assert!(workflow.contains("push: false"));
-    assert!(workflow.contains("target: runtime"));
+    let path = repository::path(".github/workflows/docker-build.yml");
+    let workflow = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
+    let scope = job(&workflow, "scope");
+    assert!(scope.contains("uses: ./.github/workflows/ci-scope.yml"));
+    assert!(scope.contains("profile: docker-build.yml"));
+    let javascript = job(&workflow, "javascript");
+    assert!(javascript.contains("needs: [scope]"));
+    assert!(javascript.contains("needs.scope.result == 'success'"));
+    assert!(javascript.contains("needs.scope.outputs.selected == 'true'"));
+    let runtime = job(&workflow, "runtime");
+    assert!(runtime.contains("needs: [javascript]"));
+    assert!(runtime.contains("needs.javascript.outputs.rust_allowed == 'true'"));
+    assert!(runtime.contains("platforms: linux/amd64"));
+    assert!(runtime.contains("push: false"));
+    assert!(runtime.contains("target: runtime"));
 }

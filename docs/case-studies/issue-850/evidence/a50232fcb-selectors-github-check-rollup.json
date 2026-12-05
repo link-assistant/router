@@ -1,0 +1,118 @@
+{
+  "observed_at": "2026-12-04T20:31:55Z",
+  "pr_head": "a50232fcb3e17684d900804ab48ede58b65918a5",
+  "selectors": [
+    {
+      "completedAt": "2026-12-04T20:30:50Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202552/job/145290301504",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T20:30:35Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T20:30:16Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202908/job/145290298238",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T20:30:06Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T20:29:46Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202913/job/145290298445",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T20:29:28Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T20:27:18Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202771/job/145290297530",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T20:27:14Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T20:24:27Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202598/job/145290297649",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T20:24:22Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T20:20:51Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202717/job/145290297045",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T20:20:44Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T20:20:42Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202612/job/145290296581",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T20:20:36Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T20:19:57Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202472/job/145290295940",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T20:19:43Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T20:19:57Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202488/job/145290296706",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T20:19:42Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T20:11:34Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202541/job/145290296129",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T20:11:28Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T20:03:32Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202474/job/145290296046",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T20:03:16Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T20:03:14Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202568/job/145290295982",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T20:02:54Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T20:00:49Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202442/job/145290295766",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T20:00:40Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T19:59:03Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202481/job/145290295788",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T19:58:55Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T19:36:57Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202618/job/145290295850",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T19:36:52Z",
+      "state": "SUCCESS"
+    },
+    {
+      "completedAt": "2026-12-04T19:05:12Z",
+      "link": "https://github.com/link-assistant/router/actions/runs/47404202479/job/145290295553",
+      "name": "scope / Select checks from the event diff",
+      "startedAt": "2026-12-04T19:04:57Z",
+      "state": "SUCCESS"
+    }
+  ]
+}

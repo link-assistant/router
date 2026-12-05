@@ -1,0 +1,107 @@
+{
+  "observed_at": "2026-12-04T19:49:34Z",
+  "jobs": [
+    {
+      "id": 145299999916,
+      "run_id": 47406967050,
+      "head_sha": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "name": "JavaScript first (same commit) / lint",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000326030,
+      "created_at": "2026-12-04T19:18:46Z",
+      "started_at": "2026-12-04T19:30:12Z",
+      "completed_at": "2026-12-04T19:33:46Z",
+      "steps": 18,
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "html_url": "https://github.com/link-assistant/router/actions/runs/47406967050/job/145299999916"
+    },
+    {
+      "id": 145300000230,
+      "run_id": 47406967050,
+      "head_sha": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "name": "JavaScript first (same commit) / typescript",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000326021,
+      "created_at": "2026-12-04T19:18:46Z",
+      "started_at": "2026-12-04T19:19:29Z",
+      "completed_at": "2026-12-04T19:21:05Z",
+      "steps": 21,
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "html_url": "https://github.com/link-assistant/router/actions/runs/47406967050/job/145300000230"
+    },
+    {
+      "id": 145300000280,
+      "run_id": 47406967050,
+      "head_sha": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "name": "JavaScript first (same commit) / node-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000326037,
+      "created_at": "2026-12-04T19:18:46Z",
+      "started_at": "2026-12-04T19:35:25Z",
+      "completed_at": "2026-12-04T19:36:50Z",
+      "steps": 13,
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "html_url": "https://github.com/link-assistant/router/actions/runs/47406967050/job/145300000280"
+    },
+    {
+      "id": 145300000291,
+      "run_id": 47406967050,
+      "head_sha": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "name": "JavaScript first (same commit) / bun-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000326041,
+      "created_at": "2026-12-04T19:18:46Z",
+      "started_at": "2026-12-04T19:36:59Z",
+      "completed_at": "2026-12-04T19:38:46Z",
+      "steps": 14,
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "html_url": "https://github.com/link-assistant/router/actions/runs/47406967050/job/145300000291"
+    },
+    {
+      "id": 145312229958,
+      "run_id": 47406967050,
+      "head_sha": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "name": "JavaScript first (same commit) / JavaScript fully green",
+      "status": "completed",
+      "conclusion": "success",
+      "runner_id": 1000326049,
+      "created_at": "2026-12-04T19:38:46Z",
+      "started_at": "2026-12-04T19:47:46Z",
+      "completed_at": "2026-12-04T19:47:53Z",
+      "steps": 3,
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "html_url": "https://github.com/link-assistant/router/actions/runs/47406967050/job/145312229958"
+    },
+    {
+      "id": 145317724636,
+      "run_id": 47406967050,
+      "head_sha": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+      "name": "delivery",
+      "status": "queued",
+      "conclusion": null,
+      "runner_id": 0,
+      "created_at": "2026-12-04T19:47:54Z",
+      "started_at": "2026-12-04T19:47:54Z",
+      "completed_at": null,
+      "steps": 0,
+      "labels": [
+        "ubuntu-24.04"
+      ],
+      "html_url": "https://github.com/link-assistant/router/actions/runs/47406967050/job/145317724636"
+    }
+  ]
+}

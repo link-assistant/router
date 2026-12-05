@@ -1,0 +1,39 @@
+name: CI scope
+on:
+  workflow_call:
+    inputs:
+      profile:
+        description: Reviewed workflow filename whose checks are being selected
+        type: string
+        required: true
+    outputs:
+      selected:
+        description: Whether the workflow must run its same-commit JavaScript gate
+        value: ${{ jobs.scope.outputs.selected }}
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  scope:
+    name: Select checks from the event diff
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      selected: ${{ steps.scope.outputs.selected }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          # Include up to four previous PR heads for scope-only run reuse.
+          fetch-depth: 6
+          sparse-checkout: scripts/ci-scope.mjs
+          sparse-checkout-cone-mode: false
+      - name: Record workflow selection
+        id: scope
+        env:
+          CI_SCOPE: ${{ inputs.profile }}
+          CI_SCOPE_TRACE: ${{ vars.ROUTER_CI_SCOPE_TRACE }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-scope.mjs

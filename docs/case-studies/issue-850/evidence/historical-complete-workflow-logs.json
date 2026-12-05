@@ -1,0 +1,885 @@
+{
+  "indexed_at": "2026-12-04T20:10:56+00:00",
+  "cycles": [
+    {
+      "pr_head": "343c37e5779e5e892c86c70c071b86c001d3c2c5",
+      "first_attempt_logs": [
+        {
+          "run": 47331454607,
+          "workflow": "benchmarks",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 13,
+          "archive": "343c37e57-benchmarks-run-47331454607.log",
+          "sha256": "788e5bbb5217a9139c82fc782cc27dd10d0e53289eeed9e5860637353fa37676",
+          "parts": [
+            "343c37e57-benchmarks-run-47331454607.log.xz"
+          ]
+        },
+        {
+          "run": 47331454756,
+          "workflow": "release",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 18,
+          "archive": "run-47331454756.log",
+          "sha256": "6f02afafd22cd5dc8d8d5625bdd8efc2467c649ccda3a05230733db0269c4f93",
+          "parts": [
+            "run-47331454756.log.xz.000",
+            "run-47331454756.log.xz.001",
+            "run-47331454756.log.xz.002",
+            "run-47331454756.log.xz.003",
+            "run-47331454756.log.xz.004",
+            "run-47331454756.log.xz.005",
+            "run-47331454756.log.xz.006"
+          ]
+        },
+        {
+          "run": 47331454606,
+          "workflow": "dependabot-health",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 7,
+          "archive": "343c37e57-dependabot-health-run-47331454606.log",
+          "sha256": "6cc54159b981fd8eeb48602bcee33f952982245f933fe540583f41516ac08a12",
+          "parts": [
+            "343c37e57-dependabot-health-run-47331454606.log.xz"
+          ]
+        },
+        {
+          "run": 47331454690,
+          "workflow": "docker-build",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 7,
+          "archive": "343c37e57-docker-build-run-47331454690.log",
+          "sha256": "b7c049e4ce62dfb7eadf1e7612b3664b21849c77d38fa52d2055080bbad7e570",
+          "parts": [
+            "343c37e57-docker-build-run-47331454690.log.xz"
+          ]
+        },
+        {
+          "run": 47331454870,
+          "workflow": "documentation",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 7,
+          "archive": "343c37e57-documentation-run-47331454870.log",
+          "sha256": "e63a7c4ed91d7a0788c62c6486e7a7b821381e127a53e76a4dc18cd480a5779c",
+          "parts": [
+            "343c37e57-documentation-run-47331454870.log.xz"
+          ]
+        },
+        {
+          "run": 47331454863,
+          "workflow": "links",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 7,
+          "archive": "343c37e57-links-run-47331454863.log",
+          "sha256": "da6b0bae050bee3467c8373f946410dadde396663b000885e36d6d768cfeed25",
+          "parts": [
+            "343c37e57-links-run-47331454863.log.xz"
+          ]
+        },
+        {
+          "run": 47331454743,
+          "workflow": "bindings",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 14,
+          "archive": "343c37e57-bindings-run-47331454743.log",
+          "sha256": "05e2090273edce6fdd8a6538ab5f475494f05e05f960573daac608954b82db48",
+          "parts": [
+            "343c37e57-bindings-run-47331454743.log.xz"
+          ]
+        },
+        {
+          "run": 47331454616,
+          "workflow": "fuzz",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 8,
+          "archive": "343c37e57-fuzz-run-47331454616.log",
+          "sha256": "223103955194be96b1489ea6a037f80532d62e40aed8c496b6c60148a3c152aa",
+          "parts": [
+            "343c37e57-fuzz-run-47331454616.log.xz"
+          ]
+        },
+        {
+          "run": 47331454687,
+          "workflow": "mutants",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 14,
+          "archive": "343c37e57-mutants-run-47331454687.log",
+          "sha256": "ba71605d952690068584627c9fb823794731ec66661c8283993d453a1f8bf024",
+          "parts": [
+            "343c37e57-mutants-run-47331454687.log.xz"
+          ]
+        },
+        {
+          "run": 47331455231,
+          "workflow": "nix",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 10,
+          "archive": "343c37e57-nix-run-47331455231.log",
+          "sha256": "16780c72ac13ef8508d51c0518f415fd4de75f6938e2a0384fb3770425514f6d",
+          "parts": [
+            "343c37e57-nix-run-47331455231.log.xz"
+          ]
+        },
+        {
+          "run": 47331454691,
+          "workflow": "real-clients",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 11,
+          "archive": "343c37e57-real-clients-run-47331454691.log",
+          "sha256": "79e110a7ef0a6b6ea1092f95b4a8bcaa9c966d98f42fb4c1c7e18be4a62c3bef",
+          "parts": [
+            "343c37e57-real-clients-run-47331454691.log.xz"
+          ]
+        },
+        {
+          "run": 47331454679,
+          "workflow": "secret-scan",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "343c37e57-secret-scan-run-47331454679.log",
+          "sha256": "fb1dcb26a6cf85270fbd7f8e5d3b846123463f6e0890803a9fc6e26a5128f6cf",
+          "parts": [
+            "343c37e57-secret-scan-run-47331454679.log.xz"
+          ]
+        },
+        {
+          "run": 47331454749,
+          "workflow": "security",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 13,
+          "archive": "343c37e57-security-run-47331454749.log",
+          "sha256": "5cdf8f53a845ec31c1a0eaba9ecfeed7d46a7a31002889ebb1d164fb51adab2d",
+          "parts": [
+            "343c37e57-security-run-47331454749.log.xz.000",
+            "343c37e57-security-run-47331454749.log.xz.001"
+          ]
+        },
+        {
+          "run": 47331454614,
+          "workflow": "soak",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 8,
+          "archive": "343c37e57-soak-run-47331454614.log",
+          "sha256": "296570132bb24108334094e65455ae5b6e2b0b72db8291d205f11607786cc38b",
+          "parts": [
+            "343c37e57-soak-run-47331454614.log.xz"
+          ]
+        },
+        {
+          "run": 47331454739,
+          "workflow": "upgrade-matrix",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 11,
+          "archive": "343c37e57-upgrade-matrix-run-47331454739.log",
+          "sha256": "a52c534e9252484039674fbf3dc890642fc345edda38131e1548d4946c79a4c0",
+          "parts": [
+            "343c37e57-upgrade-matrix-run-47331454739.log.xz"
+          ]
+        },
+        {
+          "run": 47331454654,
+          "workflow": "workflows",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 10,
+          "archive": "343c37e57-workflows-run-47331454654.log",
+          "sha256": "cd284528690ad6822fb7c170b2da1d7794333b80cec67e726266a902ee939951",
+          "parts": [
+            "343c37e57-workflows-run-47331454654.log.xz"
+          ]
+        },
+        {
+          "run": 47331454670,
+          "workflow": "macos-keychain",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 7,
+          "archive": "343c37e57-macos-keychain-run-47331454670.log",
+          "sha256": "f11e465e91a071315c525371a587be022ab18babab9d573602cbac824f860b80",
+          "parts": [
+            "343c37e57-macos-keychain-run-47331454670.log.xz"
+          ]
+        }
+      ]
+    },
+    {
+      "pr_head": "5d3b0c8d43431644b557f88aa3237412e81b6ad3",
+      "first_attempt_logs": [
+        {
+          "run": 47351104268,
+          "workflow": "benchmarks",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "5d3b0c8d-benchmarks-run-47351104268.log",
+          "sha256": "2d6d4585fbb6dddf108088e408f271969e637fa2372516f47704d5885fc30009",
+          "parts": [
+            "5d3b0c8d-benchmarks-run-47351104268.log.xz"
+          ]
+        },
+        {
+          "run": 47351104404,
+          "workflow": "release",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 18,
+          "archive": "run-47351104404.log",
+          "sha256": "6cf988cd608660975f197d1d327fd4039c33a5da8b8862f94b6f92a5bc3a6dc8",
+          "parts": [
+            "run-47351104404.log.xz.000",
+            "run-47351104404.log.xz.001",
+            "run-47351104404.log.xz.002",
+            "run-47351104404.log.xz.003",
+            "run-47351104404.log.xz.004",
+            "run-47351104404.log.xz.005",
+            "run-47351104404.log.xz.006"
+          ]
+        },
+        {
+          "run": 47351104257,
+          "workflow": "dependabot-health",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "5d3b0c8d-dependabot-health-run-47351104257.log",
+          "sha256": "b2cf77079cee77a1f24f7be97441de56278ee4d2e5c053f0349e173821d2925a",
+          "parts": [
+            "5d3b0c8d-dependabot-health-run-47351104257.log.xz"
+          ]
+        },
+        {
+          "run": 47351104266,
+          "workflow": "docker-build",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 7,
+          "archive": "5d3b0c8d-docker-build-run-47351104266.log",
+          "sha256": "17db50f72023dbabfcf3cd888566bc26c78755d626defb62a9b18e05550ce839",
+          "parts": [
+            "5d3b0c8d-docker-build-run-47351104266.log.xz"
+          ]
+        },
+        {
+          "run": 47351104168,
+          "workflow": "documentation",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 7,
+          "archive": "5d3b0c8d-documentation-run-47351104168.log",
+          "sha256": "ade660728c32e62bdf4d77dcc28e46663fde6df089d9798c6612f6c657c48e2f",
+          "parts": [
+            "5d3b0c8d-documentation-run-47351104168.log.xz"
+          ]
+        },
+        {
+          "run": 47351104308,
+          "workflow": "links",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "5d3b0c8d-links-run-47351104308.log",
+          "sha256": "48bba4b0d24968bec004782ada7f5cf5751a4a919a21765fe99971e5d5720289",
+          "parts": [
+            "5d3b0c8d-links-run-47351104308.log.xz"
+          ]
+        },
+        {
+          "run": 47351104339,
+          "workflow": "bindings",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 14,
+          "archive": "5d3b0c8d-bindings-run-47351104339.log",
+          "sha256": "8e8ba7b05eca6b1bae614b756c3c19a52b7c95199864fcb44c4156f697ece6ec",
+          "parts": [
+            "5d3b0c8d-bindings-run-47351104339.log.xz"
+          ]
+        },
+        {
+          "run": 47351104214,
+          "workflow": "fuzz",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "5d3b0c8d-fuzz-run-47351104214.log",
+          "sha256": "a47c4137e9bd1ff0eb10b4f7825c726effbeadc12bbeccf2c1e9990786c4bff4",
+          "parts": [
+            "5d3b0c8d-fuzz-run-47351104214.log.xz"
+          ]
+        },
+        {
+          "run": 47351104315,
+          "workflow": "mutants",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "5d3b0c8d-mutants-run-47351104315.log",
+          "sha256": "be9126a220ac0c10751065c4b6d5229dc669b7c2fc1fefdfca7baf95cd12413b",
+          "parts": [
+            "5d3b0c8d-mutants-run-47351104315.log.xz"
+          ]
+        },
+        {
+          "run": 47351104377,
+          "workflow": "nix",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 10,
+          "archive": "5d3b0c8d-nix-run-47351104377.log",
+          "sha256": "8563bdf04ae3458c8c545673749664abfb3224bd30620430e9d72f4c76607e0a",
+          "parts": [
+            "5d3b0c8d-nix-run-47351104377.log.xz"
+          ]
+        },
+        {
+          "run": 47351104243,
+          "workflow": "real-clients",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 11,
+          "archive": "5d3b0c8d-real-clients-run-47351104243.log",
+          "sha256": "25ec3516871749da14759b2283e5955e25a6553862a4c56c21e709a9e0749ff4",
+          "parts": [
+            "5d3b0c8d-real-clients-run-47351104243.log.xz"
+          ]
+        },
+        {
+          "run": 47351104188,
+          "workflow": "secret-scan",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "5d3b0c8d-secret-scan-run-47351104188.log",
+          "sha256": "21f0b571e7dddef310a5189910e42a2837602d37df4a255f113e9691f05fd553",
+          "parts": [
+            "5d3b0c8d-secret-scan-run-47351104188.log.xz"
+          ]
+        },
+        {
+          "run": 47351104303,
+          "workflow": "security",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 13,
+          "archive": "5d3b0c8d-security-run-47351104303.log",
+          "sha256": "58f7d5e85e1699f622934dd30462d6cb0cf4f90f15644b689632f156b7078fb8",
+          "parts": [
+            "5d3b0c8d-security-run-47351104303.log.xz.000",
+            "5d3b0c8d-security-run-47351104303.log.xz.001"
+          ]
+        },
+        {
+          "run": 47351104416,
+          "workflow": "soak",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 8,
+          "archive": "5d3b0c8d-soak-run-47351104416.log",
+          "sha256": "75b44f545db3ab4db9d62bb39dff37c82cad7e8016e9b267a01872ec9ca7a40e",
+          "parts": [
+            "5d3b0c8d-soak-run-47351104416.log.xz"
+          ]
+        },
+        {
+          "run": 47351104198,
+          "workflow": "upgrade-matrix",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "5d3b0c8d-upgrade-matrix-run-47351104198.log",
+          "sha256": "d944c5cc368c8cd6c3a3d0f2c1a2644e3320760aea2261f9f8ce93f43fe84d5e",
+          "parts": [
+            "5d3b0c8d-upgrade-matrix-run-47351104198.log.xz"
+          ]
+        },
+        {
+          "run": 47351104380,
+          "workflow": "workflows",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 10,
+          "archive": "5d3b0c8d-workflows-run-47351104380.log",
+          "sha256": "8fa3b5dca5eef732c50903bfba75cac88917ea9db83c354937aa05c5a8bb2162",
+          "parts": [
+            "5d3b0c8d-workflows-run-47351104380.log.xz"
+          ]
+        },
+        {
+          "run": 47351104247,
+          "workflow": "macos-keychain",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "5d3b0c8d-macos-keychain-run-47351104247.log",
+          "sha256": "9dace60d61357519aff28079f08847cbe38bd1b630374fbe5d29c71d503a14f7",
+          "parts": [
+            "5d3b0c8d-macos-keychain-run-47351104247.log.xz"
+          ]
+        }
+      ]
+    },
+    {
+      "pr_head": "3b31ca7eaad0293cde1c1d960e4e678b6132a655",
+      "first_attempt_logs": [
+        {
+          "run": 47374166895,
+          "workflow": "benchmarks",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 13,
+          "archive": "3b31ca7ea-benchmarks-run-47374166895.log",
+          "sha256": "0503a325e6233f382d7ea5a976339ac804e29ff087701ecd60a8c944e6bd20d0",
+          "parts": [
+            "3b31ca7ea-benchmarks-run-47374166895.log.xz"
+          ]
+        },
+        {
+          "run": 47374167164,
+          "workflow": "release",
+          "attempt": 1,
+          "conclusion": "failure",
+          "jobs_with_steps": 16,
+          "archive": "run-47374167164-attempt1.log",
+          "sha256": "6fbd5a1ae10353c9592a44125b96a99cc2139f75b8896344f61b1a4777ab5916",
+          "parts": [
+            "run-47374167164-attempt1.log.xz.000",
+            "run-47374167164-attempt1.log.xz.001",
+            "run-47374167164-attempt1.log.xz.002",
+            "run-47374167164-attempt1.log.xz.003",
+            "run-47374167164-attempt1.log.xz.004",
+            "run-47374167164-attempt1.log.xz.005"
+          ]
+        },
+        {
+          "run": 47374167151,
+          "workflow": "dependabot-health",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "3b31ca7ea-dependabot-health-run-47374167151.log",
+          "sha256": "ca15e944d0a8aadd0fc4ce072351b58a3a7272926562a2c6b1d2dd73555a13be",
+          "parts": [
+            "3b31ca7ea-dependabot-health-run-47374167151.log.xz"
+          ]
+        },
+        {
+          "run": 47374166981,
+          "workflow": "docker-build",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 7,
+          "archive": "3b31ca7ea-docker-build-run-47374166981.log",
+          "sha256": "463be9330752ff41c6596dfbcb3cb9cdb589e7de21af57dd43c7909282a14509",
+          "parts": [
+            "3b31ca7ea-docker-build-run-47374166981.log.xz"
+          ]
+        },
+        {
+          "run": 47374167105,
+          "workflow": "documentation",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 7,
+          "archive": "3b31ca7ea-documentation-run-47374167105.log",
+          "sha256": "426a1115b49344e84553aab52976d6bbbbb7df827ac02d586f2b362513fd4404",
+          "parts": [
+            "3b31ca7ea-documentation-run-47374167105.log.xz"
+          ]
+        },
+        {
+          "run": 47374167065,
+          "workflow": "links",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 7,
+          "archive": "3b31ca7ea-links-run-47374167065.log",
+          "sha256": "6c00a6a5041ec651037a8c00d385ffc42d18f446e5d6ce11fe36d1e57b497caa",
+          "parts": [
+            "3b31ca7ea-links-run-47374167065.log.xz"
+          ]
+        },
+        {
+          "run": 47374166878,
+          "workflow": "bindings",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 14,
+          "archive": "3b31ca7ea-bindings-run-47374166878.log",
+          "sha256": "3042cbf1cf5fc665c373ecaf19aa04408d516dde07ad85b724f35d62ad132a78",
+          "parts": [
+            "3b31ca7ea-bindings-run-47374166878.log.xz"
+          ]
+        },
+        {
+          "run": 47374167231,
+          "workflow": "fuzz",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 8,
+          "archive": "3b31ca7ea-fuzz-run-47374167231.log",
+          "sha256": "0fb2c2e29121bf77a8627cdb7fec6f1d23634e87b23efe64aac933a4b0a91414",
+          "parts": [
+            "3b31ca7ea-fuzz-run-47374167231.log.xz"
+          ]
+        },
+        {
+          "run": 47374167417,
+          "workflow": "mutants",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 14,
+          "archive": "3b31ca7ea-mutants-run-47374167417.log",
+          "sha256": "46bb2eb5fbb3ee76b7e5387cbb975f27d2775deb597a6abc8caf5e15153ca30f",
+          "parts": [
+            "3b31ca7ea-mutants-run-47374167417.log.xz"
+          ]
+        },
+        {
+          "run": 47374167313,
+          "workflow": "nix",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 10,
+          "archive": "3b31ca7ea-nix-run-47374167313.log",
+          "sha256": "c935e5229eb146570c4be30e9b64601aaf114c4e75b21d3e5d960ec84f9e3ca1",
+          "parts": [
+            "3b31ca7ea-nix-run-47374167313.log.xz"
+          ]
+        },
+        {
+          "run": 47374166944,
+          "workflow": "real-clients",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 11,
+          "archive": "3b31ca7ea-real-clients-run-47374166944.log",
+          "sha256": "e014d2d0705d434e640e0cd029649b57f3ad56019bc860d56dc7d496025be505",
+          "parts": [
+            "3b31ca7ea-real-clients-run-47374166944.log.xz"
+          ]
+        },
+        {
+          "run": 47374166857,
+          "workflow": "secret-scan",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "3b31ca7ea-secret-scan-run-47374166857.log",
+          "sha256": "212c3d523e883cb4ea4137f47d6977ef4ac9a3469b98c79b6913aa39390c9b8d",
+          "parts": [
+            "3b31ca7ea-secret-scan-run-47374166857.log.xz"
+          ]
+        },
+        {
+          "run": 47374166987,
+          "workflow": "security",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 13,
+          "archive": "3b31ca7ea-security-run-47374166987.log",
+          "sha256": "55e8c0adb15f5bbfc272329de95172385f5ae35014888984af2f4df16329104a",
+          "parts": [
+            "3b31ca7ea-security-run-47374166987.log.xz.000",
+            "3b31ca7ea-security-run-47374166987.log.xz.001"
+          ]
+        },
+        {
+          "run": 47374167468,
+          "workflow": "soak",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 8,
+          "archive": "3b31ca7ea-soak-run-47374167468.log",
+          "sha256": "ac102aeddb652d93af7e8b7481c2186ffe22ea7bab5e070511661e80c84dc551",
+          "parts": [
+            "3b31ca7ea-soak-run-47374167468.log.xz"
+          ]
+        },
+        {
+          "run": 47374167306,
+          "workflow": "upgrade-matrix",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 11,
+          "archive": "3b31ca7ea-upgrade-matrix-run-47374167306.log",
+          "sha256": "316fe26c96440a203be8d3c31599f05f269655be35d0e28fbcc5417574945804",
+          "parts": [
+            "3b31ca7ea-upgrade-matrix-run-47374167306.log.xz"
+          ]
+        },
+        {
+          "run": 47374167075,
+          "workflow": "workflows",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 2,
+          "archive": "3b31ca7ea-workflows-run-47374167075.log",
+          "sha256": "60546fb776bd5e4dc0ec9b881b86aff274083ed713b609eb83596a924154bb9a",
+          "parts": [
+            "3b31ca7ea-workflows-run-47374167075.log.xz"
+          ]
+        },
+        {
+          "run": 47374167021,
+          "workflow": "macos-keychain",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 7,
+          "archive": "3b31ca7ea-macos-keychain-run-47374167021.log",
+          "sha256": "9e984a096e97480c0900b27e9aaf9592b17913cb156bcdae44687c7a9e910221",
+          "parts": [
+            "3b31ca7ea-macos-keychain-run-47374167021.log.xz"
+          ]
+        }
+      ],
+      "release_retry": {
+        "run": 47374167164,
+        "attempt": 2,
+        "new_job_logs": [
+          {
+            "archive": "3b31ca7ea-release-macos-retry-145227380292.log",
+            "sha256": "43fc1e3fe43a4c4bc7b84fe5108f1dbb4b5cdc3aba70c9cf5a3dd067f0cd1400"
+          },
+          {
+            "archive": "3b31ca7ea-release-outcome-retry-145247404304.log",
+            "sha256": "472bd78340c44404b96e4ba8cae3f43c78ae3bdb8672bea6e87091cb5e267b38"
+          },
+          {
+            "archive": "3b31ca7ea-release-package-retry-145241377938.log",
+            "sha256": "3e5020724b340b8dd0b87ddfd9188c6408148ec46696f3263e672872934448b4"
+          }
+        ]
+      }
+    },
+    {
+      "pr_head": "1f1f77d9322c0af9a6ff4232b780a3dd5837ed37",
+      "first_attempt_logs": [
+        {
+          "run": 47392175712,
+          "workflow": "benchmarks",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "1f1f77d93-benchmarks-run-47392175712.log",
+          "sha256": "d1a3af20ed0f6ee015392f046d8bb34fa8c702d8328ca55b59bdcab335305449",
+          "parts": [
+            "1f1f77d93-benchmarks-run-47392175712.log.xz"
+          ]
+        },
+        {
+          "run": 47392175973,
+          "workflow": "release",
+          "attempt": 1,
+          "conclusion": "failure",
+          "jobs_with_steps": 16,
+          "archive": "1f1f77d93-release-run-47392175973.log",
+          "sha256": "c01bde5a4e7e62815585f9390957500d7f353b8015347ed13d40e5fde035546c",
+          "parts": [
+            "1f1f77d93-release-run-47392175973.log.xz.000",
+            "1f1f77d93-release-run-47392175973.log.xz.001",
+            "1f1f77d93-release-run-47392175973.log.xz.002",
+            "1f1f77d93-release-run-47392175973.log.xz.003",
+            "1f1f77d93-release-run-47392175973.log.xz.004",
+            "1f1f77d93-release-run-47392175973.log.xz.005"
+          ]
+        },
+        {
+          "run": 47392175624,
+          "workflow": "dependabot-health",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "1f1f77d93-dependabot-health-run-47392175624.log",
+          "sha256": "6a56a0e98d550b791d3db88a08ba7982b5cc0b496f73e9923f7b66c425d0797f",
+          "parts": [
+            "1f1f77d93-dependabot-health-run-47392175624.log.xz"
+          ]
+        },
+        {
+          "run": 47392175666,
+          "workflow": "docker-build",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "1f1f77d93-docker-build-run-47392175666.log",
+          "sha256": "4a81662e66340028faa6615e5eca57b52d3bad9806c34991be009f7533b3aef9",
+          "parts": [
+            "1f1f77d93-docker-build-run-47392175666.log.xz"
+          ]
+        },
+        {
+          "run": 47392175665,
+          "workflow": "documentation",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "1f1f77d93-documentation-run-47392175665.log",
+          "sha256": "55623d64783a4a4ea894ff250f307fd5ee858a8468c143e67c5c97cde434f06a",
+          "parts": [
+            "1f1f77d93-documentation-run-47392175665.log.xz"
+          ]
+        },
+        {
+          "run": 47392175916,
+          "workflow": "links",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "1f1f77d93-links-run-47392175916.log",
+          "sha256": "e31af6dd0529a072d9d61de188a27f62603544fb42878998e8c7ea25c8a39ae6",
+          "parts": [
+            "1f1f77d93-links-run-47392175916.log.xz"
+          ]
+        },
+        {
+          "run": 47392175533,
+          "workflow": "bindings",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 14,
+          "archive": "1f1f77d93-bindings-run-47392175533.log",
+          "sha256": "3fcdb5497ea62f3b96e10f74ac432e5767452bb837501f2c81fda514b5992d51",
+          "parts": [
+            "1f1f77d93-bindings-run-47392175533.log.xz"
+          ]
+        },
+        {
+          "run": 47392175539,
+          "workflow": "fuzz",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "1f1f77d93-fuzz-run-47392175539.log",
+          "sha256": "ec0baad4595cd8e0c1915b449ccf3d66dbc7426a269ff1776cfb51e617379db8",
+          "parts": [
+            "1f1f77d93-fuzz-run-47392175539.log.xz"
+          ]
+        },
+        {
+          "run": 47392175515,
+          "workflow": "mutants",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "1f1f77d93-mutants-run-47392175515.log",
+          "sha256": "313dd8c794a245198813a25a764866a253ca9ce4c1b287d5403bbca5f9d06ef6",
+          "parts": [
+            "1f1f77d93-mutants-run-47392175515.log.xz"
+          ]
+        },
+        {
+          "run": 47392175605,
+          "workflow": "nix",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "1f1f77d93-nix-run-47392175605.log",
+          "sha256": "90c96d1cfa8488e3ad8c9c55419f86dbdc87f12dacffb7a174b1b5799045724a",
+          "parts": [
+            "1f1f77d93-nix-run-47392175605.log.xz"
+          ]
+        },
+        {
+          "run": 47392175642,
+          "workflow": "real-clients",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 11,
+          "archive": "1f1f77d93-real-clients-run-47392175642.log",
+          "sha256": "4668d3265542225b61082c23c0875bf4251603c4aab6ca2b79b9699747569a0a",
+          "parts": [
+            "1f1f77d93-real-clients-run-47392175642.log.xz"
+          ]
+        },
+        {
+          "run": 47392175638,
+          "workflow": "secret-scan",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "1f1f77d93-secret-scan-run-47392175638.log",
+          "sha256": "2e491901ab4444c58d1fd1b9cc509a4e61568783567c0860cf72b3588f7c44fa",
+          "parts": [
+            "1f1f77d93-secret-scan-run-47392175638.log.xz"
+          ]
+        },
+        {
+          "run": 47392175522,
+          "workflow": "security",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 13,
+          "archive": "1f1f77d93-security-run-47392175522.log",
+          "sha256": "d4eff4a6442627481c94db1ac8d2782d467cffce747000bf70f71a88613e4368",
+          "parts": [
+            "1f1f77d93-security-run-47392175522.log.xz.000",
+            "1f1f77d93-security-run-47392175522.log.xz.001"
+          ]
+        },
+        {
+          "run": 47392175743,
+          "workflow": "soak",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "1f1f77d93-soak-run-47392175743.log",
+          "sha256": "528befe052a18600954610f7b3b5044b1f4c3f4cc4f97a10376609ad56d0a499",
+          "parts": [
+            "1f1f77d93-soak-run-47392175743.log.xz"
+          ]
+        },
+        {
+          "run": 47392175600,
+          "workflow": "upgrade-matrix",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "1f1f77d93-upgrade-matrix-run-47392175600.log",
+          "sha256": "d6de1d46c950d8a20e55ca6775f7934472f49cfbb3729cabdb39ce22739df417",
+          "parts": [
+            "1f1f77d93-upgrade-matrix-run-47392175600.log.xz"
+          ]
+        },
+        {
+          "run": 47392175499,
+          "workflow": "workflows",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 2,
+          "archive": "1f1f77d93-workflows-run-47392175499.log",
+          "sha256": "0e839b1c3c9ce819e891d0b1e717143cb4ec70f602c162f513446918ae69ade0",
+          "parts": [
+            "1f1f77d93-workflows-run-47392175499.log.xz"
+          ]
+        },
+        {
+          "run": 47392175520,
+          "workflow": "macos-keychain",
+          "attempt": 1,
+          "conclusion": "success",
+          "jobs_with_steps": 1,
+          "archive": "1f1f77d93-macos-keychain-run-47392175520.log",
+          "sha256": "12ef9d70690d5c323895f2edeac1b1053664e599758fb515808fee586d026261",
+          "parts": [
+            "1f1f77d93-macos-keychain-run-47392175520.log.xz"
+          ]
+        }
+      ]
+    }
+  ]
+}

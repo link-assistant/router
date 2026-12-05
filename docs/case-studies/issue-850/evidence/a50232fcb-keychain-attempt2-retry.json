@@ -1,0 +1,215 @@
+{
+  "run": {
+    "id": 47404202474,
+    "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5",
+    "run_attempt": 2,
+    "status": "completed",
+    "conclusion": "success",
+    "run_started_at": "2026-12-04T22:08:52Z",
+    "updated_at": "2026-12-04T22:18:21Z",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/47404202474"
+  },
+  "tested_merge": "b0809cdc1642ea2542ba2f8b0b4518ef29539a4e",
+  "inherited_jobs": [
+    {
+      "id": 145399145996,
+      "name": "scope / Select checks from the event diff",
+      "runner_id": 1000326075,
+      "started_at": "2026-12-04T20:03:16Z",
+      "completed_at": "2026-12-04T20:03:32Z",
+      "conclusion": "success",
+      "attempt_one_id": 145290296046
+    },
+    {
+      "id": 145399147042,
+      "name": "JavaScript first (same commit) / lint",
+      "runner_id": 1000326277,
+      "started_at": "2026-12-04T20:54:43Z",
+      "completed_at": "2026-12-04T20:58:05Z",
+      "conclusion": "success",
+      "attempt_one_id": 145327053101
+    },
+    {
+      "id": 145399220062,
+      "name": "JavaScript first (same commit) / bun-tests",
+      "runner_id": 1000326271,
+      "started_at": "2026-12-04T20:54:32Z",
+      "completed_at": "2026-12-04T20:56:10Z",
+      "conclusion": "success",
+      "attempt_one_id": 145327053124
+    },
+    {
+      "id": 145399147472,
+      "name": "JavaScript first (same commit) / typescript",
+      "runner_id": 1000326258,
+      "started_at": "2026-12-04T20:53:47Z",
+      "completed_at": "2026-12-04T20:55:13Z",
+      "conclusion": "success",
+      "attempt_one_id": 145327053149
+    },
+    {
+      "id": 145399227071,
+      "name": "JavaScript first (same commit) / node-tests",
+      "runner_id": 1000326263,
+      "started_at": "2026-12-04T20:54:09Z",
+      "completed_at": "2026-12-04T20:55:35Z",
+      "conclusion": "success",
+      "attempt_one_id": 145327053228
+    },
+    {
+      "id": 145399147539,
+      "name": "JavaScript first (same commit) / JavaScript fully green",
+      "runner_id": 1000326607,
+      "started_at": "2026-12-04T21:18:51Z",
+      "completed_at": "2026-12-04T21:18:55Z",
+      "conclusion": "success",
+      "attempt_one_id": 145359237113
+    }
+  ],
+  "retried_job": {
+    "id": 145399146928,
+    "name": "Keychain lookups on macOS",
+    "runner_id": 1000327142,
+    "started_at": "2026-12-04T22:09:37Z",
+    "completed_at": "2026-12-04T22:18:21Z",
+    "conclusion": "success",
+    "attempt_one_id": 145371339077,
+    "passing_cases": 15,
+    "native_result_raw_lines": [
+      1413,
+      1428,
+      1439,
+      1447
+    ],
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 1,
+        "started_at": "2026-12-04T22:09:38Z",
+        "completed_at": "2026-12-04T22:09:40Z"
+      },
+      {
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 2,
+        "started_at": "2026-12-04T22:09:40Z",
+        "completed_at": "2026-12-04T22:11:09Z"
+      },
+      {
+        "name": "Setup Rust",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 3,
+        "started_at": "2026-12-04T22:11:09Z",
+        "completed_at": "2026-12-04T22:11:20Z"
+      },
+      {
+        "name": "Restore the shared Cargo cache",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 4,
+        "started_at": "2026-12-04T22:11:20Z",
+        "completed_at": "2026-12-04T22:11:31Z"
+      },
+      {
+        "name": "Build keychain tests",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 5,
+        "started_at": "2026-12-04T22:11:31Z",
+        "completed_at": "2026-12-04T22:15:30Z"
+      },
+      {
+        "name": "Create throwaway keychain",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 6,
+        "started_at": "2026-12-04T22:15:30Z",
+        "completed_at": "2026-12-04T22:15:31Z"
+      },
+      {
+        "name": "Seed fake Claude Code credentials",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 7,
+        "started_at": "2026-12-04T22:15:31Z",
+        "completed_at": "2026-12-04T22:15:31Z"
+      },
+      {
+        "name": "Run keychain tests",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 8,
+        "started_at": "2026-12-04T22:15:31Z",
+        "completed_at": "2026-12-04T22:17:57Z"
+      },
+      {
+        "name": "Setup Node",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 9,
+        "started_at": "2026-12-04T22:17:57Z",
+        "completed_at": "2026-12-04T22:18:03Z"
+      },
+      {
+        "name": "Run npm install --global npm@12.2.3 --ignore-scripts",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 10,
+        "started_at": "2026-12-04T22:18:03Z",
+        "completed_at": "2026-12-04T22:18:07Z"
+      },
+      {
+        "name": "Claude Code smoke",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 11,
+        "started_at": "2026-12-04T22:18:07Z",
+        "completed_at": "2026-12-04T22:18:13Z"
+      },
+      {
+        "name": "Delete throwaway keychain",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 12,
+        "started_at": "2026-12-04T22:18:13Z",
+        "completed_at": "2026-12-04T22:18:13Z"
+      },
+      {
+        "name": "Save the Cargo cache on main",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 13,
+        "started_at": "2026-12-04T22:18:13Z",
+        "completed_at": "2026-12-04T22:18:13Z"
+      },
+      {
+        "name": "Post Setup Node",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 25,
+        "started_at": "2026-12-04T22:18:13Z",
+        "completed_at": "2026-12-04T22:18:13Z"
+      },
+      {
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 26,
+        "started_at": "2026-12-04T22:18:13Z",
+        "completed_at": "2026-12-04T22:18:14Z"
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 27,
+        "started_at": "2026-12-04T22:18:14Z",
+        "completed_at": "2026-12-04T22:18:18Z"
+      }
+    ]
+  }
+}

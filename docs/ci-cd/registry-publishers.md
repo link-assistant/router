@@ -96,6 +96,10 @@ registry must accept an empty upload for the exact release image. GHCR must
 also allow anonymous pulls. A denied or unverified publish check stops tagged
 packaging and the job summary names every failed registry.
 
+Tagged packaging also requires Build Package on the same tag. It waits for the
+native test matrix, lint and coverage. Registry preflight can report its results
+independently when one of those checks fails or is cancelled.
+
 The probe tries to cancel the session when the registry returns a same-origin
 URL under the image's upload path. Docker Hub can require repository delete
 permission for cancellation, and GHCR can return a locator outside that path.

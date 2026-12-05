@@ -26,6 +26,7 @@ use serde_json::{Value, json};
 
 /// The model the Anthropic cassettes were served by.
 const CLAUDE_MODEL: &str = "claude-sonnet-4-5-20250929";
+const ALLOWED_FD_GROWTH: usize = 16;
 
 fn env_number(name: &str, default: u64) -> u64 {
     std::env::var(name)
@@ -123,10 +124,61 @@ fn rss_measurement_is_available_on_supported_platforms() {
     assert!(ps_rss_kib().is_some(), "ps RSS measurement unavailable");
 }
 
-/// Open file descriptors (Linux): sockets included, so leaked upstream or
-/// client connections show up here.
+/// Count this process's open descriptors, including client and upstream sockets.
 fn open_fds() -> Option<usize> {
-    Some(std::fs::read_dir("/proc/self/fd").ok()?.count())
+    let path = if cfg!(target_os = "linux") {
+        "/proc/self/fd"
+    } else if cfg!(target_os = "macos") {
+        "/dev/fd"
+    } else {
+        return None;
+    };
+    // Both directories include the probe's own descriptor. It contributes
+    // equally to the baseline and final counts.
+    std::fs::read_dir(path)
+        .ok()?
+        .try_fold(0, |count, entry| entry.map(|_| count + 1))
+        .ok()
+        .filter(|&count| count > 0)
+}
+
+fn assert_fds_bounded(base: Option<usize>, now: Option<usize>) {
+    let base = base.expect("connection bound unproven: missing baseline descriptor sample");
+    let now = now.expect("connection bound unproven: missing final descriptor sample");
+    assert!(
+        now.saturating_sub(base) <= ALLOWED_FD_GROWTH,
+        "file descriptors (connections) leaked: {base} after warm-up, {now} after the soak"
+    );
+}
+
+#[test]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn file_descriptor_measurement_is_available_on_supported_platforms() {
+    assert!(open_fds().is_some(), "open file descriptors unavailable");
+}
+
+#[test]
+#[should_panic(expected = "missing baseline descriptor sample")]
+fn connection_guard_rejects_missing_baseline() {
+    assert_fds_bounded(None, Some(10));
+}
+
+#[test]
+#[should_panic(expected = "missing final descriptor sample")]
+fn connection_guard_rejects_missing_final_sample() {
+    assert_fds_bounded(Some(10), None);
+}
+
+#[test]
+fn connection_guard_accepts_the_budget_boundary_and_decreases() {
+    assert_fds_bounded(Some(10), Some(26));
+    assert_fds_bounded(Some(10), Some(9));
+}
+
+#[test]
+#[should_panic(expected = "file descriptors (connections) leaked")]
+fn connection_guard_rejects_growth_over_the_unchanged_budget() {
+    assert_fds_bounded(Some(10), Some(27));
 }
 
 fn alive_tasks() -> usize {
@@ -373,7 +425,7 @@ async fn soak_keeps_memory_tasks_and_connections_bounded() {
     .await
     .unwrap_or_default();
     let fds = match base_fds {
-        Some(base) => settle(Duration::from_secs(10), base + 16, open_fds).await,
+        Some(base) => settle(Duration::from_secs(10), base + ALLOWED_FD_GROWTH, open_fds).await,
         None => None,
     };
     let rss = rss_kib();
@@ -393,9 +445,6 @@ async fn soak_keeps_memory_tasks_and_connections_bounded() {
          rss {base_rss:?} -> {rss:?} KiB; growth {growth:?} KiB (allowed {rss_growth_kib} KiB); \
          fds {base_fds:?} -> {fds:?}; tasks {base_tasks} -> {tasks}"
     );
-    if base_fds.is_none() || fds.is_none() {
-        println!("soak: connection bound unproven: file descriptor measurements unavailable");
-    }
     // Capture every token's accounting before any resource assertion can fail.
     let accounting = rig
         .tokens
@@ -421,11 +470,8 @@ async fn soak_keeps_memory_tasks_and_connections_bounded() {
         tasks <= base_tasks + 4,
         "tasks leaked: {base_tasks} after warm-up, {tasks} after the soak"
     );
-    if let (Some(base), Some(now)) = (base_fds, fds) {
-        assert!(
-            now <= base + 16,
-            "file descriptors (connections) leaked: {base} after warm-up, {now} after the soak"
-        );
+    if cfg!(any(target_os = "linux", target_os = "macos")) {
+        assert_fds_bounded(base_fds, fds);
     }
     assert_rss_bounded(base_rss, rss, rss_growth_kib);
     // Every turn, abandoned ones included, settled its reservation.

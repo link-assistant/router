@@ -1,0 +1,58 @@
+[
+  {
+    "ref": "refs/pull/851/merge",
+    "state": "fixed",
+    "commit_sha": "6ab9f908a54a02ca98b6591e8e089948b45c56f9",
+    "analysis_key": ".github/workflows/security.yml:codeql",
+    "category": ".github/workflows/security.yml:codeql/language:actions",
+    "location": {
+      "path": ".github/workflows/release.yml",
+      "start_line": 1476,
+      "end_line": 1497,
+      "start_column": 9,
+      "end_column": 3
+    }
+  },
+  {
+    "ref": "refs/heads/main",
+    "state": "open",
+    "commit_sha": "4dc2def7c193f429ade0dc44930ddd605ae70647",
+    "analysis_key": ".github/workflows/security.yml:codeql",
+    "category": ".github/workflows/security.yml:codeql/language:actions",
+    "location": {
+      "path": ".github/workflows/release.yml",
+      "start_line": 1402,
+      "end_line": 1423,
+      "start_column": 9,
+      "end_column": 3
+    }
+  },
+  {
+    "ref": "refs/pull/844/merge",
+    "state": "open",
+    "commit_sha": "7b5719cb631deb2ad02dbfffd2f66641bd61145b",
+    "analysis_key": ".github/workflows/security.yml:codeql",
+    "category": ".github/workflows/security.yml:codeql/language:actions",
+    "location": {
+      "path": ".github/workflows/release.yml",
+      "start_line": 1402,
+      "end_line": 1423,
+      "start_column": 9,
+      "end_column": 3
+    }
+  },
+  {
+    "ref": "refs/heads/issue-760-1342c0977e8f",
+    "state": "open",
+    "commit_sha": "e8c224d18ca0c9a4cfcabed3bcdcfc22dc5ff227",
+    "analysis_key": ".github/workflows/security.yml:codeql",
+    "category": ".github/workflows/security.yml:codeql/language:actions",
+    "location": {
+      "path": ".github/workflows/release.yml",
+      "start_line": 1401,
+      "end_line": 1422,
+      "start_column": 9,
+      "end_column": 3
+    }
+  }
+]

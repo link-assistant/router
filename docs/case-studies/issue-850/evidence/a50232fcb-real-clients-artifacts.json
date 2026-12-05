@@ -1,0 +1,77 @@
+[
+  {
+    "id": 15892458956,
+    "name": "verification-claude-newer-release-2",
+    "size_in_bytes": 2465,
+    "digest": "sha256:e0256e53a7eb543c04d0410c5d42c8aed7ce960d6bb5d99bc9fad1f2fa90561f",
+    "expired": false,
+    "workflow_run": {
+      "id": 47404202481,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5"
+    },
+    "archive_download_url": "https://api.github.com/repos/link-assistant/router/actions/artifacts/15892458956/zip"
+  },
+  {
+    "id": 15892430650,
+    "name": "verification-codex-newer-release-0",
+    "size_in_bytes": 2386,
+    "digest": "sha256:e234cdb5a43830a8ba06896d8ed7bc573bb19b5a865e2108806cab70c8257eb1",
+    "expired": false,
+    "workflow_run": {
+      "id": 47404202481,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5"
+    },
+    "archive_download_url": "https://api.github.com/repos/link-assistant/router/actions/artifacts/15892430650/zip"
+  },
+  {
+    "id": 15891438987,
+    "name": "verification-claude-newer-release-1",
+    "size_in_bytes": 2466,
+    "digest": "sha256:d17439a8225fe3b8c0112da4ba2339f51eeb453c029b0182c7f634ec1e548234",
+    "expired": false,
+    "workflow_run": {
+      "id": 47404202481,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5"
+    },
+    "archive_download_url": "https://api.github.com/repos/link-assistant/router/actions/artifacts/15891438987/zip"
+  },
+  {
+    "id": 15890663145,
+    "name": "verification-real-client-capture-0",
+    "size_in_bytes": 3208,
+    "digest": "sha256:946a809e6b84b3becb7016983676551829a46b96c15efcdca976f062f380a9ff",
+    "expired": false,
+    "workflow_run": {
+      "id": 47404202481,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5"
+    },
+    "archive_download_url": "https://api.github.com/repos/link-assistant/router/actions/artifacts/15890663145/zip"
+  },
+  {
+    "id": 15890479245,
+    "name": "verification-claude-newer-release-0",
+    "size_in_bytes": 2474,
+    "digest": "sha256:88de61ba35b0561e59213b2023c754758fb1c782cb4b083c8de5c88c1a064aa4",
+    "expired": false,
+    "workflow_run": {
+      "id": 47404202481,
+      "repository_id": 1185907113,
+      "head_repository_id": 1185907113,
+      "head_branch": "issue-850-7dfee6cbe694",
+      "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5"
+    },
+    "archive_download_url": "https://api.github.com/repos/link-assistant/router/actions/artifacts/15890479245/zip"
+  }
+]
