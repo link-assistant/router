@@ -1,0 +1,68 @@
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -513,6 +513,7 @@
+           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+           DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+           DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
++          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+         run: bash scripts/preflight-credentials.sh
+ 
+@@ -819,6 +820,7 @@
+       DOCKER_CONTEXT: ${{ vars.DOCKER_CONTEXT }}
+       DOCKERFILE: ${{ vars.DOCKERFILE }}
+       DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
++      DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+       RELEASE_VERSION: ${{ needs.release.outputs.published_version || needs.instant-release.outputs.published_version }}
+@@ -860,6 +862,7 @@
+             runner: ubuntu-24.04-arm
+     runs-on: ${{ matrix.runner }}
+     permissions:
++      id-token: write
+       contents: read
+     steps:
+       - uses: actions/checkout@v7
+@@ -877,6 +880,7 @@
+           file: ${{ needs.docker-publish-config.outputs.dockerfile }}
+           image: ${{ needs.docker-publish-config.outputs.image }}
+           platform: ${{ matrix.platform }}
++          oidc-connection-id: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+           token: ${{ secrets.DOCKERHUB_TOKEN }}
+           username: ${{ vars.DOCKERHUB_USERNAME }}
+           version: ${{ needs.docker-publish-config.outputs.version }}
+@@ -907,6 +911,7 @@
+       queue: max
+     runs-on: ubuntu-24.04
+     permissions:
++      id-token: write
+       contents: read
+     steps:
+       - uses: actions/checkout@v7
+@@ -916,11 +921,21 @@
+       - name: Set up Docker Buildx (resilient)
+         uses: ./.github/actions/setup-buildx-resilient
+ 
++      - name: Resolve and prove Docker Hub publishing credentials
++        id: dockerhub-auth
++        shell: bash
++        run: node scripts/dockerhub-auth.mjs
++        env:
++          DOCKERHUB_IMAGE: ${{ needs.docker-publish-config.outputs.image }}
++          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
++          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
++          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
++
+       - name: Log in to Docker Hub
+-        uses: docker/login-action@v4
+-        with:
+-          username: ${{ vars.DOCKERHUB_USERNAME }}
+-          password: ${{ secrets.DOCKERHUB_TOKEN }}
++        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
++        with:
++          username: ${{ steps.dockerhub-auth.outputs.username }}
++          password: ${{ steps.dockerhub-auth.outputs.password }}
+ 
+       - name: Download image digests
+         uses: ./.github/actions/artifact-transport

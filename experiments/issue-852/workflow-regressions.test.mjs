@@ -126,6 +126,33 @@ test('all mutable release defaults have serialized, version-aware writers', () =
   assert.ok(source.includes('ref: ${{ github.sha }}\n          path: .router-ci-tools'));
 });
 
+test('the immutable manifest checkout retains authentication and channel helper imports', () => {
+  const parsed = spawnSync('ruby', ['-rjson', '-ryaml', '-e', 'puts JSON.generate(YAML.safe_load(STDIN.read))'], {
+    input: workflow('release.yml'), encoding: 'utf8', timeout: 5000,
+  });
+  assert.equal(parsed.status, 0, parsed.stderr);
+  const steps = JSON.parse(parsed.stdout).jobs['publish-docker-manifests'].steps;
+  const checkout = steps.find(step => step.with?.path === '.router-ci-tools');
+  assert.equal(checkout.with.ref, '${{ github.sha }}');
+  const required = new Set();
+  for (const step of steps) {
+    for (const match of (step.run || '').matchAll(/node \.router-ci-tools\/(scripts\/[^\s]+\.mjs)/g)) {
+      required.add(match[1]);
+      const source = readFileSync(new URL(`../../${match[1]}`, import.meta.url), 'utf8');
+      for (const imported of source.matchAll(/from ['"]\.\/([^'"]+\.mjs)['"]/g)) required.add(`scripts/${imported[1]}`);
+    }
+  }
+  const missing = selection => [...required].filter(path => !selection.includes(path));
+  const selection = checkout.with['sparse-checkout'].trim().split(/\s+/);
+  assert.deepEqual(missing(selection), []);
+  // Either side of the actual merge conflict omits the other entry point's
+  // import closure. Exercise both incomplete predecessor selections.
+  for (const entry of ['scripts/dockerhub-auth.mjs', 'scripts/release-channels.mjs']) {
+    assert.ok(required.has(entry));
+    assert.deepEqual(missing(selection.filter(path => path !== entry)), [entry]);
+  }
+});
+
 
 test('release audit installs workflow tooling and reads only immutable dependency declarations', () => {
   const source = workflow('release.yml').split('\n  release-audit:\n')[1].split('\n  release-preflight:\n')[0];

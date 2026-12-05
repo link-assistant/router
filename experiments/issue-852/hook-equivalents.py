@@ -30,7 +30,8 @@ def main():
             errors.append(f'{name}: merge conflict marker')
         excluded = name.startswith(('dev/log/', 'docs/case-studies/', 'experiments/', 'ui/dist/', 'rust/ui/dist/'))
         if not excluded:
-            if any(line.rstrip(' \t') != line for line in source.splitlines()):
+            patch_context = name.startswith('docs/ci-cd/template-drafts/') and name.endswith('.patch')
+            if not patch_context and any(line.rstrip(' \t') != line for line in source.splitlines()):
                 errors.append(f'{name}: trailing whitespace')
             if data and name != 'CHANGELOG.md' and (not data.endswith(b'\n') or data.endswith(b'\n\n')):
                 errors.append(f'{name}: end-of-file newline')

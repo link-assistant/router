@@ -1,4 +1,6 @@
 docs/case-studies/**/raw/*.log -whitespace
+# Retain whitespace that belongs to unified patch context and original source.
+docs/ci-cd/template-drafts/**/patches/** -whitespace
 # Preserve original terminal output and HTTP CRLF bytes in verified CI custody.
 docs/case-studies/issue-784/evidence/ci-939/checkpoint-939-push.log -whitespace
 docs/case-studies/issue-784/evidence/ci-939/checkpoint939-rate-limit-1938.txt -whitespace

@@ -727,3 +727,18 @@ public-model notices, and main's Chrono advisory in both lockfiles. The latter
 is already reported in [log-lazy#12](https://github.com/link-foundation/log-lazy/issues/12)
 and needs a compatible public clock/schema and logger migration. It remains
 visible; neither an allowed audit warning nor an upstream report repairs it.
+
+Main subsequently advances to `a5b9e5088` through PR #854. Its merge draft keeps
+trusted Docker authentication, exact-image credential probes and complete #848
+regressions. The only conflict combines both authentication helpers with both
+channel helpers in the manifest job's immutable workflow-owned sparse checkout.
+An independent parsed-workflow regression follows the actual Node entry points'
+relative imports and rejects either incomplete checkout. The native guard keeps
+both the new selected-credential requirements and the immutable-audit repair.
+This combined source remains UNVERIFIED pending focused checks and receiving CI.
+
+At published head `40c181367`, the read-only [release-verification run](https://github.com/link-assistant/router/actions/runs/47505553256)
+passes all 217 default-branch version-tag page checks and verifies v1.30.0
+checksums, both image architectures, package identities and exact tag-bound
+attestations. This is actual current-head verification of available releases,
+not evidence that the pending historical v1.28.1 assets have been published.

@@ -1,0 +1,27 @@
+--- a/tests/docker-publish.test.js
++++ b/tests/docker-publish.test.js
+@@ -117,12 +117,12 @@
+     );
+   });
+ 
+-  it('uses Docker official GitHub Actions with DOCKERHUB_TOKEN authentication', () => {
++  it('uses Docker official GitHub Actions with trusted-first credential selection', () => {
+     expect(dockerHubAction).toContain(
+       'uses: ./.github/actions/setup-buildx-resilient'
+     );
+-    expect(dockerHubAction).toContain('uses: docker/login-action@v4');
+-    expect(dockerHubAction).toContain('password: ${{ inputs.token }}');
++    expect(dockerHubAction).toContain('uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550');
++    expect(dockerHubAction).toContain('password: ${{ steps.dockerhub-auth.outputs.password }}');
+     expect(dockerHubAction).toContain('uses: docker/metadata-action@v6');
+     expect(dockerHubAction).toContain('uses: docker/build-push-action@v7');
+   });
+@@ -179,7 +179,7 @@
+       'DOCKERHUB_USERNAME is required when DOCKERHUB_IMAGE is set'
+     );
+     expect(config.errors).toContain(
+-      'DOCKERHUB_TOKEN is required when DOCKERHUB_IMAGE is set'
++      'Configure DOCKERHUB_OIDC_CONNECTIONID or supply a valid DOCKERHUB_TOKEN when DOCKERHUB_IMAGE is set'
+     );
+   });
+ 

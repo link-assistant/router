@@ -396,3 +396,15 @@ two toolchain ELF warnings, Intel Nix deprecation, generator notices and main's
 Chrono unmaintained advisory remain visible and unfinished. Chrono removal also
 requires Router's public clock/schema contract and the upstream logger backend;
 do not hide the warning or claim a compatible migration has been implemented.
+
+While the third integration cycle runs, main advances to `a5b9e5088` through
+PR #854. Draft its normal merge, retaining trusted Docker authentication and
+both source-bound channel helpers in the same immutable sparse checkout. Retain
+both sets of native guard requirements and the complete #848 policy regressions.
+Draft an independent parsed-workflow import-closure regression that rejects
+either incomplete side of the actual checkout conflict. Match main's exact
+unified-patch whitespace hook exclusion without exempting ordinary sources.
+The merged source remains UNVERIFIED; the published head stays `40c181367`
+until its entire current cycle is inventoried. Its read-only release-verification
+run `47505553256` passes all 217 tag-page checks, v1.30.0 checksums and tag-bound
+provenance; this does not establish historical v1.28.1 artifact publication.

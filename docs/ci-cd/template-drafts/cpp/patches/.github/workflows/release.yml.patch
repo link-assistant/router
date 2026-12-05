@@ -1,0 +1,93 @@
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -136,6 +136,7 @@
+         (github.event_name == 'push' && github.sha) || github.run_id }}-release-preflight
+       cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
+     permissions:
++      id-token: write
+       # The GitHub probe creates an invalid ref: 422 proves write access
+       # without writing anything.
+       contents: write
+@@ -143,6 +144,14 @@
+       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+         with:
+           persist-credentials: false
++
++      - name: Attempt NuGet trusted publishing
++        id: nuget-login
++        if: github.event_name != 'pull_request' && vars.NUGET_PUBLISH == 'true' && vars.NUGET_USER != ''
++        continue-on-error: true
++        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
++        with:
++          user: ${{ vars.NUGET_USER }}
+ 
+       - name: Probe every release credential
+         env:
+@@ -156,12 +165,15 @@
+           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+           NUGET_PUBLISH: ${{ vars.NUGET_PUBLISH }}
+           NUGET_PACKAGE_ID: ${{ vars.NUGET_PACKAGE_ID }}
+-          NUGET_USER: ${{ vars.NUGET_USER }}
++          NUGET_USER: '' # Exchange already attempted; retain the original-key scope probe.
++          NUGET_AUTH_REQUIRED: ${{ github.event_name != 'pull_request' && vars.NUGET_PUBLISH == 'true' }}
++          NUGET_OIDC_OUTCOME: ${{ steps.nuget-login.outcome }}
++          NUGET_OIDC_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+           NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+           CONAN_REMOTE_URL: ${{ vars.CONAN_REMOTE_URL }}
+           CONAN_LOGIN_USERNAME: ${{ vars.CONAN_LOGIN_USERNAME || secrets.CONAN_LOGIN_USERNAME }}
+           CONAN_PASSWORD: ${{ secrets.CONAN_PASSWORD }}
+-        run: bash scripts/preflight-credentials.sh
++        run: python3 scripts/nuget_credential.py --preflight -- bash scripts/preflight-credentials.sh
+ 
+   # === CHANGELOG CHECK - only runs on PRs with code changes ===
+   # Docs-only PRs (./docs folder, markdown files) don't require changelog fragments
+@@ -797,6 +809,7 @@
+           steps.check.outputs.should_release == 'true' &&
+           steps.check.outputs.nuget_published != 'true' &&
+           vars.NUGET_PUBLISH == 'true' && vars.NUGET_USER != ''
++        continue-on-error: true
+         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+         with:
+           user: ${{ vars.NUGET_USER }}
+@@ -811,11 +824,14 @@
+           # Set only when there were no fragments and the lookup found the
+           # current version on NuGet already.
+           NUGET_PUBLISHED: ${{ steps.check.outputs.nuget_published }}
+-          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.NUGET_API_KEY }}
++          NUGET_AUTH_REQUIRED: ${{ steps.check.outputs.nuget_published != 'true' && vars.NUGET_PUBLISH == 'true' }}
++          NUGET_OIDC_OUTCOME: ${{ steps.nuget-login.outcome }}
++          NUGET_OIDC_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
++          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+           CONAN_REMOTE_URL: ${{ vars.CONAN_REMOTE_URL }}
+           CONAN_LOGIN_USERNAME: ${{ vars.CONAN_LOGIN_USERNAME || secrets.CONAN_LOGIN_USERNAME }}
+           CONAN_PASSWORD: ${{ secrets.CONAN_PASSWORD }}
+-        run: bash scripts/publish-release.sh
++        run: python3 scripts/nuget_credential.py -- bash scripts/publish-release.sh
+ 
+   # === MANUAL INSTANT RELEASE ===
+   # Manual release via workflow_dispatch - only after CI passes
+@@ -876,6 +892,7 @@
+         if: >-
+           (steps.version.outputs.version_committed == 'true' || steps.version.outputs.already_released == 'true') &&
+           vars.NUGET_PUBLISH == 'true' && vars.NUGET_USER != ''
++        continue-on-error: true
+         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+         with:
+           user: ${{ vars.NUGET_USER }}
+@@ -887,11 +904,14 @@
+           NUGET_PUBLISH: ${{ vars.NUGET_PUBLISH }}
+           NUGET_PACKAGE_ID: ${{ vars.NUGET_PACKAGE_ID }}
+           RELEASE_ARCHIVE_BASENAME: ${{ vars.RELEASE_ARCHIVE_BASENAME }}
+-          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY || secrets.NUGET_API_KEY }}
++          NUGET_AUTH_REQUIRED: ${{ vars.NUGET_PUBLISH == 'true' }}
++          NUGET_OIDC_OUTCOME: ${{ steps.nuget-login.outcome }}
++          NUGET_OIDC_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
++          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+           CONAN_REMOTE_URL: ${{ vars.CONAN_REMOTE_URL }}
+           CONAN_LOGIN_USERNAME: ${{ vars.CONAN_LOGIN_USERNAME || secrets.CONAN_LOGIN_USERNAME }}
+           CONAN_PASSWORD: ${{ secrets.CONAN_PASSWORD }}
+-        run: bash scripts/publish-release.sh
++        run: python3 scripts/nuget_credential.py -- bash scripts/publish-release.sh
+ 
+   # === MANUAL CHANGELOG PR ===
+   changelog-pr:

@@ -1204,6 +1204,17 @@ jobs:
         shell: bash
         run: test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
 
+      - name: Check out approved registry authentication tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .router-ci-tools
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/dockerhub-auth.mjs
+            scripts/registry-access.mjs
+          sparse-checkout-cone-mode: false
+
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -1211,11 +1222,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Resolve and prove Docker Hub publishing credentials
+        id: dockerhub-auth
+        run: node .router-ci-tools/scripts/dockerhub-auth.mjs
+        env:
+          DOCKERHUB_IMAGE: ${{ env.DOCKERHUB_IMAGE }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || 'konard' }}
+          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
       - name: Log in to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          username: konard
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          username: ${{ steps.dockerhub-auth.outputs.username }}
+          password: ${{ steps.dockerhub-auth.outputs.password }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -1318,6 +1338,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
     env:
       RELEASE_VERSION: ${{ needs.create-github-release.outputs.release-version }}
       RELEASE_COMMIT: ${{ needs.create-github-release.outputs.release-commit }}
@@ -1349,6 +1370,8 @@ jobs:
             scripts/extract-artifacts.py
             scripts/release-channels.mjs
             scripts/select-stable-release.mjs
+            scripts/dockerhub-auth.mjs
+            scripts/registry-access.mjs
             scripts/install-ci-cargo-tool.sh
             scripts/ci/cargo-tools/releases.tsv
             scripts/ci/cargo-tools/rust-script/Cargo.lock
@@ -1364,11 +1387,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Resolve and prove Docker Hub publishing credentials
+        id: dockerhub-auth
+        run: node .router-ci-tools/scripts/dockerhub-auth.mjs
+        env:
+          DOCKERHUB_IMAGE: ${{ env.DOCKERHUB_IMAGE }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || 'konard' }}
+          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
       - name: Log in to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          username: konard
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          username: ${{ steps.dockerhub-auth.outputs.username }}
+          password: ${{ steps.dockerhub-auth.outputs.password }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -1595,6 +1627,8 @@ jobs:
           sparse-checkout: |
             scripts/check-release-lifecycle-secrets.sh
             scripts/release-preflight.mjs
+            scripts/dockerhub-auth.mjs
+            scripts/registry-access.mjs
           sparse-checkout-cone-mode: false
       - name: Exchange crates.io identity before testing its publish scope
         id: preflight-crates-auth
@@ -1604,6 +1638,8 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || 'konard' }}
+          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           CARGO_REGISTRY_TOKEN: ${{ steps.preflight-crates-auth.outputs.token || (vars.CRATES_IO_TOKEN_FALLBACK == 'true' && (secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN)) || '' }}
       - name: Require macOS lifecycle credentials before release
@@ -1945,6 +1981,7 @@ jobs:
     permissions:
       contents: read
       packages: read
+      id-token: write
     env:
       RELEASE_VERSION: ${{ needs.create-github-release.outputs.release-version }}
       RELEASE_COMMIT: ${{ needs.create-github-release.outputs.release-commit }}
@@ -1952,6 +1989,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Setup Rust
@@ -1969,11 +2007,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Resolve and prove Docker Hub publishing credentials
+        id: dockerhub-auth
+        run: node scripts/dockerhub-auth.mjs
+        env:
+          DOCKERHUB_IMAGE: ${{ env.DOCKERHUB_IMAGE }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || 'konard' }}
+          DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
       - name: Log in to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          username: konard
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          username: ${{ steps.dockerhub-auth.outputs.username }}
+          password: ${{ steps.dockerhub-auth.outputs.password }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1

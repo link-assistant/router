@@ -3,7 +3,8 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
-        exclude: ^(?:dev/log/|docs/case-studies/|experiments/|(?:rust/)?ui/dist/)
+        # Unified patch context lines must retain their leading space verbatim.
+        exclude: ^(?:dev/log/|docs/case-studies/|docs/ci-cd/template-drafts/.*\.patch$|experiments/|(?:rust/)?ui/dist/)
       - id: end-of-file-fixer
         exclude: ^(?:CHANGELOG\.md$|dev/log/|docs/case-studies/|experiments/|(?:rust/)?ui/dist/)
       - id: check-yaml

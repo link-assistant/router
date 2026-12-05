@@ -1,0 +1,32 @@
+--- a/.github/workflows/workflows.yml
++++ b/.github/workflows/workflows.yml
+@@ -9,6 +9,9 @@
+       - main
+     paths:
+       - '.github/**'
++      - 'scripts/dockerhub-*.mjs'
++      - 'scripts/registry-access.mjs'
++      - 'experiments/issue-848/**'
+       - '**.sh'
+       - '.pre-commit-config.yaml'
+       - 'scripts/**.js'
+@@ -21,6 +24,9 @@
+     types: [opened, synchronize, reopened, ready_for_review]
+     paths:
+       - '.github/**'
++      - 'scripts/dockerhub-*.mjs'
++      - 'scripts/registry-access.mjs'
++      - 'experiments/issue-848/**'
+       - '**.sh'
+       - '.pre-commit-config.yaml'
+       - 'scripts/**.js'
+@@ -86,6 +92,9 @@
+   # Reproduce locally with ZIZMOR_VERSION set to the env pin above:
+   #   pipx run "zizmor==$ZIZMOR_VERSION" --min-confidence low --persona regular \
+   #     --config .github/zizmor.yml .
++      - name: Test Docker Hub credential selection
++        run: node --test experiments/issue-848/*.test.mjs
++
+   zizmor:
+     name: Audit Workflows
+     runs-on: ubuntu-26.04

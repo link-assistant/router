@@ -1,0 +1,11 @@
+--- a/scripts/crates-publish-preflight.mjs
++++ b/scripts/crates-publish-preflight.mjs
+@@ -20,7 +20,7 @@
+   }
+   try {
+     const response = await fetchImpl(`${api}/api/v1/crates/new`, {
+-      method: 'PUT',
++      method: 'PUT', redirect: 'error',
+       headers: { authorization: token, 'content-type': 'application/octet-stream',
+         'user-agent': 'release-preflight (rust-ai-driven-development-pipeline-template)' },
+       body: publishProbeBody(packageName),
