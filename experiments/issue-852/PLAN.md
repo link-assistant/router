@@ -248,3 +248,41 @@ original CodeQL artifact archives, final job/run metadata and the focused
 repair evidence. The whole-cycle prerequisite before another push is satisfied.
 No requirement is marked complete by an older-SHA result. Preserve the actual
 remaining external blockers and publish the reviewed repair batch next.
+
+Seventh head 363f5d598d82ab97ed6394c994a8aacce1f66f3a qualifies the original
+SARIF and dense-source repairs: Actions exports all 386 selected paths with
+thirteen original/upload findings; Python has one; Rust has 148 reviewed
+findings and exactly its two original fatal macro diagnostics. JavaScript has
+125 original/upload findings and ZERO skipped/minified files. Forty-eight
+newly visible findings require source review, rather than restoring exclusions.
+Review all reported source spans, related locations and five actual data flows.
+The forty code-construction findings serialize fixed module/file URLs, fixed
+mode values or test-owned temporary paths with JSON; they construct bounded
+independent old/current child programs. Five incomplete-sanitization findings
+insert bindings at the first AST-selected import brace; the sixth deliberately
+injects a duplicate top-level schema field and requires decoder refusal. The
+two cookie findings concern a fake upstream cookie on a loopback-only test
+server; the fixture requires that the bridge strip it before responding.
+
+Draft 25 exact review records for those 48 occurrences, with individual reasons,
+immutable source links and original source hashes. Preserve all 225 existing
+records and every source/refusal fixture unchanged. No general suppression,
+query exclusion, regenerated compiler source or Rust execution is introduced.
+This review draft is UNVERIFIED until the complete CodeQL gate tests and all
+four original seventh-cycle artifact replays run. Receiving CI must then retain
+zero extraction skips and original/upload equality; Rust's two macro gaps stay
+fatal and unfinished. Pipeline and Nix are still running; collect the whole
+seventh cycle before another push. The fifteen-minute app review window has
+no new conversation comment, inline comment or review.
+
+All six complete CodeQL validator cases pass in 3.790 seconds. Replaying all
+four original seventh-cycle SARIF/interpretation artifacts passes Actions,
+Python and JavaScript; all 125 JavaScript findings now have exact source-bound
+reviews. Rust still refuses exactly the two original macro diagnostics and
+nothing else. These are validator-only checks against retained receiving
+artifacts, not local queries or translation tests. All 250 review records bind
+289 possible occurrences across the retained analyses; absent entries never
+exempt a new fingerprint or changed source. Receiving CI for this new manifest
+remains required. Before collecting more logs, verify the sixth archive's full
+raw hash and all 76 member hashes, then remove only four exact inactive /tmp
+duplicates (32,375,703 bytes); every original byte remains in committed parts.

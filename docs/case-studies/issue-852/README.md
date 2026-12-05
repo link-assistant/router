@@ -550,3 +550,32 @@ workflow logs, all four original SARIF artifacts and their interpretation logs
 are retained separately. The complete fifteen-minute review window has no new
 conversation/inline/review feedback. Source commits `1f83cb1cb` and `07e1578e0`
 still require their own receiving CI after the next checkpoint push.
+
+## Seventh full-source receiving analysis
+
+At `363f5d598d82ab97ed6394c994a8aacce1f66f3a`, JavaScript extraction reports
+**zero skipped files**, including zero minified-heuristic skips. Original and
+uploaded SARIF agree: Actions thirteen findings, Python one, Rust 148 and
+JavaScript 125. Actions exports all 386 selected paths. The original Rust
+reports still contain exactly the two known fatal macro extraction diagnostics;
+they remain unfinished. Workflow policy passes all 52 Node and three Python
+cases, including the actual workflow command and extraction environment guards.
+
+Review all 48 newly visible JavaScript findings against their source and
+reported flows. Forty identify JSON serialization of fixed repository URLs,
+fixed-mode data or temporary paths in bounded child-program fixtures. Five
+identify intentional insertion at the first AST-selected import delimiter;
+one identifies a deliberately malformed duplicate-schema refusal fixture.
+The remaining two identify a fixed fake cookie from a loopback-only hostile
+upstream fixture, whose assertions require the bridge to strip it. Preserve all
+fixtures and their original assertions. Add 25 exact fingerprint/source/count
+reviews, retaining all 225 previous entries without changes. This source review
+remains UNVERIFIED until focused validator checks and original artifact replays;
+it does not waive new findings, changed source, extraction warnings or Rust gaps.
+
+The complete six-case validator suite then passes in 3.790 seconds. Replaying
+all four original seventh-cycle artifacts passes Actions, Python and JavaScript,
+including every one of the 125 JavaScript findings. Rust refuses exactly its
+two existing macro diagnostics. These checks execute only retained SARIF/log
+validation. Receiving CI for the new manifest remains required; no new query,
+Rust compilation or translation validation ran locally.
