@@ -292,3 +292,14 @@ Recompress four existing evidence containers at gzip level nine and retain the
 before removing eight superseded fragments; preserve every original metadata
 field and member. This keeps the complete source and next receiving evidence
 reviewable within the GitHub diff limit. No source or original log byte changes.
+
+The entire seventh cycle completes on 2026-12-05 at 00:17:19 UTC: six of seven
+active workflows pass; Security fails on the 48 JavaScript findings covered by
+the new local reviews and two unfinished Rust macro extraction diagnostics.
+All three native platforms, coverage, lint, release package and four Nix systems
+pass. Stream/hash all 246 pipeline log members (193,698,091 bytes); classify all
+7,902 diagnostic matches. Two actual optional cache-service 429 warnings, each
+duplicated in the aggregate log, are external and remain unfinished. Review the
+latest pinned cache action and all supported inputs; do not suppress those logs
+or claim its service has been repaired. Preserve the whole-cycle evidence before
+publishing the reviewed JavaScript records. Main 14360b554 remains an ancestor.

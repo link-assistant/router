@@ -582,3 +582,21 @@ including every one of the 125 JavaScript findings. Rust refuses exactly its
 two existing macro diagnostics. These checks execute only retained SARIF/log
 validation. Receiving CI for the new manifest remains required; no new query,
 Rust compilation or translation validation ran locally.
+
+The whole seventh cycle completes at **00:17:19 UTC on 2026-12-05**. Of its
+seven active workflows, six pass and only Security fails. Linux, macOS, Windows,
+coverage, lint and the release package build all pass; all four Nix platforms
+also pass. The six draft-only workflows retain their expected skips. The full
+pipeline ZIP is streamed without extracting its 193,698,091 original member
+bytes: all 246 members are hashed, and all 7,902 diagnostic matches are reviewed.
+These include 6,858 compiler command lines, 430 warning-policy environment
+records, 530 expected negative fixture diagnostics and duplicated metadata.
+
+Two actual cache-service warnings occur in the Ubuntu source-cache restore
+(step log lines 35–36), duplicated in its aggregate log: HTTP 429 and a two-second
+service reset notice. The build continues without that optional archive and
+passes. The pinned action is the latest released `actions/cache` v6.1.0; its
+reviewed inputs expose no retry/backoff override. Preserve this transient
+external diagnostic as unfinished, alongside the previously recorded external
+limits. No service-warning suppression or weakened acceptance claim is added.
+The entire seventh cycle and review window finish before the next publication.
