@@ -1,0 +1,57 @@
+{
+  "repository": "link-foundation/rust-ai-driven-development-pipeline-template",
+  "revision": "3af758dde8762d0380f3ef5c79344129e3a29939",
+  "status": "unexecuted-source-draft",
+  "files": [
+    {
+      "path": "scripts/preflight-credentials.sh",
+      "existed": true
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "existed": true
+    },
+    {
+      "path": "scripts/dockerhub-auth.mjs",
+      "existed": false
+    },
+    {
+      "path": "scripts/registry-access.mjs",
+      "existed": false
+    },
+    {
+      "path": "experiments/issue-848/dockerhub-auth.test.mjs",
+      "existed": false
+    },
+    {
+      "path": "scripts/dockerhub-preflight.mjs",
+      "existed": false
+    },
+    {
+      "path": ".github/workflows/workflows.yml",
+      "existed": true
+    },
+    {
+      "path": "scripts/crates-credential.mjs",
+      "existed": false
+    },
+    {
+      "path": "experiments/issue-848/crates-credential.test.mjs",
+      "existed": false
+    },
+    {
+      "path": "scripts/crates-publish-preflight.mjs",
+      "existed": true
+    },
+    {
+      "path": "changelog.d/20261204_195000_trusted_publishing.md",
+      "existed": false
+    },
+    {
+      "path": "docs/trusted-publishing-issue-848.md",
+      "existed": false
+    }
+  ],
+  "receivingChecks": "unrun",
+  "livePublishing": "unverified"
+}

@@ -1,0 +1,23 @@
+--- a/scripts/check-docker-publish.mjs
++++ b/scripts/check-docker-publish.mjs
+@@ -5,7 +5,8 @@
+  *
+  * Docker publishing is opt-in. Set DOCKERHUB_IMAGE to enable it, then provide:
+  * - DOCKERHUB_USERNAME: Docker Hub account name
+- * - DOCKERHUB_TOKEN: Docker Hub access token
++ * - DOCKERHUB_OIDC_CONNECTIONID: Docker organization OIDC connection
++ * - DOCKERHUB_TOKEN: optional validated fallback token
+  * - DOCKERFILE: Dockerfile path (optional, defaults to ./Dockerfile)
+  * - DOCKER_CONTEXT: build context path (optional, defaults to .)
+  */
+@@ -74,8 +75,8 @@
+     errors.push('DOCKERHUB_USERNAME is required when DOCKERHUB_IMAGE is set');
+   }
+ 
+-  if (!token) {
+-    errors.push('DOCKERHUB_TOKEN is required when DOCKERHUB_IMAGE is set');
++  if (!token && !clean(env.DOCKERHUB_OIDC_CONNECTIONID)) {
++    errors.push('Configure DOCKERHUB_OIDC_CONNECTIONID or supply a valid DOCKERHUB_TOKEN when DOCKERHUB_IMAGE is set');
+   }
+ 
+   if (!directoryExists(cwd, context)) {

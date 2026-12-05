@@ -1,0 +1,29 @@
+{
+  "repository": "link-foundation/cpp-ai-driven-development-pipeline-template",
+  "revision": "ea8492c7c03496e1aee173b22a756ec48ed0a57a",
+  "status": "unexecuted-source-draft",
+  "files": [
+    {
+      "path": ".github/workflows/release.yml",
+      "existed": true
+    },
+    {
+      "path": "scripts/nuget_credential.py",
+      "existed": false
+    },
+    {
+      "path": "scripts/tests/test_nuget_credential.py",
+      "existed": false
+    },
+    {
+      "path": "changelog.d/20261204_195000_trusted_publishing.md",
+      "existed": false
+    },
+    {
+      "path": "docs/trusted-publishing-issue-848.md",
+      "existed": false
+    }
+  ],
+  "receivingChecks": "unrun",
+  "livePublishing": "unverified"
+}

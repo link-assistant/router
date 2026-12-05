@@ -1,0 +1,8 @@
+--- /dev/null
++++ b/.changeset/trusted-publishing-fallback.md
+@@ -0,0 +1,5 @@
++---
++"@link-foundation/example-package-name": patch
++---
++
++Prefer trusted publishing and require a usable supplied fallback for configured registries.

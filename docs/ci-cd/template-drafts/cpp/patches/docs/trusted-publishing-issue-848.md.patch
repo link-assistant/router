@@ -1,0 +1,31 @@
+--- /dev/null
++++ b/docs/trusted-publishing-issue-848.md
+@@ -0,0 +1,28 @@
++# Trusted publishing credential policy (unverified draft)
++
++Prefer the registry's supported trusted exchange. A successful exchange takes
++priority over an unused fallback secret. If unavailable or rejected, use only a
++supplied fallback and preserve fatal registry authentication/upload checks.
++
++These are source drafts from Router issue #848. Neither receiving checks nor
++live publication have run. Do not mark the rollout complete from source review.
++Keep the complete existing CI, package availability checks, consumer checks and
++immutable source identity. Run the new regression cases and the repository's
++complete checks on the receiving commit before release.
++
++## NuGet
++
++Enable NUGET_PUBLISH, set NUGET_PACKAGE_ID and configure NUGET_USER with an exact
++NuGet trusted-publisher policy. The official NuGet/login exchange is preferred.
++A supplied NUGET_API_KEY is checked using NuGet's verification-key endpoint if
++the exchange is unavailable/rejected. A derived key proves validity, not the
++original package glob: keep the original-key version verification probe and
++fatal push. The helper launches preflight/publish with the selected original
++key only in its child environment; it never logs the key or writes it to a
++GitHub command file. Disabled targets and pull-request reports bypass selection;
++preflight still collects every probe when selection fails and returns failure.
++Conan's configured
++remote retains its existing authentication and fatal upload requirements.
++
++Run python3 -m unittest discover -s scripts/tests -p test_nuget_credential.py,
++then the existing complete script and workflow checks in the receiving repo.

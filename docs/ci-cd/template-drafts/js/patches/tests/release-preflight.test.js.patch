@@ -1,0 +1,11 @@
+--- a/tests/release-preflight.test.js
++++ b/tests/release-preflight.test.js
+@@ -329,7 +329,7 @@
+   itUnless(sandboxed)(
+     'fails in release mode when npm rejects the token',
+     async () => {
+-      const fixtures = makeFixtures({ whoamiStatus: 401 });
++      const fixtures = makeFixtures({ whoamiStatus: 401, exchangeStatus: 401 });
+       const { code, stdout } = await runPreflight(
+         {
+           PREFLIGHT_MODE: 'release',

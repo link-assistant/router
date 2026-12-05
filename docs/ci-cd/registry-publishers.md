@@ -35,8 +35,57 @@ publisher. See [PyPI troubleshooting](https://docs.pypi.org/trusted-publishers/t
    `CRATES_IO_TOKEN_FALLBACK=true` and supply `CARGO_REGISTRY_TOKEN` (or legacy
    `CARGO_TOKEN`). Scope the recovery token to this crate and revoke it after use.
 4. Give the repository's workflow write access to the existing public GHCR
-   package `ghcr.io/link-assistant/router`. Set `DOCKERHUB_TOKEN` for the
-   publisher of `konard/link-assistant-router` with push access to that image.
+   package `ghcr.io/link-assistant/router`. Configure Docker Hub OIDC as below.
+   An optional `DOCKERHUB_TOKEN` must have push access to the exact image.
+
+### Docker Hub trusted publishing
+
+Docker Hub supports GitHub OIDC for **organization namespaces only**, on eligible
+Team, Business or Docker-Sponsored Open Source subscriptions. It cannot provide
+OIDC sign-in for a personal namespace. An organization administrator must create
+an active connection in Docker Home → Identity & auth → OIDC connections and
+restrict it to the Router image and the intended workflow identities. See
+[Docker's connection setup](https://docs.docker.com/security/authentication/oidc-connections/create-manage/)
+and [rulesets and claims](https://docs.docker.com/security/authentication/oidc-connections/rulesets-claims/).
+
+Set repository variable `DOCKERHUB_OIDC_CONNECTIONID` to the connection UUID and
+`DOCKERHUB_USERNAME` to its organization namespace. The existing image remains
+`konard/link-assistant-router`; verify that this namespace is an eligible
+organization before configuring OIDC. Moving it to a different namespace requires
+an explicit image migration and downstream updates; changing the username alone
+does not move the image or grant access.
+
+These jobs have no GitHub environment. Configure a narrowly scoped `sub` rule
+for the actual GitHub subject used by release tags, with only **Image Push** on
+the Router repository. Docker matches the subject string, not separate workflow
+fields. A typical legacy subject is
+`repo:link-assistant/router:ref:refs/tags/v*`; newer repositories or customized
+subjects may include immutable owner/repository IDs. Copy the actual subject
+format from the repository's OIDC configuration rather than assuming this example
+matches. Add the exact `main` subject only if an approved recovery authenticates
+from that ref. Never trust pull request subjects. Restrict changes to publishing
+workflows through the repository's normal review protections.
+
+`scripts/dockerhub-auth.mjs` requests the GitHub identity with audience
+`https://identity.docker.com` and exchanges it at `/oauth/token` using Docker's
+connection ID and RFC 8693 token-exchange fields. The 3600-second credential is
+proved against `repository:konard/link-assistant-router:pull,push`. The protocol
+matches the [pinned Docker login action](https://github.com/docker/login-action/blob/8aa5831fb8d48d8f76594c7ddde61ae58019f550/src/dockerhub.ts).
+Each build and manifest job obtains its own credential immediately before login;
+no short-lived token is passed between jobs. Approved tools come from the
+workflow commit; release sources stay checked out at their verified tag commit.
+
+If OIDC is absent, rejected, malformed, unreachable, or lacks image push access,
+the resolver tries `DOCKERHUB_TOKEN` only when supplied. This fallback must pass
+the same exact-image upload probe. An expired, read-only or wrong-image token
+fails the job. A successful trusted exchange ignores an unused fallback secret.
+Both absent or unusable credentials fail; there is no success-by-skip path.
+Do not require delete permission just to cancel a probe upload.
+
+The repository cannot provision Docker organization settings or infer a usable
+secret from its name. Live OIDC and release recovery remain unverified until an
+administrator configures trust and the tagged workflow passes. See the
+[acceptance ledger](../development/issue-848-requirements.md).
 
 ### Tagged release preflight
 

@@ -393,6 +393,24 @@ test('changes to directly used verification tools select their consumers', () =>
   }
 });
 
+test('registry helpers and every retained template input select their policy regressions', () => {
+  for (const path of [
+    'scripts/dockerhub-auth.mjs',
+    'scripts/registry-access.mjs',
+    'experiments/issue-848/dockerhub-auth.test.mjs',
+    'experiments/issue-848/template-sources/python/scripts/pypi-auth.mjs',
+    'experiments/issue-848/template-sources/cpp/scripts/nuget_credential.py',
+    'docs/ci-cd/template-drafts/js/after/scripts/registry-access.mjs.gz',
+    'docs/ci-cd/template-drafts/rust/manifest.json',
+    'docs/ci-cd/template-drafts/python/patches/.github/workflows/release.yml.patch',
+    'docs/ci-cd/template-drafts/cpp/README.md',
+  ]) {
+    const input = pullRequest({ combined: record(path), action: 'opened' });
+    assert.equal(selectWork({ ...input, profile: 'workflows.yml' }).selected, true, path);
+  }
+  assert.equal(isRelevant('workflows.yml', [{ path: 'docs/ci-cd/registry-publishers.md' }], 'pull_request'), false);
+});
+
 test('release flags use the integrated PR tree and keep build and audit inputs in scope', () => {
   const combined = record('rust/Cargo.toml') + record('rust/src/lib.rs') +
     record('.github/workflows/release.yml') + record('docs/provider-evidence/example.md') +

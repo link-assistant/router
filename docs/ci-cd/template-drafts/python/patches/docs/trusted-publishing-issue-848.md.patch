@@ -1,0 +1,46 @@
+--- /dev/null
++++ b/docs/trusted-publishing-issue-848.md
+@@ -0,0 +1,43 @@
++# Trusted publishing credential policy (unverified draft)
++
++Prefer the registry's supported trusted exchange. A successful exchange takes
++priority over an unused fallback secret. If unavailable or rejected, use only a
++supplied fallback and preserve fatal registry authentication/upload checks.
++
++These are source drafts from Router issue #848. Neither receiving checks nor
++live publication have run. Do not mark the rollout complete from source review.
++Keep the complete existing CI, package availability checks, consumer checks and
++immutable source identity. Run the new regression cases and the repository's
++complete checks on the receiving commit before release.
++
++## Docker Hub
++
++Set DOCKERHUB_IMAGE and DOCKERHUB_USERNAME. For trusted publishing, an eligible
++Docker organization administrator creates a GitHub OIDC connection, configures
++the exact repository/ref subject and image Push (including Pull) permissions,
++and sets the DOCKERHUB_OIDC_CONNECTIONID repository variable to its UUID.
++Personal namespaces cannot use organization OIDC. See
++https://docs.docker.com/security/authentication/oidc-connections/create-manage/
++and https://docs.docker.com/security/authentication/oidc-connections/rulesets-claims/.
++
++DOCKERHUB_TOKEN is an optional fallback secret. Both credentials must pass an
++empty upload POST for the exact image before login; DELETE cleanup is best
++effort and needs no additional credential permission. Each publishing job gets
++its own short-lived credential. Missing or invalid credentials fail a configured
++target. Docker publishing remains disabled when no image is configured.
++
++Run node --test experiments/issue-848/*.test.mjs in the receiving repository.
++
++## PyPI
++
++Configure PyPI's trusted publisher for this repository and release.yml. Both
++automatic and manual publication first use the official PyPI action's trusted
++exchange and attested upload. Only a failed attempt with a supplied
++PYPI_API_TOKEN reaches token publication; a final mandatory outcome gate fails
++if neither upload succeeded. No helper exports or logs a selected password.
++PyPI has no safe public non-mutating upload-token
++validation API: preflight reports a supplied fallback as unknown, and the real
++PyPI action or Twine upload must authenticate it and fail fatally if rejected.
++An invalid unused secret cannot override a successful trusted exchange.
++The standalone publish_to_pypi.py shares selection in GitHub Actions; local
++TWINE_PASSWORD token uploads remain Python-only. --dry-run remains available.
