@@ -790,3 +790,26 @@ validation, as the user requests for checks requiring human configuration.
 No credentials are invented or copied from the local host. The full failed
 workflow log is retained losslessly in a task-local gzip with its raw hash;
 the complete 1,249-line failed-job excerpt is retained for the checkpoint.
+
+A metadata-only read of repository and environment secrets confirms that none
+of those five required names is configured. No secret values are requested or
+recorded. This rules out an existing environment credential that merely needs
+to be connected to the release job; production lifecycle qualification still
+requires the repository owner's missing configuration.
+
+The full published `40c181367` cycle is now terminal: 20 active runs succeed,
+including both complete pipelines and both Nix matrices; nine earlier draft-only
+runs are historical skips. All 20 complete workflow logs are downloaded, hashed
+and reviewed: 776,189 raw lines and 9,914 diagnostic matches. The second pipeline
+has the same diagnostic-category counts as the first, with no new error. Both
+pipelines retain six compiler-cache summaries with zero request/read/write
+errors. The completed review window has no inline comments or submitted reviews
+and no additional conversation feedback.
+
+The indexed `continuation-20261205/integration-cycle-three.tar` retains run/job
+metadata, all diagnostic inventories and reviewed classifications, artifact
+identities, the exact ELF record, upstream follow-ups, complete release-verifier
+output, focused checks, and the complete failed main release-job excerpt.
+Original full-workflow logs remain losslessly retained task-local with their
+raw hashes. This closes the predecessor's receiving cycle; the subsequent
+combined main integration still needs its own complete CI and review evidence.

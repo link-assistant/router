@@ -436,3 +436,21 @@ complete failed-job excerpt. Historical v1.28.1 assets remain unfinished too.
 The merged-source focused results are 67 issue Node cases, 17 scope cases and
 13 workflow cases after the negative-fixture refinement; receiving CI for the
 combined source remains required after its coordinated checkpoint push.
+
+Confirm the release configuration block with metadata-only repository and
+environment secret inventory: none of the five required names is present.
+Retain only availability and required-name matches, never secret values.
+There is no configured environment credential to wire into the workflow.
+Keep this acceptance criterion unfinished and the PR unmerged.
+
+Close the complete `40c181367` receiving inventory before the coordinated push:
+20 active runs pass; nine earlier draft-only runs are historical skips. Both
+complete pipelines and both four-system Nix matrices pass. Download and review
+all 20 full logs (776,189 lines, 9,914 matches) with exact raw hashes. No new
+error appears; both pipelines retain six zero-error compiler-cache summaries.
+The full review window has no new conversation, inline or submitted feedback.
+Retain complete inventories, classifications, artifact identities, upstream
+follow-ups and focused checks in the indexed third-cycle archive. Publish the
+reviewed main merge and complete repair batch only after this terminal inventory.
+The next head's complete receiving cycle remains required; keep all production
+configuration, historical assets and visible upstream diagnostics unfinished.
