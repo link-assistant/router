@@ -1,0 +1,14 @@
+✔ analysis keeps both original regression assertions and restores every byte (15.698064ms)
+✔ an unreviewed second source prevents every source mutation (2.789267ms)
+✔ restoration refuses changed source or receipt without partially restoring (6.86722ms)
+✔ symlink sources cannot redirect analysis writes (4.005625ms)
+✔ native verification preserves the exact targets and restores after compiler failure (3.719094ms)
+✔ CI keeps full analysis, the fatal result gate, original native tests and view verification (192.985265ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 337.652828
