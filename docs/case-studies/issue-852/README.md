@@ -742,3 +742,51 @@ passes all 217 default-branch version-tag page checks and verifies v1.30.0
 checksums, both image architectures, package identities and exact tag-bound
 attestations. This is actual current-head verification of available releases,
 not evidence that the pending historical v1.28.1 assets have been published.
+
+The first complete [pipeline at `40c181367`](https://github.com/link-assistant/router/actions/runs/47505229981)
+passes all four manual JavaScript stages, native lint, coverage, all three native
+platforms and the release package build/check. Each native platform preserves
+the original full sweep and passes the additional analysis-view assertions.
+All 17 automatic workflows have completed successfully at least once, alongside
+the read-only release verifier; the duplicate ready-event pipeline and Nix run
+still need their terminal results before the whole head cycle is complete.
+
+All four original CodeQL artifacts retain their upload counts: Actions 12,
+Python 1, Rust 148 and JavaScript 119, with no warning/error extraction
+notifications. Original-artifact gate replays pass; this is retained-artifact
+evidence, not a new extraction of the subsequent main integration. The bounded
+Nix collector records 12 installed ELF files and locates both diagnostics in
+the component and aggregate `librustc_driver-4f6ebaf8368ebbbd.so`. Symbol ordinal
+14041, `rust_metadata_rustc_driver_9b159dfeacae0fd8`, refers to section 48 despite
+each file having only 44 sections. The exact immutable file hashes and CI
+artifact are reported in [patchelf#686](https://github.com/NixOS/patchelf/issues/686#issuecomment-7436088304).
+The installed metadata defect remains visible; this does not establish whether
+it originates in the upstream Rust distribution or a prior packaging rewrite.
+
+The 18 completed workflow logs retain 466,900 original lines and 5,127 diagnostic
+matches with full raw hashes. Review finds only the documented upstream notices,
+expected negative cases and printed commands. All six pipeline cache reporters
+show zero request, read and write errors. A collector regression now covers
+nonzero counters in both the legacy label-first report and the current
+count-first summary; the exact predecessor fails and the repair passes. All
+five evidence-tool cases pass. Rescanning the retained logs adds no error.
+
+The merged main source passes 67 focused issue Node cases and 17 scope cases;
+the refined import-closure negatives then pass all 13 workflow cases. Configured
+hook equivalents pass before each local commit without a hook bypass. These
+small source checks do not qualify the combined published head: its own complete
+receiving cycle and review window remain required, with results recorded in the
+PR description. No local Rust tool or full build runs.
+
+Main `a5b9e5088` has a separate, explicit release-configuration block. Its
+[pipeline](https://github.com/link-assistant/router/actions/runs/47506581123/job/145643634533)
+fails only `Require macOS lifecycle credentials before release` (full log lines
+286846–286847). All five required secrets are absent: `ROUTER_SSH_TARGET`,
+`ROUTER_SSH_KEY`, `ROUTER_SSH_KNOWN_HOSTS`, `ROUTER_REMOTE_ADDRESS` and
+`ROUTER_HOST_CLI_TOKEN`. The error instructs the repository owner to configure
+them under Settings > Secrets and variables > Actions, then run the release
+again. Preserve this fatal main-only release precondition and successful PR
+validation, as the user requests for checks requiring human configuration.
+No credentials are invented or copied from the local host. The full failed
+workflow log is retained losslessly in a task-local gzip with its raw hash;
+the complete 1,249-line failed-job excerpt is retained for the checkpoint.

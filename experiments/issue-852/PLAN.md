@@ -408,3 +408,31 @@ The merged source remains UNVERIFIED; the published head stays `40c181367`
 until its entire current cycle is inventoried. Its read-only release-verification
 run `47505553256` passes all 217 tag-page checks, v1.30.0 checksums and tag-bound
 provenance; this does not establish historical v1.28.1 artifact publication.
+
+The first full `40c181367` pipeline now passes, including native lint, coverage,
+all three native sweeps, the additional analysis forms and package build/check.
+All 17 automatic workflows plus the read-only release verifier have a successful
+run; duplicate ready-event pipeline/Nix runs remain in progress. Do not publish
+the local main integration until this entire head cycle is terminal.
+
+Retain all original CodeQL counts (12/1/148/119), zero extraction warning/error
+notifications, and successful original-artifact replays. The ELF collector
+locates both warnings in installed rustc driver copies: ordinal 14041 references
+section 48 in 44-section files. Publish exact hashes upstream; preserve the
+visible defect and distinguish installed-file evidence from its unknown origin.
+All 18 complete logs are hashed and reviewed (466,900 lines, 5,127 matches).
+The six pipeline cache reporters show zero request/read/write errors. Draft the
+collector's missing count-first/legacy-read counter recognition and independent
+positive/zero cases before checking it. The exact predecessor fails; all five
+current evidence-tool cases pass. A lossless rescan adds no diagnostic.
+
+Main's separate completed pipeline `47506581123` fails only its explicit macOS
+lifecycle secret precondition. Full raw log lines 286846–286847 identify all five
+absent settings and give the required repository configuration path. Preserve
+that actionable main-only failure and green PR validation; do not fabricate
+credentials, weaken lifecycle checks or claim production release qualification.
+Retain the complete failed log as verified lossless gzip plus its hash and the
+complete failed-job excerpt. Historical v1.28.1 assets remain unfinished too.
+The merged-source focused results are 67 issue Node cases, 17 scope cases and
+13 workflow cases after the negative-fixture refinement; receiving CI for the
+combined source remains required after its coordinated checkpoint push.
