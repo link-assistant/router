@@ -430,6 +430,9 @@ original log and line numbering. Original tracked recovery logs are preserved.
 Fragments are capped at 480 KiB; template members are bundled to keep the
 pull-request file count below GitHub's 300-file diff limit. This changes evidence
 transport only, without removing source, logs, licenses or import ancestry.
+Four existing evidence containers are recompressed at gzip level nine, reducing
+their total by eight fragments. Every original raw size and SHA256 is preserved;
+read-back verification confirms the same payload before old fragments are removed.
 
 ## Verification record
 

@@ -286,3 +286,9 @@ exempt a new fingerprint or changed source. Receiving CI for this new manifest
 remains required. Before collecting more logs, verify the sixth archive's full
 raw hash and all 76 member hashes, then remove only four exact inactive /tmp
 duplicates (32,375,703 bytes); every original byte remains in committed parts.
+
+Recompress four existing evidence containers at gzip level nine and retain the
+480 KiB fragment limit. Verify each complete raw size/hash and reassembled gzip
+before removing eight superseded fragments; preserve every original metadata
+field and member. This keeps the complete source and next receiving evidence
+reviewable within the GitHub diff limit. No source or original log byte changes.
