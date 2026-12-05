@@ -1,0 +1,28 @@
+[
+  {
+    "alert": 254,
+    "ref": "refs/pull/851/merge",
+    "commit_sha": "f675e004b98aefff75f83ac3e45ef962840d1abe",
+    "state": "open",
+    "location": {
+      "path": "js/test/native-codex-loopback-draft.test.mjs",
+      "start_line": 20,
+      "end_line": 20,
+      "start_column": 284,
+      "end_column": 301
+    }
+  },
+  {
+    "alert": 255,
+    "ref": "refs/pull/851/merge",
+    "commit_sha": "f675e004b98aefff75f83ac3e45ef962840d1abe",
+    "state": "open",
+    "location": {
+      "path": "js/test/native-codex-loopback-draft.test.mjs",
+      "start_line": 20,
+      "end_line": 20,
+      "start_column": 284,
+      "end_column": 301
+    }
+  }
+]

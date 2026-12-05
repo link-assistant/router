@@ -1,0 +1,42 @@
+{
+  "id": 145369888457,
+  "run_id": 47404202913,
+  "run_attempt": 1,
+  "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5",
+  "name": "JavaScript first (same commit) / JavaScript fully green",
+  "status": "completed",
+  "conclusion": "success",
+  "started_at": "2026-12-04T21:28:03Z",
+  "completed_at": "2026-12-04T21:28:06Z",
+  "runner_id": 1000326739,
+  "runner_name": "GitHub Actions 1000326739",
+  "labels": [
+    "ubuntu-24.04"
+  ],
+  "steps": [
+    {
+      "name": "Set up job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 1,
+      "started_at": "2026-12-04T21:28:04Z",
+      "completed_at": "2026-12-04T21:28:04Z"
+    },
+    {
+      "name": "Require every active development stage; report suspended checks",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 2,
+      "started_at": "2026-12-04T21:28:04Z",
+      "completed_at": "2026-12-04T21:28:04Z"
+    },
+    {
+      "name": "Complete job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 3,
+      "started_at": "2026-12-04T21:28:04Z",
+      "completed_at": "2026-12-04T21:28:04Z"
+    }
+  ]
+}

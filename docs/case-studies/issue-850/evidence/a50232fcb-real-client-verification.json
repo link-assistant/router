@@ -1,0 +1,15 @@
+{
+  "head": "a50232fcb3e17684d900804ab48ede58b65918a5",
+  "tested_merge": "b0809cdc1642ea2542ba2f8b0b4518ef29539a4e",
+  "run": 47404202481,
+  "download_count": 5,
+  "downloaded_bytes": 12999,
+  "main": {
+    "id": 15890663145,
+    "passed": 15,
+    "failed": 0,
+    "credentialed_cases_skipped": 1,
+    "complete": false
+  },
+  "metadata_file": "a50232fcb-real-clients-artifacts.json"
+}

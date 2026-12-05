@@ -1,0 +1,38 @@
+[
+  {
+    "number": 255,
+    "rule": "js/clear-text-cookie",
+    "path": "js/test/native-codex-loopback-draft.test.mjs",
+    "line": 20
+  },
+  {
+    "number": 254,
+    "rule": "js/client-exposed-cookie",
+    "path": "js/test/native-codex-loopback-draft.test.mjs",
+    "line": 20
+  },
+  {
+    "number": 35,
+    "rule": "js/clear-text-cookie",
+    "path": "parity/fixtures/server/server.test.mjs",
+    "line": 33
+  },
+  {
+    "number": 34,
+    "rule": "js/clear-text-cookie",
+    "path": "parity/fixtures/server/native-service.test.mjs",
+    "line": 41
+  },
+  {
+    "number": 26,
+    "rule": "js/client-exposed-cookie",
+    "path": "parity/fixtures/server/server.test.mjs",
+    "line": 33
+  },
+  {
+    "number": 25,
+    "rule": "js/client-exposed-cookie",
+    "path": "parity/fixtures/server/native-service.test.mjs",
+    "line": 41
+  }
+]

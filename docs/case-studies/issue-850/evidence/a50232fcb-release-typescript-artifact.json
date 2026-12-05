@@ -1,0 +1,20 @@
+{
+  "id": 15890387145,
+  "node_id": "MDg6QXJ0aWZhY3QxNTg5MDM4NzE0NQ==",
+  "name": "node-case-deadlines-typescript-b0809cdc1642ea2542ba2f8b0b4518ef29539a4e",
+  "size_in_bytes": 121779,
+  "url": "https://api.github.com/repos/link-assistant/router/actions/artifacts/15890387145",
+  "archive_download_url": "https://api.github.com/repos/link-assistant/router/actions/artifacts/15890387145/zip",
+  "expired": false,
+  "digest": "sha256:6d0876ac09ef93d7a1a25f56ccbf92a10c8781d4612bc119343d39b7931faa9c",
+  "created_at": "2026-12-04T21:13:41Z",
+  "updated_at": "2026-12-04T21:13:41Z",
+  "expires_at": "2026-12-11T21:13:40Z",
+  "workflow_run": {
+    "id": 47404202913,
+    "repository_id": 1185907113,
+    "head_repository_id": 1185907113,
+    "head_branch": "issue-850-7dfee6cbe694",
+    "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5"
+  }
+}

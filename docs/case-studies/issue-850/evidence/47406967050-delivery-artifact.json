@@ -1,0 +1,17 @@
+{
+  "id": 15881938767,
+  "name": "delivery-state",
+  "size_in_bytes": 653,
+  "digest": "sha256:fefb1a689fb65250f0cf5b4faec730543119e4bcb9945dddab6896e5db90f5fd",
+  "expired": false,
+  "workflow_run": {
+    "id": 47406967050,
+    "repository_id": 1185907113,
+    "head_repository_id": 1185907113,
+    "head_branch": "main",
+    "head_sha": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b"
+  },
+  "created_at": "2026-12-04T19:55:18Z",
+  "expires_at": "2027-03-04T19:18:46Z",
+  "archive_download_url": "https://api.github.com/repos/link-assistant/router/actions/artifacts/15881938767/zip"
+}

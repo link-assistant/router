@@ -1,0 +1,8 @@
+{
+  "number": 834,
+  "title": "Scheduled workflow failing: Merged Source Delivery",
+  "url": "https://github.com/link-assistant/router/issues/834",
+  "updatedAt": "2026-12-04T19:57:45Z",
+  "body": "<!-- router-schedule: delivery.yml -->\n<!-- run: 255.1 -->\n\nThe latest observed scheduled run [255, attempt 1](https://github.com/link-assistant/router/actions/runs/47406967050) did not pass.\n\n- `javascript` — `success`\n- `delivery` — `failure`\n\nGitHub Actions updates this issue after each scheduled run.",
+  "comments": []
+}

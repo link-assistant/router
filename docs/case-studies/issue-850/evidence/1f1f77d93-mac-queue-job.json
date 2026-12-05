@@ -1,0 +1,18 @@
+{
+  "id": 145255700855,
+  "run_id": 47392175973,
+  "run_attempt": 1,
+  "head_sha": "1f1f77d9322c0af9a6ff4232b780a3dd5837ed37",
+  "name": "Test (macos-26)",
+  "runner_id": 0,
+  "runner_name": "",
+  "status": "completed",
+  "conclusion": "cancelled",
+  "started_at": "2026-12-04T18:07:25Z",
+  "completed_at": "2026-12-04T18:23:29Z",
+  "html_url": "https://github.com/link-assistant/router/actions/runs/47392175973/job/145255700855",
+  "labels": [
+    "macos-26"
+  ],
+  "steps": []
+}
