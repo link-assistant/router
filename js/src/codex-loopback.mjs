@@ -29,8 +29,50 @@ async function stopOwned(path,saved){
 }
 async function startOwned(path,origin,port,caCert=null){
  const nonce=randomUUID().replaceAll('-',''),env={[MARKER]:'1',ROUTER_CODEX_BRIDGE_STATE:path,ROUTER_CODEX_BRIDGE_UPSTREAM:origin,ROUTER_CODEX_BRIDGE_NONCE:nonce,ROUTER_CODEX_BRIDGE_PORT:String(port)};if(caCert!==null)env.ROUTER_CODEX_BRIDGE_CA=caCert;if(process.platform==='win32')for(const key of ['SystemRoot','WINDIR','TEMP','TMP'])if(process.env[key])env[key]=process.env[key];
+ const tracing = (process.env.ROUTER_CODEX_BRIDGE_TRACE ?? process.env.RUNNER_DEBUG) === '1';
+ const started = tracing ? performance.now() : 0;
  const child=spawn(process.execPath,[SELF],{env,stdio:'ignore',detached:process.platform!=='win32',windowsHide:true});let exited=false;child.once('exit',()=>{exited=true;});child.once('error',()=>{exited=true;});child.unref();const deadline=Date.now()+5000;
- try{while(Date.now()<deadline){let saved;try{saved=await readState(path);}catch{saved=null;}if(saved&&saved.state.pid===child.pid&&saved.state.nonce===nonce&&saved.state.upstream_origin===origin&&(saved.state.ca_cert_path??null)===caCert&&await probe(saved.state))return {...saved,child};if(exited)throw clientFailure('Codex bridge child failed before ownership verification');await sleep(25);}throw clientFailure('Codex bridge startup deadline exceeded');}catch(error){if(!exited)await terminateSpawned(child);const saved=await readState(path).catch(()=>null);if(saved&&saved.state.pid===child.pid&&saved.state.nonce===nonce)await removeMatching(path,saved);throw error;}
+ let phase = 'waiting-for-state';
+ const trace = (result) => {
+  if (!tracing) return;
+  try {
+   // Record only the outcome, phase and timing. The state contains private data.
+   process.stderr.write(JSON.stringify({event: 'router-codex-bridge-startup', result, phase,
+    elapsedMs: Math.round(performance.now() - started)})+'\n');
+  } catch {
+   // Keep diagnostic sink failures outside the ownership and cleanup path.
+  }
+ };
+ try {
+  while (Date.now() < deadline) {
+   let saved;
+   try {
+    saved = await readState(path);
+    phase = 'waiting-for-state';
+   } catch {
+    saved = null;
+    phase = 'state-unreadable';
+   }
+   if (saved) {
+    const owned = saved.state.pid === child.pid && saved.state.nonce === nonce &&
+      saved.state.upstream_origin === origin && (saved.state.ca_cert_path ?? null) === caCert;
+    phase = owned ? 'ownership-probe' : 'state-owner-mismatch';
+    if (owned && await probe(saved.state)) {
+     trace('ready');
+     return {...saved, child};
+    }
+   }
+   if (exited) throw clientFailure('Codex bridge child failed before ownership verification');
+   await sleep(25);
+  }
+  throw clientFailure('Codex bridge startup deadline exceeded');
+ } catch (error) {
+  trace(exited ? 'child-failed' : Date.now() >= deadline ? 'deadline' : 'error');
+  if (!exited) await terminateSpawned(child);
+  const saved = await readState(path).catch(() => null);
+  if (saved && saved.state.pid === child.pid && saved.state.nonce === nonce) await removeMatching(path, saved);
+  throw error;
+ }
 }
 async function terminateSpawned(child){
  if(!child||child.exitCode!==null||child.signalCode!==null)return;child.kill('SIGTERM');let deadline=Date.now()+3000;while(child.exitCode===null&&child.signalCode===null&&Date.now()<deadline)await sleep(25);if(child.exitCode===null&&child.signalCode===null){child.kill('SIGKILL');deadline=Date.now()+1000;while(child.exitCode===null&&child.signalCode===null&&Date.now()<deadline)await sleep(25);if(child.exitCode===null&&child.signalCode===null)throw clientFailure('Owned newly spawned Codex child did not exit after termination');}

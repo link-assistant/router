@@ -1,0 +1,34 @@
+{
+  "id": 144512119720,
+  "run_id": 47178843468,
+  "html_url": "https://github.com/link-assistant/router/actions/runs/47178843468/job/144512119720",
+  "head_sha": "8baa0ad30ced95e5fef686358735ac684115ce3a",
+  "status": "completed",
+  "conclusion": "success",
+  "steps": [
+    {
+      "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "conclusion": "success",
+      "started_at": "2026-12-03T19:02:49Z",
+      "completed_at": "2026-12-03T19:14:26Z"
+    },
+    {
+      "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "conclusion": "success",
+      "started_at": "2026-12-03T19:14:52Z",
+      "completed_at": "2026-12-03T19:14:53Z"
+    }
+  ],
+  "annotations": [
+    {
+      "annotation_level": "failure",
+      "title": "",
+      "message": "protocol error: bad pack header"
+    },
+    {
+      "annotation_level": "failure",
+      "title": "",
+      "message": "RPC failed; curl 92 HTTP/2 stream 3 was not closed cleanly: CANCEL (err 8)"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "tested_merge": "62be5a0d0209d0609c283593019472299b5ab8ad",
+  "pr_head": "7683f3de8657d2883cec16c889290e8835892caa",
+  "parents": [
+    "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+    "7683f3de8657d2883cec16c889290e8835892caa"
+  ],
+  "tree": "a7c40b882f2a0f3dbf7f54f429df30c226ee86d4",
+  "changed_paths": 424,
+  "changed_paths_from_preceding_tested_merge": 1,
+  "pushed_at": "2026-12-05T00:04:49Z"
+}

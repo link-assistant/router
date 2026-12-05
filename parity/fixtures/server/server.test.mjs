@@ -30,7 +30,7 @@ test('unsupported bridge fields fail explicitly while native fields pass through
 });
 test('local upstream HTTP receives selected credential and no client cookie or bearer', async t => {
   let received;
-  const upstream = createServer(async (req, res) => { let raw = ''; for await (const chunk of req) raw += chunk; received = { headers: req.headers, body: JSON.parse(raw), url: req.url }; res.writeHead(200, { 'content-type': 'application/json', 'set-cookie': 'secret=value', 'x-request-id': 'trace-1' }); res.end(JSON.stringify(chat)); });
+  const upstream = createServer(async (req, res) => { let raw = ''; for await (const chunk of req) raw += chunk; received = { headers: req.headers, body: JSON.parse(raw), url: req.url }; res.writeHead(200, { 'content-type': 'application/json', 'set-cookie': 'secret=value; HttpOnly; Secure', 'x-request-id': 'trace-1' }); res.end(JSON.stringify(chat)); });
   await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => { upstream.close(resolve); upstream.closeIdleConnections?.(); }));
   const router = createNativeRouter({ core: core({ candidates: () => [{ ...candidate, baseUrl: `http://127.0.0.1:${upstream.address().port}` }] }) });

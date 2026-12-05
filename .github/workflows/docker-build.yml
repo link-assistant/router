@@ -3,22 +3,6 @@ name: Docker Runtime Build
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'Cargo.toml'
-      - 'rust/Cargo.toml'
-      - 'Cargo.lock'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'rust/benches/**'
-      - 'rust/tests/**'
-      - 'rust/examples/**'
-      - 'rust/src/**'
-      - '**/*.rs'
-      - 'ui/dist/**'
-      - 'docs/provider-evidence/**'
-      - 'scripts/docker-cache-targets.py'
-      - 'experiments/issue-689/test_docker_cache.py'
-      - '.github/workflows/docker-build.yml'
   workflow_dispatch:
 
 permissions:
@@ -29,8 +13,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  javascript:
+  scope:
     if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
+    uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
+    with:
+      profile: docker-build.yml
+    permissions:
+      actions: read
+      contents: read
+
+  javascript:
+    needs: [scope]
+    if: ${{ (github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false') && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
@@ -70,7 +64,8 @@ jobs:
           load: true
           tags: router:pr-test
           cache-from: type=gha,scope=pr-runtime-amd64
-          cache-to: type=gha,mode=max,scope=pr-runtime-amd64
+          # A manual build on main can populate the cache shared with PRs.
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max,scope=pr-runtime-amd64' || '' }}
       - name: Check all shipped commands
         run: |
           docker run --rm router:pr-test --version

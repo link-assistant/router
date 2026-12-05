@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { auditWorkflows } from './check-js-first-workflows.mjs';
 import { isCiObserverJob } from './ci-observer-jobs.mjs';
+import { SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW, usesScope } from './ci-scope-policy.mjs';
 import { MANUAL_WORKFLOW, RUST_BLOCK, MANUAL_OUTPUTS, manualJobs } from './manual-development-policy.mjs';
 const require = createRequire(new URL('./ci/package.json', import.meta.url));
 const { parseDocument, stringify } = require('yaml');
@@ -25,6 +26,7 @@ export function auditManualDevelopment(sources) {
     } catch (error) { errors.push(`${name}: ${error.message}`); }
   }
   if (errors.length) return errors;
+  if (!documents.has(SCOPE_WORKFLOW)) errors.push(`${SCOPE_WORKFLOW}: complete source selection required`);
   const manual = documents.get(MANUAL_WORKFLOW);
   if (!manual || !isDeepStrictEqual(Object.keys(manual).sort(), ['cache-mode', 'jobs', 'name', 'on', 'permissions'])) {
     errors.push(`${MANUAL_WORKFLOW}: required reusable manual development workflow missing or unexpected fields`);
@@ -50,11 +52,11 @@ export function auditManualDevelopment(sources) {
   delete projected[MANUAL_WORKFLOW];
   const manualRef = `./.github/workflows/${MANUAL_WORKFLOW}`;
   for (const [name, workflow] of documents) {
-    if (name === MANUAL_WORKFLOW || name === 'javascript-first.yml') continue;
+    if ([MANUAL_WORKFLOW, 'javascript-first.yml', SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW].includes(name)) continue;
     if (workflow?.jobs?.javascript?.uses !== manualRef) errors.push(`${name}/javascript: temporary manual development caller required`);
     for (const [id, job] of Object.entries(workflow?.jobs ?? {})) {
       if (job.uses === manualRef) job.uses = './.github/workflows/javascript-first.yml';
-      if (id === 'javascript' || isCiObserverJob(name, id, job)) continue;
+      if (id === 'javascript' || id === 'scope' && usesScope(name, workflow.jobs) || isCiObserverJob(name, id, job)) continue;
       const condition = job.if;
       if (typeof condition !== 'string' || !condition.startsWith(RUST_BLOCK) || !condition.endsWith(')')) {
         errors.push(`${name}/${id}: explicit same-SHA Rust/release admission guard missing`);

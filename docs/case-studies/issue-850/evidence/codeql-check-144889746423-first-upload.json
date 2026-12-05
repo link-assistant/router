@@ -1,0 +1,9 @@
+{
+  "id": 144889746423,
+  "name": "CodeQL",
+  "status": "completed",
+  "conclusion": "neutral",
+  "head_sha": "d1977dd2949d37441ac52909f9729c2bc3203061",
+  "completed_at": "2026-12-04T07:18:32Z",
+  "summary": "**Warning**: Code scanning cannot determine the alerts introduced by this pull request, because 2 configurations present on `refs/heads/main` were not found:\n\n### Actions workflow (`security.yml`)\n\n* :hourglass:&nbsp;&nbsp;`.github/workflows/security.yml:codeql/language:javascript-typescript`\n* :hourglass:&nbsp;&nbsp;`.github/workflows/security.yml:codeql/language:rust`\n\n\n[View all branch alerts](/link-assistant/router/security/code-scanning?query=pr%3A851+tool%3ACodeQL+is%3Aopen)."
+}

@@ -139,7 +139,11 @@ class Distributions(unittest.TestCase):
 
     def test_retry_requires_exact_tag_repository_workflow_and_successful_gates(self):
         record = {'head_sha': 'commit', 'path': '.github/workflows/release.yml', 'repository': {'full_name': 'link-assistant/router'}, 'head_branch': 'v1.18.2', 'event': 'workflow_dispatch'}
-        jobs = [{'name': name, 'conclusion': 'success'} for name in ['Verify published release provenance', 'Verify macOS client lifecycle']]
+        lifecycle_step = {'name': 'Exercise shipped host CLI against the forwarded router', 'conclusion': 'success'}
+        jobs = [
+            {'name': 'Verify published release provenance', 'conclusion': 'success'},
+            {'name': 'Verify macOS client lifecycle', 'conclusion': 'success', 'steps': [lifecycle_step]},
+        ]
         retry.validate_run(record, jobs, 'link-assistant/router', '1.18.2', 'commit')
         for key, bad in [('head_sha', 'other'), ('path', 'other.yml'), ('head_branch', 'main'), ('event', 'pull_request')]:
             with self.subTest(key=key), self.assertRaises(ValueError):
@@ -147,6 +151,10 @@ class Distributions(unittest.TestCase):
         for conclusion in ['skipped', 'failure', None]:
             with self.subTest(conclusion=conclusion), self.assertRaises(ValueError):
                 retry.validate_run(record, [jobs[0], {**jobs[1], 'conclusion': conclusion}], 'link-assistant/router', '1.18.2', 'commit')
+        legacy_step = {'name': 'Run the host CLI lifecycle against the forwarded router', 'conclusion': 'success'}
+        for steps in [[], [{**lifecycle_step, 'conclusion': 'skipped'}], [lifecycle_step, lifecycle_step], [legacy_step]]:
+            with self.subTest(steps=steps), self.assertRaisesRegex(ValueError, 'Exercise shipped host CLI'):
+                retry.validate_run(record, [jobs[0], {**jobs[1], 'steps': steps}], 'link-assistant/router', '1.18.2', 'commit')
 
     def test_workflow_supports_existing_assets_and_exact_hash_checks(self):
         workflow = (ROOT/'.github/workflows/release.yml').read_text()

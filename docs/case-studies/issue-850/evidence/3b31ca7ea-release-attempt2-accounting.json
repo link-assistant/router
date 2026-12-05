@@ -1,0 +1,120 @@
+{
+  "actual_started_at": "2026-12-04T17:22:21Z",
+  "actual_jobs": [
+    {
+      "name": "Test (macos-26)",
+      "id": 145227380292,
+      "conclusion": "success",
+      "started_at": "2026-12-04T17:22:28Z",
+      "completed_at": "2026-12-04T17:44:33Z"
+    },
+    {
+      "name": "Build Package",
+      "id": 145241377938,
+      "conclusion": "success",
+      "started_at": "2026-12-04T17:44:35Z",
+      "completed_at": "2026-12-04T17:54:06Z"
+    },
+    {
+      "name": "Report pipeline outcome and prerequisites",
+      "id": 145247404304,
+      "conclusion": "success",
+      "started_at": "2026-12-04T17:54:09Z",
+      "completed_at": "2026-12-04T17:54:12Z"
+    }
+  ],
+  "actual_runner_seconds": 1899,
+  "inherited_successful": [
+    {
+      "name": "scope / Select checks from the event diff",
+      "id": 145227370339,
+      "started_at": "2026-12-04T16:17:24Z",
+      "completed_at": "2026-12-04T16:17:32Z"
+    },
+    {
+      "name": "JavaScript first (same commit) / typescript",
+      "id": 145227372387,
+      "started_at": "2026-12-04T16:24:47Z",
+      "completed_at": "2026-12-04T16:26:51Z"
+    },
+    {
+      "name": "JavaScript first (same commit) / lint",
+      "id": 145227372618,
+      "started_at": "2026-12-04T16:24:46Z",
+      "completed_at": "2026-12-04T16:27:55Z"
+    },
+    {
+      "name": "JavaScript first (same commit) / node-tests",
+      "id": 145227372901,
+      "started_at": "2026-12-04T16:25:06Z",
+      "completed_at": "2026-12-04T16:26:19Z"
+    },
+    {
+      "name": "JavaScript first (same commit) / bun-tests",
+      "id": 145227372902,
+      "started_at": "2026-12-04T16:24:24Z",
+      "completed_at": "2026-12-04T16:26:14Z"
+    },
+    {
+      "name": "JavaScript first (same commit) / JavaScript fully green",
+      "id": 145227375415,
+      "started_at": "2026-12-04T16:35:51Z",
+      "completed_at": "2026-12-04T16:35:55Z"
+    },
+    {
+      "name": "Version Modification Check",
+      "id": 145227376855,
+      "started_at": "2026-12-04T16:36:16Z",
+      "completed_at": "2026-12-04T16:38:44Z"
+    },
+    {
+      "name": "Tunnel Image Smoke Test",
+      "id": 145227377506,
+      "started_at": "2026-12-04T16:37:43Z",
+      "completed_at": "2026-12-04T16:39:03Z"
+    },
+    {
+      "name": "Detect Changes",
+      "id": 145227377623,
+      "started_at": "2026-12-04T16:36:16Z",
+      "completed_at": "2026-12-04T16:36:35Z"
+    },
+    {
+      "name": "Dependency Audit",
+      "id": 145227379484,
+      "started_at": "2026-12-04T16:41:08Z",
+      "completed_at": "2026-12-04T16:45:56Z"
+    },
+    {
+      "name": "Lint and Format Check",
+      "id": 145227379667,
+      "started_at": "2026-12-04T16:41:11Z",
+      "completed_at": "2026-12-04T16:48:55Z"
+    },
+    {
+      "name": "Changelog Fragment Check",
+      "id": 145227380628,
+      "started_at": "2026-12-04T16:38:41Z",
+      "completed_at": "2026-12-04T16:41:06Z"
+    },
+    {
+      "name": "Test (windows-latest)",
+      "id": 145227381947,
+      "started_at": "2026-12-04T16:43:00Z",
+      "completed_at": "2026-12-04T17:05:05Z"
+    },
+    {
+      "name": "Test (ubuntu-24.04)",
+      "id": 145227382402,
+      "started_at": "2026-12-04T16:50:03Z",
+      "completed_at": "2026-12-04T17:02:10Z"
+    },
+    {
+      "name": "Test Coverage",
+      "id": 145227382748,
+      "started_at": "2026-12-04T16:45:20Z",
+      "completed_at": "2026-12-04T16:58:30Z"
+    }
+  ],
+  "inherited_typescript_artifact_id": 15861758580
+}

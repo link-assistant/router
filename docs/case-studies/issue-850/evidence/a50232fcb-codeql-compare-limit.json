@@ -1,0 +1,38 @@
+{
+  "head": "a50232fcb3e17684d900804ab48ede58b65918a5",
+  "tested_merge": "b0809cdc1642ea2542ba2f8b0b4518ef29539a4e",
+  "actual_paths": 425,
+  "compare_api": {
+    "base": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+    "files_returned": 300,
+    "first_file": ".github/workflows/benchmarks.yml",
+    "last_file": "docs/case-studies/issue-850/evidence/jobs-47033944009.json",
+    "merge_base": "14360b554cfdb70a2e71e6b9a09c8d4176c0f61b",
+    "status": "ahead",
+    "total_commits": 99
+  },
+  "source_run": 47404202442,
+  "raw_warning_lines": {
+    "python": 1115,
+    "javascript": 3817,
+    "rust": 36259,
+    "actions": 38759
+  },
+  "actions_direct_log": {
+    "job": 145370134900,
+    "overlay_line": 1088,
+    "prepare_line": 1089,
+    "warning_line": 1090
+  },
+  "action_sha": "915412ff23e8b7659517e607487dbeae018f2934",
+  "feature_flag_source_lines": [
+    133,
+    137,
+    452,
+    459,
+    507,
+    513
+  ],
+  "upstream_issue": "https://github.com/github/codeql-action/issues/4378",
+  "rust_template_issue": "https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/302"
+}

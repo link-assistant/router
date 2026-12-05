@@ -61,12 +61,25 @@ env:
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
   RUSTFLAGS: -Dwarnings
+  # Native tests can run more than ten minutes after the last compiler request.
+  # Preserve daemon counters for the longest job that reports them (45 minutes).
+  SCCACHE_IDLE_TIMEOUT: '2700'
   # CARGO_REGISTRY_TOKEN is set only on the publishing steps, never here: a
   # workflow-level secret reaches every job, pull request tests included (issue #648).
   DOCKERHUB_IMAGE: konard/link-assistant-router
 
 jobs:
+  scope:
+    uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
+    with:
+      profile: release.yml
+    permissions:
+      actions: read
+      contents: read
+
   javascript:
+    needs: [scope]
+    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
@@ -93,24 +106,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          sparse-checkout: scripts/ci-scope.mjs
+          sparse-checkout-cone-mode: false
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with:
-          toolchain: 1.100.1
-
-      - name: Install rust-script
-        run: bash scripts/install-ci-cargo-tool.sh rust-script
-
-      - name: Detect changes
+      - name: Detect inputs from the complete event diff
         id: changes
-        env:
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          GITHUB_EVENT_ACTION: ${{ github.event.action }}
-          GITHUB_BEFORE_SHA: ${{ github.event.before }}
-        run: rust-script scripts/detect-code-changes.rs
+        run: node scripts/ci-scope.mjs --release-inputs
 
   # === CHANGELOG CHECK - only runs on PRs with code changes ===
   # Docs-only PRs (./docs folder, markdown files) don't require changelog fragments
@@ -218,7 +219,7 @@ jobs:
     # Note: always() is required because detect-changes is skipped on workflow_dispatch,
     # and without always(), this job would also be skipped even though its condition includes workflow_dispatch.
     # See: https://github.com/actions/runner/issues/491
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ( github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.any-code-changed == 'true' || needs.detect-changes.outputs.docs-changed == 'true' || needs.detect-changes.outputs.workflow-changed == 'true' )))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && ( github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.detect-changes.result == 'success' )))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -238,21 +239,28 @@ jobs:
       - name: Install rust-script
         run: bash scripts/install-ci-cargo-tool.sh rust-script
 
-      # Compilation-level cache, complementing the artifact cache below.
-      # `actions/cache` is keyed on `Cargo.lock`, so a single dependency bump
-      # misses the whole `target/` directory; sccache keys on each compilation
-      # unit and still hits. Its GHA backend stores in the same Actions cache,
-      # so no extra infrastructure is involved.
+      # Use sccache for compiler output and the shared cache below for
+      # downloaded Cargo dependencies.
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: v0.20.1
+          disable_annotations: true
 
       # Scoped to this job rather than the workflow: a job without the step
       # above has no `sccache` binary, and `RUSTC_WRAPPER` pointing at a missing
       # executable fails every cargo invocation outright.
       - name: Route compilation through sccache
+        id: sccache
+        shell: bash
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            # Keep shared reads and store cache misses only on this runner.
+            printf '%s\n' SCCACHE_MULTILEVEL_CHAIN=disk,gha SCCACHE_CACHE_SIZE=512M \
+              SCCACHE_GHA_RW_MODE=READ_ONLY SCCACHE_SKIP_CACHE_CHECK=true >> "$GITHUB_ENV"
+          fi
 
       # The test matrix owns this cache, and pull requests only restore it.
       - name: Restore the cache shared with Rust tests
@@ -261,10 +269,9 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-test-dependencies-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-
+            ${{ runner.os }}-cargo-test-dependencies-
 
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -297,10 +304,22 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26.13.1'
-          cache: npm
-          cache-dependency-path: |
-            ui/package-lock.json
-            experiments/issue-781/package-lock.json
+          package-manager-cache: false
+      - name: Locate the npm cache
+        if: ${{ !cancelled() && steps.privacy-node.outcome == 'success' }}
+        id: npm-cache-path
+        shell: bash
+        run: |
+          cache_path=$(npm config get cache)
+          cache_arch=$(node -p 'process.arch')
+          printf 'path=%s\narch=%s\n' "$cache_path" "$cache_arch" >> "$GITHUB_OUTPUT"
+      - name: Restore the shared npm cache
+        if: ${{ !cancelled() && steps.npm-cache-path.outcome == 'success' }}
+        id: npm-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-cache-path.outputs.path }}
+          key: node-cache-${{ runner.os }}-${{ steps.npm-cache-path.outputs.arch }}-npm-${{ hashFiles('ui/package-lock.json', 'experiments/issue-781/package-lock.json') }}
       - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
         if: ${{ !cancelled() && steps.privacy-node.outcome == 'success' }}
 
@@ -380,6 +399,17 @@ jobs:
           rust-script --test scripts/check-workflow-tools.rs
           rust-script scripts/check-workflow-tools.rs
 
+      - name: Save the npm cache on main
+        if: github.ref == 'refs/heads/main' && steps.npm-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-cache-path.outputs.path }}
+          key: ${{ steps.npm-cache.outputs.cache-primary-key }}
+
+      - name: Report compiler cache statistics
+        if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}
+        run: node scripts/ci-sccache-stats.mjs
+
   # === DEPENDENCY AUDIT ===
   # A fresh advisory can affect an unchanged tree. Audit it on a schedule and
   # require a successful audit before creating a release or publishing a tag.
@@ -396,6 +426,15 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Stage committed dependency declarations
+        id: audit-inputs
+        shell: bash
+        run: |
+          inputs="$RUNNER_TEMP/router-audit-inputs"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bash scripts/audit-ci-lockfiles.sh snapshot "$GITHUB_SHA" "$inputs"
+          printf 'ROUTER_AUDIT_INPUTS=%s\n' "$inputs" >> "$GITHUB_ENV"
+
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
@@ -408,14 +447,23 @@ jobs:
       # so no extra infrastructure is involved.
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: v0.20.1
+          disable_annotations: true
 
       # Scoped to this job rather than the workflow: a job without the step
       # above has no `sccache` binary, and `RUSTC_WRAPPER` pointing at a missing
       # executable fails every cargo invocation outright.
       - name: Route compilation through sccache
+        id: sccache
+        shell: bash
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            printf '%s\n' SCCACHE_MULTILEVEL_CHAIN=disk,gha SCCACHE_CACHE_SIZE=512M \
+              SCCACHE_GHA_RW_MODE=READ_ONLY SCCACHE_SKIP_CACHE_CHECK=true >> "$GITHUB_ENV"
+          fi
 
       - name: Cache cargo registry
         id: cargo-cache
@@ -447,11 +495,12 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '26.13.1'
+          package-manager-cache: false
       - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
         if: ${{ !cancelled() && steps.audit-node.outcome == 'success' }}
 
       - name: Audit JavaScript and TypeScript dependencies
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.audit-inputs.outcome == 'success' }}
         run: bash scripts/audit-ci-lockfiles.sh npm
 
       - name: Setup Python for dependency audit
@@ -462,7 +511,7 @@ jobs:
           python-version: '3.15.2'
 
       - name: Audit locked Python dependencies
-        if: ${{ !cancelled() && steps.audit-python.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.audit-inputs.outcome == 'success' && steps.audit-python.outcome == 'success' }}
         run: |
           python3 -m pip install uv==0.13.10
           bash scripts/audit-ci-lockfiles.sh python
@@ -476,6 +525,10 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin
           key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
+
+      - name: Report compiler cache statistics
+        if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}
+        run: node scripts/ci-sccache-stats.mjs
 
   # === TEST ===
   # Test runs independently of changelog check
@@ -512,22 +565,29 @@ jobs:
         with:
           toolchain: 1.100.1
 
-      # Compilation-level cache, complementing the artifact cache below.
-      # `actions/cache` is keyed on `Cargo.lock`, so a single dependency bump
-      # misses the whole `target/` directory; sccache keys on each compilation
-      # unit and still hits. Its GHA backend stores in the same Actions cache,
-      # so no extra infrastructure is involved.
+      # Use sccache for compiler output and cache Cargo downloads separately.
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: v0.20.1
+          disable_annotations: true
 
       # Scoped to this job rather than the workflow: a job without the step
       # above has no `sccache` binary, and `RUSTC_WRAPPER` pointing at a missing
       # executable fails every cargo invocation outright.
       - name: Route compilation through sccache
+        id: sccache
+        shell: bash
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            printf '%s\n' SCCACHE_MULTILEVEL_CHAIN=disk,gha SCCACHE_CACHE_SIZE=512M \
+              SCCACHE_GHA_RW_MODE=READ_ONLY SCCACHE_SKIP_CACHE_CHECK=true >> "$GITHUB_ENV"
+          fi
 
+      # sccache retains compiler output. A second debug archive exhausted
+      # the Linux runner's disk while compressing the cache.
       - name: Cache cargo registry
         id: cargo-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -535,16 +595,28 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-test-dependencies-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-
+            ${{ runner.os }}-cargo-test-dependencies-
 
       # --no-fail-fast still fails the step, but runs every test binary so one
       # CI run reports all failing targets instead of stopping at the first.
       - name: Run tests
         if: runner.os != 'Windows'
         run: cargo test --locked --all-features --verbose --no-fail-fast
+
+      - name: Set up Node for the macOS lifecycle fixture
+        if: runner.os == 'macOS'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26.13.1'
+          package-manager-cache: false
+
+      - name: Test the macOS release lifecycle with native binaries
+        if: runner.os == 'macOS'
+        env:
+          ROUTER_LIFECYCLE_TEST_PACKAGE: ${{ github.workspace }}/target/debug
+        run: node --test scripts/test/release-macos-lifecycle.test.mjs
 
       - name: Repeat default-parallel wrapper sweep tests
         if: runner.os != 'Windows'
@@ -743,8 +815,11 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            target
           key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
+
+      - name: Report compiler cache statistics
+        if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}
+        run: node scripts/ci-sccache-stats.mjs
 
   # === COVERAGE ===
   # Instrument once on Linux; platform-specific behavior remains covered by the test matrix.
@@ -890,14 +965,23 @@ jobs:
       # so no extra infrastructure is involved.
       - name: Set up sccache
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: v0.20.1
+          disable_annotations: true
 
       # Scoped to this job rather than the workflow: a job without the step
       # above has no `sccache` binary, and `RUSTC_WRAPPER` pointing at a missing
       # executable fails every cargo invocation outright.
       - name: Route compilation through sccache
+        id: sccache
+        shell: bash
         run: |
           echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
           echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            printf '%s\n' SCCACHE_MULTILEVEL_CHAIN=disk,gha SCCACHE_CACHE_SIZE=512M \
+              SCCACHE_GHA_RW_MODE=READ_ONLY SCCACHE_SKIP_CACHE_CHECK=true >> "$GITHUB_ENV"
+          fi
 
       - name: Cache cargo registry
         id: cargo-cache
@@ -927,6 +1011,10 @@ jobs:
             target
           key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
+      - name: Report compiler cache statistics
+        if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}
+        run: node scripts/ci-sccache-stats.mjs
+
   # === AUTO RELEASE ===
   # Automatic release on push to main using changelog fragments
   # This job automatically bumps version based on fragments in changelog.d/
@@ -934,7 +1022,7 @@ jobs:
     name: Auto Release
     needs: [javascript, lint, test, build, audit]
     outputs:
-      should-release: ${{ steps.check.outputs.should_release }}
+      should-release: ${{ steps.check.outputs.should_release == 'true' && steps.version.outputs.superseded != 'true' }}
       release-version: ${{ steps.current_version.outputs.version }}
     # Note: always() ensures consistent behavior with other jobs that depend on jobs using always().
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'recover')) && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.audit.result == 'success'))
@@ -971,17 +1059,27 @@ jobs:
           RECOVER_DELIVERY: ${{ github.event.inputs.release_mode == 'recover' }}
         run: rust-script scripts/check-release-needed.rs
 
+      - name: Require macOS lifecycle credentials before release
+        if: steps.check.outputs.should_release == 'true'
+        env:
+          ROUTER_SSH_TARGET: ${{ secrets.ROUTER_SSH_TARGET }}
+          ROUTER_SSH_KEY: ${{ secrets.ROUTER_SSH_KEY }}
+          ROUTER_SSH_KNOWN_HOSTS: ${{ secrets.ROUTER_SSH_KNOWN_HOSTS }}
+          ROUTER_REMOTE_ADDRESS: ${{ secrets.ROUTER_REMOTE_ADDRESS }}
+          ROUTER_HOST_CLI_TOKEN: ${{ secrets.ROUTER_HOST_CLI_TOKEN }}
+        run: bash scripts/check-release-lifecycle-secrets.sh
+
       - name: Collect changelog and bump version
         id: version
         if: steps.check.outputs.should_release == 'true' && steps.check.outputs.skip_bump != 'true'
         env:
           BUMP_TYPE: ${{ steps.bump_type.outputs.bump_type }}
         run: |
-          rust-script scripts/version-and-commit.rs --bump-type "$BUMP_TYPE"
+          rust-script scripts/version-and-commit.rs --bump-type "$BUMP_TYPE" --expected-main-sha "$GITHUB_SHA"
 
       - name: Get current version
         id: current_version
-        if: steps.check.outputs.should_release == 'true'
+        if: steps.check.outputs.should_release == 'true' && steps.version.outputs.superseded != 'true'
         # Version creation changes HEAD. No Rust executes again until the new
         # immutable tag commit has passed release-javascript below.
         run: |
@@ -1023,6 +1121,15 @@ jobs:
       - name: Configure git
         run: rust-script scripts/git-config.rs
 
+      - name: Require macOS lifecycle credentials before release
+        env:
+          ROUTER_SSH_TARGET: ${{ secrets.ROUTER_SSH_TARGET }}
+          ROUTER_SSH_KEY: ${{ secrets.ROUTER_SSH_KEY }}
+          ROUTER_SSH_KNOWN_HOSTS: ${{ secrets.ROUTER_SSH_KNOWN_HOSTS }}
+          ROUTER_REMOTE_ADDRESS: ${{ secrets.ROUTER_REMOTE_ADDRESS }}
+          ROUTER_HOST_CLI_TOKEN: ${{ secrets.ROUTER_HOST_CLI_TOKEN }}
+        run: bash scripts/check-release-lifecycle-secrets.sh
+
       - name: Collect changelog fragments
         run: rust-script scripts/collect-changelog.rs
 
@@ -1031,7 +1138,14 @@ jobs:
         env:
           BUMP_TYPE: ${{ github.event.inputs.bump_type }}
           DESCRIPTION: ${{ github.event.inputs.description }}
-        run: rust-script scripts/version-and-commit.rs --bump-type "$BUMP_TYPE" --description "$DESCRIPTION"
+        run: |
+          rust-script scripts/version-and-commit.rs --bump-type "$BUMP_TYPE" --description "$DESCRIPTION" --expected-main-sha "$GITHUB_SHA"
+
+      - name: Report a superseded instant release
+        if: steps.version.outputs.superseded == 'true'
+        run: |
+          echo '::error::Main advanced after validation. Dispatch Instant Release again from the current main branch.'
+          exit 1
 
       # Tagged source is built only after release-javascript, never immediately
       # after a version commit that has not passed the JavaScript checks.
@@ -1320,19 +1434,21 @@ jobs:
       RELEASE_VERSION: ${{ needs.auto-release.outputs.release-version || needs.manual-release.outputs.release-version || needs.prepare-registry-retry.outputs.release-version }}
       RELEASE_MODE: ${{ inputs.release_mode }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-      - id: source
+      - name: Resolve the exact tag to a commit
+        id: source
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$RELEASE_MODE" = publish ]; then
             RELEASE_VERSION="${GITHUB_REF_NAME#v}"
           fi
-          git fetch --force --tags --quiet
-          sha="$(git rev-parse --verify "refs/tags/v${RELEASE_VERSION}^{commit}")"
+          # A fully qualified tag resolves to a commit without downloading the repository.
+          sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/v${RELEASE_VERSION}" --jq .sha)"
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "GitHub did not return a commit for release tag v${RELEASE_VERSION}" >&2
+            exit 1
+          fi
           if [ "$RELEASE_MODE" = publish ] && [ "$sha" != "$GITHUB_SHA" ]; then
             echo "Release tag moved from the audited commit $GITHUB_SHA to $sha" >&2
             exit 1
@@ -1356,6 +1472,8 @@ jobs:
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-javascript.outputs.rust_allowed == 'true' && needs.resolve-release-source.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
     env:
       RELEASE_SHA: ${{ needs.resolve-release-source.outputs.sha }}
     steps:
@@ -1364,15 +1482,6 @@ jobs:
         env:
           AUDIT_RESULT: ${{ needs.audit.result }}
         run: test "$AUDIT_RESULT" = success
-      - name: Check out the separately gated release source
-        if: env.RELEASE_SHA != github.sha
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ needs.resolve-release-source.outputs.sha }}
-          persist-credentials: false
-      - name: Verify the audited commit
-        if: env.RELEASE_SHA != github.sha
-        run: test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
       - name: Check out audited tooling from the workflow commit
         if: env.RELEASE_SHA != github.sha
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -1387,6 +1496,17 @@ jobs:
             scripts/ci/cargo-tools/cargo-audit/Cargo.lock
             scripts/ci/cargo-tools/faster-hex-std.patch
           sparse-checkout-cone-mode: false
+      - name: Stage the exact release dependency declarations
+        if: env.RELEASE_SHA != github.sha
+        shell: bash
+        run: |
+          cd .router-ci-tools
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$RELEASE_SHA"
+          inputs="$RUNNER_TEMP/router-audit-inputs"
+          bash scripts/audit-ci-lockfiles.sh snapshot "$RELEASE_SHA" "$inputs"
+          printf 'ROUTER_AUDIT_INPUTS=%s\n' "$inputs" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         if: env.RELEASE_SHA != github.sha
         with:
@@ -1395,6 +1515,7 @@ jobs:
         if: env.RELEASE_SHA != github.sha
         with:
           node-version: '26.13.1'
+          package-manager-cache: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         if: env.RELEASE_SHA != github.sha
         with:
@@ -1421,7 +1542,7 @@ jobs:
           exit "$status"
 
   release-preflight:
-    name: Prove registry access before tagged packaging
+    name: Check release credentials before tagged packaging
     needs: [javascript, release-javascript, resolve-release-source, release-audit]
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v'))))
     runs-on: ubuntu-24.04
@@ -1435,7 +1556,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          sparse-checkout: scripts/release-preflight.mjs
+          sparse-checkout: |
+            scripts/check-release-lifecycle-secrets.sh
+            scripts/release-preflight.mjs
           sparse-checkout-cone-mode: false
       - name: Exchange crates.io identity before testing its publish scope
         id: preflight-crates-auth
@@ -1447,11 +1570,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           CARGO_REGISTRY_TOKEN: ${{ steps.preflight-crates-auth.outputs.token || (vars.CRATES_IO_TOKEN_FALLBACK == 'true' && (secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN)) || '' }}
+      - name: Require macOS lifecycle credentials before release
+        if: ${{ !cancelled() }}
+        env:
+          ROUTER_SSH_TARGET: ${{ secrets.ROUTER_SSH_TARGET }}
+          ROUTER_SSH_KEY: ${{ secrets.ROUTER_SSH_KEY }}
+          ROUTER_SSH_KNOWN_HOSTS: ${{ secrets.ROUTER_SSH_KNOWN_HOSTS }}
+          ROUTER_REMOTE_ADDRESS: ${{ secrets.ROUTER_REMOTE_ADDRESS }}
+          ROUTER_HOST_CLI_TOKEN: ${{ secrets.ROUTER_HOST_CLI_TOKEN }}
+        run: bash scripts/check-release-lifecycle-secrets.sh
 
   create-github-release:
     name: Prepare GitHub Prerelease
-    needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, auto-release, manual-release]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v') && needs.release-preflight.result == 'success')))))
+    # A tagged dispatch must finish its native matrix, lint and coverage
+    # before publication. Build Package already requires those results.
+    needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, build, auto-release, manual-release]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && needs.build.result == 'success' && ((needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v') && needs.release-preflight.result == 'success')))))
     outputs:
       release-version: ${{ steps.tag-commit.outputs.version }}
       release-commit: ${{ steps.tag-commit.outputs.commit }}
@@ -1511,21 +1645,13 @@ jobs:
       - name: Install rust-script
         run: bash .router-ci-tools/scripts/install-ci-cargo-tool.sh rust-script
 
-      # Surface orphan tags left by earlier runs *before* anything is published, so the
-      # log names them while they can still be fixed without a half-finished release.
-      # They only warn here: an unrelated historical orphan must not block today's images.
-      # The scheduled verify-releases workflow still fails hard on them.
-      - name: Report pre-existing release drift
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --historical-orphans warn
-
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: rust-script scripts/create-github-release.rs --release-version "${RELEASE_VERSION}" --repository "${{ github.repository }}" --crates-io-url "https://crates.io/crates/link-assistant-router" --docker-hub-url "https://hub.docker.com/r/konard/link-assistant-router" --prerelease true
 
-      # Scoped to the version just published: this run is responsible for that release only.
+      # Verify the newly created prerelease before packaging. Earlier orphan tags
+      # still warn here and fail the scheduled reconciliation workflow.
       - name: Verify GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1896,10 +2022,11 @@ jobs:
         shell: bash
         run: test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
 
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          toolchain: 1.100.1
+          node-version: '26.13.1'
+          package-manager-cache: false
 
       - name: Download and verify the published darwin-arm64 asset
         shell: bash
@@ -1922,33 +2049,28 @@ jobs:
           dist/package/with-router --help >/dev/null
 
       - name: Forward the remote router to a localhost port
-        id: forward
         shell: bash
         env:
           ROUTER_SSH_TARGET: ${{ secrets.ROUTER_SSH_TARGET }}
           ROUTER_SSH_KEY: ${{ secrets.ROUTER_SSH_KEY }}
+          ROUTER_SSH_KNOWN_HOSTS: ${{ secrets.ROUTER_SSH_KNOWN_HOSTS }}
           ROUTER_REMOTE_ADDRESS: ${{ secrets.ROUTER_REMOTE_ADDRESS }}
         run: |
-          if [ -z "$ROUTER_SSH_TARGET" ] || [ -z "$ROUTER_SSH_KEY" ] || [ -z "$ROUTER_REMOTE_ADDRESS" ]; then
-            echo "SSH secrets are absent; skipping the remote lifecycle."
-            echo "forwarded=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$ROUTER_SSH_KEY" > ~/.ssh/router_release
-          chmod 600 ~/.ssh/router_release
-          ssh-keyscan -H "${ROUTER_SSH_TARGET#*@}" >> ~/.ssh/known_hosts
-          ssh -i ~/.ssh/router_release -f -N -o ExitOnForwardFailure=yes \
-            -L "18080:${ROUTER_REMOTE_ADDRESS}" "$ROUTER_SSH_TARGET"
-          echo "forwarded=true" >> "$GITHUB_OUTPUT"
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$ROUTER_SSH_KEY" > "$ssh_dir/identity"
+          printf '%s\n' "$ROUTER_SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -F /dev/null -i "$ssh_dir/identity" -f -N \
+            -o BatchMode=yes -o ConnectTimeout=15 -o ExitOnForwardFailure=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            -L "127.0.0.1:18080:${ROUTER_REMOTE_ADDRESS}" -- "$ROUTER_SSH_TARGET"
 
-      - name: Run the host CLI lifecycle against the forwarded router
-        if: steps.forward.outputs.forwarded == 'true'
+      - name: Exercise shipped host CLI against the forwarded router
         env:
-          ROUTER_HOST_CLI_TESTS: "1"
           ROUTER_HOST_CLI_URL: http://127.0.0.1:18080
           ROUTER_HOST_CLI_TOKEN: ${{ secrets.ROUTER_HOST_CLI_TOKEN }}
-        run: cargo test --locked --test host_client_lifecycle_test -- --nocapture
+        run: node scripts/check-release-macos-lifecycle.mjs dist/package
 
   # Retry existing, attested distributions using current release logic. Never
   # rebuild assets or rewrite the old tag to repair publisher configuration.
@@ -2202,6 +2324,7 @@ jobs:
       - build
       - auto-release
       - manual-release
+      - resolve-release-source
       - release-javascript
       - release-audit
       - release-preflight
@@ -2223,8 +2346,8 @@ jobs:
             echo
             jq --raw-output 'to_entries[] | "- \(.key): \(.value.result)"' <<< "$CHECK_RESULTS"
           } >> "$GITHUB_STEP_SUMMARY"
-          if jq --exit-status 'any(to_entries[]; .value.result == "failure" or .value.result == "cancelled")' <<< "$CHECK_RESULTS" >/dev/null; then
-            echo '::notice::A prerequisite failed or was cancelled. The summary identifies its job; jobs that depend on it may have skipped.'
+          if jq --exit-status 'any(.[]; .result != "success" and .result != "skipped")' <<< "$CHECK_RESULTS" >/dev/null; then
+            echo '::notice::A prerequisite did not pass. The summary lists each job and its result.'
           elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
             echo '::notice::Pull request validation does not publish releases. Review the individual results for checks skipped by path.'
           elif [[ "$GITHUB_EVENT_NAME" == schedule ]]; then

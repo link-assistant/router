@@ -1,0 +1,10 @@
+{
+  "source_head": "cb69c9fd30c4a21d21418af587023d868d656ac0",
+  "cleanup_head": "7683f3de8657d2883cec16c889290e8835892caa",
+  "changed_paths": 1,
+  "removed": {
+    "path": ".gitkeep",
+    "mode": "100644",
+    "blob": "7e798e833cf3430532e23b3ca6b134970e61efc1"
+  }
+}

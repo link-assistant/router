@@ -1,0 +1,58 @@
+{
+  "id": 145290298445,
+  "run_id": 47404202913,
+  "run_attempt": 1,
+  "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5",
+  "name": "scope / Select checks from the event diff",
+  "status": "completed",
+  "conclusion": "success",
+  "started_at": "2026-12-04T20:29:28Z",
+  "completed_at": "2026-12-04T20:29:46Z",
+  "runner_id": 1000326135,
+  "labels": [
+    "ubuntu-24.04"
+  ],
+  "steps": [
+    {
+      "name": "Set up job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 1,
+      "started_at": "2026-12-04T20:29:29Z",
+      "completed_at": "2026-12-04T20:29:32Z"
+    },
+    {
+      "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 2,
+      "started_at": "2026-12-04T20:29:32Z",
+      "completed_at": "2026-12-04T20:29:38Z"
+    },
+    {
+      "name": "Record workflow selection",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 3,
+      "started_at": "2026-12-04T20:29:38Z",
+      "completed_at": "2026-12-04T20:29:43Z"
+    },
+    {
+      "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 6,
+      "started_at": "2026-12-04T20:29:43Z",
+      "completed_at": "2026-12-04T20:29:43Z"
+    },
+    {
+      "name": "Complete job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 7,
+      "started_at": "2026-12-04T20:29:43Z",
+      "completed_at": "2026-12-04T20:29:43Z"
+    }
+  ],
+  "html_url": "https://github.com/link-assistant/router/actions/runs/47404202913/job/145290298445"
+}

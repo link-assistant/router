@@ -1,0 +1,9 @@
+{
+  "id": 144889746423,
+  "name": "CodeQL",
+  "status": "completed",
+  "conclusion": "success",
+  "head_sha": "d1977dd2949d37441ac52909f9729c2bc3203061",
+  "completed_at": "2026-12-04T07:18:32Z",
+  "summary": "[View all branch alerts](/link-assistant/router/security/code-scanning?query=pr%3A851+tool%3ACodeQL+is%3Aopen)."
+}

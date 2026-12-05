@@ -1,0 +1,89 @@
+{
+  "repo": "linksplatform/Collections.Methods",
+  "initial": {
+    "id": 145252178714,
+    "run_id": 47393290327,
+    "run_attempt": 1,
+    "head_sha": "3d5d77c7afe4d78b97dba7d2b4b6f7cbc5e4feac",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "started_at": "2026-12-04T18:01:49Z",
+    "completed_at": "2026-12-04T18:17:41Z",
+    "runner_id": 0,
+    "labels": [
+      "xcode-27"
+    ],
+    "steps": [],
+    "html_url": "https://github.com/linksplatform/Collections.Methods/actions/runs/47393290327/job/145252178714"
+  },
+  "retry": {
+    "id": 145262705290,
+    "run_id": 47393290327,
+    "run_attempt": 2,
+    "head_sha": "3d5d77c7afe4d78b97dba7d2b4b6f7cbc5e4feac",
+    "status": "completed",
+    "conclusion": "success",
+    "started_at": "2026-12-04T18:23:14Z",
+    "completed_at": "2026-12-04T18:24:29Z",
+    "runner_id": 1000021805,
+    "labels": [
+      "xcode-27"
+    ],
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run linksplatform/Collections.Methods/.github/actions/setup-tools@54033c22260df20f8e22b426f58249b48e7dc0cb",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Install current LLVM compiler",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Build and run the tests",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Count the virtual calls of the static and dynamic methods",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Post Run linksplatform/Collections.Methods/.github/actions/setup-tools@54033c22260df20f8e22b426f58249b48e7dc0cb",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "html_url": "https://github.com/linksplatform/Collections.Methods/actions/runs/47393290327/job/145262705290"
+  },
+  "annotations": [
+    {
+      "annotation_level": "failure",
+      "title": "",
+      "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+    }
+  ],
+  "upstream_comment": "https://github.com/actions/runner-images/issues/15291#issuecomment-7420316234"
+}

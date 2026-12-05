@@ -264,8 +264,17 @@ fn main() {
             .push("release publication must not wait for a disposable Docker build".to_string());
     }
 
-    if !workflow.contains("create-github-release:\n    name: Prepare GitHub Prerelease\n    needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, auto-release, manual-release]") {
-        failures.push("GitHub prereleases must be prepared from the immutable release tag".to_string());
+    let prerelease = workflow
+        .split_once("\n  create-github-release:\n")
+        .and_then(|(_, rest)| rest.split_once("\n  publish-release-artifacts:"))
+        .map(|(job, _)| job);
+    if !prerelease.is_some_and(|job| {
+        job.contains("needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, build, auto-release, manual-release]")
+            && job.contains("needs.release-audit.result == 'success' && needs.build.result == 'success' && ((")
+    }) {
+        failures.push(
+            "GitHub prereleases must use the immutable release tag and require native package validation".to_string(),
+        );
     }
 
     if !workflow.contains("rust-script --test scripts/check-github-releases.rs") {

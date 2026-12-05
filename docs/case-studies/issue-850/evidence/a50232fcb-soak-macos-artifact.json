@@ -1,0 +1,20 @@
+{
+  "id": 15896446227,
+  "node_id": "MDg6QXJ0aWZhY3QxNTg5NjQ0NjIyNw==",
+  "name": "soak-macos-15",
+  "size_in_bytes": 6701,
+  "url": "https://api.github.com/repos/link-assistant/router/actions/artifacts/15896446227",
+  "archive_download_url": "https://api.github.com/repos/link-assistant/router/actions/artifacts/15896446227/zip",
+  "expired": false,
+  "digest": "sha256:79aaad119cc9a0742748a745fdfa11c2e012357923469952344807ce1e70151c",
+  "created_at": "2026-12-04T22:20:58Z",
+  "updated_at": "2026-12-04T22:20:58Z",
+  "expires_at": "2027-03-04T19:03:10Z",
+  "workflow_run": {
+    "id": 47404202472,
+    "repository_id": 1185907113,
+    "head_repository_id": 1185907113,
+    "head_branch": "issue-850-7dfee6cbe694",
+    "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5"
+  }
+}

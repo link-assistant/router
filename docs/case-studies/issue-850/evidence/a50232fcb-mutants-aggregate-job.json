@@ -1,0 +1,42 @@
+{
+  "id": 145336754141,
+  "run_id": 47404202479,
+  "run_attempt": 1,
+  "head_sha": "a50232fcb3e17684d900804ab48ede58b65918a5",
+  "name": "JavaScript first (same commit) / JavaScript fully green",
+  "status": "completed",
+  "conclusion": "success",
+  "started_at": "2026-12-04T20:56:27Z",
+  "completed_at": "2026-12-04T20:56:30Z",
+  "runner_id": 1000326297,
+  "labels": [
+    "ubuntu-24.04"
+  ],
+  "steps": [
+    {
+      "name": "Set up job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 1,
+      "started_at": "2026-12-04T20:56:28Z",
+      "completed_at": "2026-12-04T20:56:28Z"
+    },
+    {
+      "name": "Require every active development stage; report suspended checks",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 2,
+      "started_at": "2026-12-04T20:56:28Z",
+      "completed_at": "2026-12-04T20:56:29Z"
+    },
+    {
+      "name": "Complete job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 3,
+      "started_at": "2026-12-04T20:56:29Z",
+      "completed_at": "2026-12-04T20:56:29Z"
+    }
+  ],
+  "html_url": "https://github.com/link-assistant/router/actions/runs/47404202479/job/145336754141"
+}
