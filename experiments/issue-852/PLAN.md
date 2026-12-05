@@ -330,3 +330,13 @@ focused checks. No local Rust, compilation or dependency installation.
 New continuation changes are UNVERIFIED until the checks execute. An analysis
 view is limited to these two constant expressions, not whole-Rust translation
 or proof that the original extractor supports these syntax forms.
+
+The first integrated CI cycle finds two lint-stage test-integration errors:
+the new scope test uses the wrong argument shape, and main's conditional-analysis
+assertion predates the full-analysis repair. Both are drafted together. Also
+draft a supported Linux Nix UID override: select an unused contiguous range
+inside the existing system UID policy for the installer's unchanged builder
+count. Retain the verified installer, daemon, all platforms and host policy.
+Draft independent policy/collision/refusal/wiring cases before executing them.
+This Nix workaround is UNVERIFIED by receiving CI. Wait for the complete first
+integration cycle before publishing repairs.

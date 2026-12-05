@@ -28,6 +28,7 @@ const gateTools = new Set([
   'scripts/parity-check-budgets.mjs',
   'scripts/release-lifecycle-probe.mjs',
   'scripts/codeql-rust-analysis-view.mjs',
+  'scripts/prepare-nix-build-users.mjs',
   'experiments/issue-852/verify-codeql-analysis-view.mjs',
   'scripts/run-node-tests.mjs',
   'scripts/sync-rust-assets.mjs',

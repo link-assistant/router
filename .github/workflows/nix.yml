@@ -54,6 +54,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Select unused Nix build-user IDs within the host system policy
+        if: runner.os == 'Linux'
+        run: node scripts/prepare-nix-build-users.mjs
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         if: matrix.system != 'x86_64-darwin'
         with:

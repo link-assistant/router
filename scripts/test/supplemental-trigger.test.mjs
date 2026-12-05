@@ -37,7 +37,7 @@ test('scoped mutation triggers preserve schedules and dispatch while selecting t
   const expected = parse(archived.after).on;
   delete expected.pull_request.paths;
   assert.deepEqual(current.on, expected);
-  assert.equal(isRelevant('mutants.yml', 'scripts/prepare-mutation-target.py'), true);
+  assert.equal(isRelevant('mutants.yml', [{ path: 'scripts/prepare-mutation-target.py' }], 'pull_request'), true);
   assert.deepEqual(auditManualDevelopment(sources), []);
   for (const change of [
     doc => { doc.on.pull_request.paths = ['scripts/*.py']; },

@@ -649,3 +649,32 @@ source-reviewed reproductions from a separately executed native reproduction.
 Configured hook equivalents pass across the 992 staged integration paths before
 publication (Ruby YAML, Python AST/TOML, whitespace, EOF, size, conflict and Git
 diff checks). No hook bypass is used. Full same-SHA CI is still required.
+
+The first integration cycle at `ad83f2ffb` completes all 17 workflows: one
+success, nine draft-only skips and seven failures of the same JavaScript lint
+stage. Original complete failure logs and their raw hashes are retained in the
+indexed `continuation-20261205/integration-cycle-one.tar.gz` parts. Workflow
+policy log lines 1087–1111 identify both causes: the new supplemental test passed
+a string instead of change records, and main's conditional CodeQL assertion
+predates unconditional full analysis. Repair both tests; keep full analysis.
+No native job is admitted by this failed JavaScript gate. All 62 focused issue
+Node cases and the 16 standalone scope cases pass after the repair draft.
+The lockfile-dependent manual suite remains for receiving CI.
+
+Also draft a Linux Nix installer workaround for the reported
+[Nix UID policy mismatch](https://github.com/NixOS/nix/issues/16953). Select an
+unoccupied contiguous range within the existing `SYS_UID_MIN`/`SYS_UID_MAX`
+policy, preserving ordinary account IDs and the pinned action's two builders
+per CPU. Export only Nix's supported `NIX_FIRST_BUILD_UID`; do not change host
+policy, user accounts or the installer. Four independent policy, collision,
+refusal and workflow cases pass without running Nix or touching local accounts.
+All four platforms, verified installer, daemon and trust settings stay intact.
+Actual installation remains UNVERIFIED until receiving CI.
+
+Re-review the release audit's one exact Actions fingerprint after merging main:
+the workflow SHA is checked before fixed declarations are snapshotted from the
+owned immutable tag, tools execute only from the workflow checkout, dependency
+execution is intentional, permissions remain read-only and no caches are used.
+Bind the existing precise record to the reviewed current bytes and immutable
+source link. Other changed fixture reviews stay stale unless new analysis
+actually finds an occurrence; main now supplies Secure/HttpOnly fake cookies.
