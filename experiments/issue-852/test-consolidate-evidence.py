@@ -76,6 +76,20 @@ class EvidenceTransport(unittest.TestCase):
         self.assertIn('warning: diagnostic', row['text'])
         self.assertLess(len(row['text']), 4096)
 
+    def test_nonzero_cache_counters_remain_visible_in_both_report_formats(self):
+        # The current reporter prints counts before their labels; the pinned
+        # client's original text report puts labels before the counts.
+        for raw in [b'Cache write errors 10\n', b'Cache read errors 3\n',
+                    b'##[notice]60% hits (1108 hits, 748 misses), 0 request errors, 0 read errors, 1 write errors\n',
+                    b'L0 (disk): 518 hits, 748 writes, 12 write errors\n',
+                    b'0% hits (0 hits, 0 misses), 2 request errors, 0 read errors, 0 write errors\n',
+                    b'0% hits (0 hits, 0 misses), 0 request errors, 4 read errors, 0 write errors\n']:
+            self.assertEqual(WARNINGS.warning_record(raw, 17), {'line': 17, 'text': raw.decode().rstrip('\n')})
+        for raw in [b'Cache errors 0\n', b'Cache write errors 0\n', b'Cache read errors 0\n',
+                    b'60% hits (1108 hits, 748 misses), 0 request errors, 0 read errors, 0 write errors\n',
+                    b'L1 (ghac): 590 hits, 0 writes, 0 write errors\n']:
+            self.assertIsNone(WARNINGS.warning_record(raw, 18))
+
     def test_exact_payloads_names_and_import_ancestry_survive_repacking(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
