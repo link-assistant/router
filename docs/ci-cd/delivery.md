@@ -46,11 +46,13 @@ Conflicting partial artifact bytes require a reviewed resolution; recovery
 does not silently overwrite them. Keep the existing changelog-driven version
 process rather than editing Cargo versions in a PR.
 
-Verify GitHub Releases also lists older stable-version tags merged into `main`
-that still have draft or prerelease pages. An authorized publisher can review
-each immutable tag's audit, registry credentials and existing distribution
-before dispatching the tagged `publish` mode for an eligible version. Retain
-newer stable channels, and record a maintainer decision for abandoned versions.
+Verify GitHub Releases lists older stable-version tags merged into `main` when
+their release is still staged or their asset list is empty despite a native
+publication job at the immutable tag. An authorized publisher can review each
+tag's audit, registry credentials and existing distribution before dispatching
+tagged `publish` for eligible versions. Some older tags require a separate
+maintainer recovery decision because their workflows predate that mode.
+Preserve newer stable channels and record any decision to abandon a version.
 
 GitHub documents suppression of most events created with `GITHUB_TOKEN` and
 dispatch exceptions. This is one hypothesis for missing automatic handoff,

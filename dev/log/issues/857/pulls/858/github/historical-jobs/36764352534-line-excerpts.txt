@@ -1,0 +1,15 @@
+71080-Publish attested binaries (linux-arm64)	UNKNOWN STEP	2026-09-30T19:52:53.4140718Z ##[endgroup]
+71081:Publish attested binaries (linux-arm64)	UNKNOWN STEP	2026-09-30T19:52:53.4202330Z /home/runner/work/_temp/1b8e2e28-afb7-4b52-8020-ba603f73f6b3.sh: line 1: rust-script: command not found
+71082-Publish attested binaries (linux-arm64)	UNKNOWN STEP	2026-09-30T19:52:53.4217630Z ##[error]Process completed with exit code 127.
+--
+73092-Publish attested binaries (darwin-arm64)	UNKNOWN STEP	2026-09-30T19:57:41.2192230Z ##[endgroup]
+73093:Publish attested binaries (darwin-arm64)	UNKNOWN STEP	2026-09-30T19:57:41.3351480Z /Users/runner/work/_temp/d74ecad5-d2b0-46ee-92f1-410257754417.sh: line 1: rust-script: command not found
+73094-Publish attested binaries (darwin-arm64)	UNKNOWN STEP	2026-09-30T19:57:41.3391430Z ##[error]Process completed with exit code 127.
+--
+75115-Publish attested binaries (darwin-amd64)	UNKNOWN STEP	2026-09-30T19:58:15.3513450Z ##[endgroup]
+75116:Publish attested binaries (darwin-amd64)	UNKNOWN STEP	2026-09-30T19:58:15.4572090Z /Users/runner/work/_temp/e2ef40a0-5e22-4341-a11d-d12d6ece448b.sh: line 1: rust-script: command not found
+75117-Publish attested binaries (darwin-amd64)	UNKNOWN STEP	2026-09-30T19:58:15.4614250Z ##[error]Process completed with exit code 127.
+--
+77134-Publish attested binaries (linux-amd64)	UNKNOWN STEP	2026-09-30T19:51:41.3459609Z ##[endgroup]
+77135:Publish attested binaries (linux-amd64)	UNKNOWN STEP	2026-09-30T19:51:41.3527216Z /home/runner/work/_temp/4415aacc-b87a-452d-b168-46be30ebbb7c.sh: line 1: rust-script: command not found
+77136-Publish attested binaries (linux-amd64)	UNKNOWN STEP	2026-09-30T19:51:41.3537399Z ##[error]Process completed with exit code 127.
