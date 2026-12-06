@@ -67,15 +67,23 @@ and inspect the earliest failed job. If the run failed at **Check release
 credentials before tagged packaging**, a registry owner can repair the exact
 publisher identity or permissions listed in the [preflight guide](registry-publishers.md#tagged-release-preflight).
 If the run failed at a build, audit, or publication job, use that job's diagnostic
-to decide whether the same tag is retryable. Source or lockfile fixes require a
-new release tag.
+to decide whether the same tag is retryable. A fix to the source, lockfiles, or
+workflow committed in the tag requires a new release tag. The normal changelog
+release applies that fix and leaves the original tag and any staged assets intact.
+
+For `v1.31.0`, the tagged run passed registry preflight and reached macOS
+packaging. The pinned tool installer reported `toolchain_args[@]: unbound
+variable` under macOS system Bash, leaving `cargo cyclonedx` unavailable. A rerun
+of that tag still uses the original installer. The corrected workflow needs a
+new patch release. [Failed macOS packaging job](https://github.com/link-assistant/router/actions/runs/47669656664/job/146168165387)
 
 When a run may still be active, check the exact run before dispatching again.
 After fixing a retryable failure that occurred before the verified assets were
-ready, dispatch publication from the existing tag. For example, for `v1.31.0`:
+ready, set `RELEASE_VERSION` to the exact version and dispatch publication from
+its tag:
 
 ```bash
-gh workflow run release.yml --repo link-assistant/router --ref v1.31.0 \
+gh workflow run release.yml --repo link-assistant/router --ref "v${RELEASE_VERSION}" \
   -f release_mode=publish -f bump_type=patch
 ```
 

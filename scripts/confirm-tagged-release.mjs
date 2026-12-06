@@ -139,7 +139,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     });
     report(`Verified GitHub stable release and crates.io availability for v${version}.`);
   } catch (error) {
-    const message = `${error.message}. Inspect ${link} for the first failed prerequisite. For credential failures, follow docs/ci-cd/registry-publishers.md before retrying the existing tag.`;
+    const message = `${error.message}. Inspect ${link} for the first failed prerequisite. Follow the tagged recovery instructions in docs/ci-cd/troubleshooting.md.`;
     console.error(`::error::${message}`);
     if (summary) appendFileSync(summary, `${message}\n`);
     process.exitCode = 1;
