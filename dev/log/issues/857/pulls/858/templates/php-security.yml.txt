@@ -1,0 +1,124 @@
+name: Security
+
+# Continuous security auditing of the resolved dependency set, the workflow
+# files themselves, and every dependency change a pull request proposes.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, Monday mornings UTC, so a newly published advisory cannot sit
+    # unnoticed for longer than seven days even when nothing else runs.
+    - cron: '0 6 * * 1'
+
+# Never cancel an in-progress run on main; do cancel superseded PR runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-audit:
+    name: Audit Resolved Composer Dependencies
+    # actionlint 1.7.12 supports this same-commit reusable workflow syntax.
+    uses: ./.github/workflows/dependency-audit.yml # zizmor: ignore[self-repository]
+
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    env:
+      # The gate needs findings from the whole tree and extraction diagnostics.
+      CODEQL_ACTION_DIFF_INFORMED_QUERIES: "false"
+      CODEQL_ACTION_EXPORT_DIAGNOSTICS: "true"
+    strategy:
+      fail-fast: false
+      matrix:
+        # CodeQL has no PHP analyser, so the source cannot be scanned here
+        # (PHPStan and php-cs-fixer carry that load in the release pipeline);
+        # `actions` scans this repository's own workflow files, which is
+        # where a template's real attack surface lives.
+        language: [actions]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@2.40.0
+        with:
+          php-version: '8.5.12'
+          coverage: none
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          # Reruns and scheduled runs can target the same cache key.
+          trap-caching: false
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v4.39.5
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4.39.5
+        with:
+          output: ${{ runner.temp }}/codeql-results
+          upload: always
+
+      - name: Gate CodeQL results
+        env:
+          SARIF_REPORT: ${{ runner.temp }}/codeql-results/${{ matrix.language }}.sarif
+        run: php scripts/check-codeql-results.php "$SARIF_REPORT"
+
+  dependency-review:
+    name: Dependency Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure
+
+  # === PIPELINE STATUS ===
+  # GitHub reports jobs killed by timeout-minutes as cancelled. Observe every
+  # job so a timeout on main becomes a visible failure instead of a grey run,
+  # while a run superseded by a newer commit is recognised as expected churn
+  # (issue #9).
+  pipeline-status:
+    name: Pipeline Status
+    needs:
+      - dependency-audit
+      - codeql
+      - dependency-review
+    if: always()
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check aggregate pipeline status
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BRANCH_REF: ${{ github.head_ref || github.ref_name }}
+          GIT_REMOTE: ${{ github.event.pull_request.head.repo.clone_url || 'origin' }}
+        run: bash scripts/check-pipeline-status.sh
