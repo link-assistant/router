@@ -8,14 +8,14 @@
 //!
 //! ```cargo
 //! [dependencies]
-//! chrono = "0.4.45"
+//! time = { version = "=0.3.55", features = ["formatting", "macros"] }
 //! ```
 
 use std::env;
 use std::fs;
 use std::path::Path;
 use std::process::exit;
-use chrono::Utc;
+use time::{OffsetDateTime, macros::format_description};
 
 fn get_arg(name: &str) -> Option<String> {
     let args: Vec<String> = env::args().collect();
@@ -38,8 +38,10 @@ fn get_category(bump_type: &str) -> &'static str {
     }
 }
 
-fn generate_timestamp() -> String {
-    Utc::now().format("%Y%m%d%H%M%S").to_string()
+fn fragment_timestamp(now_utc: OffsetDateTime) -> String {
+    now_utc
+        .format(format_description!("[year][month][day][hour][minute][second]"))
+        .expect("UTC timestamp contains the fields used in the changelog fragment name")
 }
 
 fn main() {
@@ -53,7 +55,7 @@ fn main() {
     }
 
     let changelog_dir = "changelog.d";
-    let timestamp = generate_timestamp();
+    let timestamp = fragment_timestamp(OffsetDateTime::now_utc());
     let fragment_file = format!("{}/{}-manual-{}.md", changelog_dir, timestamp, bump_type);
 
     // Determine changelog category based on bump type
@@ -85,4 +87,15 @@ fn main() {
     println!();
     println!("Content:");
     println!("{}", fragment_content);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use time::macros::datetime;
+
+    #[test]
+    fn fragment_timestamp_keeps_fixed_width_utc_fields() {
+        assert_eq!(fragment_timestamp(datetime!(2024-02-29 03:04:05 UTC)), "20240229030405");
+    }
 }

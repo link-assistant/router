@@ -183,16 +183,15 @@ jobs:
           printf '%s/apache-maven-%s/bin\n' "$RUNNER_TEMP" "$version" >> "$GITHUB_PATH"
       - run: cargo build --locked --bins
       - run: python -m pip install uv==0.13.10
-      - name: Generate clients and check corrected generator diagnostics
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '26.13.1'
+          package-manager-cache: false
+      - name: Generate clients and check generator diagnostics
         shell: bash
         run: |
           bash scripts/generate-http-clients.sh 2>&1 | tee "$RUNNER_TEMP/openapi-generator.log"
-          if grep -Eq 'Type mixed not handled properly in setParameterExampleValue|Failed to get the schema name: null|string \(reserved word\) cannot be used as model name' "$RUNNER_TEMP/openapi-generator.log"; then
-            echo '::error::An OpenAPI generator warning covered by the Router adapters returned. See the generator output above.'
-            exit 1
-          else
-            test "$?" -eq 1
-          fi
+          node scripts/ci/check-openapi-generator-log.mjs "$RUNNER_TEMP/openapi-generator.log"
       - name: Add a Maven Central download endpoint for the generated Java client
         run: |
           settings="$RUNNER_TEMP/router-maven-settings.xml"

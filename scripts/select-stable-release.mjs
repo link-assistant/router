@@ -2,6 +2,17 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+export const stableVersionTag = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
+export function compareVersionTags(leftTag, rightTag) {
+  const left = leftTag.slice(1).split('.').map(BigInt);
+  const right = rightTag.slice(1).split('.').map(BigInt);
+  for (let index = 0; index < 3; index++) {
+    if (left[index] !== right[index]) return left[index] < right[index] ? -1 : 1;
+  }
+  return 0;
+}
+
 // Publication dates change when old release pages are repaired. Compare numeric
 // version components without Number's precision limit, and exclude staging pages.
 export function selectStableRelease(pages) {
@@ -10,15 +21,8 @@ export function selectStableRelease(pages) {
   }
   const releases = pages.flat().filter(release =>
     release?.draft === false && release.prerelease === false &&
-    /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(release.tag_name));
-  releases.sort((a, b) => {
-    const left = a.tag_name.slice(1).split('.').map(BigInt);
-    const right = b.tag_name.slice(1).split('.').map(BigInt);
-    for (let index = 0; index < 3; index++) {
-      if (left[index] !== right[index]) return left[index] > right[index] ? -1 : 1;
-    }
-    return 0;
-  });
+    stableVersionTag.test(release.tag_name));
+  releases.sort((a, b) => compareVersionTags(b.tag_name, a.tag_name));
   if (!releases.length) throw new Error('No stable published version found');
   return releases[0].tag_name.slice(1);
 }

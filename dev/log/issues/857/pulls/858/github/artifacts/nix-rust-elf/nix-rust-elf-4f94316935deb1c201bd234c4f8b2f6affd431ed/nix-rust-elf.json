@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "reports": [
+    {
+      "path": "/nix/store/9vjrzy0abbn40fl90mn2mxqrw44j7kbj-rustc-1.100.1-x86_64-unknown-linux-gnu/bin/rustc",
+      "bytes": 656696,
+      "sha256": "549…047",
+      "sectionCount": 32,
+      "symbolCount": 1251,
+      "invalidSymbols": []
+    },
+    {
+      "path": "/nix/store/9vjrzy0abbn40fl90mn2mxqrw44j7kbj-rustc-1.100.1-x86_64-unknown-linux-gnu/bin/rustdoc",
+      "bytes": 13054512,
+      "sha256": "9d3…da7",
+      "sectionCount": 34,
+      "symbolCount": 14936,
+      "invalidSymbols": []
+    },
+    {
+      "path": "/nix/store/9vjrzy0abbn40fl90mn2mxqrw44j7kbj-rustc-1.100.1-x86_64-unknown-linux-gnu/lib/libLLVM.so.23.1-rust-1.100.1-stable",
+      "bytes": 211923568,
+      "sha256": "667…f96",
+      "sectionCount": 43,
+      "symbolCount": 293551,
+      "invalidSymbols": []
+    },
+    {
+      "path": "/nix/store/9vjrzy0abbn40fl90mn2mxqrw44j7kbj-rustc-1.100.1-x86_64-unknown-linux-gnu/lib/librustc_driver-4f6ebaf8368ebbbd.so",
+      "bytes": 167660240,
+      "sha256": "98b…1f7",
+      "sectionCount": 44,
+      "symbolCount": 192723,
+      "invalidSymbols": [
+        {
+          "table": ".dynsym",
+          "ordinal": 14041,
+          "name": "rust_metadata_rustc_driver_9b159dfeacae0fd8",
+          "sectionIndex": 48
+        }
+      ]
+    },
+    {
+      "path": "/nix/store/9vjrzy0abbn40fl90mn2mxqrw44j7kbj-rustc-1.100.1-x86_64-unknown-linux-gnu/libexec/rust-analyzer-proc-macro-srv",
+      "bytes": 1605520,
+      "sha256": "62f…308",
+      "sectionCount": 34,
+      "symbolCount": 3154,
+      "invalidSymbols": []
+    },
+    {
+      "path": "/nix/store/jlcba7s9jhxq4fsgf0vhgh905rgz8qsz-rustfmt-preview-1.100.1-x86_64-unknown-linux-gnu/bin/cargo-fmt",
+      "bytes": 2090592,
+      "sha256": "c9c…698",
+      "sectionCount": 40,
+      "symbolCount": 2286,
+      "invalidSymbols": []
+    },
+    {
+      "path": "/nix/store/jlcba7s9jhxq4fsgf0vhgh905rgz8qsz-rustfmt-preview-1.100.1-x86_64-unknown-linux-gnu/bin/rustfmt",
+      "bytes": 5465664,
+      "sha256": "084…3b5",
+      "sectionCount": 40,
+      "symbolCount": 7538,
+      "invalidSymbols": []
+    },
+    {
+      "path": "/nix/store/xyqdfsmwz34l61blh3gv4s2khbhl2ksb-rust-default-1.100.1/bin/cargo-clippy",
+      "bytes": 1217160,
+      "sha256": "222…c00",
+      "sectionCount": 32,
+      "symbolCount": 1152,
+      "invalidSymbols": []
+    },
+    {
+      "path": "/nix/store/xyqdfsmwz34l61blh3gv4s2khbhl2ksb-rust-default-1.100.1/bin/clippy-driver",
+      "bytes": 16232352,
+      "sha256": "0b0…27a",
+      "sectionCount": 44,
+      "symbolCount": 22050,
+      "invalidSymbols": []
+    },
+    {
+      "path": "/nix/store/xyqdfsmwz34l61blh3gv4s2khbhl2ksb-rust-default-1.100.1/bin/rustc",
+      "bytes": 660944,
+      "sha256": "f03…dbb",
+      "sectionCount": 32,
+      "symbolCount": 1251,
+      "invalidSymbols": []
+    },
+    {
+      "path": "/nix/store/xyqdfsmwz34l61blh3gv4s2khbhl2ksb-rust-default-1.100.1/bin/rustdoc",
+      "bytes": 13206288,
+      "sha256": "458…a21",
+      "sectionCount": 34,
+      "symbolCount": 14936,
+      "invalidSymbols": []
+    },
+    {
+      "path": "/nix/store/xyqdfsmwz34l61blh3gv4s2khbhl2ksb-rust-default-1.100.1/lib/librustc_driver-4f6ebaf8368ebbbd.so",
+      "bytes": 170607088,
+      "sha256": "f86…5e8",
+      "sectionCount": 44,
+      "symbolCount": 192723,
+      "invalidSymbols": [
+        {
+          "table": ".dynsym",
+          "ordinal": 14041,
+          "name": "rust_metadata_rustc_driver_9b159dfeacae0fd8",
+          "sectionIndex": 48
+        }
+      ]
+    }
+  ]
+}

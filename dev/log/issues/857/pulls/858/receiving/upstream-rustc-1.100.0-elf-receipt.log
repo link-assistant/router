@@ -1,0 +1,11 @@
+rustc-1.100.0-x86_64-unknown-linux-gnu.tar.xz: OK
+f1d0b1dec81dab6f523cd098507763487b0d4bd7fd2c87582f154128719be03b  rustc-1.100.0-x86_64-unknown-linux-gnu.tar.xz
+20629597820a2c395b11ffa497fd1d0a7967583694e3766158f58c32b5e538da  driver.so
+ 84955936 rustc-1.100.0-x86_64-unknown-linux-gnu.tar.xz
+164092624 driver.so
+249048560 total
+  Type:                              DYN (Shared object file)
+  Machine:                           Advanced Micro Devices X86-64
+  Number of section headers:         44
+Symbol table '.dynsym' contains 23656 entries:
+ 14973: 0000000000000000   139 OBJECT  GLOBAL DEFAULT BAD[0x30] rust_metadata_rustc_driver_780372deeabf0a49

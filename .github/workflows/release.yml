@@ -387,6 +387,8 @@ jobs:
 
       - name: Test release automation
         run: |
+          rust-script --test scripts/collect-changelog.rs
+          rust-script --test scripts/create-changelog-fragment.rs
           rust-script --test scripts/version-and-commit.rs
           rust-script --test scripts/check-docker-platforms.rs
           rust-script --test scripts/check-github-releases.rs

@@ -1,0 +1,7 @@
+rustc-1.100.1-x86_64-unknown-linux-gnu.tar.xz: OK
+Archive hash also matches the pinned rust-overlay rustc manifest
+xz: rustc-1.100.1-x86_64-unknown-linux-gnu.tar.xz: Memory usage limit reached
+xz: 1 MiB of memory is required. The limit is 72 MiB.
+tar: This does not look like a tar archive
+tar: rustc-1.100.1-x86_64-unknown-linux-gnu/rustc/lib/librustc_driver-4f6ebaf8368ebbbd.so: Not found in archive
+tar: Exiting with failure status due to previous errors

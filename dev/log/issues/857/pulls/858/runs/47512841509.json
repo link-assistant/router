@@ -1,0 +1,14 @@
+{
+  "id": 47512841509,
+  "name": "Mutants",
+  "path": ".github/workflows/mutants.yml",
+  "head_sha": "a5b9e5088849028ab1dd72186a1dc77167c18412",
+  "event": "schedule",
+  "status": "completed",
+  "conclusion": "success",
+  "run_attempt": 1,
+  "created_at": "2026-12-05T11:07:31Z",
+  "run_started_at": "2026-12-05T11:07:31Z",
+  "updated_at": "2026-12-05T13:36:28Z",
+  "html_url": "https://github.com/link-assistant/router/actions/runs/47512841509"
+}

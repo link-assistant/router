@@ -32,7 +32,11 @@ fn command(program: &str, args: &[&str]) -> Result<String, String> {
         .map_err(|error| format!("{program} diagnostic failed: {error}"))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        let detail = stderr.trim().lines().next().unwrap_or("no diagnostic output");
+        let detail = stderr
+            .trim()
+            .lines()
+            .next()
+            .unwrap_or("no diagnostic output");
         return Err(format!(
             "{program} diagnostic failed (exit {:?}): {detail}",
             output.status.code()
@@ -100,7 +104,7 @@ fn state(
             "no main delivery run exists for this exact source revision",
         );
     }
-    if runs.iter().any(|run| run["conclusion"] == "success") {
+    if runs.iter().any(|run| run["validation_complete"] == true) {
         return (
             "validated-candidate",
             "CI succeeded; no verified publication contains this source",
@@ -117,15 +121,30 @@ fn state(
             "delivery validation is still running; see the exact main run before starting recovery",
         );
     }
+    if runs
+        .iter()
+        .any(|run| run["status"] == "completed" && run["conclusion"] == "success")
+    {
+        return (
+            "merged",
+            "a successful main workflow lacks complete release validation; inspect the missing job receipts",
+        );
+    }
     (
         "merged",
-        "no main delivery run for this revision completed successfully; inspect the recorded conclusions",
+        "no main delivery run for this revision completed successfully; inspect the failed jobs and steps",
     )
 }
 
-fn source_delivery_run(run: &Value, source: &str) -> bool {
-    run["head_sha"] == source
-        && matches!(run["event"].as_str(), Some("push" | "workflow_dispatch"))
+fn blocked_by_lifecycle_configuration(runs: &[Value]) -> bool {
+    runs
+        .first()
+        .and_then(|run| run["failed_jobs"].as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|job| job["steps"].as_array())
+        .flatten()
+        .any(|step| step == "Require macOS lifecycle credentials before release")
 }
 
 fn required_assets(version: &str) -> Vec<String> {
@@ -347,21 +366,11 @@ fn inspect(repository: &str, source: &str, verify: bool) -> Result<Value, String
         ],
     )?)
     .map_err(|error| error.to_string())?;
-    let pages = command(
-        "gh",
-        &[
-            "api",
-            "--paginate",
-            "--slurp",
-            &format!(
-                "repos/{repository}/actions/workflows/release.yml/runs?head_sha={source}&branch=main&per_page=100"
-            ),
-        ],
-    )?;
-    let pages: Vec<Value> = serde_json::from_str(&pages).map_err(|error| error.to_string())?;
-    let runs: Vec<Value> = pages.iter().flat_map(|page|page["workflow_runs"].as_array().into_iter().flatten())
-        .filter(|run| source_delivery_run(run, source))
-        .map(|run|json!({"id":run["id"],"head_sha":run["head_sha"],"created_at":run["created_at"],"event":run["event"],"status":run["status"],"conclusion":run["conclusion"],"url":run["html_url"]})).collect();
+    let runs: Vec<Value> = serde_json::from_str(&command(
+        "node",
+        &["scripts/release-run-receipts.mjs", repository, source],
+    )?)
+    .map_err(|error| error.to_string())?;
     let manifest_tree = command(
         "git",
         &["ls-tree", "--name-only", "origin/main", "--", "Cargo.toml", "rust/Cargo.toml"],
@@ -433,8 +442,11 @@ fn inspect(repository: &str, source: &str, verify: bool) -> Result<Value, String
         release_stable && contains_source,
         artifacts_verified,
     );
+    let recovery_prerequisite = blocked_by_lifecycle_configuration(&runs).then_some(
+        "Configure the required macOS lifecycle secrets in Settings > Secrets and variables > Actions before starting release recovery. See the failed release job for the missing names.",
+    );
     Ok(
-        json!({"schema":"link-assistant-router/delivery/v1","source_revision":source,"version":version,"release_revision":revision,"release_contains_source":contains_source,"release_stable":release_stable,"workflow_state":workflow["state"],"runs":runs,"state":delivery,"reason":reason,"artifacts_verified":artifacts_verified,"artifact_error":artifact_error,"asset_digests":asset_digests,"image_digest":image_digest,"recovery":format!("gh workflow run release.yml --repo {repository} --ref main -f release_mode=recover -f bump_type=patch"),"mutation_performed":false}),
+        json!({"schema":"link-assistant-router/delivery/v1","source_revision":source,"version":version,"release_revision":revision,"release_contains_source":contains_source,"release_stable":release_stable,"workflow_state":workflow["state"],"runs":runs,"state":delivery,"reason":reason,"artifacts_verified":artifacts_verified,"artifact_error":artifact_error,"asset_digests":asset_digests,"image_digest":image_digest,"recovery":format!("gh workflow run release.yml --repo {repository} --ref main -f release_mode=recover -f bump_type=patch"),"recovery_prerequisite":recovery_prerequisite,"mutation_performed":false}),
     )
 }
 
@@ -471,6 +483,9 @@ fn main() {
     std::fs::write(path, format!("{rendered}\n")).expect("delivery report");
     println!("{rendered}");
     if report["state"] != "delivered" {
+        if let Some(prerequisite) = report["recovery_prerequisite"].as_str() {
+            eprintln!("{prerequisite}");
+        }
         if let Some(error) = report["artifact_error"].as_str() {
             eprintln!("Release delivery verification failed: {error}");
         } else if let Some(reason) = report["reason"].as_str() {
@@ -563,7 +578,7 @@ mod tests {
         assert_eq!(
             state(
                 true,
-                &[json!({"conclusion":"success"})],
+                &[json!({"conclusion":"success","validation_complete":true})],
                 false,
                 false,
                 false
@@ -591,14 +606,17 @@ mod tests {
     }
 
     #[test]
-    fn scheduled_audit_and_pull_request_runs_do_not_validate_delivery() {
-        for event in ["schedule", "pull_request", "push", "workflow_dispatch"] {
-            let run = json!({"head_sha":"source", "event":event});
-            assert_eq!(
-                source_delivery_run(&run, "source"),
-                matches!(event, "push" | "workflow_dispatch")
-            );
-            assert!(!source_delivery_run(&run, "different-source"));
-        }
+    fn a_green_run_without_the_required_jobs_cannot_validate_delivery() {
+        let incomplete = json!({"status":"completed","conclusion":"success","validation_complete":false});
+        let (state, reason) = state(true, &[incomplete], false, false, false);
+        assert_eq!(state, "merged");
+        assert!(reason.contains("missing job receipts"));
+    }
+
+    #[test]
+    fn recovery_uses_the_most_recent_runs_lifecycle_failure() {
+        let blocked = json!({"failed_jobs":[{"steps":["Require macOS lifecycle credentials before release"]}]});
+        assert!(blocked_by_lifecycle_configuration(std::slice::from_ref(&blocked)));
+        assert!(!blocked_by_lifecycle_configuration(&[json!({"status":"in_progress"}), blocked]));
     }
 }
