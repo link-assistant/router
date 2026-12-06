@@ -33,6 +33,9 @@ the two runtime image architectures at the recorded digest. Missing/disabled
 triggers and failing checks produce actionable failure. A tag alone is
 partial publication. A green PR with zero exact-SHA main runs remains merged.
 
+The [all-registry investigation](registry-verification-investigation.md)
+records which version checks run during publication and scheduled delivery.
+
 An authorized operator can review the report and dispatch recovery:
 
 ```sh
