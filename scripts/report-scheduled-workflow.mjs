@@ -3,23 +3,39 @@ import { fileURLToPath } from 'node:url';
 
 const bot = 'github-actions[bot]';
 const workflowPaths = new Set(['delivery.yml', 'verify-releases.yml', 'fuzz.yml']);
+const observationPolicies = {
+  'delivery.yml': {
+    jobId: 'delivery', jobName: 'delivery', verified: 'delivered',
+    proof: 'Confirm verified delivery', legacyProof: 'Verify exact merged source and complete delivery',
+    missing: 'The delivery job did not supply a verified delivery receipt.',
+    pending: 'Delivery is pending. The next schedule will check again.',
+    footer: 'GitHub Actions updates this issue after a failed or verified delivery observation.',
+  },
+  'verify-releases.yml': {
+    jobId: 'verify-github-releases', jobName: 'Every Tag Has a GitHub Release', verified: 'verified',
+    proof: 'Confirm verified GitHub releases', legacyProof: 'Verify GitHub Releases',
+    missing: 'The GitHub release job did not supply a verified release inventory.',
+    pending: 'Release publication is pending. The next schedule will check again.',
+    footer: 'GitHub Actions updates this issue after a failed or verified release observation.',
+  },
+};
 
 async function newerHealthyRun({ workflow, branch, runNumber, request }) {
-  const delivery = workflow === 'delivery.yml';
-  const perPage = delivery ? 20 : 1;
+  const policy = observationPolicies[workflow];
+  const perPage = policy ? 20 : 1;
   for (let page = 1; ; page += 1) {
     const query = new URLSearchParams({ branch, event: 'schedule', status: 'success', per_page: perPage, page });
     const { workflow_runs: runs } = await request('GET', `/actions/workflows/${workflow}/runs?${query}`);
     for (const run of runs) {
       if (run.run_number <= runNumber) return false;
-      if (!delivery) return true;
+      if (!policy) return true;
       const { jobs } = await request('GET', `/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`);
       // Pending schedules also conclude successfully. Only an explicit proof
       // step, or a successful verifier from before that step existed, counts.
-      const steps = jobs.find(job => job.name === 'delivery' && job.conclusion === 'success')?.steps ?? [];
-      const proof = steps.find(step => step.name === 'Confirm verified delivery');
+      const steps = jobs.find(job => job.name === policy.jobName && job.conclusion === 'success')?.steps ?? [];
+      const proof = steps.find(step => step.name === policy.proof);
       if (proof ? proof.conclusion === 'success' :
-        steps.some(step => step.name === 'Verify exact merged source and complete delivery' && step.conclusion === 'success')) return true;
+        steps.some(step => step.name === policy.legacyProof && step.conclusion === 'success')) return true;
     }
     if (runs.length < perPage) return false;
   }
@@ -32,12 +48,14 @@ export async function reportSchedule({ workflow, name, branch, runUrl, runNumber
   }
   const marker = `<!-- router-schedule: ${workflow} -->`;
   const jobsPassed = Object.values(results).every(({ result }) => result === 'success');
-  const delivery = workflow === 'delivery.yml';
-  const observation = results.delivery?.outputs?.observation;
-  if (delivery && jobsPassed && results.javascript && results.delivery && observation === 'pending') {
-    return 'Delivery is pending. The next schedule will check again.';
+  const policy = observationPolicies[workflow];
+  const observation = policy && results[policy.jobId]?.outputs?.observation;
+  const prerequisitesReported = results.javascript &&
+    (workflow !== 'verify-releases.yml' || results['verify-release-provenance']);
+  if (policy && jobsPassed && prerequisitesReported && observation === 'pending') {
+    return policy.pending;
   }
-  const healthy = jobsPassed && (!delivery || Boolean(results.javascript && results.delivery && observation === 'delivered'));
+  const healthy = jobsPassed && (!policy || Boolean(prerequisitesReported && observation === policy.verified));
   const body = [
     marker,
     `<!-- run: ${runNumber}.${attempt} -->`,
@@ -45,10 +63,9 @@ export async function reportSchedule({ workflow, name, branch, runUrl, runNumber
     `The latest observed scheduled run [${runNumber}, attempt ${attempt}](${runUrl}) ${healthy ? 'passed' : 'did not pass'}.`,
     '',
     ...Object.entries(results).map(([job, { result }]) => `- \`${job}\` — \`${result}\``),
-    ...(delivery && jobsPassed && !healthy ? ['', 'The delivery job did not supply a verified delivery receipt.'] : []),
+    ...(policy && jobsPassed && !healthy ? ['', policy.missing] : []),
     '',
-    delivery ? 'GitHub Actions updates this issue after a failed or verified delivery observation.' :
-      'GitHub Actions updates this issue after each scheduled run.',
+    policy?.footer ?? 'GitHub Actions updates this issue after each scheduled run.',
   ].join('\n');
 
   let issue;

@@ -54,9 +54,17 @@ Conflicting partial artifact bytes require a reviewed resolution; recovery
 does not silently overwrite them. Keep the existing changelog-driven version
 process rather than editing Cargo versions in a PR.
 
-Verify GitHub Releases lists older stable-version tags merged into `main` when
-their release is still staged or their asset list is empty despite a native
-publication job at the immutable tag. An authorized publisher can review each
+Verify GitHub Releases checks whether version tags merged into `main` have
+release pages. On the schedule, the newest version can be pending for up to
+three hours while an exact tagged run is active, or while the confirmed version
+creator is still handing off to that run. A pending observation leaves the
+tracking issue open and keeps checking the latest stable release and older
+tags. Missing, stale, and unsuccessful publication runs fail the check. Manual
+verification on `main` requires stable publication.
+
+The verifier lists older stable-version tags when their release is still staged
+or their asset list is empty despite a native publication job at the immutable
+tag. An authorized publisher can review each
 tag's audit, registry credentials and existing distribution before dispatching
 tagged `publish` for eligible versions. Some older tags require a separate
 maintainer recovery decision because their workflows predate that mode.

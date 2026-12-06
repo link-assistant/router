@@ -33,6 +33,11 @@ jobs:
     name: Every Tag Has a GitHub Release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      observation: ${{ steps.inventory.outputs.observation }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,12 +50,8 @@ jobs:
           toolchain: 1.100.1
 
       - name: Install rust-script
+        id: install-rust-script
         run: bash scripts/install-ci-cargo-tool.sh rust-script
-
-      - name: Verify GitHub Releases
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         if: ${{ !cancelled() && github.ref_name == github.event.repository.default_branch }}
@@ -58,11 +59,28 @@ jobs:
           node-version: '26.13.1'
           package-manager-cache: false
 
-      - name: Check for incomplete historical releases
+      - name: Observe current and historical releases
+        id: inventory
         if: ${{ !cancelled() && github.ref_name == github.event.repository.default_branch }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/check-historical-releases.mjs
+
+      - name: Verify GitHub Releases
+        if: ${{ !cancelled() && steps.install-rust-script.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PENDING_TAG: ${{ steps.inventory.outputs.pending_tag }}
+        run: |
+          set --
+          if [[ -n "$PENDING_TAG" ]]; then
+            set -- --pending-release-tag "$PENDING_TAG"
+          fi
+          rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main "$@"
+
+      - name: Confirm verified GitHub releases
+        if: steps.inventory.outputs.observation == 'verified'
+        run: echo "Verified release inventory and tag reconciliation"
 
   # Independent re-check of the newest release: resolve the annotated tag here and
   # compare it with what the registries and the release assets actually claim.
