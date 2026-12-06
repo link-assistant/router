@@ -170,6 +170,20 @@ test('scope jobs and history-only scanning are admitted only with their exact re
   ]) assert.ok(mutation(file, change).length, file);
 });
 
+test('grouped jobs bypass implicit skip propagation and require every direct prerequisite to succeed', () => {
+  for (const [file, id, update] of [
+    ['documentation.yml', 'documentation', job => { job.if = job.if.replace('!cancelled() && ', ''); }],
+    ['documentation.yml', 'documentation', job => { job.if = job.if.replace('!cancelled()', 'always()'); }],
+    ['benchmarks.yml', 'base-javascript', job => { job.if = job.if.replace(" && (needs.resolve-base.result == 'success')", ''); }],
+    ['benchmarks.yml', 'compare', job => { job.needs.pop(); }],
+    ['upgrade-matrix.yml', 'upgrade', job => { job.if = job.if.replace(" && needs.build.result == 'success'", ''); }],
+    ['upgrade-matrix.yml', 'upgrade', job => { job.needs = ['javascript']; }],
+  ]) {
+    const errors = mutation(file, doc => update(doc.jobs[id]));
+    assert.ok(errors.includes(`${file}/${id}: explicit JavaScript success dependency missing`));
+  }
+});
+
 test('terminal observers are exact, and workflow and job cancellation cannot bypass main checks', { timeout: 30_000 }, () => {
   for (const name of ['delivery.yml', 'verify-releases.yml', 'fuzz.yml']) {
     const doc = parse(sources[name]);

@@ -100,6 +100,21 @@ function nestedGuard(condition, first, second) {
   return guarded(value, first) && guarded(value.slice(success(first).length + 5, -1), second);
 }
 function dependencies(job) { return Array.isArray(job.needs) ? job.needs : job.needs ? [job.needs] : []; }
+const groupedPrerequisites = {
+  'benchmarks.yml': { 'base-javascript': ['resolve-base'], compare: ['base-javascript', 'resolve-base'] },
+  'upgrade-matrix.yml': { upgrade: ['releases', 'build'] },
+};
+function groupedJobGuarded(name, id, job) {
+  // The PR caller skips the child's redundant scope job. Override GitHub's
+  // implicit success() and check every direct prerequisite explicitly.
+  const prerequisites = groupedPrerequisites[name]?.[id] ?? [];
+  const conditions = prerequisites.map(success);
+  if (name === 'bindings.yml' && id === 'semver') conditions.push("github.event_name == 'pull_request'");
+  const required = `!cancelled() && ${success('javascript')}`;
+  const expected = conditions.length ? `${required} && (${conditions.join(' && ')})` : required;
+  const condition = String(job.if ?? '').trim().replace(/^\$\{\{\s*|\s*\}\}$/g, '');
+  return condition === expected && exact(dependencies(job), ['javascript', ...prerequisites]);
+}
 // Reuse only a bounded, private, immutable syntax tree for identical complete
 // source text. Every policy assertion and current parity budget still runs on
 // each call; no successful audit or caller-owned object is cached.
@@ -252,6 +267,7 @@ export function auditWorkflows(sources) {
     const js = workflow.jobs.javascript;
     const draftSupplement=draftSupplementNames.has(name);
     const scoped = scopeEnabled && scopedWorkflows.includes(name);
+    const grouped = scoped && Object.hasOwn(groupedPullRequests, name);
     if (scoped && !auditPrScope(name, workflow)) errors.push(`${name}: exact shared PR scope entry points required`);
     if (scoped && (!usesScope(name, workflow.jobs) || ['pull_request', 'push', 'merge_group'].some(event => {
       const trigger = workflow.on?.[event];
@@ -267,7 +283,9 @@ export function auditWorkflows(sources) {
       if (Object.hasOwn(job, 'continue-on-error') && job['continue-on-error'] !== false) errors.push(`${name}/${id}: gated verification must not ignore failures`);
       for (const step of job.steps ?? []) if (Object.hasOwn(step, 'continue-on-error') && step['continue-on-error'] !== false) errors.push(`${name}/${id}: gated verification step must not ignore failures`);
       if (job.concurrency?.['cancel-in-progress'] !== undefined && job.concurrency['cancel-in-progress'] !== false) errors.push(`${name}/${id}: job cancellation bypass`);
-      if (!dependencies(job).includes('javascript') || !guarded(job.if, 'javascript')) errors.push(`${name}/${id}: explicit JavaScript success dependency missing`);
+      const guardedJob = grouped ? groupedJobGuarded(name, id, job) :
+        dependencies(job).includes('javascript') && guarded(job.if, 'javascript');
+      if (!guardedJob) errors.push(`${name}/${id}: explicit JavaScript success dependency missing`);
       if (job.uses === './.github/workflows/javascript-first.yml') {
         const expected = name === 'release.yml' && id === 'release-javascript' ? ['resolve-release-source', '${{ needs.resolve-release-source.outputs.sha }}'] : name === 'benchmarks.yml' && id === 'base-javascript' ? ['resolve-base', '${{ needs.resolve-base.outputs.sha }}'] : null;
         if (!expected || !dependencies(job).includes(expected[0]) || job.with?.sha !== expected[1] || job['continue-on-error'] || job.strategy) errors.push(`${name}/${id}: unreviewed dynamic SHA gate`);
@@ -280,7 +298,9 @@ export function auditWorkflows(sources) {
         errors.push(`${name}/${id}: checkout source lacks an exact-SHA JavaScript gate`);
       }
       const shell = (job.steps ?? []).map(step => step.run ?? '').join('\n');
-      if (/git\s+(?:checkout|switch|worktree\s+add)/.test(shell) && !(name === 'benchmarks.yml' && id === 'compare' && dependencies(job).includes('base-javascript') && job.if === "needs.javascript.result == 'success' && (needs.base-javascript.result == 'success')" && (job.steps ?? []).some(step => step.env?.BASE_REF === '${{ needs.resolve-base.outputs.sha }}'))) errors.push(`${name}/${id}: mutable shell source change lacks a reviewed SHA gate`);
+      const reviewedBenchmarkGuard = grouped ? guardedJob :
+        dependencies(job).includes('base-javascript') && job.if === "needs.javascript.result == 'success' && (needs.base-javascript.result == 'success')";
+      if (/git\s+(?:checkout|switch|worktree\s+add)/.test(shell) && !(name === 'benchmarks.yml' && id === 'compare' && reviewedBenchmarkGuard && (job.steps ?? []).some(step => step.env?.BASE_REF === '${{ needs.resolve-base.outputs.sha }}'))) errors.push(`${name}/${id}: mutable shell source change lacks a reviewed SHA gate`);
       if (job.uses && !job.uses.startsWith('./.github/workflows/')) errors.push(`${name}/${id}: external reusable workflow needs an audited local wrapper`);
       if (job.uses?.startsWith('./.github/workflows/') && !documents.has(path.basename(job.uses))) errors.push(`${name}/${id}: missing local reusable workflow`);
     }

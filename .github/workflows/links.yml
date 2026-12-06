@@ -42,7 +42,7 @@ jobs:
 
   links:
     name: Verify live documentation links
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     needs: [javascript]
     runs-on: ubuntu-24.04
     timeout-minutes: 25

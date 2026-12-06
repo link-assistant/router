@@ -54,7 +54,7 @@ jobs:
       contents: read
 
   releases:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     needs: [javascript]
     name: Pick releases
     runs-on: ubuntu-24.04
@@ -74,7 +74,7 @@ jobs:
           echo "tags=$tags" >> "$GITHUB_OUTPUT"
 
   build:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     needs: [javascript]
     name: Build router
     runs-on: ubuntu-24.04
@@ -121,7 +121,7 @@ jobs:
           key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
   upgrade:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success' && (needs.releases.result == 'success' && needs.build.result == 'success'))
     name: Upgrade from ${{ matrix.tag }}
     needs: [javascript, releases, build]
     runs-on: ubuntu-24.04

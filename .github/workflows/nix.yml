@@ -37,7 +37,7 @@ jobs:
       contents: read
 
   package:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     needs: [javascript]
     name: Check Nix package (${{ matrix.system }})
     runs-on: ${{ matrix.runner }}

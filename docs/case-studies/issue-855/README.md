@@ -139,6 +139,12 @@ receipts, CodeQL uploads, and the scheduled fuzz reporter's write permissions.
 The required policy verdict and the independent introduced-history secret scan
 still report their own check results.
 
+The first hosted ready run showed that GitHub propagated the skipped child
+selector through successful JavaScript jobs. The grouped downstream jobs now
+use an explicit cancellation check and require success from every direct
+prerequisite, including the immutable benchmark base and the upgrade build.
+[Hosted ready run](https://github.com/link-assistant/router/actions/runs/47633972528) · [GitHub job dependencies](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds)
+
 GitHub trigger path filters are limited to the first 300 paths and can leave
 required checks pending. `dorny/paths-filter` offers in-job path matching,
 including changed-file results from GitHub's PR API. Router uses local Git

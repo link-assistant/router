@@ -55,7 +55,7 @@ jobs:
       contents: read
 
   soak:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     needs: [javascript]
     name: Soak (${{ matrix.os }})
     strategy:

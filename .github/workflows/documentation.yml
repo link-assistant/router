@@ -40,7 +40,7 @@ jobs:
 
   documentation:
     needs: [javascript]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

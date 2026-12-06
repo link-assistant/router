@@ -57,7 +57,7 @@ jobs:
       contents: read
 
   mutants:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     needs: [javascript]
     name: Mutants ${{ matrix.shard }}/${{ github.event_name == 'pull_request' && 8 || 16 }}
     runs-on: ubuntu-24.04

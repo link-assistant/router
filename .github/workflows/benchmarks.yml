@@ -59,7 +59,7 @@ jobs:
   resolve-base:
     name: Resolve immutable benchmark base (no Rust)
     needs: [javascript]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -80,7 +80,7 @@ jobs:
   base-javascript:
     name: JavaScript first (immutable benchmark base)
     needs: [javascript, resolve-base]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.resolve-base.result == 'success'))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success' && (needs.resolve-base.result == 'success'))
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ needs.resolve-base.outputs.sha }}
@@ -89,7 +89,7 @@ jobs:
       contents: read
 
   compare:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.base-javascript.result == 'success'))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success' && (needs.base-javascript.result == 'success' && needs.resolve-base.result == 'success'))
     needs: [javascript, base-javascript, resolve-base]
     name: Compare against base
     runs-on: ubuntu-24.04

@@ -35,7 +35,7 @@ jobs:
       contents: read
 
   bindings:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     needs: [javascript]
     strategy:
       fail-fast: false
@@ -120,7 +120,7 @@ jobs:
           key: ${{ steps.npm-cache.outputs.cache-primary-key }}
   semver:
     needs: [javascript]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (github.event_name == 'pull_request'))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success' && (github.event_name == 'pull_request'))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -145,7 +145,7 @@ jobs:
           git archive "$BASE_SHA" | tar -x -C "$baseline"
           cargo semver-checks check-release --baseline-root "$baseline" --release-type minor
   generated-http:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     needs: [javascript]
     runs-on: ubuntu-24.04
     timeout-minutes: 30

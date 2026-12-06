@@ -37,7 +37,7 @@ jobs:
       contents: read
 
   runtime:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     needs: [javascript]
     name: Build amd64 runtime (no push)
     runs-on: ubuntu-24.04

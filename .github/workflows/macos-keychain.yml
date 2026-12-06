@@ -51,7 +51,7 @@ jobs:
       contents: read
 
   keychain:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     needs: [javascript]
     name: Keychain lookups on macOS
     runs-on: macos-26
