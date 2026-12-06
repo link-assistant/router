@@ -7,7 +7,7 @@ const activeStatuses = new Set(['queued', 'requested', 'waiting', 'pending', 'in
 const maximumPendingAge = 3 * 60 * 60 * 1000;
 const failed = { state: 'failed' };
 
-function isActiveRun(run, sha, now = Date.now()) {
+export function isActiveRun(run, sha, now = Date.now()) {
   const started = Date.parse(run.run_started_at ?? run.created_at);
   return run.head_sha === sha && activeStatuses.has(run.status) && run.conclusion === null &&
     started <= now && now - started < maximumPendingAge;

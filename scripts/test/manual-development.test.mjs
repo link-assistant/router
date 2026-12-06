@@ -486,6 +486,29 @@ test('release verification explains when missing assets require a retry or a new
   }
 });
 
+test('scheduled tag reconciliation keeps its normal command and accepts a single pending tag from the inventory', { timeout: 5000 }, () => {
+  const { jobs } = parse(sources['verify-releases.yml']);
+  const job = jobs['verify-github-releases'];
+  const inventory = job.steps.find(step => step.id === 'inventory');
+  const reconcile = job.steps.find(step => step.name === 'Verify GitHub Releases');
+  const confirm = job.steps.find(step => step.name === 'Confirm verified GitHub releases');
+  assert.ok(job.steps.indexOf(inventory) < job.steps.indexOf(reconcile));
+  assert.ok(job.steps.indexOf(reconcile) < job.steps.indexOf(confirm));
+  assert.equal(reconcile.env.PENDING_TAG, '${{ steps.inventory.outputs.pending_tag }}');
+  assert.equal(confirm.if, "steps.inventory.outputs.observation == 'verified'");
+  const command = reconcile.run.replaceAll('${{ github.repository }}', 'link-assistant/router');
+  for (const [pendingTag, extra] of [['', []], ['v1.31.0', ['--pending-release-tag', 'v1.31.0']]]) {
+    const result = spawnSync('bash', ['-euc', `function rust-script { printf '%s\\n' "$@"; }\n${command}`], {
+      encoding: 'utf8',
+      env: { ...process.env, PENDING_TAG: pendingTag },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.stdout.trim().split('\n'), [
+      'scripts/check-github-releases.rs', '--repository', 'link-assistant/router', '--default-branch', 'main', ...extra,
+    ]);
+  }
+});
+
 test('prerelease and stable reconciliation verify the version selected by the release job', () => {
   const { jobs } = parse(sources['release.yml']);
   const phases = [

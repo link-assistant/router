@@ -3,11 +3,14 @@
 //!
 //! Usage: rust-script scripts/check-github-releases.rs --repository <owner/repo>
 //!   [--default-branch <branch>] [--release-version <version>] [--historical-orphans error|warn]
+//!   [--pending-release-tag <tag>]
 //!
 //! `--release-version` scopes the hard failure to the version being released right now:
 //! its tag *must* have a release. Orphan tags left behind by earlier runs are unrelated to
 //! the current publication, so `--historical-orphans warn` reports them without failing the
 //! run — the scheduled reconciliation workflow keeps enforcing them as an error.
+//! The scheduled workflow can pass `--pending-release-tag` after confirming an active
+//! publication. Only the newest numeric version tag is eligible for that allowance.
 
 use std::collections::HashSet;
 use std::env;
@@ -66,11 +69,35 @@ fn partition_orphans(missing: Vec<String>, release_tag: Option<&str>) -> (Vec<St
     }
 }
 
+fn is_numeric_version_tag(tag: &str) -> bool {
+    let Some(version) = tag.strip_prefix('v') else {
+        return false;
+    };
+    let components: Vec<_> = version.split('.').collect();
+    components.len() == 3
+        && components.iter().all(|part| {
+            !part.is_empty()
+                && (*part == "0" || !part.starts_with('0'))
+                && part.bytes().all(|byte| byte.is_ascii_digit())
+        })
+}
+
+fn allow_pending_release(tags: &str, missing: &mut Vec<String>, tag: &str) -> Result<bool, String> {
+    // The tags are in ascending Git version order.
+    if tags.lines().rev().find(|tag| is_numeric_version_tag(tag)) != Some(tag) {
+        return Err(format!("pending release {tag} is not the newest version tag"));
+    }
+    let before = missing.len();
+    missing.retain(|missing_tag| missing_tag.as_str() != tag);
+    Ok(missing.len() < before)
+}
+
 fn check(
     repository: &str,
     default_branch: &str,
     release_tag: Option<&str>,
     fail_on_historical: bool,
+    pending_release_tag: Option<&str>,
 ) -> Result<(), String> {
     let merged_ref = format!("origin/{default_branch}");
     let tags = command_output(
@@ -92,7 +119,11 @@ fn check(
         "node",
         &["scripts/list-published-release-tags.mjs", repository],
     )?;
-    let missing = missing_releases(&tags, &releases);
+    let mut missing = missing_releases(&tags, &releases);
+    let pending = match pending_release_tag {
+        Some(tag) => allow_pending_release(&tags, &mut missing, tag)?,
+        None => false,
+    };
     let (current, historical) = partition_orphans(missing, release_tag);
 
     if !historical.is_empty() {
@@ -115,7 +146,11 @@ fn check(
         ));
     }
 
-    if historical.is_empty() {
+    if pending {
+        println!(
+            "The newest tag is awaiting publication. All other version tags have GitHub Releases."
+        );
+    } else if historical.is_empty() {
         println!(
             "Verified that all {} default-branch version tags have GitHub Releases",
             tags.lines().count()
@@ -144,12 +179,22 @@ fn main() {
             exit(2);
         }
     };
+    let pending_release_tag = get_arg("pending-release-tag");
+    if pending_release_tag.is_some()
+        && (!matches!(env::var("GITHUB_EVENT_NAME").as_deref(), Ok("schedule"))
+            || release_tag.is_some()
+            || !fail_on_historical)
+    {
+        eprintln!("Error: --pending-release-tag requires strict scheduled reconciliation");
+        exit(2);
+    }
 
     if let Err(error) = check(
         &repository,
         &default_branch,
         release_tag.as_deref(),
         fail_on_historical,
+        pending_release_tag.as_deref(),
     ) {
         eprintln!("Error: {error}");
         exit(1);
@@ -158,7 +203,18 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{missing_releases, partition_orphans, remediation};
+    use super::{allow_pending_release, missing_releases, partition_orphans, remediation};
+
+    #[test]
+    fn scheduled_allowance_applies_only_to_the_newest_numeric_tag() {
+        let tags = "v1.9.0\nv1.10.0\nv1.11.0-rc.1\n";
+        let mut missing = missing_releases(tags, "");
+        assert!(allow_pending_release(tags, &mut missing, "v1.9.0").is_err());
+        assert!(allow_pending_release(tags, &mut missing, "v1.11.0-rc.1").is_err());
+        assert!(allow_pending_release(tags, &mut missing, "v1.10.0").unwrap());
+        assert_eq!(missing, vec!["v1.9.0", "v1.11.0-rc.1"]);
+        assert!(!allow_pending_release(tags, &mut missing, "v1.10.0").unwrap());
+    }
 
     #[test]
     fn scopes_the_current_release_apart_from_earlier_orphans() {

@@ -575,6 +575,11 @@ jobs:
           GIT_CONFIG_KEY_0: core.autocrlf
           GIT_CONFIG_VALUE_0: 'false'
 
+      - name: Test the pinned Cargo tool installer with macOS system Bash
+        if: runner.os == 'macOS'
+        timeout-minutes: 1
+        run: /bin/bash experiments/issue-810/check-cargo-tool-install.sh
+
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
@@ -1793,7 +1798,9 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Install rust-script
-        run: bash .router-ci-tools/scripts/install-ci-cargo-tool.sh rust-script
+        run: |
+          bash .router-ci-tools/scripts/install-ci-cargo-tool.sh rust-script
+          command -v rust-script
 
       - name: Verify tag and package version
         shell: bash
@@ -1803,11 +1810,13 @@ jobs:
           test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
           test "$(git rev-parse "v${RELEASE_VERSION}^{commit}")" = "$RELEASE_COMMIT"
 
+      - name: Install pinned CycloneDX generator
+        run: |
+          bash .router-ci-tools/scripts/install-ci-cargo-tool.sh cargo-cyclonedx
+          command -v cargo-cyclonedx
+
       - name: Build release binaries
         run: cargo build --locked --release --bins --target ${{ matrix.target }}
-
-      - name: Install pinned CycloneDX generator
-        run: bash .router-ci-tools/scripts/install-ci-cargo-tool.sh cargo-cyclonedx
 
       - name: Package binaries, checksums, and CycloneDX SBOM
         shell: bash
