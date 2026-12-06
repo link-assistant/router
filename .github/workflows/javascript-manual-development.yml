@@ -7,6 +7,9 @@ on:
         description: Immutable source commit for temporary manual development checks
         required: true
         type: string
+      evidence-scope:
+        description: Optional workflow profile for distinct receipts in a shared PR run
+        type: string
     outputs:
       rust_allowed:
         description: True only after every active manual development stage passed for this SHA; never strict parity
@@ -228,7 +231,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: node-case-deadlines-${{ github.job }}-${{ inputs.sha }}
+          name: node-case-deadlines-${{ github.job }}-${{ inputs.evidence-scope && format('{0}-', inputs.evidence-scope) || '' }}${{ inputs.sha }}
           path: js/node_modules/.node-case-deadlines/
           include-hidden-files: true
           if-no-files-found: error

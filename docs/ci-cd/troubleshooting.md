@@ -89,6 +89,12 @@ account permissions, OIDC identity, and container credentials. Keep the
 credentials scoped to the publishing jobs. The registry preflight reports
 the outcome of each probe without printing tokens.
 
+The release job reports any missing remote macOS QA secret names in its summary.
+With incomplete QA credentials it runs the shipped-binary checks against the
+local fixture and skips the remote steps. If both remote steps are enabled
+and either fails, inspect the SSH and lifecycle step logs. See the [macOS
+lifecycle verification](../testing-tiers.md#macos-release-lifecycle).
+
 ### Reference
 - [GitHub Actions Secrets Documentation](https://docs.github.com/actions/security-guides/using-secrets-in-github-actions)
 

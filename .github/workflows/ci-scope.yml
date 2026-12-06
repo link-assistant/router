@@ -10,6 +10,9 @@ on:
       selected:
         description: Whether the workflow must run its same-commit JavaScript gate
         value: ${{ jobs.scope.outputs.selected }}
+      profiles:
+        description: JSON map of whether each reviewed profile was selected
+        value: ${{ jobs.scope.outputs.profiles }}
 
 permissions:
   actions: read
@@ -22,6 +25,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       selected: ${{ steps.scope.outputs.selected }}
+      profiles: ${{ steps.scope.outputs.profiles }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

@@ -9,8 +9,11 @@
 name: Upgrade matrix
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_call:
+    inputs:
+      pr-selected:
+        type: boolean
+        required: true
   schedule:
     - cron: '17 3 * * 2'
   workflow_dispatch:
@@ -31,7 +34,7 @@ env:
 
 jobs:
   scope:
-    if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
+    if: ${{ github.event_name != 'pull_request' }}
     uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
     with:
       profile: upgrade-matrix.yml
@@ -41,16 +44,17 @@ jobs:
 
   javascript:
     needs: [scope]
-    if: ${{ (github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false') && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
+    if: ${{ !cancelled() && ((github.event_name == 'pull_request' && inputs.pr-selected && needs.scope.result == 'skipped') || (github.event_name != 'pull_request' && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true')) }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ github.sha }}
+      evidence-scope: ${{ github.event_name == 'pull_request' && 'upgrade-matrix.yml' || '' }}
     permissions:
       contents: read
 
   releases:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     needs: [javascript]
     name: Pick releases
     runs-on: ubuntu-24.04
@@ -70,7 +74,7 @@ jobs:
           echo "tags=$tags" >> "$GITHUB_OUTPUT"
 
   build:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     needs: [javascript]
     name: Build router
     runs-on: ubuntu-24.04
@@ -117,7 +121,7 @@ jobs:
           key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
   upgrade:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success' && (needs.releases.result == 'success' && needs.build.result == 'success'))
     name: Upgrade from ${{ matrix.tag }}
     needs: [javascript, releases, build]
     runs-on: ubuntu-24.04

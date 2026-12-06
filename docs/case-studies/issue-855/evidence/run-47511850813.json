@@ -1,0 +1,1 @@
+{"conclusion":"failure","created_at":"2026-12-05T10:55:51Z","event":"schedule","head_branch":"main","head_sha":"a5b9e5088849028ab1dd72186a1dc77167c18412","html_url":"https://github.com/link-assistant/router/actions/runs/47511850813","id":47511850813,"path":".github/workflows/delivery.yml","run_attempt":1,"status":"completed","updated_at":"2026-12-05T11:02:13Z"}

@@ -2,6 +2,7 @@ name: Workflow policy
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
   push:
     branches: [main]
@@ -18,7 +19,140 @@ jobs:
   scope:
     uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
     with:
-      profile: workflows.yml
+      profile: ${{ github.event_name == 'pull_request' && 'pr-group' || 'workflows.yml' }}
+    permissions:
+      actions: read
+      contents: read
+
+  pr-benchmarks:
+    name: Benchmarks
+    needs: [scope]
+    if: ${{ github.event_name == 'pull_request' && toJSON(github.event.pull_request.draft) == 'false' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['benchmarks.yml'] == true }}
+    uses: ./.github/workflows/benchmarks.yml # zizmor: ignore[self-repository]
+    with:
+      pr-selected: true
+    permissions:
+      actions: read
+      contents: read
+
+  pr-bindings:
+    name: Downstream Operations and Contracts
+    needs: [scope]
+    if: ${{ github.event_name == 'pull_request' && toJSON(github.event.pull_request.draft) == 'false' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['bindings.yml'] == true }}
+    uses: ./.github/workflows/bindings.yml # zizmor: ignore[self-repository]
+    with:
+      pr-selected: true
+    permissions:
+      actions: read
+      contents: read
+
+  pr-dependabot-health:
+    name: Dependabot Health
+    needs: [scope]
+    if: ${{ github.event_name == 'pull_request' && github.event.action != 'ready_for_review' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['dependabot-health.yml'] == true }}
+    uses: ./.github/workflows/dependabot-health.yml # zizmor: ignore[self-repository]
+    with:
+      pr-selected: true
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+
+  pr-docker-build:
+    name: Docker Runtime Build
+    needs: [scope]
+    if: ${{ github.event_name == 'pull_request' && toJSON(github.event.pull_request.draft) == 'false' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['docker-build.yml'] == true }}
+    uses: ./.github/workflows/docker-build.yml # zizmor: ignore[self-repository]
+    with:
+      pr-selected: true
+    permissions:
+      actions: read
+      contents: read
+
+  pr-documentation:
+    name: Documentation
+    needs: [scope]
+    if: ${{ github.event_name == 'pull_request' && github.event.action != 'ready_for_review' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['documentation.yml'] == true }}
+    uses: ./.github/workflows/documentation.yml # zizmor: ignore[self-repository]
+    with:
+      pr-selected: true
+    permissions:
+      actions: read
+      contents: read
+
+  pr-links:
+    name: Documentation public links
+    needs: [scope]
+    if: ${{ github.event_name == 'pull_request' && github.event.action != 'ready_for_review' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['links.yml'] == true }}
+    uses: ./.github/workflows/links.yml # zizmor: ignore[self-repository]
+    with:
+      pr-selected: true
+    permissions:
+      actions: read
+      contents: read
+
+  pr-macos-keychain:
+    name: macOS Keychain
+    needs: [scope]
+    if: ${{ github.event_name == 'pull_request' && toJSON(github.event.pull_request.draft) == 'false' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['macos-keychain.yml'] == true }}
+    uses: ./.github/workflows/macos-keychain.yml # zizmor: ignore[self-repository]
+    with:
+      pr-selected: true
+    permissions:
+      actions: read
+      contents: read
+
+  pr-mutants:
+    name: Mutants
+    needs: [scope]
+    if: ${{ github.event_name == 'pull_request' && toJSON(github.event.pull_request.draft) == 'false' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['mutants.yml'] == true }}
+    uses: ./.github/workflows/mutants.yml # zizmor: ignore[self-repository]
+    with:
+      pr-selected: true
+    permissions:
+      actions: read
+      contents: read
+
+  pr-nix:
+    name: Nix Packaging
+    needs: [scope]
+    if: ${{ github.event_name == 'pull_request' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['nix.yml'] == true }}
+    uses: ./.github/workflows/nix.yml # zizmor: ignore[self-repository]
+    with:
+      pr-selected: true
+    permissions:
+      actions: read
+      contents: read
+
+  pr-real-clients:
+    name: Real Client Capture
+    needs: [scope]
+    if: ${{ github.event_name == 'pull_request' && toJSON(github.event.pull_request.draft) == 'false' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['real-clients.yml'] == true }}
+    uses: ./.github/workflows/real-clients.yml # zizmor: ignore[self-repository]
+    with:
+      pr-selected: true
+    permissions:
+      actions: read
+      contents: read
+
+  pr-soak:
+    name: Soak
+    needs: [scope]
+    if: ${{ github.event_name == 'pull_request' && toJSON(github.event.pull_request.draft) == 'false' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['soak.yml'] == true }}
+    uses: ./.github/workflows/soak.yml # zizmor: ignore[self-repository]
+    with:
+      pr-selected: true
+    permissions:
+      actions: read
+      contents: read
+
+  pr-upgrade-matrix:
+    name: Upgrade matrix
+    needs: [scope]
+    if: ${{ github.event_name == 'pull_request' && toJSON(github.event.pull_request.draft) == 'false' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['upgrade-matrix.yml'] == true }}
+    uses: ./.github/workflows/upgrade-matrix.yml # zizmor: ignore[self-repository]
+    with:
+      pr-selected: true
     permissions:
       actions: read
       contents: read

@@ -1,7 +1,11 @@
 name: Documentation
 
 on:
-  pull_request:
+  workflow_call:
+    inputs:
+      pr-selected:
+        type: boolean
+        required: true
   push:
     branches: [main]
   workflow_dispatch:
@@ -15,6 +19,7 @@ concurrency:
 
 jobs:
   scope:
+    if: ${{ github.event_name != 'pull_request' }}
     uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
     with:
       profile: documentation.yml
@@ -24,17 +29,18 @@ jobs:
 
   javascript:
     needs: [scope]
-    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
+    if: ${{ !cancelled() && ((github.event_name == 'pull_request' && inputs.pr-selected && needs.scope.result == 'skipped') || (github.event_name != 'pull_request' && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true')) }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ github.sha }}
+      evidence-scope: ${{ github.event_name == 'pull_request' && 'documentation.yml' || '' }}
     permissions:
       contents: read
 
   documentation:
     needs: [javascript]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

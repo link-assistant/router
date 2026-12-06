@@ -5,6 +5,7 @@ import { auditManualDevelopment, readWorkflowSources } from '../check-manual-dev
 import { readFixedNineDraftWorkflowSources } from '../fixed-nine-draft-policy.mjs';
 import { reviewedSupplementTrigger } from '../check-js-first-workflows.mjs';
 import { isRelevant } from '../ci-scope.mjs';
+import { GROUPED_PR_INPUT } from '../ci-scope-policy.mjs';
 const require = createRequire(new URL('../ci/package.json', import.meta.url));
 const { parse, stringify } = require('yaml');
 
@@ -35,13 +36,14 @@ test('scoped mutation triggers preserve schedules and dispatch while selecting t
   const current = parse(sources['mutants.yml']);
   const archived = readFixedNineDraftWorkflowSources().files.find(row => row.path === '.github/workflows/mutants.yml');
   const expected = parse(archived.after).on;
-  delete expected.pull_request.paths;
+  delete expected.pull_request;
+  expected.workflow_call = GROUPED_PR_INPUT;
   assert.deepEqual(current.on, expected);
   assert.equal(isRelevant('mutants.yml', [{ path: 'scripts/prepare-mutation-target.py' }], 'pull_request'), true);
   assert.deepEqual(auditManualDevelopment(sources), []);
   for (const change of [
-    doc => { doc.on.pull_request.paths = ['scripts/*.py']; },
-    doc => { doc.on.pull_request.types.push('labeled'); },
+    doc => { doc.on.pull_request = { paths: ['scripts/*.py'] }; },
+    doc => { doc.on.pull_request = { types: ['labeled'] }; },
     doc => { doc.on.schedule[0].cron = '0 0 * * *'; },
     doc => { doc.on.workflow_dispatch.inputs.file.default = 'rust/src/admin_auth.rs'; },
   ]) {

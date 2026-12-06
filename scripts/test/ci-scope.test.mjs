@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isRelevant, parseRawDiff, releaseInputs, scopedWorkflows, selectWork } from '../ci-scope.mjs';
+import { groupedPullRequests, isRelevant, parseRawDiff, releaseInputs, scopedWorkflows, selectPullRequestWork, selectWork } from '../ci-scope.mjs';
 
 const base = '1'.repeat(40);
 const previous = '2'.repeat(40);
@@ -156,7 +156,7 @@ test('a late issue-solver placeholder cleanup reuses a completed successful work
   });
   for (const options of [
     { delta: removed('.gitkeep') + record('rust/src/proxy.rs') },
-    { delta: '' }, { ancestor: false }, { action: 'reopened' },
+    { ancestor: false }, { action: 'reopened' },
     { verifiedParent: head }, { verifiedDelta: record('rust/src/proxy.rs') },
   ]) assert.equal(selectWork(pullRequest(options)).selected, true);
   for (const result of [
@@ -167,6 +167,92 @@ test('a late issue-solver placeholder cleanup reuses a completed successful work
     { laterArtifacts: [{ name: `node-case-deadlines-typescript-${tested}`, expired: false }] },
   ]) assert.equal(selectWork({ ...pullRequest(), gh: successfulHistory(result) }).selected, true);
   assert.equal(selectWork({ ...pullRequest(), gh: () => { throw new Error('API unavailable'); } }).selected, true);
+});
+
+test('a tree-empty PR commit reuses green inputs only with the same merge proof as a placeholder edit', () => {
+  const input = pullRequest({ delta: '', verifiedDelta: '' });
+  assert.deepEqual(selectWork(input), {
+    selected: false, reason: 'no changed workflow inputs since the previous verified merge',
+    compared: tested, previousRun: 357, files: 0,
+  });
+  assert.equal(selectWork({ ...input, gh: successfulHistory({ artifacts: [] }) }).selected, true);
+  assert.equal(selectWork(pullRequest({ delta: '', verifiedDelta: record('rust/src/proxy.rs') })).selected, true);
+});
+
+test('one shared comparison skips every grouped PR profile for the generated initial marker', () => {
+  const marker = record('.gitkeep', { status: 'A', oldMode: '000000', oldHash: zero, newHash: solverHash });
+  const input = pullRequest({ combined: marker, action: 'opened' });
+  let comparisons = 0;
+  const decisions = selectPullRequestWork({
+    ...input,
+    git(args) {
+      if (args[0] === 'diff') comparisons++;
+      return input.git(args);
+    },
+    gh() { assert.fail('an isolated marker does not need workflow history'); },
+  });
+  assert.equal(comparisons, 1);
+  assert.deepEqual(Object.keys(decisions), ['workflows.yml', ...Object.keys(groupedPullRequests)]);
+  assert.ok(Object.values(decisions).every(decision => decision.selected === false));
+});
+
+test('shared PR scope keeps verification evidence tied to the workflow that actually ran', () => {
+  const input = pullRequest({ combined: record('docs/guide.md') + record('.github/workflows/nix.yml') });
+  const receipt = name => ({ name: `node-case-deadlines-typescript-${name}${tested}`, expired: false });
+  const history = successfulHistory({
+    run: { path: '.github/workflows/workflows.yml' },
+    jobs: [
+      { name: 'JavaScript first (same commit) / JavaScript fully green', conclusion: 'success' },
+      { name: 'Documentation / JavaScript first (same commit) / JavaScript fully green', conclusion: 'success' },
+      { name: 'Nix Packaging / JavaScript first (same commit) / JavaScript fully green', conclusion: 'success' },
+    ],
+    artifacts: [receipt(''), receipt('documentation.yml-'), receipt('links.yml-')],
+  });
+  const requests = [];
+  const decisions = selectPullRequestWork({
+    ...input,
+    gh(route, paginate) {
+      requests.push(route);
+      return history(route, paginate);
+    },
+  });
+  assert.equal(requests.length, 3);
+  assert.match(requests[0], /workflows\/workflows\.yml\/runs/);
+  assert.equal(decisions['workflows.yml'].previousRun, 357);
+  assert.equal(decisions['documentation.yml'].previousRun, 357);
+  assert.equal(decisions['links.yml'].selected, true, 'another profile’s gate is insufficient');
+  assert.equal(decisions['nix.yml'].selected, true, 'another profile’s receipt is insufficient');
+  assert.equal(decisions['benchmarks.yml'].selected, false, 'unrelated paths stay out of scope');
+});
+
+test('grouped scope can find a profile from before a different activity on the same head', () => {
+  const input = pullRequest({ combined: record('docs/guide.md') });
+  const common = { path: '.github/workflows/workflows.yml' };
+  const synchronized = successfulHistory({
+    run: common,
+    jobs: [{ name: 'Documentation / JavaScript first (same commit) / JavaScript fully green', conclusion: 'success' }],
+    artifacts: [{ name: `node-case-deadlines-typescript-documentation.yml-${tested}`, expired: false }],
+  });
+  const ready = conclusion => successfulHistory({
+    id: 358,
+    run: { ...common, conclusion },
+    jobs: [
+      { name: 'scope / Select checks from the event diff', conclusion: 'success' },
+      { name: 'Documentation', conclusion: 'skipped' },
+      { name: 'Documentation public links', conclusion: 'skipped' },
+    ],
+  });
+  const documentationDecision = conclusion => selectPullRequestWork({
+    ...input,
+    gh(route, paginate) {
+      const latest = ready(conclusion);
+      if (route.includes('/runs/358/')) return latest(route, paginate);
+      if (route.includes('/runs/357/')) return synchronized(route, paginate);
+      return { workflow_runs: [...latest(route).workflow_runs, ...synchronized(route).workflow_runs] };
+    },
+  })['documentation.yml'];
+  assert.equal(documentationDecision('success').previousRun, 357);
+  assert.equal(documentationDecision('failure').selected, true);
 });
 
 test('PR reuse finds the successful gate and its receipt beyond the first page', () => {
@@ -381,12 +467,14 @@ test('changes to directly used verification tools select their consumers', () =>
     ['workflows.yml', 'experiments/issue-857/release-run-receipts.test.mjs', true],
     ['workflows.yml', 'experiments/issue-827/release-preflight.test.mjs', true],
     ['workflows.yml', 'experiments/issue-805/test-registry-bootstrap.py', true],
+    ['workflows.yml', 'experiments/issue-852/workflow-regressions.test.mjs', true],
     ['benchmarks.yml', 'scripts/run-node-tests.mjs', true],
     ['docker-build.yml', 'scripts/fixed-nine-draft-policy.mjs', true],
     ['fuzz.yml', 'scripts/check-native-typescript.mjs', true],
     ['fuzz.yml', 'scripts/audit-ci-lockfiles.sh', true],
     ['documentation.yml', 'scripts/test/node-case-deadlines.test.mjs', true],
     ['fuzz.yml', 'scripts/check-release-lifecycle-secrets.sh', true],
+    ['fuzz.yml', 'scripts/test/release-macos-lifecycle-workflow.test.mjs', true],
     ['soak.yml', 'scripts/check-release-macos-lifecycle.mjs', true],
     ['benchmarks.yml', 'scripts/release-lifecycle-probe.mjs', true],
     ['workflows.yml', 'scripts/test/release-macos-lifecycle.test.mjs', true],

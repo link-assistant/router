@@ -10,8 +10,11 @@
 name: macOS Keychain
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_call:
+    inputs:
+      pr-selected:
+        type: boolean
+        required: true
   schedule:
     - cron: '9 5 * * 1'
   workflow_dispatch:
@@ -28,7 +31,7 @@ env:
 
 jobs:
   scope:
-    if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
+    if: ${{ github.event_name != 'pull_request' }}
     uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
     with:
       profile: macos-keychain.yml
@@ -38,16 +41,17 @@ jobs:
 
   javascript:
     needs: [scope]
-    if: ${{ (github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false') && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
+    if: ${{ !cancelled() && ((github.event_name == 'pull_request' && inputs.pr-selected && needs.scope.result == 'skipped') || (github.event_name != 'pull_request' && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true')) }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ github.sha }}
+      evidence-scope: ${{ github.event_name == 'pull_request' && 'macos-keychain.yml' || '' }}
     permissions:
       contents: read
 
   keychain:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
+    if: needs.javascript.outputs.rust_allowed == 'true' && (!cancelled() && needs.javascript.result == 'success')
     needs: [javascript]
     name: Keychain lookups on macOS
     runs-on: macos-26

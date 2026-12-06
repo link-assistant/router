@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-missing=()
+missing=''
 for name in ROUTER_SSH_TARGET ROUTER_SSH_KEY ROUTER_SSH_KNOWN_HOSTS ROUTER_REMOTE_ADDRESS ROUTER_HOST_CLI_TOKEN; do
   if [[ ! ${!name:-} =~ [^[:space:]] ]]; then
-    missing+=("$name")
+    missing+=" $name"
   fi
 done
 
-if [[ ${missing[*]} ]]; then
-  printf '::error::Configure the required macOS lifecycle secrets in Settings > Secrets and variables > Actions, then run the release again. Missing: %s\n' "${missing[*]}" >&2
-  exit 1
+if [[ -z $missing ]]; then
+  printf 'configured=true\n' >> "$GITHUB_OUTPUT"
+else
+  printf 'configured=false\n' >> "$GITHUB_OUTPUT"
+  message="Remote macOS lifecycle skipped. Configure all five Actions secrets to enable it. Missing:$missing"
+  printf '::notice::%s\n' "$message"
+  printf '%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
 fi

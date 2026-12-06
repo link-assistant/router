@@ -124,11 +124,12 @@ fixed nine draft-workflow triggers and draft conditions are preserved. Local
 Rust tools remain forbidden by `AGENTS.md`; the local runner's receipt keeps
 `rustAllowed: false` and cannot unlock the bounded Rust wrapper.
 
-Restore the strict caller references and remove only the additional Rust-output
-guards when resuming the strict workflow. Run the complete original local gate,
-its complete policy tests, and all same-SHA CI stages before claiming verified
-translation. The temporary local runner, manual workflow, policy and
-documentation can then be removed together.
+When resuming the strict workflow, restore the strict caller references and
+remove the manual lane's Rust-output guards and `evidence-scope` inputs. Keep
+the grouped PR jobs' explicit cancellation and prerequisite checks. Run the
+complete original local gate, its complete policy tests, and all same-SHA CI
+stages before claiming verified translation. The temporary local runner, manual
+workflow, policy and documentation can then be removed together.
 
 The last strict runs still reported missing/partial parity, carried source,
 stale generated outputs and original deadline failures. None is repaired or

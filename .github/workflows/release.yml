@@ -26,7 +26,7 @@ on:
         required: false
         type: string
       source_run:
-        description: 'Tagged source run with successful provenance and macOS lifecycle gates'
+        description: 'Tagged source run with successful provenance and macOS package verification'
         required: false
         type: string
       bump_type:
@@ -1074,16 +1074,6 @@ jobs:
           RECOVER_DELIVERY: ${{ github.event.inputs.release_mode == 'recover' }}
         run: rust-script scripts/check-release-needed.rs
 
-      - name: Require macOS lifecycle credentials before release
-        if: steps.check.outputs.should_release == 'true'
-        env:
-          ROUTER_SSH_TARGET: ${{ secrets.ROUTER_SSH_TARGET }}
-          ROUTER_SSH_KEY: ${{ secrets.ROUTER_SSH_KEY }}
-          ROUTER_SSH_KNOWN_HOSTS: ${{ secrets.ROUTER_SSH_KNOWN_HOSTS }}
-          ROUTER_REMOTE_ADDRESS: ${{ secrets.ROUTER_REMOTE_ADDRESS }}
-          ROUTER_HOST_CLI_TOKEN: ${{ secrets.ROUTER_HOST_CLI_TOKEN }}
-        run: bash scripts/check-release-lifecycle-secrets.sh
-
       - name: Collect changelog and bump version
         id: version
         if: steps.check.outputs.should_release == 'true' && steps.check.outputs.skip_bump != 'true'
@@ -1135,15 +1125,6 @@ jobs:
 
       - name: Configure git
         run: rust-script scripts/git-config.rs
-
-      - name: Require macOS lifecycle credentials before release
-        env:
-          ROUTER_SSH_TARGET: ${{ secrets.ROUTER_SSH_TARGET }}
-          ROUTER_SSH_KEY: ${{ secrets.ROUTER_SSH_KEY }}
-          ROUTER_SSH_KNOWN_HOSTS: ${{ secrets.ROUTER_SSH_KNOWN_HOSTS }}
-          ROUTER_REMOTE_ADDRESS: ${{ secrets.ROUTER_REMOTE_ADDRESS }}
-          ROUTER_HOST_CLI_TOKEN: ${{ secrets.ROUTER_HOST_CLI_TOKEN }}
-        run: bash scripts/check-release-lifecycle-secrets.sh
 
       - name: Collect changelog fragments
         run: rust-script scripts/collect-changelog.rs
@@ -1627,7 +1608,6 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: |
-            scripts/check-release-lifecycle-secrets.sh
             scripts/release-preflight.mjs
             scripts/dockerhub-auth.mjs
             scripts/registry-access.mjs
@@ -1644,15 +1624,6 @@ jobs:
           DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           CARGO_REGISTRY_TOKEN: ${{ steps.preflight-crates-auth.outputs.token || (vars.CRATES_IO_TOKEN_FALLBACK == 'true' && (secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN)) || '' }}
-      - name: Require macOS lifecycle credentials before release
-        if: ${{ !cancelled() }}
-        env:
-          ROUTER_SSH_TARGET: ${{ secrets.ROUTER_SSH_TARGET }}
-          ROUTER_SSH_KEY: ${{ secrets.ROUTER_SSH_KEY }}
-          ROUTER_SSH_KNOWN_HOSTS: ${{ secrets.ROUTER_SSH_KNOWN_HOSTS }}
-          ROUTER_REMOTE_ADDRESS: ${{ secrets.ROUTER_REMOTE_ADDRESS }}
-          ROUTER_HOST_CLI_TOKEN: ${{ secrets.ROUTER_HOST_CLI_TOKEN }}
-        run: bash scripts/check-release-lifecycle-secrets.sh
 
   create-github-release:
     name: Prepare GitHub Prerelease
@@ -2125,15 +2096,31 @@ jobs:
           (cd dist && shasum -a 256 -c "link-assistant-router-${RELEASE_VERSION}-${PLATFORM}.sha256")
           mkdir -p dist/package
           tar -C dist/package -xzf "dist/link-assistant-router-${RELEASE_VERSION}-${PLATFORM}.tar.gz"
-          # The shipped binaries must run natively before the lifecycle is
-          # tried. `router` is checked first: it is the canonical command, and
+          # `router` is checked first: it is the canonical command, and
           # asserting it here is what would have caught its absence from the
           # v0.92.0 archives (issue #222).
           dist/package/router --version
           dist/package/link-assistant-router --version
           dist/package/with-router --help >/dev/null
 
+      - name: Exercise shipped host CLI against the local fixture
+        env:
+          ROUTER_LIFECYCLE_TEST_PACKAGE: ${{ github.workspace }}/dist/package
+        run: node --test scripts/test/release-macos-lifecycle.test.mjs
+
+      - name: Check remote macOS lifecycle configuration
+        id: lifecycle-credentials
+        shell: bash
+        env:
+          ROUTER_SSH_TARGET: ${{ secrets.ROUTER_SSH_TARGET }}
+          ROUTER_SSH_KEY: ${{ secrets.ROUTER_SSH_KEY }}
+          ROUTER_SSH_KNOWN_HOSTS: ${{ secrets.ROUTER_SSH_KNOWN_HOSTS }}
+          ROUTER_REMOTE_ADDRESS: ${{ secrets.ROUTER_REMOTE_ADDRESS }}
+          ROUTER_HOST_CLI_TOKEN: ${{ secrets.ROUTER_HOST_CLI_TOKEN }}
+        run: bash scripts/check-release-lifecycle-secrets.sh
+
       - name: Forward the remote router to a localhost port
+        if: steps.lifecycle-credentials.outputs.configured == 'true'
         shell: bash
         env:
           ROUTER_SSH_TARGET: ${{ secrets.ROUTER_SSH_TARGET }}
@@ -2152,6 +2139,7 @@ jobs:
             -L "127.0.0.1:18080:${ROUTER_REMOTE_ADDRESS}" -- "$ROUTER_SSH_TARGET"
 
       - name: Exercise shipped host CLI against the forwarded router
+        if: steps.lifecycle-credentials.outputs.configured == 'true'
         env:
           ROUTER_HOST_CLI_URL: http://127.0.0.1:18080
           ROUTER_HOST_CLI_TOKEN: ${{ secrets.ROUTER_HOST_CLI_TOKEN }}
@@ -2452,6 +2440,7 @@ jobs:
       - release-preflight
       - create-github-release
       - prepare-registry-retry
+      - verify-macos-client-lifecycle
       - finalize-release
     runs-on: ubuntu-24.04
     timeout-minutes: 3
