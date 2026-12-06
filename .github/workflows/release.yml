@@ -2395,7 +2395,7 @@ jobs:
         run: rust-script scripts/publish-crate.rs
       - name: Wait for Crate availability on Crates.io
         run: rust-script scripts/wait-for-crate.rs --release-version "${RELEASE_VERSION}"
-      - name: Check out completion checks from the workflow commit
+      - name: Check out channel policy and completion checks from the workflow commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
