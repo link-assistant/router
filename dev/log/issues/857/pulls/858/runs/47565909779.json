@@ -1,0 +1,14 @@
+{
+  "id": 47565909779,
+  "name": "Secret scan",
+  "path": ".github/workflows/secret-scan.yml",
+  "head_sha": "bf3af39679d2b30be441d80f3a79d2093e616864",
+  "event": "push",
+  "status": "completed",
+  "conclusion": "success",
+  "run_attempt": 1,
+  "created_at": "2026-12-05T20:31:34Z",
+  "run_started_at": "2026-12-05T20:31:34Z",
+  "updated_at": "2026-12-05T20:33:07Z",
+  "html_url": "https://github.com/link-assistant/router/actions/runs/47565909779"
+}

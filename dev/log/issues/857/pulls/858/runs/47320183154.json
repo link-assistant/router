@@ -1,0 +1,14 @@
+{
+  "id": 47320183154,
+  "name": "pre_commit in /. - Update #1755802224",
+  "path": "dynamic/dependabot/dependabot-updates",
+  "head_sha": "5513f18bf2488c606b170b8f009930cab8911f5a",
+  "event": "dynamic",
+  "status": "completed",
+  "conclusion": "success",
+  "run_attempt": 1,
+  "created_at": "2026-12-04T10:53:49Z",
+  "run_started_at": "2026-12-04T10:53:49Z",
+  "updated_at": "2026-12-04T10:58:18Z",
+  "html_url": "https://github.com/link-assistant/router/actions/runs/47320183154"
+}

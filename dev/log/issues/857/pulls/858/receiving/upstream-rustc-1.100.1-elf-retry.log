@@ -1,0 +1,18 @@
+rustc-1.100.1-x86_64-unknown-linux-gnu.tar.xz: OK
+fatal error: failed to reserve page summary memory
+
+runtime stack:
+runtime.throw({0x155906e?, 0x20000000?})
+	/opt/hostedtoolcache/go/1.27.4/x64/src/runtime/panic.go:1245 +0x48 fp=0x7ffe5ebb8100 sp=0x7ffe5ebb80d0 pc=0x48b968
+runtime.(*pageAlloc).sysInit(0x2b91348, 0x20?)
+	/opt/hostedtoolcache/go/1.27.4/x64/src/runtime/mpagealloc_64bit.go:81 +0x112 fp=0x7ffe5ebb8168 sp=0x7ffe5ebb8100 pc=0x448292
+runtime.(*pageAlloc).init(0x2b91348, 0x2b91340, 0x2bb3720, 0x0)
+	/opt/hostedtoolcache/go/1.27.4/x64/src/runtime/mpagealloc.go:327 +0x85 fp=0x7ffe5ebb8198 sp=0x7ffe5ebb8168 pc=0x445b25
+runtime.(*mheap).init(0x2b91340)
+	/opt/hostedtoolcache/go/1.27.4/x64/src/runtime/mheap.go:812 +0x225 fp=0x7ffe5ebb81d0 sp=0x7ffe5ebb8198 pc=0x441d05
+runtime.mallocinit()
+	/opt/hostedtoolcache/go/1.27.4/x64/src/runtime/malloc.go:493 +0xfd fp=0x7ffe5ebb8218 sp=0x7ffe5ebb81d0 pc=0x42361d
+runtime.schedinit()
+	/opt/hostedtoolcache/go/1.27.4/x64/src/runtime/proc.go:890 +0x113 fp=0x7ffe5ebb82b0 sp=0x7ffe5ebb8218 pc=0x455313
+runtime.rt0_go()
+	/opt/hostedtoolcache/go/1.27.4/x64/src/runtime/asm_amd64.s:340 +0x11d fp=0x7ffe5ebb82b8 sp=0x7ffe5ebb82b0 pc=0x490e9d

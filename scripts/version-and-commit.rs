@@ -11,16 +11,16 @@
 //! ```cargo
 //! [dependencies]
 //! regex = "1.13.2"
-//! chrono = "0.4.45"
+//! time = "=0.3.55"
 //! ```
 
-use chrono::Utc;
 use regex::Regex;
 use std::env;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, exit};
+use time::OffsetDateTime;
 
 fn get_arg(name: &str) -> Option<String> {
     let args: Vec<String> = env::args().collect();
@@ -246,7 +246,7 @@ fn collect_changelog(changelog_dir: &str, changelog_file: &str, version: &str) {
         return;
     }
 
-    let date_str = Utc::now().format("%Y-%m-%d").to_string();
+    let date_str = OffsetDateTime::now_utc().date().to_string();
     let new_entry = format!(
         "\n## [{}] - {}\n\n{}\n",
         version,

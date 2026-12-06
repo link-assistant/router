@@ -1,0 +1,51 @@
+{
+  "v0.72.0": {
+    "commit": "19f29ea5f473156df85f239352685a54557e36af",
+    "source_sha": "24f03f6a030da0c2c302fb8b1e5e00fa6a5c3df9",
+    "run": 31820812402,
+    "conclusion": "failure",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/31820812402"
+  },
+  "v0.73.0": {
+    "commit": "5554d152049b0c4b31e0a3ff21eabd1c3ea72a08",
+    "source_sha": "71e4e480d7dbb1d2800b9241bd98224ec7e93a17",
+    "run": 31866291060,
+    "conclusion": "cancelled",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/31866291060"
+  },
+  "v0.74.0": {
+    "commit": "aa378e7ed3e7f81fc5a54e08966aa00df8c76da6",
+    "source_sha": "7ee66c0ba26538a1f4f9def7a9b75dddfeab8204",
+    "run": 31867287226,
+    "conclusion": "failure",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/31867287226"
+  },
+  "v0.75.0": {
+    "commit": "0d23bfdbfad5ba46179eaabb9a1ebc08370c8ac4",
+    "source_sha": "62c815b4ac057f16d955acc4e112fd5fba9ff933",
+    "run": 31873524247,
+    "conclusion": "failure",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/31873524247"
+  },
+  "v0.76.0": {
+    "commit": "380ec6f1c7582847ac3f35459fab33dee4bac038",
+    "source_sha": "f947ce67e7847f92b7dbb937aa75257b82d525bf",
+    "run": 31883615151,
+    "conclusion": "failure",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/31883615151"
+  },
+  "v0.116.0": {
+    "commit": "9b1f11eeecb92f1af5cf234822d42d6d6c7e46ed",
+    "source_sha": "40dfc329583070d4e625e4f7705bde2d6c458bf9",
+    "run": 32949273299,
+    "conclusion": "failure",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/32949273299"
+  },
+  "v1.15.0": {
+    "commit": "7804433a9a62f535163c88d7394c89ff95d1f687",
+    "source_sha": "906d9ff68b57213e5960f94083dd8830959912ad",
+    "run": 36764352534,
+    "conclusion": "failure",
+    "html_url": "https://github.com/link-assistant/router/actions/runs/36764352534"
+  }
+}

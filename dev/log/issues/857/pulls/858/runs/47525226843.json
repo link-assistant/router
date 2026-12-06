@@ -1,0 +1,14 @@
+{
+  "id": 47525226843,
+  "name": "Soak",
+  "path": ".github/workflows/soak.yml",
+  "head_sha": "a5b9e5088849028ab1dd72186a1dc77167c18412",
+  "event": "schedule",
+  "status": "completed",
+  "conclusion": "success",
+  "run_attempt": 1,
+  "created_at": "2026-12-05T13:28:57Z",
+  "run_started_at": "2026-12-05T13:28:57Z",
+  "updated_at": "2026-12-05T14:09:26Z",
+  "html_url": "https://github.com/link-assistant/router/actions/runs/47525226843"
+}
