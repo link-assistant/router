@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 3,
+  "collectedAt": "2026-12-06T09:51:13.029Z",
+  "issueNumber": 857,
+  "prNumber": "858",
+  "branchName": "issue-857-b520c28d37aa",
+  "tool": "codex",
+  "sessionId": "01a24a35-977a-79f0-8169-86621ca01a55",
+  "rawCommand": "/home/box/.nvm/versions/node/v26.14.0/bin/node /home/box/.bun/install/global/node_modules/@link-assistant/hive-mind/src/solve.mjs https://github.com/link-assistant/router/issues/857 --development-log --deep-analysis --auto-merge --tool codex --think xhigh --model gpt-6.2-sol --attach-logs --verbose --no-tool-check --disable-report-issue --language en",
+  "developmentLogDirectory": "./dev/log/issues/857/pulls/858",
+  "caseStudyDirectory": "./docs/case-studies/issue-857",
+  "artifacts": {
+    "solveLog": "./dev/log/issues/857/pulls/858/sessions/01a24a35-977a-79f0-8169-86621ca01a55/solve.log",
+    "solveLogRange": {
+      "startByte": 0,
+      "endByte": 3687277
+    },
+    "sessionFiles": [
+      "./dev/log/issues/857/pulls/858/sessions/01a24a35-977a-79f0-8169-86621ca01a55/codex-01a24a35-977a-79f0-8169-86621ca01a55.jsonl"
+    ]
+  }
+}
