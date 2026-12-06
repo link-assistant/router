@@ -34,7 +34,7 @@ Refresh the `js` alias in the same change, because the default npm updater
 skips aliases. The lane compiles the checked-in native TypeScript with the
 original deadlines and strict options.
 
-For PR benchmark comparisons against `9c5aee13f`, the Node, Bun, and TypeScript
+For benchmark comparisons against `9c5aee13f`, the Node, Bun, and TypeScript
 jobs install the TypeScript 5.9.3 compiler from the lockfile at `481fd09a5` into
 the runner's `js/node_modules`. The benchmark base has a development dependency
 update to TypeScript 7.0.2, while its deadline auditor and paired implementation

@@ -24,17 +24,6 @@ jobs:
       actions: read
       contents: read
 
-  pr-benchmarks:
-    name: Benchmarks
-    needs: [scope]
-    if: ${{ github.event_name == 'pull_request' && toJSON(github.event.pull_request.draft) == 'false' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['benchmarks.yml'] == true }}
-    uses: ./.github/workflows/benchmarks.yml # zizmor: ignore[self-repository]
-    with:
-      pr-selected: true
-    permissions:
-      actions: read
-      contents: read
-
   pr-bindings:
     name: Downstream Operations and Contracts
     needs: [scope]
@@ -232,6 +221,7 @@ jobs:
       - run: python3 experiments/issue-852/test-consolidate-evidence.py
         timeout-minutes: 1
       - run: node --test experiments/issue-760/report-scheduled-workflow.test.mjs
+      - run: node --test experiments/issue-834/scheduled-delivery.test.mjs
       - run: python3 experiments/issue-827/extract-artifacts-test.py
       - run: node --test experiments/issue-827/release-preflight.test.mjs
       - run: node --test experiments/issue-848/*.test.mjs
