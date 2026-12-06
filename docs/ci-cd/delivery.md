@@ -17,7 +17,13 @@ command. A validated candidate requires the same source SHA on the release
 run and its required jobs. A successful scheduled or skipped release job does
 not establish candidate validation. Omitting
 `--verify-artifacts` cannot yield delivered. The scheduled/manual
-`Merged Source Delivery` workflow saves this report without publishing.
+`Merged Source Delivery` workflow saves this report without publishing. On the
+hourly schedule, a matching active release run less than three hours old is
+reported as pending. The summary links the run, and the next schedule checks
+again. A pending observation leaves the tracking issue as it was. Completed
+failures, missing or stalled runs, and failed checks on a matching stable release
+still report an incident. Only a verified delivery closes it. A manual run
+returns the checker's strict result for the selected SHA.
 
 A complete release requires all four platform archives, their SBOMs and
 checksums, native executable versions, GitHub provenance/source agreement and
