@@ -87,6 +87,42 @@ test('requested publication requires finalization or a successful tagged receipt
   }
 });
 
+test('a skipped npm or PyPI job blocks stable publication', { timeout: 10_000 }, () => {
+  const { jobs } = release;
+  const finalization = jobs['finalize-release'];
+  const summaryJob = jobs['pipeline-summary'];
+  // Both publisher results must be required after the tagged/retry alternatives.
+  assert.match(finalization.if, /\) && needs\.publish-npm\.result == 'success' && needs\.publish-python\.result == 'success'\)\)\)$/);
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-publishers-'));
+  try {
+    for (const publisher of ['publish-npm', 'publish-python']) {
+      assert.ok(finalization.needs.includes(publisher));
+      assert.ok(summaryJob.needs.includes(publisher));
+      const summary = path.join(directory, publisher);
+      const checks = Object.fromEntries(summaryJob.needs.map(id => [id, { result: 'success' }]));
+      checks[publisher].result = 'skipped';
+      checks['finalize-release'].result = 'skipped';
+      const run = spawnSync('bash', ['-eo', 'pipefail', '-c', summaryJob.steps[0].run], {
+        encoding: 'utf8',
+        timeout: 2_000,
+        env: {
+          ...process.env,
+          GITHUB_EVENT_NAME: 'workflow_dispatch',
+          GITHUB_STEP_SUMMARY: summary,
+          RELEASE_MODE: 'publish',
+          CHECK_RESULTS: JSON.stringify(checks),
+        },
+      });
+      assert.equal(run.status, 1, `${publisher}: ${run.stdout}${run.stderr}`);
+      const report = fs.readFileSync(summary, 'utf8');
+      assert.ok(report.includes(`- ${publisher}: skipped`));
+      assert.ok(report.includes('Publication incomplete (finalize-release: skipped)'));
+    }
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 function receiptFixture() {
   const repository = 'link-assistant/router';
   const version = '1.31.0';
