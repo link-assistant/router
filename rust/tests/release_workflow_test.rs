@@ -127,30 +127,33 @@ fn release_workflows_detect_missing_github_releases() {
     );
 }
 
-/// Verify the current version after creating its prerelease and before dispatching
-/// packaging. Earlier orphan tags are reported as warnings. See issues #128 and #850.
+/// Verify the current version after creating its prerelease and before publishing
+/// artifacts. Earlier orphan tags are reported as warnings. See issues #128 and #850.
 #[test]
 fn historical_orphan_tags_do_not_block_the_current_release() {
     let workflow = read_lf(".github/workflows/release.yml");
-    let prerelease = workflow
+    let (prerelease, artifacts) = workflow
         .split_once("\n  create-github-release:\n")
         .expect("release workflow should prepare a prerelease")
         .1
         .split_once("\n  publish-release-artifacts:\n")
-        .expect("release workflow should publish the verified artifacts")
-        .0;
+        .expect("release workflow should publish the verified artifacts");
+    let (artifacts, _) = artifacts
+        .split_once("\n  publish-integration-artifacts:\n")
+        .expect("binary and integration artifacts should have separate jobs");
     let create_release = prerelease
         .find("- name: Create GitHub Release\n        env:")
         .expect("the release job should create the GitHub release");
     let verification = prerelease
         .find("--release-version \"${RELEASE_VERSION}\" --historical-orphans warn")
         .expect("reconciliation should verify the current version and warn on other orphans");
-    let dispatch = prerelease
-        .find("- name: Dispatch publishing with the release tag as source")
-        .expect("the prerelease should dispatch packaging");
     assert!(
-        create_release < verification && verification < dispatch,
-        "the prerelease should be created and checked before packaging"
+        create_release < verification,
+        "reconciliation should check the newly created prerelease"
+    );
+    assert!(
+        artifacts.contains("needs.create-github-release.result == 'success'"),
+        "binary publication should wait for prerelease reconciliation to pass"
     );
     assert_eq!(
         prerelease
