@@ -59,6 +59,14 @@ descriptors for each version. The raw body SHA-256 matched each response's
 | `1.30.0` | `sha256:1c960e40bf040eb65396cb00a93ace47b69ed6c4a3c728b91aaeb3cb0ebff7e6` |
 | `1.31.0` | `sha256:a4de9b1586c6c2a7da962111787dcbdc336e59840654172cd5ce4188a6fae5c6` |
 
+The authenticated publish jobs recorded the same digest for both version tags
+in each run. The `1.30.0` pushes appear at log lines 1890 and 1898 and the
+`1.31.0` pushes at lines 2131 and 2139. Both jobs also verified the platforms
+and labels after pushing. The latter job moved both container `:latest` tags
+while GitHub `v1.31.0` was staged and other registries were still missing that
+version. An image channel can advance before stable finalization.
+[v1.30.0 manifest job](https://github.com/link-assistant/router/actions/runs/47336286960/job/145098602551) · [v1.31.0 manifest job](https://github.com/link-assistant/router/actions/runs/47669656664/job/146174860591)
+
 Docker Hub's repository API at
 `https://hub.docker.com/v2/repositories/konard/link-assistant-router/`
 returned HTTP 200 with `is_private: false`. Anonymous reads of the index used
@@ -173,7 +181,7 @@ The installer fix is already in scope for PR #861 under #860. The immutable
 | Check from issue #862 | Evidence and limits |
 | --- | --- |
 | Inspect delivery for `v1.31.0` or a Docker Hub HTTP 403 fixture | Source-order review shows the missing macOS assets would stop this version's checker at `complete_assets` before it looks up any packages. There is no Docker Hub request in the checker, so it cannot produce a Docker Hub failure. The release had not finalized and the checker was not executed. |
-| Compare Docker Hub and GHCR after Docker Hub login in CI | The direct anonymous manifest comparison established equality for both sampled versions without publisher access. A separate CI login comparison was not performed. |
+| Compare Docker Hub and GHCR after Docker Hub login in CI | Both existing authenticated manifest jobs recorded identical pushed index digests across registries. The direct anonymous reads established that the version tags still had those digests. |
 | Look for skipped npm or PyPI jobs in PR #861 tests | The tests exercise a green tagged run with skipped finalization, but supply no independent skipped npm or PyPI job. The workflow source explicitly requires both jobs to conclude successfully. A future regression should present each skipped publisher independently and verify finalization is denied. |
 | Exercise the stable-release verifier with GitHub and GHCR present and npm or PyPI missing | By source inspection, neither current job has an npm or PyPI input. Holding GitHub and GHCR evidence fixed while changing either package response cannot affect those jobs. A future shared verifier test should assert failure for each missing package in isolation. No modified workflow or fixture was executed. |
 
