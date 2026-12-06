@@ -11,8 +11,11 @@ rust-script scripts/check-delivery.rs --source-sha MERGED_SHA --verify-artifacts
 
 `target/verification/delivery.json` distinguishes `merged`,
 `validated-candidate`, `partial-publication` and `delivered`, and includes run
-timestamps/SHAs, workflow state, release identity, source ancestry, asset
-digests, immutable image digest and an explicit recovery command. Omitting
+timestamps, SHAs, required job receipts, failing step names, release identity,
+source ancestry, asset digests, immutable image digest and an explicit recovery
+command. A validated candidate requires the same source SHA on the release
+run and its required jobs. A successful scheduled or skipped release job does
+not establish candidate validation. Omitting
 `--verify-artifacts` cannot yield delivered. The scheduled/manual
 `Merged Source Delivery` workflow saves this report without publishing.
 
@@ -28,6 +31,12 @@ An authorized operator can review the report and dispatch recovery:
 gh workflow run release.yml --repo link-assistant/router --ref main -f release_mode=recover
 ```
 
+When the macOS lifecycle credential step fails, configure the missing Actions
+secrets named in the run before dispatching recovery. The lifecycle gate uses
+`ROUTER_SSH_TARGET`, `ROUTER_SSH_KEY`, `ROUTER_SSH_KNOWN_HOSTS`,
+`ROUTER_REMOTE_ADDRESS` and `ROUTER_HOST_CLI_TOKEN`. The report records the
+failed step and its run URL without reading secret values.
+
 Recovery runs main validation, reuses an existing HEAD version/tag and adds
 missing GitHub asset names. Existing asset bytes are retained. Existing
 versioned runtime manifests must pass provenance before `latest` is moved to
@@ -36,6 +45,12 @@ overwriting. A changed HEAD without an unconsumed release fragment is refused.
 Conflicting partial artifact bytes require a reviewed resolution; recovery
 does not silently overwrite them. Keep the existing changelog-driven version
 process rather than editing Cargo versions in a PR.
+
+Verify GitHub Releases also lists older stable-version tags merged into `main`
+that still have draft or prerelease pages. An authorized publisher can review
+each immutable tag's audit, registry credentials and existing distribution
+before dispatching the tagged `publish` mode for an eligible version. Retain
+newer stable channels, and record a maintainer decision for abandoned versions.
 
 GitHub documents suppression of most events created with `GITHUB_TOKEN` and
 dispatch exceptions. This is one hypothesis for missing automatic handoff,
