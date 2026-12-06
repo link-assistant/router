@@ -6,9 +6,10 @@ This guide covers common CI/CD issues and their solutions for Rust projects usin
 
 1. [Release Jobs Skipped](#release-jobs-skipped)
 2. [Version Already Released (False Positive)](#version-already-released-false-positive)
-3. [Crates.io Publishing Fails](#cratesio-publishing-fails)
-4. [Secret Configuration Issues](#secret-configuration-issues)
-5. [Multi-Language Repository Issues](#multi-language-repository-issues)
+3. [Tagged Publication Did Not Complete](#tagged-publication-did-not-complete)
+4. [Crates.io Publishing Fails](#cratesio-publishing-fails)
+5. [Secret Configuration Issues](#secret-configuration-issues)
+6. [Multi-Language Repository Issues](#multi-language-repository-issues)
 
 ---
 
@@ -58,6 +59,29 @@ curl -s "https://crates.io/api/v1/crates/YOUR_CRATE_NAME" | jq
 - [browser-commander Issue #29](https://github.com/link-foundation/browser-commander/issues/29)
 
 ---
+
+## Tagged Publication Did Not Complete
+
+Open the tagged run linked from **Confirm tagged release completed publication**
+and inspect the earliest failed job. If the run failed at **Check release
+credentials before tagged packaging**, a registry owner can repair the exact
+publisher identity or permissions listed in the [preflight guide](registry-publishers.md#tagged-release-preflight).
+If the run failed at a build, audit, or publication job, use that job's diagnostic
+to decide whether the same tag is retryable. Source or lockfile fixes require a
+new release tag.
+
+When a run may still be active, check the exact run before dispatching again.
+After fixing a retryable failure that occurred before the verified assets were
+ready, dispatch publication from the existing tag. For example, for `v1.31.0`:
+
+```bash
+gh workflow run release.yml --repo link-assistant/router --ref v1.31.0 \
+  -f release_mode=publish -f bump_type=patch
+```
+
+If the tagged run already passed provenance and macOS verification, use the
+[registry-only retry](registry-publishers.md#retry-an-existing-release) with its
+run ID. Both recovery modes preserve the tagged source.
 
 ## Crates.io Publishing Fails
 

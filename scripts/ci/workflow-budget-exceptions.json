@@ -59,6 +59,10 @@
     "minutes": 60,
     "reason": "Serialized metadata writer, dependency publication visibility, native artifacts and release recovery; existing cap."
   },
+  "release.yml/confirm-tagged-release": {
+    "minutes": 270,
+    "reason": "Wait for the independent tagged JavaScript gate, native package matrix, packaging, provenance, registries, and finalization under a finite deadline."
+  },
   "release.yml/coverage": {
     "minutes": 45,
     "reason": "Preserve complete instrumented Rust coverage and original deadline."

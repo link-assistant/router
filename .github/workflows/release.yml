@@ -1499,7 +1499,13 @@ jobs:
             RELEASE_VERSION="${GITHUB_REF_NAME#v}"
           fi
           # A fully qualified tag resolves to a commit without downloading the repository.
-          sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/v${RELEASE_VERSION}" --jq .sha)"
+          if sha="$(gh api "repos/${GITHUB_REPOSITORY}/commits/refs/tags/v${RELEASE_VERSION}" --jq .sha)"; then
+            :
+          else
+            status=$?
+            echo "::error::Could not resolve v${RELEASE_VERSION}. Check the tag and Actions repository access. Use an existing release tag or add a changelog fragment for a new version."
+            exit "$status"
+          fi
           if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
             echo "GitHub did not return a commit for release tag v${RELEASE_VERSION}" >&2
             exit 1
@@ -1625,12 +1631,70 @@ jobs:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           CARGO_REGISTRY_TOKEN: ${{ steps.preflight-crates-auth.outputs.token || (vars.CRATES_IO_TOKEN_FALLBACK == 'true' && (secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN)) || '' }}
 
+  dispatch-tagged-release:
+    name: Dispatch publication from the immutable tag
+    needs: [javascript, release-javascript, resolve-release-source, release-audit, build, auto-release, manual-release]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && needs.build.result == 'success' && ((needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true')))))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    outputs:
+      run-id: ${{ steps.dispatch.outputs.run_id }}
+    steps:
+      - name: Dispatch publishing with the release tag as source
+        id: dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.resolve-release-source.outputs.version }}
+        run: |
+          if ! receipt="$(gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/dispatches" \
+            -f "ref=v${RELEASE_VERSION}" -f 'inputs[release_mode]=publish' -f 'inputs[bump_type]=patch' \
+            -F return_run_details=true)"; then
+            echo "::error::Could not confirm dispatch for v${RELEASE_VERSION}. Check Actions permissions and the tag's release.yml, and look for an existing tagged run before dispatching again."
+            exit 1
+          fi
+          if ! id="$(jq -er '.workflow_run_id | select(type == "number" and . > 0 and floor == .)' <<< "$receipt")"; then
+            echo "::error::Dispatch for v${RELEASE_VERSION} returned no run ID. Look for an existing tagged run before attempting another dispatch."
+            exit 1
+          fi
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"
+          echo "run_id=$id" >> "$GITHUB_OUTPUT"
+          echo "Dispatched tagged publishing: $url"
+          echo "[Tagged publishing run for v${RELEASE_VERSION}]($url)" >> "$GITHUB_STEP_SUMMARY"
+
+  confirm-tagged-release:
+    name: Confirm tagged release completed publication
+    needs: [javascript, resolve-release-source, dispatch-tagged-release]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.dispatch-tagged-release.result == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 270
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/confirm-tagged-release.mjs
+            scripts/select-stable-release.mjs
+          sparse-checkout-cone-mode: false
+      - name: Wait for tagged publishing and require stable finalization
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAGGED_RUN_ID: ${{ needs.dispatch-tagged-release.outputs.run-id }}
+          RELEASE_VERSION: ${{ needs.resolve-release-source.outputs.version }}
+          RELEASE_SHA: ${{ needs.resolve-release-source.outputs.sha }}
+        run: node scripts/confirm-tagged-release.mjs
+
   create-github-release:
-    name: Prepare GitHub Prerelease
+    name: Stage GitHub prerelease for tagged publication
     # A tagged dispatch must finish its native matrix, lint and coverage
     # before publication. Build Package already requires those results.
-    needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, build, auto-release, manual-release]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && needs.build.result == 'success' && ((needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release == 'true') || (needs.manual-release.result == 'success' && needs.manual-release.outputs.should-release == 'true') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v') && needs.release-preflight.result == 'success')))))
+    needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, build]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && needs.build.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v') && needs.release-preflight.result == 'success')))
     outputs:
       release-version: ${{ steps.tag-commit.outputs.version }}
       release-commit: ${{ steps.tag-commit.outputs.commit }}
@@ -1638,14 +1702,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
-      actions: write
     env:
-      RELEASE_VERSION: ${{ needs.auto-release.outputs.release-version || needs.manual-release.outputs.release-version }}
+      RELEASE_VERSION: ${{ needs.resolve-release-source.outputs.version }}
     steps:
-      - name: Resolve publishing version from tag context
-        if: github.event.inputs.release_mode == 'publish'
-        shell: bash
-        run: echo "RELEASE_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -1701,19 +1760,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${RELEASE_VERSION}" --historical-orphans warn
-
-      - name: Dispatch publishing with the release tag as source
-        if: github.event.inputs.release_mode != 'publish'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          receipt="$(gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/dispatches" \
-            -f "ref=v${RELEASE_VERSION}" -f 'inputs[release_mode]=publish' -f 'inputs[bump_type]=patch' \
-            -F return_run_details=true)"
-          id="$(jq -er '.workflow_run_id | select(type == "number" and . > 0)' <<< "$receipt")"
-          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id"
-          echo "Dispatched tagged publishing: $url"
-          echo "[Tagged publishing run for v${RELEASE_VERSION}]($url)" >> "$GITHUB_STEP_SUMMARY"
 
   publish-release-artifacts:
     name: Publish attested binaries (${{ matrix.os }}-${{ matrix.arch }})
@@ -2363,6 +2409,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release edit "v${RELEASE_VERSION}" --repo "${{ github.repository }}" --prerelease=false --latest=false
+      - name: Require the exact release to be stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release="$(gh release view "v${RELEASE_VERSION}" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease)"
+          if ! jq -e --arg tag "v${RELEASE_VERSION}" '.tagName == $tag and .isDraft == false and .isPrerelease == false' <<< "$release" >/dev/null; then
+            echo "::error::GitHub did not report a stable release for v${RELEASE_VERSION} after promotion."
+            exit 1
+          fi
       - name: Verify GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -2438,9 +2493,17 @@ jobs:
       - release-javascript
       - release-audit
       - release-preflight
+      - dispatch-tagged-release
+      - confirm-tagged-release
       - create-github-release
       - prepare-registry-retry
+      - publish-docker-manifests
+      - publish-release-artifacts
+      - publish-integration-artifacts
+      - verify-release-provenance
       - verify-macos-client-lifecycle
+      - publish-npm
+      - publish-python
       - finalize-release
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -2457,6 +2520,27 @@ jobs:
             echo
             jq --raw-output 'to_entries[] | "- \(.key): \(.value.result)"' <<< "$CHECK_RESULTS"
           } >> "$GITHUB_STEP_SUMMARY"
+          expected=
+          case "$GITHUB_EVENT_NAME:$RELEASE_MODE" in
+            workflow_dispatch:instant|workflow_dispatch:recover) expected=confirm-tagged-release ;;
+            workflow_dispatch:publish|workflow_dispatch:retry-registries) expected=finalize-release ;;
+            push:*)
+              if [[ "$(jq -r '."auto-release".outputs["should-release"]' <<< "$CHECK_RESULTS")" == true ]]; then
+                expected=confirm-tagged-release
+              fi
+              ;;
+          esac
+          if [[ -n "$expected" ]]; then
+            result="$(jq -r --arg job "$expected" '.[$job].result // "missing"' <<< "$CHECK_RESULTS")"
+            if [[ "$result" != success ]]; then
+              message="Publication incomplete ($expected: $result). Open the first failed prerequisite or the linked tagged run. For credential failures, follow the registry preflight instructions in docs/ci-cd/registry-publishers.md, then retry the existing tag."
+              echo "::error::$message"
+              echo "$message" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            echo 'Stable publication verified.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if jq --exit-status 'any(.[]; .result != "success" and .result != "skipped")' <<< "$CHECK_RESULTS" >/dev/null; then
             echo '::notice::A prerequisite did not pass. The summary lists each job and its result.'
           elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
@@ -2465,6 +2549,6 @@ jobs:
             echo '::notice::The scheduled dependency audit does not build or publish releases.'
           elif [[ "$RELEASE_MODE" == changelog-pr ]]; then
             echo '::notice::This dispatch only prepares a release changelog pull request.'
-          elif [[ "$(jq --raw-output '."finalize-release".result' <<< "$CHECK_RESULTS")" == skipped ]]; then
-            echo '::notice::This run did not promote a release. Review the release decision and tagged run receipt in the prerequisite logs.'
+          else
+            echo '::notice::No release was selected for this run. Review the Auto Release decision for details.'
           fi

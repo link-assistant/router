@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+import { appendFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { stableVersionTag } from './select-stable-release.mjs';
+
+const finalJob = 'Publish complete stable release';
+const intervalMs = 30_000;
+// Leave time to report an actionable deadline before GitHub stops the job.
+const waitMs = 265 * 60_000;
+
+class RetryableRead extends Error {}
+
+async function readJson(url, label, headers, waitForRun = false) {
+  let response;
+  try {
+    response = await fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(15_000) });
+  } catch {
+    throw new RetryableRead(`${label} is temporarily unreachable`);
+  }
+  if ((waitForRun && response.status === 404) || response.status === 429 || response.status >= 500 ||
+      (response.status === 403 && (response.headers.has('retry-after') || response.headers.get('x-ratelimit-remaining') === '0'))) {
+    throw new RetryableRead(`${label} returned HTTP ${response.status}`);
+  }
+  if (!response.ok) throw new Error(`${label} returned HTTP ${response.status}`);
+  try {
+    return await response.json();
+  } catch {
+    throw new RetryableRead(`${label} returned incomplete JSON`);
+  }
+}
+
+async function readJobs(readGitHub, endpoint) {
+  const jobs = [];
+  for (let page = 1; page <= 10; page++) {
+    const result = await readGitHub(`${endpoint}/jobs?filter=latest&per_page=100&page=${page}`);
+    if (!Array.isArray(result?.jobs)) throw new Error('GitHub returned an invalid tagged job list');
+    jobs.push(...result.jobs);
+    if (result.jobs.length < 100) return jobs;
+  }
+  throw new Error('The tagged job list exceeded the verification limit');
+}
+
+export async function confirmTaggedRelease({
+  repository, runId, version, sha, readGitHub, readCrate,
+  now = Date.now, wait = sleep, report = console.log,
+}) {
+  const tag = `v${version}`;
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || !/^[1-9]\d*$/.test(runId) ||
+      !stableVersionTag.test(tag) || !/^[0-9a-f]{40}$/.test(sha)) {
+    throw new Error('Expected the dispatch run ID, owner/repository, stable version and immutable source SHA');
+  }
+
+  const endpoint = `repos/${repository}/actions/runs/${runId}`;
+  const deadline = now() + waitMs;
+  let lastStatus;
+  let readErrors = 0;
+  while (now() < deadline) {
+    try {
+      const run = await readGitHub(endpoint, true);
+      if (String(run?.id) !== runId || run.head_sha !== sha || run.head_branch !== tag ||
+          run.event !== 'workflow_dispatch' || run.path !== '.github/workflows/release.yml') {
+        throw new Error(`The dispatch receipt does not identify a release.yml run for ${tag} at ${sha}`);
+      }
+      if (run.status === 'completed') {
+        const jobs = await readJobs(readGitHub, endpoint);
+        const ownJobs = jobs.filter(job => String(job.run_id) === runId && job.head_sha === sha);
+        const failedJobs = ownJobs.filter(job => job.conclusion && !['success', 'skipped'].includes(job.conclusion));
+        if (run.conclusion !== 'success') {
+          for (const job of failedJobs) {
+            const failedStep = job.steps?.find(step => step.conclusion === 'failure');
+            report(`- ${job.name} (${job.conclusion})${failedStep ? ` — ${failedStep.name}` : ''}`);
+          }
+          throw new Error(`Tagged publishing for ${tag} concluded ${run.conclusion ?? 'without a result'}`);
+        }
+        const finalization = ownJobs.filter(job => job.name === finalJob);
+        if (finalization.length !== 1 || finalization[0].status !== 'completed' || finalization[0].conclusion !== 'success') {
+          throw new Error(`Tagged publishing for ${tag} has no successful stable finalization job`);
+        }
+        const release = await readGitHub(`repos/${repository}/releases/tags/${tag}`);
+        if (release?.tag_name !== tag || release.draft !== false || release.prerelease !== false) {
+          throw new Error(`GitHub has no stable release for ${tag}`);
+        }
+        const crate = await readCrate(version);
+        if (crate?.version?.num !== version || crate.version.yanked !== false) {
+          throw new Error(`crates.io has no installable link-assistant-router ${version}`);
+        }
+        return;
+      }
+      readErrors = 0;
+      if (run.status !== lastStatus) {
+        lastStatus = run.status;
+        report(`Tagged publishing for ${tag} is ${lastStatus}.`);
+      }
+    } catch (error) {
+      if (!(error instanceof RetryableRead) || ++readErrors >= 5) throw error;
+      report(`Receipt check will retry: ${error.message}`);
+    }
+    await wait(Math.min(intervalMs, Math.max(0, deadline - now())));
+  }
+  throw new Error(`Timed out after ${waitMs / 60_000} minutes waiting for tagged publishing of ${tag} (${lastStatus ?? 'no status'})`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { GITHUB_REPOSITORY: repository, GITHUB_API_URL: api, GITHUB_SERVER_URL: server, GH_TOKEN: token,
+    TAGGED_RUN_ID: runId, RELEASE_VERSION: version, RELEASE_SHA: sha, GITHUB_STEP_SUMMARY: summary } = process.env;
+  const link = `${server}/${repository}/actions/runs/${runId}`;
+  const report = line => {
+    console.log(line);
+    if (summary) appendFileSync(summary, `${line}\n\n`);
+  };
+  try {
+    report(`[Tagged publishing run for v${version}](${link})`);
+    await confirmTaggedRelease({
+      repository, runId, version, sha, report,
+      readGitHub: (endpoint, waitForRun) => readJson(`${api}/${endpoint}`, 'GitHub publishing evidence', {
+        Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`,
+      }, waitForRun),
+      readCrate: exactVersion => readJson(
+        `https://crates.io/api/v1/crates/link-assistant-router/${exactVersion}`,
+        `crates.io link-assistant-router ${exactVersion}`, { 'User-Agent': 'link-assistant/router release verification' },
+      ),
+    });
+    report(`Verified GitHub stable release and crates.io availability for v${version}.`);
+  } catch (error) {
+    const message = `${error.message}. Inspect ${link} for the first failed prerequisite. For credential failures, follow docs/ci-cd/registry-publishers.md before retrying the existing tag.`;
+    console.error(`::error::${message}`);
+    if (summary) appendFileSync(summary, `${message}\n`);
+    process.exitCode = 1;
+  }
+}

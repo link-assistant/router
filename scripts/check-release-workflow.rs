@@ -61,6 +61,7 @@ fn main() {
         "--source-digest \"${RELEASE_COMMIT}\"",
         "actions/workflows/release.yml/dispatches",
         "return_run_details=true",
+        "node scripts/confirm-tagged-release.mjs",
         "subject-path: dist/*",
         "provenance: mode=max",
         "sbom: true",
@@ -273,11 +274,13 @@ fn main() {
         .and_then(|(_, rest)| rest.split_once("\n  publish-release-artifacts:"))
         .map(|(job, _)| job);
     if !prerelease.is_some_and(|job| {
-        job.contains("needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, build, auto-release, manual-release]")
-            && job.contains("needs.release-audit.result == 'success' && needs.build.result == 'success' && ((")
+        job.contains("needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, build]")
+            && job.contains("needs.release-audit.result == 'success' && needs.build.result == 'success'")
+            && job.contains("inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v') && needs.release-preflight.result == 'success'")
+            && !job.contains("actions/workflows/release.yml/dispatches")
     }) {
         failures.push(
-            "GitHub prereleases must use the immutable release tag and require native package validation".to_string(),
+            "GitHub prereleases must use the immutable release tag after native validation and credential preflight".to_string(),
         );
     }
 
@@ -322,6 +325,7 @@ fn main() {
             }
             if !job.contains("scripts/publish-crate.rs")
                 || !job.contains("--prerelease=false --latest")
+                || !job.contains(".tagName == $tag and .isDraft == false and .isPrerelease == false")
             {
                 failures.push(
                     "finalization must publish the crate and promote the verified prerelease"
