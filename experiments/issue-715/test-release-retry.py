@@ -156,6 +156,45 @@ class Distributions(unittest.TestCase):
             with self.subTest(steps=steps), self.assertRaisesRegex(ValueError, 'Exercise shipped host CLI'):
                 retry.validate_run(record, [jobs[0], {**jobs[1], 'steps': steps}], 'link-assistant/router', '1.18.2', 'commit')
 
+    def test_retry_accepts_an_explicit_remote_skip_only_with_successful_local_verification(self):
+        repository, version, commit = 'link-assistant/router', '1.18.2', 'commit'
+        record = {
+            'head_sha': commit, 'path': '.github/workflows/release.yml',
+            'repository': {'full_name': repository}, 'head_branch': f'v{version}', 'event': 'workflow_dispatch',
+        }
+        required = [
+            'Download and verify the published darwin-arm64 asset',
+            'Exercise shipped host CLI against the local fixture',
+            'Check remote macOS lifecycle configuration',
+        ]
+        remote = [
+            'Forward the remote router to a localhost port',
+            'Exercise shipped host CLI against the forwarded router',
+        ]
+        skipped = dict.fromkeys(required, 'success') | dict.fromkeys(remote, 'skipped')
+
+        def verify(outcomes, *, provenance='success', duplicate=None):
+            steps = [{'name': name, 'conclusion': result} for name, result in outcomes.items()]
+            if duplicate:
+                steps.append({'name': duplicate, 'conclusion': outcomes[duplicate]})
+            retry.validate_run(record, [
+                {'name': 'Verify published release provenance', 'conclusion': provenance},
+                {'name': 'Verify macOS client lifecycle', 'conclusion': 'success', 'steps': steps},
+            ], repository, version, commit)
+
+        verify(skipped)
+        verify(dict.fromkeys(required + remote, 'success'))
+        with self.assertRaisesRegex(ValueError, 'provenance'):
+            verify(skipped, provenance='failure')
+        for name in required + remote:
+            with self.subTest(missing=name), self.assertRaises(ValueError):
+                verify({step: result for step, result in skipped.items() if step != name})
+            with self.subTest(duplicate=name), self.assertRaises(ValueError):
+                verify(skipped, duplicate=name)
+            for result in ('failure', 'cancelled', 'skipped' if name in required else 'success'):
+                with self.subTest(name=name, result=result), self.assertRaises(ValueError):
+                    verify({**skipped, name: result})
+
     def test_workflow_supports_existing_assets_and_exact_hash_checks(self):
         workflow = (ROOT/'.github/workflows/release.yml').read_text()
         self.assertTrue('prepare-registry-retry:' in workflow, "missing retry job")

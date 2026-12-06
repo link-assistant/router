@@ -328,43 +328,47 @@ test('release creation and tagged publishing require the dependency audit to pas
   }
 });
 
-test('release requires the SSH lifecycle and explains missing credentials without exposing values', () => {
+test('all release paths require the shipped macOS fixture and confine secrets to the optional remote check', () => {
   const { jobs } = parse(sources['release.yml']);
   const required = ['ROUTER_SSH_TARGET', 'ROUTER_SSH_KEY', 'ROUTER_SSH_KNOWN_HOSTS', 'ROUTER_REMOTE_ADDRESS', 'ROUTER_HOST_CLI_TOKEN'];
   const command = 'bash scripts/check-release-lifecycle-secrets.sh';
   const environment = Object.fromEntries(required.map(name => [name, `\${{ secrets.${name} }}`]));
-  for (const [id, condition, next] of [
-    ['auto-release', "steps.check.outputs.should_release == 'true'", 'Collect changelog and bump version'],
-    ['manual-release', undefined, 'Collect changelog fragments'],
-    ['release-preflight', '${{ !cancelled() }}'],
-  ]) {
-    const job = jobs[id];
-    assert.doesNotMatch(job.if, /pull_request/);
-    const index = job.steps.findIndex(step => step.run === command);
-    assert.ok(index >= 0, `${id} must check the macOS lifecycle credentials`);
-    const check = job.steps[index];
-    assert.equal(check.if, condition);
-    assert.deepEqual(check.env, environment);
-    assert.equal(check['continue-on-error'], undefined);
-    if (next) {
-      assert.equal(job.steps[index + 1].name, next);
-    } else {
-      assert.equal(job.steps[index - 1].run, 'node scripts/release-preflight.mjs');
-      assert.ok(job.steps[0].with['sparse-checkout'].includes('scripts/check-release-lifecycle-secrets.sh'));
-    }
-  }
-
-  const { steps } = jobs['verify-macos-client-lifecycle'];
+  const lifecycleJob = jobs['verify-macos-client-lifecycle'];
+  assert.equal(lifecycleJob['runs-on'], 'macos-26');
+  assert.equal(lifecycleJob['continue-on-error'], undefined);
+  assert.match(lifecycleJob.if, /needs\.publish-release-artifacts\.result == 'success'/);
+  assert.deepEqual(Object.entries(jobs).filter(([, job]) => required.some(name =>
+    JSON.stringify(job).includes(`secrets.${name}`))).map(([id]) => id), ['verify-macos-client-lifecycle']);
+  const checks = Object.values(jobs).flatMap(job => job.steps ?? []).filter(step => step.run === command);
+  assert.equal(checks.length, 1);
+  const { steps } = lifecycleJob;
   const forward = steps.findIndex(step => step.name === 'Forward the remote router to a localhost port');
-  assert.ok(forward >= 0);
+  const [smoke, local, check] = steps.slice(forward - 3, forward);
+  assert.equal(smoke.name, 'Download and verify the published darwin-arm64 asset');
+  assert.match(smoke.run, /shasum -a 256 -c/);
+  assert.match(smoke.run, /dist\/package\/router --version/);
+  assert.equal(local.name, 'Exercise shipped host CLI against the local fixture');
+  assert.deepEqual(local.env, { ROUTER_LIFECYCLE_TEST_PACKAGE: '${{ github.workspace }}/dist/package' });
+  assert.equal(local.run, 'node --test scripts/test/release-macos-lifecycle.test.mjs');
+  assert.equal(checks[0], check);
+  assert.equal(check.name, 'Check remote macOS lifecycle configuration');
+  assert.equal(check.id, 'lifecycle-credentials');
+  assert.deepEqual(check.env, environment);
+  for (const step of [smoke, local, check]) assert.equal(step.if, undefined);
+  const configured = "steps.lifecycle-credentials.outputs.configured == 'true'";
+  assert.equal(steps[forward].if, configured);
+  assert.deepEqual(steps[forward].env, Object.fromEntries(Object.entries(environment)
+    .filter(([name]) => name !== 'ROUTER_HOST_CLI_TOKEN')));
   assert.match(steps[forward].run, /-L "127\.0\.0\.1:18080:\$\{ROUTER_REMOTE_ADDRESS\}"/);
   assert.match(steps[forward].run, /-o StrictHostKeyChecking=yes/);
   assert.doesNotMatch(steps[forward].run, /ssh-keyscan/);
   assert.doesNotMatch(steps[forward].run, /exit 0|forwarded=false/);
   const lifecycle = steps[forward + 1];
   assert.equal(lifecycle.name, 'Exercise shipped host CLI against the forwarded router');
-  assert.equal(lifecycle.if, undefined);
-  assert.equal(lifecycle['continue-on-error'], undefined);
+  assert.equal(lifecycle.if, configured);
+  for (const step of [smoke, local, check, steps[forward], lifecycle]) {
+    assert.equal(step['continue-on-error'], undefined);
+  }
   assert.equal(lifecycle.env.ROUTER_HOST_CLI_URL, 'http://127.0.0.1:18080');
   assert.equal(lifecycle.env.ROUTER_HOST_CLI_TOKEN, '${{ secrets.ROUTER_HOST_CLI_TOKEN }}');
   assert.equal(lifecycle.run, 'node scripts/check-release-macos-lifecycle.mjs dist/package');
@@ -375,17 +379,46 @@ test('release requires the SSH lifecycle and explains missing credentials withou
     assert.ok(jobs[id].needs.includes('verify-macos-client-lifecycle'));
     assert.match(jobs[id].if, /needs\.verify-macos-client-lifecycle\.result == 'success'/);
   }
+  assert.ok(jobs['pipeline-summary'].needs.includes('verify-macos-client-lifecycle'));
+});
 
+test('remote macOS configuration handles absent, empty, partial and complete secrets without logging values', { timeout: 10_000 }, () => {
+  const required = ['ROUTER_SSH_TARGET', 'ROUTER_SSH_KEY', 'ROUTER_SSH_KNOWN_HOSTS', 'ROUTER_REMOTE_ADDRESS', 'ROUTER_HOST_CLI_TOKEN'];
   const configured = Object.fromEntries(required.map((name, index) => [name, `fixture-credential-${index}`]));
-  const checkCredentials = env => spawnSync('bash', ['scripts/check-release-lifecycle-secrets.sh'], {
-    env: { ...process.env, ...env }, encoding: 'utf8', timeout: 5000,
-  });
-  assert.equal(checkCredentials(configured).status, 0);
-  const incomplete = checkCredentials({ ...configured, ROUTER_SSH_KEY: '', ROUTER_HOST_CLI_TOKEN: ' \t' });
-  assert.equal(incomplete.status, 1);
-  assert.match(incomplete.stderr, /^::error::Configure .*Settings > Secrets and variables > Actions/);
-  assert.match(incomplete.stderr, /Missing: ROUTER_SSH_KEY ROUTER_HOST_CLI_TOKEN\n$/);
-  assert.doesNotMatch(`${incomplete.stdout}${incomplete.stderr}`, /fixture-credential-/);
+  configured.ROUTER_SSH_KEY += '\nfixture-credential-multiline';
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-credentials-'));
+  try {
+    const output = path.join(directory, 'output');
+    const summary = path.join(directory, 'summary');
+    const env = { ...process.env, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary };
+    for (const name of required) delete env[name];
+    for (const [values, missing] of [
+      [configured, []],
+      [{}, required],
+      [Object.fromEntries(required.map(name => [name, ''])), required],
+      ...required.map(name => [{ ...configured, [name]: ' \t\n' }, [name]]),
+    ]) {
+      fs.writeFileSync(output, '');
+      fs.writeFileSync(summary, '');
+      const { status, stdout, stderr } = spawnSync('bash', ['scripts/check-release-lifecycle-secrets.sh'], {
+        env: { ...env, ...values }, encoding: 'utf8', timeout: 5000,
+      });
+      assert.equal(status, 0, stderr);
+      assert.equal(stderr, '');
+      assert.equal(fs.readFileSync(output, 'utf8'), `configured=${missing.length === 0}\n`);
+      const report = fs.readFileSync(summary, 'utf8');
+      if (missing.length) {
+        assert.match(report, /^Remote macOS lifecycle skipped\./);
+        assert.ok(report.endsWith(`Missing: ${missing.join(' ')}\n`));
+        assert.equal(stdout, `::notice::${report}`);
+      } else {
+        assert.equal(stdout + report, '');
+      }
+      assert.doesNotMatch(stdout + report, /fixture-credential-/);
+    }
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test('registry preflight retries temporary OIDC errors and keeps explicit HTTP denials', { timeout: 10_000 }, async () => {

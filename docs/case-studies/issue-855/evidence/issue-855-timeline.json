@@ -1,0 +1,17 @@
+[
+  {
+    "event": "labeled",
+    "created_at": "2026-12-06T06:57:25Z",
+    "source": null
+  },
+  {
+    "event": "issue_type_added",
+    "created_at": "2026-12-06T06:57:25Z",
+    "source": null
+  },
+  {
+    "event": "cross-referenced",
+    "created_at": "2026-12-06T07:06:08Z",
+    "source": "https://github.com/link-assistant/router/pull/856"
+  }
+]

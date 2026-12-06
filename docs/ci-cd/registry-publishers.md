@@ -173,7 +173,12 @@ gh workflow run release.yml --repo link-assistant/router --ref main \
 
 The current approved workflow resolves the old immutable tag and verifies
 that the supplied tagged run successfully completed both provenance and
-macOS lifecycle gates. It downloads and reverifies the existing release's
+macOS lifecycle gates. Current tags must pass the shipped-binary smoke and
+local lifecycle checks. The workflow accepts either a successful configured
+remote check or an explicit skip for unavailable QA secrets. Older tags
+that required the remote check still need its successful result. See the
+[macOS lifecycle verification](../testing-tiers.md#macos-release-lifecycle).
+The retry downloads and reverifies the existing release's
 attestations, archive checksums and image source identity. It never rebuilds,
 reuploads or replaces those assets or changes the tag.
 

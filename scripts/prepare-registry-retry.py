@@ -17,15 +17,35 @@ def validate_run(record, jobs, repository, version, commit):
     if record.get("head_branch") != f"v{version}" or record.get("event") != "workflow_dispatch":
         raise ValueError("source run must use the immutable release tag")
 
-    def require_success(entries, name):
+    def named_entry(entries, name):
         matching = [entry for entry in entries if entry.get("name") == name]
-        if len(matching) != 1 or matching[0].get("conclusion") != "success":
-            raise ValueError(f"source run did not successfully complete {name}")
+        if len(matching) != 1:
+            raise ValueError(f"source run did not record exactly one step or job named {name}")
         return matching[0]
+
+    def require_success(entries, name):
+        entry = named_entry(entries, name)
+        if entry.get("conclusion") != "success":
+            raise ValueError(f"source run did not successfully complete {name}")
+        return entry
 
     require_success(jobs, "Verify published release provenance")
     lifecycle = require_success(jobs, "Verify macOS client lifecycle")
-    require_success(lifecycle.get("steps") or [], "Exercise shipped host CLI against the forwarded router")
+    steps = lifecycle.get("steps") or []
+    configuration = "Check remote macOS lifecycle configuration"
+    remote = "Exercise shipped host CLI against the forwarded router"
+    if not any(step.get("name") == configuration for step in steps):
+        # Older tagged workflows required the remote lifecycle to succeed.
+        require_success(steps, remote)
+        return
+
+    require_success(steps, "Download and verify the published darwin-arm64 asset")
+    require_success(steps, "Exercise shipped host CLI against the local fixture")
+    require_success(steps, configuration)
+    forward_result = named_entry(steps, "Forward the remote router to a localhost port").get("conclusion")
+    remote_result = named_entry(steps, remote).get("conclusion")
+    if (forward_result, remote_result) not in {("success", "success"), ("skipped", "skipped")}:
+        raise ValueError("source run must record successful or explicitly skipped remote macOS lifecycle steps")
 
 
 def main():

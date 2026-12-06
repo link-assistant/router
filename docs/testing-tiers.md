@@ -259,14 +259,16 @@ also runs in that workflow, so a release can show it proven without a Mac.
 
 ### macOS release lifecycle
 
-The tagged release checks the downloaded arm64 archive and exercises its
-`router` and `with-router` commands through an SSH-forwarded localhost port.
-It checks setup, reachability and removal for Codex, Claude Code, OpenCode,
-Qwen Code and Agent. The OpenCode wrapper launches a repository-owned fixture
-with its minted run token and generated configuration. Vendor binaries stay
-out of the release test's executable search path.
+The tagged release verifies the downloaded arm64 archive's checksum and runs
+its shipped commands on macOS. A mandatory local fixture checks setup,
+reachability and removal for Codex, Claude Code, OpenCode, Qwen Code and Agent.
+The OpenCode wrapper launches a repository-owned fixture with its minted run
+token and generated configuration. Vendor binaries stay out of the release
+test's executable search path. Pull requests exercise the same fixture
+with the binaries from the native test build.
 
-Configure these Actions secrets before starting a release.
+Set all five Actions secrets to also exercise the shipped commands against
+a dedicated QA Router over an SSH-forwarded localhost port.
 
 | Secret | Value |
 | --- | --- |
@@ -279,11 +281,12 @@ Configure these Actions secrets before starting a release.
 Use a dedicated QA deployment with healthy models for each client dialect.
 The doctor commands each make one bounded inference request. The workflow
 uses isolated configuration roots, revokes the setup credentials and puts a
-one-hour expiry on every credential it requests. Pull requests exercise the
-same commands against a credential-free loopback fixture after native tests
-build them. Releases with missing secrets fail before packaging, and registry
-retries require a successful shipped-binary lifecycle step from the exact
-source run.
+one-hour expiry on every credential it requests. If any secret is missing or
+blank, the workflow reports the missing names and skips the remote steps.
+With all five secrets present, SSH and live lifecycle failures block
+publication. Registry retries require the exact tagged source run's successful
+macOS verification and provenance, with an explicit remote skip accepted
+after the shipped commands pass the local fixture.
 
 A downstream can then drop its copies of these areas and keep only the
 assertions that are its own: SSH tunnels, its entitlement choices, and its
