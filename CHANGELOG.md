@@ -246,6 +246,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.31.0] - 2026-12-06
+
+### Added
+- Report settled USD cost in priced inference responses and final stream usage.
+- Let clients read their own dollar budget at `GET /api/usage/budget`.
+
+### Fixed
+
+- Route pull request checks from the complete merge diff and reuse an earlier green result for placeholder cleanup with equivalent source, including after a scope-only push. Keep introduced-history secret scans and full release validation.
+- Avoid archiving Rust test build output twice, and report registry upload cleanup separately from publish access.
+- Check the current release and earlier orphan tags after creating the prerelease, before packaging starts.
+- Direct operators to gated exact-tag publication when an intended release is missing.
+- Require the native package checks before publishing a tagged release.
+- Include the Python project description in both distributions and check it before publishing.
+- Check the macOS lifecycle credentials before tagging or tagged packaging, exercise the shipped commands through the SSH forward, and reject skipped lifecycle receipts when retrying registry publication.
+- Resolve an immutable release tag directly to its commit without checking out the repository.
+- Audit committed release dependency declarations without installing the tagged Router package.
+- Activate the compiler cache on Windows, retain its counters through long test phases, and distinguish unavailable statistics from zero activity and separate request, read, and write errors.
+- Reuse the shared compiler cache on pull requests and tags, with cache writes limited to the current runner outside main.
+- Reuse npm, Cargo and Docker build caches from main while limiting verification cache exports to main.
+
+### Fixed
+- Make CI change detection cumulative and require actual successful code jobs before narrowing push checks.
+- Avoid oversized compiled-target caches and duplicate CodeQL cache writers; enforce explicit workflow job deadlines.
+- Reject incomplete CodeQL analysis and unreviewed findings, with precise source-bound false-positive reviews.
+- Preserve interpreter errors omitted from SARIF and honor single-file mutation dispatches without dropping mutation policy.
+- Remove potentially quadratic trailing-slash regular expressions from URL normalization.
+- Distinguish published and stable releases and keep historical retries from moving consumer defaults backward.
+
+### Fixed
+
+- Prefer Docker Hub OIDC trusted publishing during release preflight, native
+  image builds and manifest publication. Use a supplied fallback token only
+  after proving push access to the exact image, and fail when neither
+  credential works.
+
+### Fixed
+
+- Preserve native conditional-attribute and block-export regression oracles while
+  presenting two exact-source, reversible equivalent forms to Rust CodeQL.
+  Verify both forms with the original native assertions in the admitted CI
+  matrix and retain original source and analysis hashes with security evidence.
+- Integrate CI scope selection with mutation-helper coverage, shared source-only
+  caches, and immutable dependency snapshots for historical release audits.
+- Keep the native release guard aligned with immutable audit snapshots and
+  independently check its complete required-snippet inventory in JavaScript.
+- Select unused Nix build-user IDs within the host's system policy and retain
+  bounded, read-only ELF metadata for upstream toolchain diagnostics.
+
+### Fixed
+- Allow releases without remote macOS QA secrets. Every release still checks the shipped arm64 binaries and runs the client lifecycle against a local fixture. If all five QA secrets are set, the remote lifecycle must also pass.
+
+### Fixed
+
+- Require exact-SHA job receipts for merged-source validation and report failed release steps with the macOS credential prerequisite.
+- Flag older staged releases and stable releases missing assets promised by their tagged workflows.
+- Run workflow policy when its CI regression cases change.
+- Keep downstream OpenAPI 3.1 generator diagnostics visible and fail on unexpected warnings or errors.
+- Remove the standalone release scripts' Chrono dependency while preserving UTC date formats.
+
+### Changed
+
+- Share one scope check across twelve pull request workflows and the required
+  workflow policy. Skip redundant CI runner jobs for verified placeholder-only
+  updates and empty commits while retaining checks for changed inputs.
+
 ## [1.30.0] - 2026-12-04
 
 ### Added
