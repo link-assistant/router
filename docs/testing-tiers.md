@@ -295,8 +295,8 @@ deployment.
 ## Replay, performance, stability, platform and upgrade checks
 
 Alongside the four tiers, a few suites guard properties a single request cannot
-show. The fast ones run in `cargo test`; the slow ones have their own workflow,
-triggered on pull requests only when the code they guard changes.
+show. The fast ones run in `cargo test`. The slower suites have their own
+workflows with the triggers listed below.
 
 | Suite | Proves | Run locally | Workflow |
 | --- | --- | --- | --- |

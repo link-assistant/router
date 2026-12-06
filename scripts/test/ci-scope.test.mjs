@@ -470,6 +470,8 @@ test('changes to directly used verification tools select their consumers', () =>
     ['workflows.yml', 'scripts/extract-artifacts.py', true],
     ['workflows.yml', 'scripts/registry-distributions.py', true],
     ['workflows.yml', 'scripts/check-delivery.rs', true],
+    ['workflows.yml', 'scripts/observe-scheduled-delivery.mjs', true],
+    ['workflows.yml', 'experiments/issue-834/scheduled-delivery.test.mjs', true],
     ['workflows.yml', 'experiments/issue-852/check-codeql-results.test.mjs', true],
     ['workflows.yml', 'experiments/issue-857/release-run-receipts.test.mjs', true],
     ['workflows.yml', 'experiments/issue-827/release-preflight.test.mjs', true],
@@ -486,8 +488,8 @@ test('changes to directly used verification tools select their consumers', () =>
     ['benchmarks.yml', 'scripts/release-lifecycle-probe.mjs', true],
     ['workflows.yml', 'scripts/test/release-macos-lifecycle.test.mjs', true],
   ]) {
-    const input = pullRequest({ combined: record(path), action: 'opened' });
-    assert.equal(selectWork({ ...input, profile }).selected, selected, `${profile}: ${path}`);
+    const eventName = profile === 'benchmarks.yml' ? 'push' : 'pull_request';
+    assert.equal(isRelevant(profile, [{ path }], eventName), selected, `${profile}: ${path}`);
   }
 });
 

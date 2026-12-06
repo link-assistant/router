@@ -35,7 +35,7 @@ export async function reportSchedule({ workflow, name, branch, runUrl, runNumber
   const delivery = workflow === 'delivery.yml';
   const observation = results.delivery?.outputs?.observation;
   if (delivery && jobsPassed && results.javascript && results.delivery && observation === 'pending') {
-    return 'Delivery is pending. The incident state is unchanged.';
+    return 'Delivery is pending. The next schedule will check again.';
   }
   const healthy = jobsPassed && (!delivery || Boolean(results.javascript && results.delivery && observation === 'delivered'));
   const body = [
@@ -47,7 +47,8 @@ export async function reportSchedule({ workflow, name, branch, runUrl, runNumber
     ...Object.entries(results).map(([job, { result }]) => `- \`${job}\` — \`${result}\``),
     ...(delivery && jobsPassed && !healthy ? ['', 'The delivery job did not supply a verified delivery receipt.'] : []),
     '',
-    'GitHub Actions updates this issue after each scheduled run.',
+    delivery ? 'GitHub Actions updates this issue after a failed or verified delivery observation.' :
+      'GitHub Actions updates this issue after each scheduled run.',
   ].join('\n');
 
   let issue;
