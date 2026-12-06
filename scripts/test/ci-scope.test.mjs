@@ -464,6 +464,7 @@ test('changes to directly used verification tools select their consumers', () =>
     ['workflows.yml', 'scripts/registry-distributions.py', true],
     ['workflows.yml', 'experiments/issue-827/release-preflight.test.mjs', true],
     ['workflows.yml', 'experiments/issue-805/test-registry-bootstrap.py', true],
+    ['workflows.yml', 'experiments/issue-852/workflow-regressions.test.mjs', true],
     ['benchmarks.yml', 'scripts/run-node-tests.mjs', true],
     ['docker-build.yml', 'scripts/fixed-nine-draft-policy.mjs', true],
     ['fuzz.yml', 'scripts/check-native-typescript.mjs', true],

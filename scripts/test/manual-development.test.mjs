@@ -228,10 +228,10 @@ test('benchmark measurements match across the gated revisions and coverage is op
   const { compare } = parse(sources['benchmarks.yml']).jobs;
   assert.equal(compare.env.BENCHMARK_MEASUREMENT_SECONDS, '6');
   assert.equal(compare.steps.filter(step => step.run?.includes('--measurement-time "$BENCHMARK_MEASUREMENT_SECONDS"')).length, 2);
+  assert.ok(mutation('workflows.yml', doc => { doc.on.pull_request.types.push('labeled'); }).length);
   for (const change of [
     doc => { doc.on.workflow_dispatch.inputs.measure_base_coverage.default = true; },
     doc => { delete doc.on.workflow_dispatch.inputs.measure_base_coverage; },
-    doc => { doc.on.pull_request.types.push('labeled'); },
     doc => { doc.jobs.compare.env.MEASURE_BASE_COVERAGE = "${{ inputs.measure_base_coverage }}"; },
     doc => { doc.jobs.compare.needs = ['javascript', 'resolve-base']; },
     doc => { doc.jobs['base-javascript'].with.sha = 'main'; },

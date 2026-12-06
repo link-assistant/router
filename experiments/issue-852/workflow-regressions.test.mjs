@@ -14,9 +14,18 @@ test('explicit benchmark steps preserve the complete original reusable workflow 
   const original = gunzipSync(readFileSync(new URL('./manual-development-original.yml.gz', import.meta.url))).toString('utf8');
   const current = workflow('javascript-manual-development.yml');
   assert.doesNotMatch(current, /^\s+- [*&](?:prepare|apply)-benchmark-base-compiler/m);
+  const receiptInput = `      evidence-scope:
+        description: Optional workflow profile for distinct receipts in a shared PR run
+        type: string
+`;
+  const receiptScope = "${{ inputs.evidence-scope && format('{0}-', inputs.evidence-scope) || '' }}";
+  const receiptName = 'node-case-deadlines-${{ github.job }}-';
+  assert.ok(current.includes(receiptInput));
+  assert.ok(current.includes(`${receiptName}${receiptScope}`));
+  const benchmarkWorkflow = current.replace(receiptInput, '').replace(`${receiptName}${receiptScope}`, receiptName);
   const result = spawnSync('ruby', ['-rjson', '-ryaml', '-e',
     'puts JSON.generate(JSON.parse(STDIN.read).map { |s| YAML.safe_load(s, aliases: true) })'], {
-    input: JSON.stringify([original, current]), encoding: 'utf8', timeout: 5000,
+    input: JSON.stringify([original, benchmarkWorkflow]), encoding: 'utf8', timeout: 5000,
   });
   assert.equal(result.status, 0, result.stderr);
   const [before, after] = JSON.parse(result.stdout);

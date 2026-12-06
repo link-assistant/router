@@ -60,6 +60,7 @@ const workflowTools = new Set([
   'experiments/issue-827/release-preflight.test.mjs',
   'experiments/issue-852/collect-nix-rust-elf.mjs',
   'experiments/issue-852/nix-rust-elf.test.mjs',
+  'experiments/issue-852/workflow-regressions.test.mjs',
   'scripts/bootstrap-npm-package.sh',
   'scripts/dockerhub-auth.mjs',
   'scripts/extract-artifacts.py',
