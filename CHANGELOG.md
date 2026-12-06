@@ -247,6 +247,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.31.1] - 2026-12-06
+
+### Fixed
+- Scheduled delivery checks report active release runs as pending and keep alerting on failed or stalled releases.
+
+### Changed
+- Hot-path benchmarks run on relevant pushes or manual dispatches on `main` and report independently of release publication.
+
 ## [1.31.0] - 2026-12-06
 
 ### Added
