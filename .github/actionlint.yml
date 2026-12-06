@@ -7,6 +7,9 @@ paths:
     ignore:
       # GitHub supports this field. Remove when rhysd/actionlint#657 lands.
       - '^unexpected key "queue" for "concurrency" section'
+  .github/workflows/benchmarks.yml:
+    ignore:
+      - '^unexpected key "queue" for "concurrency" section'
   .github/workflows/delivery.yml:
     ignore:
       - '^unexpected key "queue" for "concurrency" section'
