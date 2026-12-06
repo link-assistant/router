@@ -110,8 +110,8 @@ The maintainer reported that the issue solver's initial commit and its
 revert both caused CI/CD activity despite changing only the generated root
 `.gitkeep`. Each commit created 17 workflow records. Job inventories count
 runner jobs with recorded steps, including the required policy verdict and
-the independent Git history scan. Runner seconds are the sum of those job
-intervals; queued time is outside this measure.
+the independent Git history scan. Runner seconds sum those job intervals
+and exclude time queued before a runner starts.
 
 | UTC on 2026-12-06 | Revision and event | Selectors run | Runner jobs | Runner seconds |
 | --- | --- | ---: | ---: | ---: |
@@ -144,6 +144,13 @@ selector through successful JavaScript jobs. The grouped downstream jobs now
 use an explicit cancellation check and require success from every direct
 prerequisite, including the immutable benchmark base and the upgrade build.
 [Hosted ready run](https://github.com/link-assistant/router/actions/runs/47633972528) · [GitHub job dependencies](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds)
+
+The Actions CodeQL gate also required re-review when the profile suffix
+changed the JavaScript workflow file digest. The new SARIF contained the
+same twelve reviewed rule, file and fingerprint combinations. The acceptance
+records pin those exact findings to the updated file, and the gate still
+rejects any changed fingerprint or finding count.
+[CodeQL Actions job](https://github.com/link-assistant/router/actions/runs/47633390481/job/146032459450)
 
 GitHub trigger path filters are limited to the first 300 paths and can leave
 required checks pending. `dorny/paths-filter` offers in-job path matching,
