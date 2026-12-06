@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { auditWorkflows } from './check-js-first-workflows.mjs';
 import { isCiObserverJob } from './ci-observer-jobs.mjs';
-import { SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW, usesScope } from './ci-scope-policy.mjs';
+import { isPrProfileJob, prEvidenceScope, SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW, usesScope } from './ci-scope-policy.mjs';
 import { MANUAL_WORKFLOW, RUST_BLOCK, MANUAL_OUTPUTS, manualJobs } from './manual-development-policy.mjs';
 const require = createRequire(new URL('./ci/package.json', import.meta.url));
 const { parseDocument, stringify } = require('yaml');
@@ -34,7 +34,10 @@ export function auditManualDevelopment(sources) {
   const call = manual?.on?.workflow_call;
   if (!call || Object.keys(manual.on).length !== 1 ||
       !isDeepStrictEqual(Object.keys(call).sort(), ['inputs', 'outputs']) ||
-      Object.keys(call.inputs ?? {}).length !== 1 || call.inputs?.sha?.required !== true || call.inputs?.sha?.type !== 'string' ||
+      Object.keys(call.inputs ?? {}).length !== 2 || call.inputs?.sha?.required !== true || call.inputs?.sha?.type !== 'string' ||
+      !isDeepStrictEqual(call.inputs?.['evidence-scope'], {
+        description: 'Optional workflow profile for distinct receipts in a shared PR run', type: 'string',
+      }) ||
       !isDeepStrictEqual(call.outputs, MANUAL_OUTPUTS)) errors.push(`${MANUAL_WORKFLOW}: immutable SHA input and aggregate-derived Rust admission output required`);
   if (!isDeepStrictEqual(manual?.permissions, { contents: 'read' })) errors.push(`${MANUAL_WORKFLOW}: read-only permissions required`);
   if (manual?.['cache-mode'] !== 'none') errors.push(`${MANUAL_WORKFLOW}: the workflow must disable Actions cache access`);
@@ -55,8 +58,17 @@ export function auditManualDevelopment(sources) {
     if ([MANUAL_WORKFLOW, 'javascript-first.yml', SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW].includes(name)) continue;
     if (workflow?.jobs?.javascript?.uses !== manualRef) errors.push(`${name}/javascript: temporary manual development caller required`);
     for (const [id, job] of Object.entries(workflow?.jobs ?? {})) {
-      if (job.uses === manualRef) job.uses = './.github/workflows/javascript-first.yml';
-      if (id === 'javascript' || id === 'scope' && usesScope(name, workflow.jobs) || isCiObserverJob(name, id, job)) continue;
+      if (job.uses === manualRef) {
+        const evidenceScope = prEvidenceScope(name, id);
+        if (job.with?.['evidence-scope'] !== evidenceScope ||
+            evidenceScope === undefined && Object.hasOwn(job.with ?? {}, 'evidence-scope')) {
+          errors.push(`${name}/${id}: exact evidence scope required for PR artifact isolation`);
+        }
+        delete job.with?.['evidence-scope'];
+        job.uses = './.github/workflows/javascript-first.yml';
+      }
+      if (id === 'javascript' || id === 'scope' && usesScope(name, workflow.jobs) ||
+          isPrProfileJob(name, id, job) || isCiObserverJob(name, id, job)) continue;
       const condition = job.if;
       if (typeof condition !== 'string' || !condition.startsWith(RUST_BLOCK) || !condition.endsWith(')')) {
         errors.push(`${name}/${id}: explicit same-SHA Rust/release admission guard missing`);

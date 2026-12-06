@@ -8,8 +8,8 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { parityCheckBudgets } from './parity-check-budgets.mjs';
 import { isCiObserverJob } from './ci-observer-jobs.mjs';
-import { auditScopeWorkflow, auditScopedGate, auditSecretScan, SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW, usesScope } from './ci-scope-policy.mjs';
-import { scopedWorkflows } from './ci-scope.mjs';
+import { auditPrScope, auditScopeWorkflow, auditScopedGate, auditSecretScan, GROUPED_PR_INPUT, isPrProfileJob, SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW, usesScope } from './ci-scope-policy.mjs';
+import { groupedPullRequests, scopedWorkflows } from './ci-scope.mjs';
 import {DRAFT_SUPPLEMENTS,DRAFT_SUPPLEMENT_CONDITION,DRAFT_SUPPLEMENT_PR_TYPES,readFixedNineDraftWorkflowSources} from './fixed-nine-draft-policy.mjs';
 const require = createRequire(new URL('./ci/package.json', import.meta.url));
 const { parseDocument } = require('yaml');
@@ -31,7 +31,10 @@ const manualBaseCoverageInput = {
 
 export function reviewedSupplementTrigger(name, workflow, reviewed, scoped) {
   const expected = structuredClone(reviewed.on);
-  if (scoped) delete expected.pull_request.paths;
+  if (scoped && Object.hasOwn(groupedPullRequests, name)) {
+    delete expected.pull_request;
+    expected.workflow_call = GROUPED_PR_INPUT;
+  } else if (scoped) delete expected.pull_request.paths;
   else if (name === 'mutants.yml') {
     const paths = expected.pull_request.paths;
     paths.splice(paths.indexOf('.github/workflows/mutants.yml'), 0, 'scripts/prepare-mutation-target.py');
@@ -49,7 +52,8 @@ export function reviewedSupplementTrigger(name, workflow, reviewed, scoped) {
 
 function auditDraftSupplement(name,workflow,errors,scoped){
  const reviewed=reviewedDraftSupplementals.get(name),trigger=workflow.on?.pull_request;
- if(!exact(trigger?.types,DRAFT_SUPPLEMENT_PR_TYPES)||!reviewedSupplementTrigger(name,workflow,reviewed,scoped))errors.push(`${name}: fixed-nine reviewed PR activities/paths and other triggers differ`);
+ const grouped = scoped && Object.hasOwn(groupedPullRequests, name);
+ if((!grouped && !exact(trigger?.types,DRAFT_SUPPLEMENT_PR_TYPES))||!reviewedSupplementTrigger(name,workflow,reviewed,scoped))errors.push(`${name}: fixed-nine reviewed PR activities/paths and other triggers differ`);
  const javascript = { ...workflow.jobs?.javascript };
  if (scoped) {
    delete javascript.needs;
@@ -248,6 +252,7 @@ export function auditWorkflows(sources) {
     const js = workflow.jobs.javascript;
     const draftSupplement=draftSupplementNames.has(name);
     const scoped = scopeEnabled && scopedWorkflows.includes(name);
+    if (scoped && !auditPrScope(name, workflow)) errors.push(`${name}: exact shared PR scope entry points required`);
     if (scoped && (!usesScope(name, workflow.jobs) || ['pull_request', 'push', 'merge_group'].some(event => {
       const trigger = workflow.on?.[event];
       return trigger && (Object.hasOwn(trigger, 'paths') || Object.hasOwn(trigger, 'paths-ignore'));
@@ -257,7 +262,8 @@ export function auditWorkflows(sources) {
       !js?.needs && (draftSupplement ? js?.if === DRAFT_SUPPLEMENT_CONDITION : !Object.hasOwn(js ?? {}, 'if'));
     if (!js || js.uses !== './.github/workflows/javascript-first.yml' || js.with?.sha !== '${{ github.sha }}' || !gateCondition || js['continue-on-error'] || js.strategy) errors.push(`${name}/javascript: ${scoped ? 'exact scope-selected' : draftSupplement ? 'exact fixed-nine draft-selected' : 'unconditional'} same-SHA reusable gate missing`);
     for (const [id, job] of Object.entries(workflow.jobs)) {
-      if (id === 'javascript' || scoped && id === 'scope' && usesScope(name, workflow.jobs) || isCiObserverJob(name, id, job)) continue;
+      if (id === 'javascript' || scoped && id === 'scope' && usesScope(name, workflow.jobs) ||
+          scoped && isPrProfileJob(name, id, job) || isCiObserverJob(name, id, job)) continue;
       if (Object.hasOwn(job, 'continue-on-error') && job['continue-on-error'] !== false) errors.push(`${name}/${id}: gated verification must not ignore failures`);
       for (const step of job.steps ?? []) if (Object.hasOwn(step, 'continue-on-error') && step['continue-on-error'] !== false) errors.push(`${name}/${id}: gated verification step must not ignore failures`);
       if (job.concurrency?.['cancel-in-progress'] !== undefined && job.concurrency['cancel-in-progress'] !== false) errors.push(`${name}/${id}: job cancellation bypass`);

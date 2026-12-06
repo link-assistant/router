@@ -15,7 +15,7 @@ import { auditWorkflows, STAGES } from '../check-js-first-workflows.mjs';
 import './supplemental-trigger.test.mjs';
 import { isCiObserverJob } from '../ci-observer-jobs.mjs';
 import { formatCompilerCacheStats } from '../ci-sccache-stats.mjs';
-import { SECRET_SCAN_WORKFLOW, SCOPE_WORKFLOW, usesScope } from '../ci-scope-policy.mjs';
+import { isPrProfileJob, SECRET_SCAN_WORKFLOW, SCOPE_WORKFLOW, usesScope } from '../ci-scope-policy.mjs';
 import './ci-scope.test.mjs';
 import { validateRegistryCredentials } from '../release-preflight.mjs';
 import './release-macos-lifecycle.test.mjs';
@@ -59,8 +59,11 @@ test('actual manual workflow is SHA-pinned, fail-closed, and preserves the compl
     if (['javascript-first.yml', SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW].includes(name)) continue;
     const doc = parse(source);
     for (const [id, job] of Object.entries(doc.jobs)) {
-      if (job.uses === `./.github/workflows/${MANUAL_WORKFLOW}`) job.uses = './.github/workflows/javascript-first.yml';
-      if (id === 'scope' && usesScope(name, doc.jobs)) continue;
+      if (job.uses === `./.github/workflows/${MANUAL_WORKFLOW}`) {
+        delete job.with?.['evidence-scope'];
+        job.uses = './.github/workflows/javascript-first.yml';
+      }
+      if (id === 'scope' && usesScope(name, doc.jobs) || isPrProfileJob(name, id, job)) continue;
       if (id !== 'javascript' && !isCiObserverJob(name, id, job)) job.if = job.if.slice(RUST_BLOCK.length, -1);
     }
     before[name] = stringify(doc);
@@ -154,6 +157,14 @@ test('scope jobs and history-only scanning are admitted only with their exact re
     ['fuzz.yml', doc => { doc.on.pull_request.paths = ['rust/**']; }],
     ['fuzz.yml', doc => { doc.jobs.scope.if = 'always()'; }],
     ['bindings.yml', doc => { doc.jobs.scope.permissions.actions = 'write'; }],
+    ['bindings.yml', doc => { doc.on.pull_request = null; }],
+    ['bindings.yml', doc => { doc.jobs.javascript.with['evidence-scope'] = 'another.yml'; }],
+    ['benchmarks.yml', doc => { delete doc.jobs['base-javascript'].with['evidence-scope']; }],
+    ['workflows.yml', doc => { doc.on.pull_request.types.pop(); }],
+    ['workflows.yml', doc => { delete doc.jobs['pr-bindings']; }],
+    ['workflows.yml', doc => { doc.jobs['pr-bindings'].if = '${{ always() }}'; }],
+    ['workflows.yml', doc => { doc.jobs['pr-bindings'].uses = './.github/workflows/documentation.yml'; }],
+    ['workflows.yml', doc => { doc.jobs['pr-bindings'].permissions.contents = 'write'; }],
     ['workflows.yml', doc => { doc.jobs.required.steps[0].env.CHECK_RESULTS = '{}'; }],
     [SECRET_SCAN_WORKFLOW, doc => { doc.jobs.secrets.steps[1].run = 'true'; }],
   ]) assert.ok(mutation(file, change).length, file);

@@ -90,6 +90,23 @@ const matchers = {
 };
 
 export const scopedWorkflows = Object.freeze(Object.keys(matchers));
+export const prScopeOwner = 'workflows.yml';
+export const prScopeGroup = 'pr-group';
+// Keep Release, Security and Fuzz under their existing workflow identities.
+export const groupedPullRequests = Object.freeze({
+  'benchmarks.yml': 'Benchmarks',
+  'bindings.yml': 'Downstream Operations and Contracts',
+  'dependabot-health.yml': 'Dependabot Health',
+  'docker-build.yml': 'Docker Runtime Build',
+  'documentation.yml': 'Documentation',
+  'links.yml': 'Documentation public links',
+  'macos-keychain.yml': 'macOS Keychain',
+  'mutants.yml': 'Mutants',
+  'nix.yml': 'Nix Packaging',
+  'real-clients.yml': 'Real Client Capture',
+  'soak.yml': 'Soak',
+  'upgrade-matrix.yml': 'Upgrade matrix',
+});
 const sourceProfiles = new Set([
   'release.yml', 'security.yml', 'bindings.yml', 'real-clients.yml',
   'benchmarks.yml', 'docker-build.yml', 'fuzz.yml', 'macos-keychain.yml',
@@ -177,11 +194,11 @@ export function releaseInputs(eventName, event, sha, git) {
   };
 }
 
-function readWorkflowRun(gh, repository, profile, eventName, previous, branch, headRepoId) {
+function readWorkflowRuns(gh, repository, profile, eventName, previous, branch, headRepoId) {
   if (!Number.isSafeInteger(headRepoId) || typeof branch !== 'string') return undefined;
   const runs = gh(`repos/${repository}/actions/workflows/${profile}/runs?event=${eventName}&head_sha=${previous}&per_page=20`);
   if (runs.total_count === 0 && runs.workflow_runs.length === 0) return null;
-  return runs.workflow_runs.find(candidate =>
+  return runs.workflow_runs.filter(candidate =>
     candidate.head_sha === previous && candidate.head_branch === branch &&
     candidate.head_repository?.id === headRepoId && candidate.path === `.github/workflows/${profile}` &&
     candidate.event === eventName);
@@ -191,22 +208,29 @@ function completedSuccessfully(run) {
   return run?.status === 'completed' && run.conclusion === 'success';
 }
 
-function previousTestedRun({ git, gh, repository, profile, eventName, headRef, previous, head }) {
+function previousTestedRun({ git, gh, repository, profile, eventName, headRef, previous, head, grouped }) {
+  const caller = grouped && groupedPullRequests[profile];
+  const gate = `${caller ? `${caller} / ` : ''}JavaScript first (same commit)`;
   let candidate = previous;
   for (let checked = 0; checked < previousHeadLimit; checked += 1) {
-    const run = readWorkflowRun(gh, repository, profile, eventName, candidate, headRef.ref, headRef.repo?.id);
+    const runs = readWorkflowRuns(gh, repository, caller ? prScopeOwner : profile, eventName, candidate, headRef.ref, headRef.repo?.id);
     // The exact previous push must have succeeded. Earlier first-parent commits
     // can have no run when GitHub received them as part of a multi-commit push.
-    if (checked === 0 || run !== null) {
-      if (!completedSuccessfully(run)) return undefined;
-      const pages = gh(`repos/${repository}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=20`, true);
-      const jobs = pages.flatMap(page => page.jobs);
-      if (jobs.some(job => job.name === 'JavaScript first (same commit) / JavaScript fully green' && job.conclusion === 'success')) {
-        return { run, head: candidate };
+    if (checked === 0 || runs !== null) {
+      if (!runs?.length) return undefined;
+      // The ready-for-review run can skip a profile that already ran for this
+      // head on synchronize. An unfinished or failed newer run bars reuse.
+      for (const run of runs.slice(0, grouped ? previousHeadLimit : 1)) {
+        if (!completedSuccessfully(run)) return undefined;
+        const pages = gh(`repos/${repository}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=20`, true);
+        const jobs = pages.flatMap(page => page.jobs);
+        if (jobs.some(job => job.name === `${gate} / JavaScript fully green` && job.conclusion === 'success')) {
+          return { run, head: candidate };
+        }
+        const scoped = jobs.some(job => job.name === 'scope / Select checks from the event diff' && job.conclusion === 'success');
+        const skipped = jobs.some(job => job.name === (caller || gate) && job.conclusion === 'skipped');
+        if (!scoped || !skipped) return undefined;
       }
-      const scoped = jobs.some(job => job.name === 'scope / Select checks from the event diff' && job.conclusion === 'success');
-      const skipped = jobs.some(job => job.name === 'JavaScript first (same commit)' && job.conclusion === 'skipped');
-      if (!scoped || !skipped) return undefined;
     }
     if (checked + 1 === previousHeadLimit) return undefined;
     // Check the inputs at each candidate before consulting its workflow history.
@@ -216,9 +240,8 @@ function previousTestedRun({ git, gh, repository, profile, eventName, headRef, p
   return undefined;
 }
 
-function verifiedMerge(git, receipts, previous, hasBenchmarkBase) {
-  if (receipts.length !== (hasBenchmarkBase ? 2 : 1)) return undefined;
-  const commits = receipts.map(receipt => requireSha(receipt.name.slice(-40)));
+function verifiedMerge(git, commits, previous, hasBenchmarkBase) {
+  if (commits.length !== (hasBenchmarkBase ? 2 : 1)) return undefined;
   const parentsByCommit = commits.map(commit => {
     try {
       git(['cat-file', '-e', `${commit}^{commit}`]);
@@ -235,7 +258,7 @@ function verifiedMerge(git, receipts, previous, hasBenchmarkBase) {
   return { commit: matches[0].commit, base: matches[0].parents[0] };
 }
 
-export function selectWork({ profile, eventName, event, sha, repository, git, gh, trace = () => {} }) {
+export function selectWork({ profile, eventName, event, sha, repository, git, gh, grouped = false, trace = () => {} }) {
   if (!scopedWorkflows.includes(profile)) throw new Error('unrecognized workflow profile');
   const full = reason => ({ selected: true, reason });
   if (!['pull_request', 'push'].includes(eventName)) return full('explicit, scheduled or merge-queue verification');
@@ -249,7 +272,8 @@ export function selectWork({ profile, eventName, event, sha, repository, git, gh
       checking = 'push range and previous workflow';
       const before = requireSha(event.before);
       if (event.after !== sha || !event.ref?.startsWith('refs/heads/')) throw new Error('unexpected push payload');
-      if (!completedSuccessfully(readWorkflowRun(gh, repository, profile, eventName, before, event.ref.slice(11), event.repository?.id))) {
+      const previous = readWorkflowRuns(gh, repository, profile, eventName, before, event.ref.slice(11), event.repository?.id);
+      if (!completedSuccessfully(previous?.[0])) {
         return full('the previous push has no completed successful run of this workflow');
       }
       git(['merge-base', '--is-ancestor', before, sha]);
@@ -269,11 +293,11 @@ export function selectWork({ profile, eventName, event, sha, repository, git, gh
       try {
         git(['merge-base', '--is-ancestor', previous, head]);
         const delta = changedFiles(git, previous, head);
-        if (!delta.length || isRelevant(profile, delta, eventName)) {
+        if (isRelevant(profile, delta, eventName)) {
           return complete;
         }
         proving = 'previous workflow conclusion and JavaScript aggregate';
-        const proof = previousTestedRun({ git, gh, repository, profile, eventName, headRef: event.pull_request.head, previous, head });
+        const proof = previousTestedRun({ git, gh, repository, profile, eventName, headRef: event.pull_request.head, previous, head, grouped });
         if (!proof) {
           trace(proving);
           return complete;
@@ -284,7 +308,9 @@ export function selectWork({ profile, eventName, event, sha, repository, git, gh
         proving = 'TypeScript evidence artifact';
         const artifactPages = gh(`repos/${repository}/actions/runs/${run.id}/artifacts?per_page=20`, true);
         const artifacts = artifactPages.flatMap(page => page.artifacts);
-        const receipts = artifacts.filter(artifact => !artifact.expired && /^node-case-deadlines-typescript-[0-9a-f]{40}$/.test(artifact.name));
+        const receiptPrefix = `node-case-deadlines-typescript-${grouped && groupedPullRequests[profile] ? `${profile}-` : ''}`;
+        const receipts = artifacts.filter(artifact => !artifact.expired && artifact.name.startsWith(receiptPrefix))
+          .map(artifact => artifact.name.slice(receiptPrefix.length)).filter(commit => shaPattern.test(commit));
         proving = 'previous tested merge commit and exact tree diff';
         const hasBenchmarkBase = profile === 'benchmarks.yml';
         const tested = verifiedMerge(git, receipts, proof.head, hasBenchmarkBase);
@@ -293,7 +319,7 @@ export function selectWork({ profile, eventName, event, sha, repository, git, gh
           const benchmarkBaseChanged = hasBenchmarkBase && tested.base !== base &&
             isRelevant(profile, changedFiles(git, tested.base, base), eventName);
           if (!benchmarkBaseChanged && !isRelevant(profile, mergeDelta, eventName)) {
-            const reason = delta.every(entry => entry.placeholder)
+            const reason = delta.length && delta.every(entry => entry.placeholder)
               ? 'placeholder cleanup after a verified equivalent tree'
               : 'no changed workflow inputs since the previous verified merge';
             return { selected: false, reason, compared: tested.commit, previousRun: run.id, files: mergeDelta.length };
@@ -312,6 +338,25 @@ export function selectWork({ profile, eventName, event, sha, repository, git, gh
   }
 }
 
+export function selectPullRequestWork(input) {
+  if (input.eventName !== 'pull_request') throw new Error('shared PR scope requires a pull_request event');
+  // Each profile verifies its own inputs and successful checks. Identical Git
+  // comparisons and immutable run responses are shared within this selection.
+  const memoize = read => {
+    const results = new Map();
+    return (...args) => {
+      const key = JSON.stringify(args);
+      if (!results.has(key)) results.set(key, read(...args));
+      return results.get(key);
+    };
+  };
+  const git = memoize(input.git);
+  const gh = memoize(input.gh);
+  return Object.fromEntries([prScopeOwner, ...Object.keys(groupedPullRequests)].map(profile => [
+    profile, selectWork({ ...input, profile, git, gh, grouped: true, trace: phase => input.trace?.(phase, profile) }),
+  ]));
+}
+
 function main(env) {
   const eventName = env.GITHUB_EVENT_NAME;
   const event = JSON.parse(fs.readFileSync(env.GITHUB_EVENT_PATH, 'utf8'));
@@ -324,26 +369,29 @@ function main(env) {
     fs.appendFileSync(env.GITHUB_OUTPUT, outputs);
     return;
   }
-  const result = selectWork({
-    profile: env.CI_SCOPE,
+  const input = {
     eventName,
     event,
     sha,
     repository: env.GITHUB_REPOSITORY,
     git,
-    trace: phase => {
-      if (env.CI_SCOPE_TRACE === '1') console.log(`CI scope fell back at: ${phase}`);
+    trace: (phase, profile = env.CI_SCOPE) => {
+      if (env.CI_SCOPE_TRACE === '1') console.log(`CI scope ${profile} fell back at: ${phase}`);
     },
     gh: (route, paginate = false) => {
       const args = ['api', route];
       if (paginate) args.push('--paginate', '--slurp');
       return JSON.parse(execFileSync('gh', args, { encoding: 'utf8', maxBuffer: checkoutLimit, stdio: ['ignore', 'pipe', 'pipe'] }));
     },
-  });
-  const receipt = JSON.stringify({ workflow: env.CI_SCOPE, event: eventName, sha, ...result });
-  console.log(receipt);
-  fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `### CI scope\n\n\`\`\`json\n${receipt}\n\`\`\`\n`);
-  fs.appendFileSync(env.GITHUB_OUTPUT, `selected=${result.selected}\n`);
+  };
+  const decisions = env.CI_SCOPE === prScopeGroup ? selectPullRequestWork(input) :
+    { [env.CI_SCOPE]: selectWork({ ...input, profile: env.CI_SCOPE }) };
+  const receipts = Object.entries(decisions).map(([workflow, result]) => JSON.stringify({ workflow, event: eventName, sha, ...result })).join('\n');
+  console.log(receipts);
+  fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `### CI scope\n\n\`\`\`json\n${receipts}\n\`\`\`\n`);
+  const selected = (decisions[prScopeOwner] ?? decisions[env.CI_SCOPE]).selected;
+  const profiles = Object.fromEntries(Object.entries(decisions).map(([profile, result]) => [profile, result.selected]));
+  fs.appendFileSync(env.GITHUB_OUTPUT, `selected=${selected}\nprofiles=${JSON.stringify(profiles)}\n`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.env);

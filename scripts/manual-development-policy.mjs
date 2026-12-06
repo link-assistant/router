@@ -151,7 +151,7 @@ export function manualJobs() {
           name: 'Preserve complete Node deadline audit and raw streams',
           if: '${{ always() }}',
           uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9',
-          with: { name: 'node-case-deadlines-${{ github.job }}-${{ inputs.sha }}',
+          with: { name: "node-case-deadlines-${{ github.job }}-${{ inputs.evidence-scope && format('{0}-', inputs.evidence-scope) || '' }}${{ inputs.sha }}",
             path: 'js/node_modules/.node-case-deadlines/', 'include-hidden-files': true,
             'if-no-files-found': 'error', 'retention-days': 7 },
         }] : []),

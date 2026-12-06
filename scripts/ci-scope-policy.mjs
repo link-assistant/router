@@ -1,19 +1,66 @@
 import { isDeepStrictEqual } from 'node:util';
 import { DRAFT_SUPPLEMENTS, DRAFT_SUPPLEMENT_CONDITION } from './fixed-nine-draft-policy.mjs';
-import { scopedWorkflows } from './ci-scope.mjs';
+import { groupedPullRequests, prScopeGroup, prScopeOwner, scopedWorkflows } from './ci-scope.mjs';
 
 export const SCOPE_WORKFLOW = 'ci-scope.yml';
 export const SECRET_SCAN_WORKFLOW = 'secret-scan.yml';
 const selected = "needs.scope.result == 'success' && needs.scope.outputs.selected == 'true'";
 const draftCondition = DRAFT_SUPPLEMENT_CONDITION.slice(4, -3);
-export const scopeCondition = draft => `\${{ ${draft ? `(${draftCondition}) && ` : ''}${selected} }}`;
 const permissions = { actions: 'read', contents: 'read' };
+const grouped = name => Object.hasOwn(groupedPullRequests, name);
+const defaultActivities = new Set(['dependabot-health.yml', 'documentation.yml', 'links.yml']);
+const prEvent = "github.event_name == 'pull_request'";
+export const GROUPED_PR_INPUT = { inputs: { 'pr-selected': { type: 'boolean', required: true } } };
+
+function prJob(name) {
+  const conditions = [
+    prEvent,
+    ...(defaultActivities.has(name) ? ["github.event.action != 'ready_for_review'"] : []),
+    ...(DRAFT_SUPPLEMENTS.includes(name) ? ["toJSON(github.event.pull_request.draft) == 'false'"] : []),
+    "needs.scope.result == 'success'",
+    `fromJSON(needs.scope.outputs.profiles)['${name}'] == true`,
+  ];
+  return {
+    name: groupedPullRequests[name],
+    needs: ['scope'],
+    if: `\${{ ${conditions.join(' && ')} }}`,
+    uses: `./.github/workflows/${name}`,
+    with: { 'pr-selected': true },
+    permissions: { ...permissions, ...(name === 'dependabot-health.yml' ? { 'pull-requests': 'read' } : {}) },
+  };
+}
+
+const prJobs = Object.fromEntries(Object.keys(groupedPullRequests).map(name => [`pr-${name.slice(0, -4)}`, prJob(name)]));
+
+export function isPrProfileJob(name, id, job) {
+  return name === prScopeOwner && Object.hasOwn(prJobs, id) && isDeepStrictEqual(job, prJobs[id]);
+}
+
+export function auditPrScope(name, workflow) {
+  if (name === prScopeOwner) {
+    const activities = { types: ['opened', 'synchronize', 'reopened', 'ready_for_review'] };
+    return isDeepStrictEqual(workflow.on?.pull_request, activities) &&
+      Object.entries(prJobs).every(([id, job]) => isDeepStrictEqual(workflow.jobs?.[id], job));
+  }
+  if (grouped(name)) {
+    return !Object.hasOwn(workflow.on ?? {}, 'pull_request') &&
+      isDeepStrictEqual(workflow.on?.workflow_call, GROUPED_PR_INPUT);
+  }
+  return true;
+}
+
+export function prEvidenceScope(name, id) {
+  if (grouped(name) && (id === 'javascript' || name === 'benchmarks.yml' && id === 'base-javascript')) {
+    return `\${{ ${prEvent} && '${name}' || '' }}`;
+  }
+}
 
 export function scopeCaller(name, draft = DRAFT_SUPPLEMENTS.includes(name)) {
   return {
-    ...(draft ? { if: DRAFT_SUPPLEMENT_CONDITION } : {}),
+    ...(grouped(name) ? { if: "${{ github.event_name != 'pull_request' }}" } :
+      draft ? { if: DRAFT_SUPPLEMENT_CONDITION } : {}),
     uses: './.github/workflows/ci-scope.yml',
-    with: { profile: name },
+    with: { profile: name === prScopeOwner ? `\${{ ${prEvent} && '${prScopeGroup}' || '${name}' }}` : name },
     permissions,
   };
 }
@@ -22,14 +69,17 @@ const workflow = {
   name: 'CI scope',
   on: { workflow_call: {
     inputs: { profile: { description: 'Reviewed workflow filename whose checks are being selected', type: 'string', required: true } },
-    outputs: { selected: { description: 'Whether the workflow must run its same-commit JavaScript gate', value: '${{ jobs.scope.outputs.selected }}' } },
+    outputs: {
+      selected: { description: 'Whether the workflow must run its same-commit JavaScript gate', value: '${{ jobs.scope.outputs.selected }}' },
+      profiles: { description: 'JSON map of whether each reviewed profile was selected', value: '${{ jobs.scope.outputs.profiles }}' },
+    },
   } },
   permissions,
   jobs: { scope: {
     name: 'Select checks from the event diff',
     'runs-on': 'ubuntu-24.04',
     'timeout-minutes': 5,
-    outputs: { selected: '${{ steps.scope.outputs.selected }}' },
+    outputs: { selected: '${{ steps.scope.outputs.selected }}', profiles: '${{ steps.scope.outputs.profiles }}' },
     steps: [{
       uses: 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1',
       with: { 'persist-credentials': false, 'fetch-depth': 6, 'sparse-checkout': 'scripts/ci-scope.mjs', 'sparse-checkout-cone-mode': false },
@@ -76,5 +126,8 @@ export function usesScope(name, jobs) {
 
 export function auditScopedGate(name, job) {
   const draft = DRAFT_SUPPLEMENTS.includes(name);
-  return isDeepStrictEqual(job?.needs, ['scope']) && job?.if === scopeCondition(draft);
+  const condition = grouped(name) ?
+    `\${{ !cancelled() && ((${prEvent} && inputs.pr-selected && needs.scope.result == 'skipped') || (github.event_name != 'pull_request' && ${selected})) }}` :
+    `\${{ ${draft ? `(${draftCondition}) && ` : ''}${selected} }}`;
+  return isDeepStrictEqual(job?.needs, ['scope']) && job?.if === condition;
 }

@@ -1,7 +1,10 @@
 name: Downstream Operations and Contracts
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_call:
+    inputs:
+      pr-selected:
+        type: boolean
+        required: true
   push:
     branches: [main]
   workflow_dispatch:
@@ -12,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   scope:
-    if: ${{ github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false' }}
+    if: ${{ github.event_name != 'pull_request' }}
     uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
     with:
       profile: bindings.yml
@@ -22,11 +25,12 @@ jobs:
 
   javascript:
     needs: [scope]
-    if: ${{ (github.event_name != 'pull_request' || toJSON(github.event.pull_request.draft) == 'false') && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
+    if: ${{ !cancelled() && ((github.event_name == 'pull_request' && inputs.pr-selected && needs.scope.result == 'skipped') || (github.event_name != 'pull_request' && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true')) }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ github.sha }}
+      evidence-scope: ${{ github.event_name == 'pull_request' && 'bindings.yml' || '' }}
     permissions:
       contents: read
 
