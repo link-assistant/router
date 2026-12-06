@@ -36,3 +36,18 @@ xz -dc v1.29.0-macos-lifecycle-144928435803.log.xz | nl -ba | sed -n '627,661p'
 GitHub serves the original logs at each run URL. The source endpoint used
 for the complete affected job logs was
 `gh api repos/link-assistant/router/actions/jobs/JOB_ID/logs --allow-escape-sequences`.
+
+## Placeholder-only PR feedback
+
+The [metadata archive](placeholder-feedback-metadata.tar.gz) retains all 17
+run responses per head and each run's paginated job inventory, including
+skipped jobs, steps and timestamps. It includes the exact generated marker and
+the raw Git tree diff for each of the two commits cited in the feedback.
+The [scope log archive](placeholder-feedback-scope-logs.tar.gz) contains all 23
+complete executing selector logs for those two heads.
+
+| Head | Hosted evidence | Decision in the raw log |
+| --- | --- | --- |
+| `40be21fb` | [Release selector](https://github.com/link-assistant/router/actions/runs/47621168063/job/145992341595) | `job-145992341595.log` line 176 records a one-path PR merge diff and `selected=false`. |
+| `706da7f6` | [Passing source workflow](https://github.com/link-assistant/router/actions/runs/47623512470) | The job inventory records actual JavaScript, native matrix and packaging work. |
+| `676faf06` | [Soak selector](https://github.com/link-assistant/router/actions/runs/47631323275/job/146024295360) | `job-146024295360.log` line 176 records the previous verified merge, the one-path change and `selected=false`. |

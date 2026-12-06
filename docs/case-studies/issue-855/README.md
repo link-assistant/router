@@ -103,3 +103,54 @@ regressions and PR macOS matrix exercise the policy and local fixture.
 Production proof comes from an immutable tagged publish run with a successful
 shipped-binary lifecycle, provenance and registry publication. A real QA pass
 additionally requires a configured private endpoint.
+
+## PR follow-up on placeholder-only changes
+
+The maintainer reported that the issue solver's initial commit and its
+revert both caused CI/CD activity despite changing only the generated root
+`.gitkeep`. Each commit created 17 workflow records. Job inventories count
+runner jobs with recorded steps, including the required policy verdict and
+the independent Git history scan. Runner seconds are the sum of those job
+intervals; queued time is outside this measure.
+
+| UTC on 2026-12-06 | Revision and event | Selectors run | Runner jobs | Runner seconds |
+| --- | --- | ---: | ---: | ---: |
+| 07:06 | [`40be21fb` opened the draft with the marker](https://github.com/link-assistant/router/pull/856/commits/40be21fbe59afbe04b8657c4fe86284d128d2890) | 7 | 9 | 134 |
+| 07:34 | [`706da7f6` supplied the previously verified source](https://github.com/link-assistant/router/commit/706da7f6efcc4b5217f8b2fb734e8123a13eb301) | 16 | 147 | 29,787 |
+| 09:06 | [`676faf06` removed the marker](https://github.com/link-assistant/router/pull/856/commits/676faf06a2e608adf25a68fd3bf7df480c6d162e) | 16 | 18 | 266 |
+
+All seven initial selectors proved the one-path merge diff and skipped their
+JavaScript gates. All sixteen cleanup selectors recovered the previous
+successful merge and did the same. The source change between them exercised
+the JavaScript and native lanes. Repeating the checkout and scope computation
+on separate runners cost 134 and 266 summed runner seconds for the two marker
+events. A separate source review found that an empty synchronization commit
+previously returned the complete PR selection before checking equivalent-tree
+evidence. [Maintainer feedback](https://github.com/link-assistant/router/pull/856#issuecomment-7454885365) · [Raw follow-up evidence](evidence/README.md#placeholder-only-pr-feedback)
+
+Workflow policy now selects its own checks and twelve PR workflow profiles
+from one read-only checkout. Each selected profile runs its original
+same-SHA JavaScript gate before its downstream jobs. The shared run keeps
+separate TypeScript receipts for each profile and for both benchmark revisions.
+The selector also compares empty commits with the previous tested merge.
+Incomplete history or changed inputs still selects work. GitHub keeps the
+standalone Release, Security and Fuzz workflow identities for tag and retry
+receipts, CodeQL uploads, and the scheduled fuzz reporter's write permissions.
+The required policy verdict and the independent introduced-history secret scan
+still report their own check results.
+
+GitHub trigger path filters are limited to the first 300 paths and can leave
+required checks pending. A single reusable-workflow dispatcher can retain the
+required check and use complete Git diffs. The existing per-profile selector
+still handles main, scheduled and manual events. GitHub's documented trigger
+and reuse behavior match the observed hosted runs. The separate runner fan-out
+originates in Router's workflow graph. [GitHub path comparisons](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#git-diff-comparisons) · [Reusable workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)
+
+To reproduce the runner overhead, open a draft containing only the generated
+root marker, push a source change and wait for its checks, then revert only the
+marker. Count jobs with steps for each head rather than workflow records alone.
+The [scope regression](../../../scripts/test/ci-scope.test.mjs) covers marker
+creation, cleanup, a tree-empty commit, and missing or mismatched prior
+evidence. The [workflow audit](../../../scripts/test/manual-development.test.mjs)
+checks exact caller permissions, draft conditions, receipt names and required
+check wiring.
