@@ -37,6 +37,7 @@ const gateTools = new Set([
   'scripts/test/manual-development.test.mjs',
   'scripts/test/supplemental-trigger.test.mjs',
   'scripts/test/node-case-deadlines.test.mjs',
+  'scripts/test/release-macos-lifecycle-workflow.test.mjs',
   'scripts/test/release-macos-lifecycle.test.mjs',
   'scripts/test/release-pipeline-summary.test.mjs',
   'tools/translation/test/matrix-trace-writer.test.mjs',

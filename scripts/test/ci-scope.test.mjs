@@ -384,6 +384,7 @@ test('changes to directly used verification tools select their consumers', () =>
     ['fuzz.yml', 'scripts/audit-ci-lockfiles.sh', true],
     ['documentation.yml', 'scripts/test/node-case-deadlines.test.mjs', true],
     ['fuzz.yml', 'scripts/check-release-lifecycle-secrets.sh', true],
+    ['fuzz.yml', 'scripts/test/release-macos-lifecycle-workflow.test.mjs', true],
     ['soak.yml', 'scripts/check-release-macos-lifecycle.mjs', true],
     ['benchmarks.yml', 'scripts/release-lifecycle-probe.mjs', true],
     ['workflows.yml', 'scripts/test/release-macos-lifecycle.test.mjs', true],
