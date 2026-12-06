@@ -101,7 +101,7 @@ function receiptFixture() {
     status: 'completed', conclusion: 'success',
   };
   const page = { tag_name: `v${version}`, draft: false, prerelease: false };
-  const crate = { version: { num: version, yanked: false } };
+  const crate = { version: { crate: 'link-assistant-router', num: version, yanked: false } };
   const calls = [];
   const reports = [];
   const endpoints = {
@@ -159,9 +159,10 @@ test('tagged receipt rejects a dispatch-only success, a staged page and unavaila
     [({ jobs }) => { jobs.push(jobs[0]); }, /no successful stable finalization/],
     [({ page }) => { page.prerelease = true; }, /no stable release/],
     [({ page }) => { page.draft = true; }, /no stable release/],
-    [evidence => { evidence.crate = {}; }, /no installable/],
-    [({ crate }) => { crate.version.num = '1.30.0'; }, /no installable/],
-    [({ crate }) => { crate.version.yanked = true; }, /no installable/],
+    [evidence => { evidence.crate = {}; }, /no public, non-yanked/],
+    [({ crate }) => { crate.version.crate = 'another-crate'; }, /no public, non-yanked/],
+    [({ crate }) => { crate.version.num = '1.30.0'; }, /no public, non-yanked/],
+    [({ crate }) => { crate.version.yanked = true; }, /no public, non-yanked/],
   ];
   for (const [change, error] of cases) {
     const { inputs, evidence } = receiptFixture();

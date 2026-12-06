@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { stableVersionTag } from './select-stable-release.mjs';
 
 const finalJob = 'Publish complete stable release';
+const crateName = 'link-assistant-router';
 const intervalMs = 30_000;
 // Leave time to report an actionable deadline before GitHub stops the job.
 const waitMs = 265 * 60_000;
@@ -39,6 +40,28 @@ async function readJobs(readGitHub, endpoint) {
     if (result.jobs.length < 100) return jobs;
   }
   throw new Error('The tagged job list exceeded the verification limit');
+}
+
+async function readPublicCrate(version) {
+  const url = `https://crates.io/api/v1/crates/${crateName}/${version}`;
+  const headers = { 'User-Agent': 'link-assistant/router release verification' };
+  for (const delay of [1_000, 2_000]) {
+    try {
+      return await readJson(url, `crates.io ${crateName} ${version}`, headers);
+    } catch (error) {
+      if (!(error instanceof RetryableRead)) throw error;
+      await sleep(delay);
+    }
+  }
+  return readJson(url, `crates.io ${crateName} ${version}`, headers);
+}
+
+export async function verifyPublicCrate(version, readCrate = readPublicCrate) {
+  if (!stableVersionTag.test(`v${version}`)) throw new Error('Expected an exact stable crate version');
+  const { version: published } = await readCrate(version) ?? {};
+  if (published?.crate !== crateName || published.num !== version || published.yanked !== false) {
+    throw new Error(`crates.io has no public, non-yanked ${crateName} ${version}`);
+  }
 }
 
 export async function confirmTaggedRelease({
@@ -81,10 +104,7 @@ export async function confirmTaggedRelease({
         if (release?.tag_name !== tag || release.draft !== false || release.prerelease !== false) {
           throw new Error(`GitHub has no stable release for ${tag}`);
         }
-        const crate = await readCrate(version);
-        if (crate?.version?.num !== version || crate.version.yanked !== false) {
-          throw new Error(`crates.io has no installable link-assistant-router ${version}`);
-        }
+        await verifyPublicCrate(version, readCrate);
         return;
       }
       readErrors = 0;
@@ -116,10 +136,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       readGitHub: (endpoint, waitForRun) => readJson(`${api}/${endpoint}`, 'GitHub publishing evidence', {
         Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`,
       }, waitForRun),
-      readCrate: exactVersion => readJson(
-        `https://crates.io/api/v1/crates/link-assistant-router/${exactVersion}`,
-        `crates.io link-assistant-router ${exactVersion}`, { 'User-Agent': 'link-assistant/router release verification' },
-      ),
     });
     report(`Verified GitHub stable release and crates.io availability for v${version}.`);
   } catch (error) {

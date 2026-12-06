@@ -96,9 +96,11 @@ registry must accept an empty upload for the exact release image. GHCR must
 also allow anonymous pulls. A denied or unverified publish check stops tagged
 packaging and the job summary names every failed registry.
 
-Tagged packaging also requires Build Package on the same tag. It waits for the
-native test matrix, lint and coverage. Registry preflight can report its results
-independently when one of those checks fails or is cancelled.
+Tagged Build Package waits for credential preflight alongside the native test
+matrix, lint, and coverage. Preflight starts once the directly dispatched tag
+passes the JavaScript gate and dependency audit so it can report publisher
+problems independently of the native tests. Packaging still requires the
+immutable release-source gates and the successful tagged build.
 
 The probe tries to cancel the session when the registry returns a same-origin
 URL under the image's upload path. Docker Hub can require repository delete

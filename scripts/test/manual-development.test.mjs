@@ -331,8 +331,10 @@ test('release creation and tagged publishing require the dependency audit to pas
   }
   assert.equal(releaseAudit.steps.at(-1).if, 'env.RELEASE_SHA != github.sha');
   const preflight = workflow.jobs['release-preflight'];
-  assert.ok(preflight.needs.includes('release-audit'));
-  assert.match(preflight.if, /needs\.release-audit\.result == 'success' && github\.event_name == 'workflow_dispatch'/);
+  assert.deepEqual(preflight.needs, ['javascript', 'audit']);
+  assert.match(preflight.if, /needs\.audit\.result == 'success' && github\.event_name == 'workflow_dispatch'/);
+  assert.ok(build.needs.includes('release-preflight'));
+  assert.match(build.if, /inputs\.release_mode == 'publish' && startsWith\(github\.ref, 'refs\/tags\/v'\)\) \|\| needs\.release-preflight\.result == 'success'/);
   const prerelease = workflow.jobs['create-github-release'];
   assert.ok(prerelease.needs.includes('release-preflight'));
   assert.ok(prerelease.needs.includes('build'));
@@ -477,6 +479,10 @@ test('release verification explains when missing assets require a retry or a new
 
 test('prerelease and stable reconciliation verify the version selected by the release job', () => {
   const { jobs } = parse(sources['release.yml']);
+  const finalization = jobs['finalize-release'].steps;
+  const publicCrate = finalization.findIndex(step => step.run?.includes('await verifyPublicCrate('));
+  assert.ok(publicCrate > finalization.findIndex(step => step.name === 'Wait for Crate availability on Crates.io'));
+  assert.ok(publicCrate < finalization.findIndex(step => step.name === 'Select the GitHub release channel'));
   const phases = [
     [jobs['create-github-release'], 'Create GitHub Release', '1.26.8'],
     [jobs['finalize-release'], 'Promote verified release to stable and latest', '1.26.7'],

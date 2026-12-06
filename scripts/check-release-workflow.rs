@@ -284,6 +284,17 @@ fn main() {
         );
     }
 
+    let tagged_build = workflow
+        .split_once("\n  build:")
+        .and_then(|(_, rest)| rest.split_once("\n  auto-release:"))
+        .map(|(job, _)| job);
+    if !tagged_build.is_some_and(|job| {
+        job.contains("needs: [javascript, lint, test, coverage, release-preflight]")
+            && job.contains("inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v')) || needs.release-preflight.result == 'success'")
+    }) {
+        failures.push("Build Package must wait for credential preflight on publishing tags".into());
+    }
+
     if !workflow.contains("rust-script --test scripts/check-github-releases.rs") {
         failures.push("CI must test GitHub release reconciliation logic".to_string());
     }
@@ -325,6 +336,7 @@ fn main() {
             }
             if !job.contains("scripts/publish-crate.rs")
                 || !job.contains("--prerelease=false --latest")
+                || !job.contains("await verifyPublicCrate(process.env.RELEASE_VERSION)")
                 || !job.contains(".tagName == $tag and .isDraft == false and .isPrerelease == false")
             {
                 failures.push(

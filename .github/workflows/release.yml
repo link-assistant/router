@@ -965,8 +965,8 @@ jobs:
     name: Build Package
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    needs: [javascript, lint, test, coverage]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.lint.result == 'success' && needs.test.result == 'success' && needs.coverage.result == 'success'))
+    needs: [javascript, lint, test, coverage, release-preflight]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.lint.result == 'success' && needs.test.result == 'success' && needs.coverage.result == 'success' && (!(github.event_name == 'workflow_dispatch' && inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v')) || needs.release-preflight.result == 'success')))
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1600,8 +1600,10 @@ jobs:
 
   release-preflight:
     name: Check release credentials before tagged packaging
-    needs: [javascript, release-javascript, resolve-release-source, release-audit]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v'))))
+    # A direct tag run's JavaScript gate and audit already check github.sha.
+    # The independent immutable release gates still guard every writer.
+    needs: [javascript, audit]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.audit.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v')))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -2384,16 +2386,23 @@ jobs:
         run: rust-script scripts/publish-crate.rs
       - name: Wait for Crate availability on Crates.io
         run: rust-script scripts/wait-for-crate.rs --release-version "${RELEASE_VERSION}"
-      - name: Check out channel policy from the workflow commit
+      - name: Check out completion checks from the workflow commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           path: .router-ci-tools
           persist-credentials: false
           sparse-checkout: |
+            scripts/confirm-tagged-release.mjs
             scripts/release-channels.mjs
             scripts/select-stable-release.mjs
           sparse-checkout-cone-mode: false
+      - name: Require exact non-yanked crate metadata before promotion
+        run: |
+          node --input-type=module -e '
+            import { verifyPublicCrate } from "./.router-ci-tools/scripts/confirm-tagged-release.mjs";
+            await verifyPublicCrate(process.env.RELEASE_VERSION);
+          '
       - name: Select the GitHub release channel
         id: channel
         env:
