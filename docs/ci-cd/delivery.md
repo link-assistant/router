@@ -19,8 +19,10 @@ not establish candidate validation. Omitting
 `--verify-artifacts` cannot yield delivered. The scheduled/manual
 `Merged Source Delivery` workflow saves this report without publishing. On the
 hourly schedule, a matching active release run less than three hours old is
-reported as pending. The summary links the run, and the next schedule checks
-again. A pending observation leaves the tracking issue as it was. Completed
+reported as pending. After an automated version bump, the schedule can use
+the parent run's successful version-bump step until tagged publication
+starts. The summary links the active run, and the next schedule checks again.
+Only failed and verified observations update the tracking issue. Completed
 failures, missing or stalled runs, and failed checks on a matching stable release
 still report an incident. Only a verified delivery closes it. A manual run
 returns the checker's strict result for the selected SHA.

@@ -64,6 +64,17 @@ export function readTaggedDeliveryRuns(api, repository, version, revision) {
   return matchingRuns(api, repository, revision, `v${version}`, ['workflow_dispatch']).map(runIdentity);
 }
 
+export function readReleaseCreationRun(api, repository, parent) {
+  const [run] = matchingRuns(api, repository, parent, 'main', ['push', 'workflow_dispatch']);
+  if (!run || run.status === 'completed') return;
+  const receipt = runIdentity(run);
+  const jobs = latestJobs(readPages(api, `repos/${repository}/actions/runs/${run.id}/jobs?filter=all&per_page=100`, 'jobs'), run);
+  if (jobs.some(job => job.steps?.some(step => step.conclusion === 'success' && (
+    job.name === 'Auto Release' && step.name === 'Collect changelog and bump version' ||
+    job.name === 'Instant Release' && step.name === 'Version and commit'
+  )))) return receipt;
+}
+
 export function readDeliveryRuns(api, repository, source) {
   const actions = `repos/${repository}/actions`;
   return matchingRuns(api, repository, source, 'main', ['push', 'workflow_dispatch']).map(run => {

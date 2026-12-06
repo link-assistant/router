@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { observeDelivery } from '../../scripts/observe-scheduled-delivery.mjs';
-import { readTaggedDeliveryRuns } from '../../scripts/release-run-receipts.mjs';
+import { observeDelivery, releaseCommitParent } from '../../scripts/observe-scheduled-delivery.mjs';
+import { readReleaseCreationRun, readTaggedDeliveryRuns } from '../../scripts/release-run-receipts.mjs';
 
 const source = '3cc28d0608c249840a65417fa251cdf5cf63a374';
 const revision = 'b0a749f785fa71671ccd84538fef34ad74666a18';
@@ -94,4 +94,48 @@ test('tagged receipts match the release workflow, immutable tag SHA and dispatch
     ] }];
   }, 'link-assistant/router', '1.30.0', revision);
   assert.deepEqual(runs.map(run => run.id), [matching.id]);
+});
+
+test('a generated version commit can wait for its exact parent run to dispatch the tagged workflow', () => {
+  const parent = '5513f18bf2488c606b170b8f009930cab8911f5a';
+  const description = `${parent}\ngithub-actions[bot]@users.noreply.github.com\nchore: release v1.30.0\n`;
+  assert.equal(releaseCommitParent(description, '1.30.0'), parent);
+  assert.equal(releaseCommitParent(description, '1.31.0'), undefined);
+  assert.equal(releaseCommitParent(description.replace(parent, `${parent} ${source}`), '1.30.0'), undefined);
+  assert.equal(releaseCommitParent(description.replace('github-actions[bot]', 'contributor'), '1.30.0'), undefined);
+
+  const report = {
+    ...receipt, source_revision: revision, release_contains_source: true, release_stable: false,
+    state: 'partial-publication', runs: [],
+  };
+  const run = {
+    ...active, id: 47318367910, head_sha: parent, head_branch: 'main', path: '.github/workflows/release.yml',
+    html_url: 'https://github.com/link-assistant/router/actions/runs/47318367910',
+  };
+  const job = {
+    name: 'Auto Release', run_id: run.id, run_attempt: 1, head_sha: parent,
+    steps: [{ name: 'Collect changelog and bump version', conclusion: 'success' }],
+  };
+  function observe(jobs) {
+    return observeDelivery({
+      status: 1, report, source: revision, now,
+      activeCreation(version, sha) {
+        assert.equal(sha, revision);
+        assert.equal(releaseCommitParent(description, version), parent);
+        const runReceipt = readReleaseCreationRun(endpoint => {
+          if (endpoint.includes('/workflows/')) {
+            assert.match(endpoint, new RegExp(`head_sha=${parent}&branch=main`));
+            return [{ workflow_runs: [run] }];
+          }
+          assert.match(endpoint, /runs\/47318367910\/jobs\?filter=all/);
+          return [{ jobs }];
+        }, 'link-assistant/router', parent);
+        if (runReceipt) return { parent, run: runReceipt };
+      },
+    });
+  }
+  assert.equal(observe([job]).state, 'pending');
+  assert.equal(observe([]).state, 'failed');
+  assert.equal(observe([{ ...job, head_sha: source }]).state, 'failed');
+  assert.equal(observe([{ ...job, steps: [{ ...job.steps[0], conclusion: 'failure' }] }]).state, 'failed');
 });
