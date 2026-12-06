@@ -41,14 +41,15 @@ chmod +x "$work/bin/curl" "$work/bin/cargo"
 export PATH="$work/bin:$PATH" ROUTER_TOOL_TEST_CALLED="$work/installed"
 
 printf 'cached binary from earlier lock\n' > "$ROUTER_TOOL_TEST_CALLED"
-bash "$work/scripts/install-ci-cargo-tool.sh" demo --quiet
+ROUTER_CARGO_TOOLCHAIN= "$BASH" "$work/scripts/install-ci-cargo-tool.sh" demo --quiet
 grep -Fx 'installed from reviewed lock' "$ROUTER_TOOL_TEST_CALLED"
+rm "$ROUTER_TOOL_TEST_CALLED"
 ROUTER_CARGO_TOOLCHAIN=1.100.1 ROUTER_TOOL_TEST_TOOLCHAIN=+1.100.1 \
-  bash "$work/scripts/install-ci-cargo-tool.sh" demo --quiet
+  "$BASH" "$work/scripts/install-ci-cargo-tool.sh" demo --quiet
 grep -Fx 'installed from reviewed lock' "$ROUTER_TOOL_TEST_CALLED"
 rm "$ROUTER_TOOL_TEST_CALLED"
 printf 'demo\t1.0.0\t%s\n' "$(printf '%064d' 0)" > "$manifest"
-if bash "$work/scripts/install-ci-cargo-tool.sh" demo --quiet 2> "$work/error"; then
+if "$BASH" "$work/scripts/install-ci-cargo-tool.sh" demo --quiet 2> "$work/error"; then
   echo 'The installer accepted an incorrect archive checksum' >&2
   exit 1
 fi
