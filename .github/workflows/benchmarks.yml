@@ -1,22 +1,18 @@
 # Hot-path benchmarks (issue #672): SSE stream translation, request
-# translation and token verification (benches/hot_paths.rs). A pull request
-# runs them on its base and on its head on the same runner and fails when any
-# benchmark's median is more than 25% slower (scripts/compare-benchmarks.rs).
+# translation and token verification (benches/hot_paths.rs). Relevant main
+# pushes compare the previous and current revisions on the same runner.
+# The result is reported independently of PR checks and release publication.
 # Absolute numbers on shared runners are noisy; only the relative change is
 # judged, and the threshold can be raised for a manual run.
 name: Benchmarks
 
 on:
-  workflow_call:
-    inputs:
-      pr-selected:
-        type: boolean
-        required: true
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       base:
-        description: Commit, branch or tag to compare against
-        default: main
+        description: Commit, branch or tag to compare against (defaults to the first parent)
       threshold:
         description: Percent slowdown that fails the run
         default: '25'
@@ -31,13 +27,14 @@ permissions:
 concurrency:
   group: benchmarks-${{ github.ref }}
   cancel-in-progress: false
+  queue: max
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
   scope:
-    if: ${{ github.event_name != 'pull_request' }}
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     uses: ./.github/workflows/ci-scope.yml # zizmor: ignore[self-repository]
     with:
       profile: benchmarks.yml
@@ -47,12 +44,11 @@ jobs:
 
   javascript:
     needs: [scope]
-    if: ${{ !cancelled() && ((github.event_name == 'pull_request' && inputs.pr-selected && needs.scope.result == 'skipped') || (github.event_name != 'pull_request' && needs.scope.result == 'success' && needs.scope.outputs.selected == 'true')) }}
+    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.selected == 'true' }}
     name: JavaScript first (same commit)
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ github.sha }}
-      evidence-scope: ${{ github.event_name == 'pull_request' && 'benchmarks.yml' || '' }}
     permissions:
       contents: read
 
@@ -72,9 +68,10 @@ jobs:
           fetch-depth: 0
       - id: source
         env:
-          BASE_REF: ${{ github.event.pull_request.base.sha || inputs.base || 'main' }}
+          BASE_REF: ${{ github.event.before || inputs.base }}
         run: |
-          sha="$(git rev-parse --verify --quiet "origin/$BASE_REF^{commit}" || git rev-parse --verify "$BASE_REF^{commit}")"
+          base="${BASE_REF:-$GITHUB_SHA^1}"
+          sha="$(git rev-parse --verify --quiet --end-of-options "origin/$base^{commit}" || git rev-parse --verify --end-of-options "$base^{commit}")"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
   base-javascript:
@@ -84,7 +81,6 @@ jobs:
     uses: ./.github/workflows/javascript-manual-development.yml # zizmor: ignore[self-repository]
     with:
       sha: ${{ needs.resolve-base.outputs.sha }}
-      evidence-scope: ${{ github.event_name == 'pull_request' && 'benchmarks.yml' || '' }}
     permissions:
       contents: read
 

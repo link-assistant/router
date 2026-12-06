@@ -24,17 +24,6 @@ jobs:
       actions: read
       contents: read
 
-  pr-benchmarks:
-    name: Benchmarks
-    needs: [scope]
-    if: ${{ github.event_name == 'pull_request' && toJSON(github.event.pull_request.draft) == 'false' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['benchmarks.yml'] == true }}
-    uses: ./.github/workflows/benchmarks.yml # zizmor: ignore[self-repository]
-    with:
-      pr-selected: true
-    permissions:
-      actions: read
-      contents: read
-
   pr-bindings:
     name: Downstream Operations and Contracts
     needs: [scope]

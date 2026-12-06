@@ -27,8 +27,6 @@ function pullRequest({
   ancestor = true,
   verifiedDelta = solverCleanup,
   verifiedParent = previous,
-  previousBase = base,
-  baseDelta = '',
   firstParent,
   earlierDelta = verifiedDelta,
   parentChain = [[previous, firstParent, earlierDelta]],
@@ -49,7 +47,7 @@ function pullRequest({
         case 'rev-parse':
           if (args[1] !== '--verify') return merge;
           return parentChain.find(([child]) => args[2] === `${child}^1`)[1];
-        case 'show': return args.at(-1) === tested ? `${previousBase} ${verifiedParent}` : parents;
+        case 'show': return args.at(-1) === tested ? `${base} ${verifiedParent}` : parents;
         case 'diff':
           assert.ok(args.includes('--no-renames'));
           assert.ok(args.includes('-z'));
@@ -61,7 +59,6 @@ function pullRequest({
             if (ancestor) return ancestor[2];
           }
           if (args.at(-3) === tested && args.at(-2) === merge) return verifiedDelta;
-          if (args.at(-3) === previousBase && args.at(-2) === base) return baseDelta;
           throw new Error('unexpected diff range');
         case 'merge-base':
           if (ancestor) return '';
@@ -222,7 +219,7 @@ test('shared PR scope keeps verification evidence tied to the workflow that actu
   assert.equal(decisions['documentation.yml'].previousRun, 357);
   assert.equal(decisions['links.yml'].selected, true, 'another profile’s gate is insufficient');
   assert.equal(decisions['nix.yml'].selected, true, 'another profile’s receipt is insufficient');
-  assert.equal(decisions['benchmarks.yml'].selected, false, 'unrelated paths stay out of scope');
+  assert.equal(Object.hasOwn(decisions, 'benchmarks.yml'), false);
 });
 
 test('grouped scope can find a profile from before a different activity on the same head', () => {
@@ -347,29 +344,39 @@ test('PR reuse crosses unpublished commits within a successful scope-only push',
   ]) assert.equal(selectWork(input(options)).selected, true);
 });
 
-test('benchmark reuse verifies that its two receipts name the previous tested merge and its base', () => {
-  const artifact = sha => ({ name: `node-case-deadlines-typescript-${sha}`, expired: false });
-  const benchmark = (artifacts, changes) => ({
-    ...pullRequest(changes),
+test('benchmark scope accepts main pushes and dispatches and skips pull requests before reading history', () => {
+  const pr = pullRequest({ combined: record('rust/benches/hot_paths.rs') });
+  assert.equal(Object.hasOwn(selectPullRequestWork(pr), 'benchmarks.yml'), false);
+  const input = {
+    ...pr,
     profile: 'benchmarks.yml',
-    gh: successfulHistory({ run: { path: '.github/workflows/benchmarks.yml' }, artifacts }),
-  });
-  for (const artifacts of [[artifact(base), artifact(tested)], [artifact(tested), artifact(base)]]) {
-    assert.deepEqual(selectWork(benchmark(artifacts)), {
-      selected: false, reason: 'placeholder cleanup after a verified equivalent tree',
-      compared: tested, previousRun: 357, files: 1,
-    });
-  }
-  for (const artifacts of [[artifact(tested)], [artifact(tested), artifact(head)], [artifact(base), artifact(base)]]) {
-    assert.equal(selectWork(benchmark(artifacts)).selected, true);
-  }
-  const verifiedDelta = record('rust/benches/hot_paths.rs');
-  assert.equal(selectWork(benchmark([artifact(base), artifact(tested)], { verifiedDelta })).selected, true);
+    git: () => assert.fail('an ineligible benchmark event should not inspect Git'),
+    gh: () => assert.fail('an ineligible benchmark event should not inspect GitHub'),
+  };
+  for (const [eventName, ref] of [
+    ['pull_request', 'refs/pull/42/merge'],
+    ['merge_group', 'refs/heads/main'],
+    ['push', 'refs/heads/topic'],
+    ['workflow_dispatch', 'refs/tags/v1.31.0'],
+    ['workflow_dispatch', 'refs/heads/topic'],
+  ]) assert.equal(selectWork({ ...input, eventName, ref }).selected, false);
 
-  const previousBase = '6'.repeat(40);
-  const artifacts = [artifact(tested), artifact(previousBase)];
-  assert.equal(selectWork(benchmark(artifacts, { previousBase, baseDelta: verifiedDelta })).selected, true);
-  assert.equal(selectWork(benchmark(artifacts, { previousBase, baseDelta: record('docs/guide.md') })).selected, false);
+  const ref = 'refs/heads/main';
+  assert.equal(selectWork({ ...input, eventName: 'workflow_dispatch', ref }).selected, true);
+  const push = {
+    ...input, eventName: 'push', ref, sha: head,
+    event: { before: previous, after: head, ref, repository: { id: 21 } },
+    gh: successfulHistory({ run: { path: '.github/workflows/benchmarks.yml', head_branch: 'main', event: 'push' } }),
+  };
+  for (const [path, selected] of [['rust/benches/hot_paths.rs', true], ['docs/guide.md', false]]) {
+    const git = args => {
+      if (args[0] === 'rev-parse') return head;
+      if (args[0] === 'merge-base') return '';
+      assert.deepEqual(args.slice(-3), [previous, head, '--']);
+      return record(path);
+    };
+    assert.equal(selectWork({ ...push, git }).selected, selected);
+  }
 });
 
 test('late documentation edits can skip release but still select documentation and public links', () => {

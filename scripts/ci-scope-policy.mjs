@@ -10,6 +10,7 @@ const permissions = { actions: 'read', contents: 'read' };
 const grouped = name => Object.hasOwn(groupedPullRequests, name);
 const defaultActivities = new Set(['dependabot-health.yml', 'documentation.yml', 'links.yml']);
 const prEvent = "github.event_name == 'pull_request'";
+const benchmarks = 'benchmarks.yml';
 export const GROUPED_PR_INPUT = { inputs: { 'pr-selected': { type: 'boolean', required: true } } };
 
 function prJob(name) {
@@ -50,14 +51,15 @@ export function auditPrScope(name, workflow) {
 }
 
 export function prEvidenceScope(name, id) {
-  if (grouped(name) && (id === 'javascript' || name === 'benchmarks.yml' && id === 'base-javascript')) {
+  if (grouped(name) && id === 'javascript') {
     return `\${{ ${prEvent} && '${name}' || '' }}`;
   }
 }
 
 export function scopeCaller(name, draft = DRAFT_SUPPLEMENTS.includes(name)) {
   return {
-    ...(grouped(name) ? { if: "${{ github.event_name != 'pull_request' }}" } :
+    ...(name === benchmarks ? { if: "${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}" } :
+      grouped(name) ? { if: "${{ github.event_name != 'pull_request' }}" } :
       draft ? { if: DRAFT_SUPPLEMENT_CONDITION } : {}),
     uses: './.github/workflows/ci-scope.yml',
     with: { profile: name === prScopeOwner ? `\${{ ${prEvent} && '${prScopeGroup}' || '${name}' }}` : name },
@@ -125,7 +127,7 @@ export function usesScope(name, jobs) {
 }
 
 export function auditScopedGate(name, job) {
-  const draft = DRAFT_SUPPLEMENTS.includes(name);
+  const draft = name !== benchmarks && DRAFT_SUPPLEMENTS.includes(name);
   const condition = grouped(name) ?
     `\${{ !cancelled() && ((${prEvent} && inputs.pr-selected && needs.scope.result == 'skipped') || (github.event_name != 'pull_request' && ${selected})) }}` :
     `\${{ ${draft ? `(${draftCondition}) && ` : ''}${selected} }}`;
