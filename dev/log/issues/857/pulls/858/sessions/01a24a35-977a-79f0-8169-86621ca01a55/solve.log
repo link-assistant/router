@@ -2773,3 +2773,851 @@ remote:
 [2026-12-06T09:51:13.022Z] [INFO]    Solve resume mode:   "/home/box/.nvm/versions/node/v26.14.0/bin/node" "/home/box/.bun/install/global/node_modules/@link-assistant/hive-mind/src/solve.mjs" "https://github.com/link-assistant/router/issues/857" --resume "01a24a35-977a-79f0-8169-86621ca01a55" --tool "codex" --model "gpt-6.2-sol" --working-directory "/tmp/gh-issue-solver-1796541124232"
 [2026-12-06T09:51:13.024Z] [INFO] 
 [2026-12-06T09:51:13.027Z] [INFO] 🔍 Development log finalize: issue #857, PR #858, branch issue-857-b520c28d37aa, session 01a24a35-977a-79f0-8169-86621ca01a55, log slice from byte 0
+[2026-12-06T09:51:20.714Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:51:20.717Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:51:20.719Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:51:20.721Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 0 detections
+[2026-12-06T09:51:20.724Z] [INFO]       • Hex tokens: 1
+[2026-12-06T09:51:24.513Z] [INFO]   🔒 Sanitized 7 secrets:
+[2026-12-06T09:51:24.516Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:51:24.518Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:51:24.520Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 0 detections
+[2026-12-06T09:51:24.521Z] [INFO]       • Hex tokens: 7
+[2026-12-06T09:51:39.020Z] [INFO]   🔒 Sanitized 21 secrets:
+[2026-12-06T09:51:39.022Z] [INFO]       • Known tokens: 1
+[2026-12-06T09:51:39.028Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:51:39.032Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 20 detections
+[2026-12-06T09:51:39.033Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:51:57.870Z] [INFO]   🔒 Sanitized 13 secrets:
+[2026-12-06T09:51:57.873Z] [INFO]       • Known tokens: 1
+[2026-12-06T09:51:57.875Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:51:57.877Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 10 detections
+[2026-12-06T09:51:57.878Z] [INFO]       • Hex tokens: 2
+[2026-12-06T09:52:12.683Z] [INFO]   🔒 Sanitized 151 secrets:
+[2026-12-06T09:52:12.685Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:52:12.687Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:52:12.689Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 151 detections
+[2026-12-06T09:52:12.690Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:52:18.586Z] [INFO]   🔒 Sanitized 9 secrets:
+[2026-12-06T09:52:18.590Z] [INFO]       • Known tokens: 1
+[2026-12-06T09:52:18.592Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:52:18.595Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 8 detections
+[2026-12-06T09:52:18.597Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:52:31.268Z] [INFO]   🔒 Sanitized 17 secrets:
+[2026-12-06T09:52:31.273Z] [INFO]       • Known tokens: 1
+[2026-12-06T09:52:31.274Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:52:31.276Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 16 detections
+[2026-12-06T09:52:31.278Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:52:39.945Z] [INFO]   🔒 Sanitized 20 secrets:
+[2026-12-06T09:52:39.947Z] [INFO]       • Known tokens: 1
+[2026-12-06T09:52:39.949Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:52:39.950Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 5 detections
+[2026-12-06T09:52:39.951Z] [INFO]       • Hex tokens: 14
+[2026-12-06T09:52:52.740Z] [INFO]   🔒 Sanitized 2 secrets:
+[2026-12-06T09:52:52.742Z] [INFO]       • Known tokens: 1
+[2026-12-06T09:52:52.744Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:52:52.745Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:52:52.748Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:53:03.317Z] [INFO]   🔒 Sanitized 15 secrets:
+[2026-12-06T09:53:03.320Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:03.323Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:03.326Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 15 detections
+[2026-12-06T09:53:03.327Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:53:04.565Z] [INFO] 🧾 Development log artifacts written to dev/log/issues/857/pulls/858/sessions/01a24a35-977a-79f0-8169-86621ca01a55 (log bytes 0-3687277)
+[2026-12-06T09:53:04.566Z] [INFO] 🧾 Development log artifacts written to ./dev/log/issues/857/pulls/858
+[2026-12-06T09:53:04.680Z] [INFO]   🔒 Sanitized 3 secrets:
+[2026-12-06T09:53:04.683Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:04.685Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:04.687Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 3 detections
+[2026-12-06T09:53:04.688Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:53:04.827Z] [INFO]   🔒 Sanitized 3 secrets:
+[2026-12-06T09:53:04.830Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:04.831Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:04.833Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 3 detections
+[2026-12-06T09:53:04.834Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:53:04.920Z] [INFO]   🔒 Sanitized 34 secrets:
+[2026-12-06T09:53:04.922Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:04.923Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:04.926Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 0 detections
+[2026-12-06T09:53:04.927Z] [INFO]       • Hex tokens: 34
+[2026-12-06T09:53:04.940Z] [INFO]   🔒 Sanitized 34 secrets:
+[2026-12-06T09:53:04.943Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:04.944Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:04.945Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 0 detections
+[2026-12-06T09:53:04.947Z] [INFO]       • Hex tokens: 34
+[2026-12-06T09:53:04.978Z] [INFO]   🔒 Sanitized 183 secrets:
+[2026-12-06T09:53:04.986Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:04.989Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:04.990Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 0 detections
+[2026-12-06T09:53:04.992Z] [INFO]       • Hex tokens: 183
+[2026-12-06T09:53:05.038Z] [INFO]   🔒 Sanitized 183 secrets:
+[2026-12-06T09:53:05.040Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:05.042Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:05.046Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 0 detections
+[2026-12-06T09:53:05.053Z] [INFO]       • Hex tokens: 183
+[2026-12-06T09:53:05.538Z] [INFO]   🔒 Sanitized 17 secrets:
+[2026-12-06T09:53:05.540Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:05.541Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:05.543Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 17 detections
+[2026-12-06T09:53:05.545Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:53:05.576Z] [INFO]   🔒 Sanitized 17 secrets:
+[2026-12-06T09:53:05.580Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:05.582Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:05.583Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 17 detections
+[2026-12-06T09:53:05.584Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:53:09.511Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:53:09.514Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:09.515Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:09.517Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:53:09.518Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:53:15.198Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:53:15.199Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:15.202Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:15.203Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:53:15.204Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:53:22.404Z] [INFO]   🔒 Sanitized 34 secrets:
+[2026-12-06T09:53:22.405Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:22.407Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:22.409Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 0 detections
+[2026-12-06T09:53:22.412Z] [INFO]       • Hex tokens: 34
+[2026-12-06T09:53:22.426Z] [INFO]   🔒 Sanitized 34 secrets:
+[2026-12-06T09:53:22.427Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:22.429Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:22.432Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 0 detections
+[2026-12-06T09:53:22.434Z] [INFO]       • Hex tokens: 34
+[2026-12-06T09:53:22.475Z] [INFO]   🔒 Sanitized 183 secrets:
+[2026-12-06T09:53:22.476Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:22.478Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:22.481Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 0 detections
+[2026-12-06T09:53:22.482Z] [INFO]       • Hex tokens: 183
+[2026-12-06T09:53:22.506Z] [INFO]   🔒 Sanitized 183 secrets:
+[2026-12-06T09:53:22.507Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:22.508Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:22.509Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 0 detections
+[2026-12-06T09:53:22.510Z] [INFO]       • Hex tokens: 183
+[2026-12-06T09:53:24.877Z] [INFO]   🔒 Sanitized 258 secrets:
+[2026-12-06T09:53:24.879Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:24.881Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:24.882Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 43 detections
+[2026-12-06T09:53:24.883Z] [INFO]       • Hex tokens: 215
+[2026-12-06T09:53:27.723Z] [INFO]   🔒 Sanitized 258 secrets:
+[2026-12-06T09:53:27.725Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:27.726Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:27.727Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 43 detections
+[2026-12-06T09:53:27.728Z] [INFO]       • Hex tokens: 215
+[2026-12-06T09:53:30.467Z] [INFO]   🔒 Sanitized 43 secrets:
+[2026-12-06T09:53:30.470Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:30.472Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:30.473Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 43 detections
+[2026-12-06T09:53:30.474Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:53:32.793Z] [INFO]   🔒 Sanitized 43 secrets:
+[2026-12-06T09:53:32.795Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:53:32.796Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:53:32.798Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 43 detections
+[2026-12-06T09:53:32.799Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:54:13.108Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:54:13.110Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:54:13.112Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:54:13.113Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:54:13.115Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:56:10.888Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:56:10.891Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:56:10.893Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:56:10.894Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:56:10.895Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:56:11.533Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:56:11.536Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:56:11.538Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:56:11.539Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:56:11.540Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:56:16.380Z] [INFO]   🔒 Sanitized 2 secrets:
+[2026-12-06T09:56:16.385Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:56:16.388Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:56:16.390Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 2 detections
+[2026-12-06T09:56:16.391Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:56:18.518Z] [INFO]   🔒 Sanitized 2 secrets:
+[2026-12-06T09:56:18.520Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:56:18.521Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:56:18.523Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 2 detections
+[2026-12-06T09:56:18.524Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:56:21.948Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:56:21.951Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:56:21.953Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:56:21.954Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:56:21.956Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:56:25.496Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:56:25.498Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:56:25.499Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:56:25.501Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:56:25.502Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:56:28.663Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:56:28.669Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:56:28.670Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:56:28.672Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:56:28.674Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:56:29.237Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:56:29.240Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:56:29.242Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:56:29.244Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:56:29.246Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:56:40.573Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:56:40.574Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:56:40.575Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:56:40.576Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:56:40.577Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:58:26.934Z] [INFO]   🔒 Sanitized 24 secrets:
+[2026-12-06T09:58:26.935Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:58:26.936Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:58:26.939Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 24 detections
+[2026-12-06T09:58:26.940Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:58:26.970Z] [INFO]   🔒 Sanitized 24 secrets:
+[2026-12-06T09:58:26.972Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:58:26.973Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:58:26.975Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 24 detections
+[2026-12-06T09:58:26.976Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:58:27.135Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:58:27.138Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:58:27.140Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:58:27.141Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:58:27.142Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:58:27.156Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:58:27.157Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:58:27.160Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:58:27.161Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:58:27.162Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:58:27.237Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:58:27.239Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:58:27.240Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:58:27.242Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:58:27.243Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:58:27.265Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:58:27.266Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:58:27.269Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:58:27.270Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:58:27.271Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:58:27.592Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:58:27.594Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:58:27.596Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:58:27.597Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:58:27.598Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:58:27.613Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:58:27.614Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:58:27.615Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:58:27.616Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:58:27.617Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:58:27.754Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:58:27.755Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:58:27.757Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:58:27.760Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:58:27.761Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:58:27.789Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:58:27.791Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:58:27.792Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:58:27.793Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:58:27.794Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:58:28.081Z] [INFO]   🔒 Sanitized 12 secrets:
+[2026-12-06T09:58:28.082Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:58:28.084Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:58:28.085Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 12 detections
+[2026-12-06T09:58:28.085Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:58:28.095Z] [INFO]   🔒 Sanitized 12 secrets:
+[2026-12-06T09:58:28.097Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:58:28.100Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:58:28.101Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 12 detections
+[2026-12-06T09:58:28.102Z] [INFO]       • Hex tokens: 0
+[2026-12-06T09:58:35.355Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T09:58:35.360Z] [INFO]       • Known tokens: 0
+[2026-12-06T09:58:35.363Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T09:58:35.367Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T09:58:35.368Z] [INFO]       • Hex tokens: 0
+[2026-12-06T10:00:25.525Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T10:00:25.528Z] [INFO]       • Known tokens: 0
+[2026-12-06T10:00:25.531Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T10:00:25.533Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T10:00:25.535Z] [INFO]       • Hex tokens: 0
+[2026-12-06T10:00:26.022Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T10:00:26.025Z] [INFO]       • Known tokens: 0
+[2026-12-06T10:00:26.027Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T10:00:26.028Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T10:00:26.030Z] [INFO]       • Hex tokens: 0
+[2026-12-06T10:00:32.746Z] [INFO]   🔒 Sanitized 2 secrets:
+[2026-12-06T10:00:32.749Z] [INFO]       • Known tokens: 0
+[2026-12-06T10:00:32.754Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T10:00:32.756Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 2 detections
+[2026-12-06T10:00:32.758Z] [INFO]       • Hex tokens: 0
+[2026-12-06T10:02:35.954Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T10:02:35.957Z] [INFO]       • Known tokens: 0
+[2026-12-06T10:02:35.959Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T10:02:35.961Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 1 detections
+[2026-12-06T10:02:35.962Z] [INFO]       • Hex tokens: 0
+[2026-12-06T10:04:32.910Z] [INFO]   🔒 Sanitized 104 secrets:
+[2026-12-06T10:04:32.914Z] [INFO]       • Known tokens: 0
+[2026-12-06T10:04:32.915Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T10:04:32.917Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 104 detections
+[2026-12-06T10:04:32.919Z] [INFO]       • Hex tokens: 0
+[2026-12-06T10:04:45.813Z] [INFO]   🔒 Sanitized 104 secrets:
+[2026-12-06T10:04:45.816Z] [INFO]       • Known tokens: 0
+[2026-12-06T10:04:45.819Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T10:04:45.820Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 104 detections
+[2026-12-06T10:04:45.821Z] [INFO]       • Hex tokens: 0
+[2026-12-06T10:05:59.122Z] [INFO]   🔒 Sanitized 12 secrets:
+[2026-12-06T10:05:59.124Z] [INFO]       • Known tokens: 0
+[2026-12-06T10:05:59.125Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T10:05:59.127Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 12 detections
+[2026-12-06T10:05:59.129Z] [INFO]       • Hex tokens: 0
+[2026-12-06T10:05:59.166Z] [INFO]   🔒 Sanitized 12 secrets:
+[2026-12-06T10:05:59.167Z] [INFO]       • Known tokens: 0
+[2026-12-06T10:05:59.168Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T10:05:59.169Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 12 detections
+[2026-12-06T10:05:59.170Z] [INFO]       • Hex tokens: 0
+[2026-12-06T10:06:04.112Z] [STDOUT] [issue-857-b520c28d37aa bb7777a40] Add development log for issue #857 PR #858
+ 346 files changed, 20237 insertions(+), 259 deletions(-)
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/README.md
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/artifacts-nix-95a705be8/nix-rust-elf.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/bindings-95a705be8-jobs.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/core-95a705be8-jobs.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/core-a09deac74-jobs.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/core-current-jobs.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/core-e3ac743fe-jobs.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/final-checks-receipt.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/github-status-components.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-asset-parent-runs.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-asset-run-receipts.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-31820812402-jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-31820812402.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-31866291060-jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-31866291060.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-31867287226-jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-31867287226.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-31873524247-jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-31873524247.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-31883615151-jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-31883615151.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-32949273299-jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-32949273299.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-36764352534-jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-36764352534.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-36764352534.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-main-2026-08-14.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-main-2026-08-15.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-main-2026-08-26.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-main-2026-09-30.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-v0.116.0.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-v0.72.0.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-v0.73.0.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-v0.74.0.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-v0.75.0.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-v0.76.0.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-assets-v1.15.0.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-release-tag-audit.tsv
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/historical-stable-asset-audit.tsv
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/issues-858-comments-95a705be8-final.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/issues-858-comments-95a705be8.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/issues-858-comments-final.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/issues-858-comments.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/issues-858-reactions-95a705be8-final.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/issues-858-reactions-95a705be8.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/issues-858-reactions-final.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/issues-858-reactions.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/latest-stable-release-final.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955633.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955633.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955633.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955636.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955636.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955636.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955642.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955642.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955642.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955649.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955649.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955649.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955654.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955654.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955654.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955657.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955657.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955657.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955661.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955661.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955661.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955663.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955663.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955663.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955684.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955684.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955684.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955704.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955704.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955704.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955722.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955722.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955722.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955739.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955739.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955739.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955743.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955743.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955743.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955745.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955745.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955745.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955780.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955780.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955780.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955788.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955788.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955788.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955821.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955821.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47621955821.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353317.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353317.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353317.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353323.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353323.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353323.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353324.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353324.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353324.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353331.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353331.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353331.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353333.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353333.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353333.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353334.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353334.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353334.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353336.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353336.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353336.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353337.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353337.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353337.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353339.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353339.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353339.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353341.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353341.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353341.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353349.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353349.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353349.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353361.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353361.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353361.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353391.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353391.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353391.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353428.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353428.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353428.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353469.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353469.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353469.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353502.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353502.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353502.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353509.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353509.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623353509.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841163.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841163.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841163.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841165.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841165.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841165.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841173.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841173.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841173.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841178.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841178.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841178.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841182.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841182.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841182.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841188.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841188.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841188.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841189.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841189.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841189.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841190.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841190.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841190.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841201.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841201.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841201.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841260.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841260.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841260.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841261.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841261.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841261.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841262.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841262.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841262.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841263.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841263.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841263.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841264.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841264.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841264.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841265.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841265.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841265.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841270.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841270.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841270.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841289.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841289.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623841289.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869304.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869304.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869304.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869356.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869356.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869356.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869366.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869366.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869366.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869376.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869376.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869376.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869379.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869379.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869379.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869381.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869381.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869381.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869397.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869397.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869397.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869402.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869402.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869402.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869405.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869405.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869405.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869471.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869471.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47623869471.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625642992.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625642992.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625642992.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625642994.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625642994.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625642994.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625642995.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625642995.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625642995.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643008.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643008.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643008.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643028.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643028.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643028.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643038.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643038.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643038.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643048.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643048.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643048.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643060.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643060.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643060.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643066.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643066.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643066.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643074.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643074.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643074.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643097.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643097.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643097.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643105.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643105.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643105.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643107.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643107.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643107.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643120.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643120.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643120.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643162.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643162.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643162.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643207.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643207.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643207.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643209.jobs.json.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643209.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/47625643209.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/job-146019840398.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/job-146019840398.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/job-146021039432.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/job-146021039432.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/job-146024622420.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/job-146024622420.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/job-146024622469.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/job-146024622469.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/job-146029956352.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/logs/job-146029956352.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/main-latest.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/main-release-exact-job-receipts.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/policy-95a705be8-jobs.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/policy-e3ac743fe-jobs.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/pr-95a705be8.diff
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/pr-checks-95a705be8.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/pr-e3ac743fe.diff
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/pr-state.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/pulls-858-comments-95a705be8-final.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/pulls-858-comments-95a705be8.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/pulls-858-comments-final.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/pulls-858-comments.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/pulls-858-reviews-95a705be8-final.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/pulls-858-reviews-95a705be8.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/pulls-858-reviews-final.stderr
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/pulls-858-reviews.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/repository-runs.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/repository-secret-names-final.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/review-threads-95a705be8-final.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/review-threads-95a705be8.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/review-threads.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/runs.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/rust-overlay-mk-aggregated.nix
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/rust-overlay-mk-component-set.nix
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/rust-overlay-tree.txt
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/time-format-description.html
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/time-offsetdatetime.html
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/upstream-rust-driver-elf.json
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/upstream-rust-driver-elf.md
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/upstream-rust-driver-elf.url
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/upstream-rustc-1.100.0-elf-receipt.log
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/upstream-rustc-1.100.1-elf-comparison.log
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/upstream-rustc-1.100.1-elf-receipt.log
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/upstream-rustc-1.100.1-elf-retry.log
+ create mode 100644 dev/log/issues/857/pulls/858/receiving/upstream-rustc-1.100.1-elf.log
+ create mode 100644 dev/log/issues/857/pulls/858/runs/47506581123.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/runs/47517643448.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/runs/47565909817.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/runs/47565909944.log.gz
+ create mode 100644 dev/log/issues/857/pulls/858/sessions/01a24a35-977a-79f0-8169-86621ca01a55/codex-01a24a35-977a-79f0-8169-86621ca01a55.jsonl
+ create mode 100644 dev/log/issues/857/pulls/858/sessions/01a24a35-977a-79f0-8169-86621ca01a55/metadata.json
+ create mode 100644 dev/log/issues/857/pulls/858/sessions/01a24a35-977a-79f0-8169-86621ca01a55/solve.log
+[2026-12-06T10:06:04.114Z] [INFO] ✅ Development log committed
+[2026-12-06T10:06:29.970Z] [STDOUT] To https://github.com/link-assistant/router.git
+   95a705be8..bb7777a40  issue-857-b520c28d37aa -> issue-857-b520c28d37aa
+[2026-12-06T10:06:29.979Z] [INFO] ✅ Development log pushed
+[2026-12-06T10:06:29.982Z] [INFO] 🔍 Checking if AI created any comments during session (--auto-attach-solution-summary)...
+[2026-12-06T10:06:30.402Z] [INFO] 🔎 Checking comments by 'konard' after session start 2026-12-06T07:15:33.494Z (PR #858, issue #857)
+[2026-12-06T10:06:30.819Z] [INFO]    📨 PR conversation comments after session start by 'konard' (excluding tool-generated): 0
+[2026-12-06T10:06:31.211Z] [INFO]    📝 PR review (inline) comments after session start by 'konard': 0
+[2026-12-06T10:06:31.864Z] [INFO]    📝 PR reviews after session start by 'konard': 0
+[2026-12-06T10:06:32.272Z] [INFO]    📨 Issue comments after session start by 'konard' (excluding tool-generated): 0
+[2026-12-06T10:06:32.273Z] [INFO] 📝 No AI comments detected, attaching working session summary...
+[2026-12-06T10:06:34.994Z] [INFO] ✅ Working session summary attached to pr #858 (id=7455609664)
+[2026-12-06T10:06:35.005Z] [INFO] 
+[2026-12-06T10:06:35.005Z] [INFO] 🔍 Searching for created pull requests or comments...
+[2026-12-06T10:06:35.425Z] [INFO] 
+[2026-12-06T10:06:35.425Z] [INFO] 🔍 Checking for pull requests from branch issue-857-b520c28d37aa...
+[2026-12-06T10:06:35.880Z] [INFO]   ✅ Found pull request #858: "fix(ci): require complete release validation and report incomplete versions"
+[2026-12-06T10:06:40.683Z] [INFO]    🔍 PR #858 draft state: isDraft=false, state=OPEN
+[2026-12-06T10:06:40.686Z] [INFO] ✅ PR status: Already in ready for review
+[2026-12-06T10:06:40.688Z] [INFO] 
+[2026-12-06T10:06:40.688Z] [INFO] 📎 Uploading solution draft log to Pull Request...
+[2026-12-06T10:06:40.692Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"uploading-log","since":"2026-12-06T10:06:40.691Z","at":"2026-12-06T10:06:40.691Z"}
+[2026-12-06T10:06:40.694Z] [STDERR] [use-m] use('fs') joined an in-flight load (alias fs-v-latest)
+[2026-12-06T10:06:40.726Z] [INFO] 📈 Resource usage (log upload start, 4MB log):
+[2026-12-06T10:06:40.726Z] [INFO]    CPU load: 1.02 1.15 0.90 (6 CPUs)
+[2026-12-06T10:06:40.726Z] [INFO]    Memory: 10.0 GB available / 11.7 GB total (1.7 GB used)
+[2026-12-06T10:06:40.726Z] [INFO]    Process RSS: 251 MB, V8 heap: 85 MB used of 1.6 GB limit (5.3%)
+[2026-12-06T10:06:40.726Z] [INFO]    Disk (/): 133.9 GB available / 192.7 GB total (30.5% used)
+[2026-12-06T10:06:40.726Z] [INFO]    Container memory (cgroup v2): 964 MB used of 2.9 GB limit, peak 2.9 GB; processes killed by the OOM killer so far: 0
+[2026-12-06T10:06:40.726Z] [INFO] 📈 [RESOURCES] phase=log_upload_start ts=2026-12-06T10%3A06%3A40.719Z load1=1.02 load5=1.15 load15=0.9 cpuCount=6 memTotalBytes=12541476864 memAvailableBytes=10735013888 memUsedBytes=1806462976 processRssBytes=263290880 processHeapUsedBytes=88943736 processHeapTotalBytes=93200384 processExternalBytes=5927670 processHeapLimitBytes=1668546560 processHeapUsedPercent=5.330611571306706 diskPath=%2F diskTotalBytes=206900281344 diskAvailableBytes=143801876480 diskUsedBytes=63081627648 diskUsedPercent=30.488903755098413 mem=10.0%20GB%20available%20%2F%2011.7%20GB%20total heap=85%20MB%20used%20of%201.6%20GB%20limit%20(5.3%25) disk=133.9%20GB%20available%20%2F%20192.7%20GB%20total cgroupVersion=2 cgroupMemLimitBytes=3135369216 cgroupMemCurrentBytes=1010827264 cgroupMemPeakBytes=3135848448 cgroupOomEvents=0 cgroupOomKills=0
+[2026-12-06T10:06:40.734Z] [INFO]   🤖 Using result JSON modelUsage (1 models): gpt-6.2-sol
+[2026-12-06T10:06:40.736Z] [STDERR] [use-m] use('https') loading (alias https-v-latest)
+[2026-12-06T10:06:40.738Z] [STDERR] [use-m] use('https') loaded in 2ms
+[2026-12-06T10:06:41.083Z] [INFO]   🤖 Model info fetched for comment
+[2026-12-06T10:06:41.086Z] [INFO]   ⏭️  Log is 4MB — skipping inline comment construction, the log goes straight to gh-upload-log
+[2026-12-06T10:06:41.090Z] [INFO]   📁 Log file too large for inline comment (4MB), using gh-upload-log
+[2026-12-06T10:06:41.091Z] [INFO]   📎 Uploading log using gh-upload-log...
+[2026-12-06T10:06:41.647Z] [INFO]   🔍 Repository visibility: public, log upload will be public
+[2026-12-06T10:06:48.148Z] [INFO]   🔒 Sanitized 1 secrets:
+[2026-12-06T10:06:48.152Z] [INFO]       • Known tokens: 0
+[2026-12-06T10:06:48.154Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T10:06:48.156Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 0 detections
+[2026-12-06T10:06:48.158Z] [INFO]       • Hex tokens: 1
+[2026-12-06T10:06:51.754Z] [INFO]   🔒 Sanitized 7 secrets:
+[2026-12-06T10:06:51.757Z] [INFO]       • Known tokens: 0
+[2026-12-06T10:06:51.759Z] [INFO]       • Secretlint: 0 detections
+[2026-12-06T10:06:51.760Z] [INFO]       • @link-foundation/sensitive-data-sanitizer: 0 detections
+[2026-12-06T10:06:51.761Z] [INFO]       • Hex tokens: 7
+[2026-12-06T10:06:54.188Z] [INFO]   🧼 Streamed sanitize: 3741728 bytes in 4 block(s)
+[2026-12-06T10:06:54.190Z] [INFO]   📤 Running: gh-upload-log /tmp/hive-mind-log-upload-e0guyj/sanitized.log --public --description "Solution draft log for https://github.com/link-assistant/router/pull/858" --verbose
+[2026-12-06T10:06:54.192Z] [STDERR] [use-m] use('child_process') loading (alias child_process-v-latest)
+[2026-12-06T10:06:54.193Z] [STDERR] [use-m] use('child_process') loaded in 1ms
+[2026-12-06T10:07:09.135Z] [INFO]   🔍 Fetching gist metadata for raw URL resolution (gistId=f239e78b684a910d9ee9652b5234a0f3)
+[2026-12-06T10:07:09.725Z] [INFO]   📥 Gist metadata fetch completed (code=0)
+[2026-12-06T10:07:09.736Z] [INFO]   🧩 Gist metadata resolved owner=konard, commitSha=84e7971e85f4e9aa03d5aaf805b65c555cbb8c8e, fileName=tmp-hive-mind-log-upload-e0guyj-sanitized.log.txt
+[2026-12-06T10:07:09.739Z] [INFO]   ✅ Upload successful: https://gist.github.com/konard/f239e78b684a910d9ee9652b5234a0f3
+[2026-12-06T10:07:09.741Z] [INFO]   📊 Type: gist, Chunks: 1
+[2026-12-06T10:07:09.745Z] [INFO]   🔗 Raw URL: https://gist.githubusercontent.com/konard/f239e78b684a910d9ee9652b5234a0f3/raw/84e7971e85f4e9aa03d5aaf805b65c555cbb8c8e/tmp-hive-mind-log-upload-e0guyj-sanitized.log.txt
+[2026-12-06T10:07:09.800Z] [STDERR] [use-m] use('fs') joined an in-flight load (alias fs-v-latest)
+[2026-12-06T10:07:10.664Z] [INFO]   ✅ Solution draft log uploaded to Pull Request as public Gist (comment id=7455617199)
+[2026-12-06T10:07:10.668Z] [INFO]   🔗 Log URL: https://gist.githubusercontent.com/konard/f239e78b684a910d9ee9652b5234a0f3/raw/84e7971e85f4e9aa03d5aaf805b65c555cbb8c8e/tmp-hive-mind-log-upload-e0guyj-sanitized.log.txt
+[2026-12-06T10:07:10.670Z] [INFO]   📊 Log size: 3652KB
+[2026-12-06T10:07:10.676Z] [INFO] 📈 Resource usage (log upload end):
+[2026-12-06T10:07:10.676Z] [INFO]    CPU load: 0.93 1.12 0.90 (6 CPUs)
+[2026-12-06T10:07:10.676Z] [INFO]    Memory: 9.9 GB available / 11.7 GB total (1.8 GB used)
+[2026-12-06T10:07:10.676Z] [INFO]    Process RSS: 292 MB, V8 heap: 90 MB used of 1.6 GB limit (5.7%)
+[2026-12-06T10:07:10.676Z] [INFO]    Disk (/): 133.9 GB available / 192.7 GB total (30.5% used)
+[2026-12-06T10:07:10.676Z] [INFO]    Container memory (cgroup v2): 1.0 GB used of 2.9 GB limit, peak 2.9 GB; processes killed by the OOM killer so far: 0
+[2026-12-06T10:07:10.676Z] [INFO] 📈 [RESOURCES] phase=log_upload_end ts=2026-12-06T10%3A07%3A10.671Z load1=0.93 load5=1.12 load15=0.9 cpuCount=6 memTotalBytes=12541476864 memAvailableBytes=10610401280 memUsedBytes=1931075584 processRssBytes=306532352 processHeapUsedBytes=94536576 processHeapTotalBytes=97775616 processExternalBytes=5857717 processHeapLimitBytes=1668546560 processHeapUsedPercent=5.665803895816968 diskPath=%2F diskTotalBytes=206900281344 diskAvailableBytes=143794978816 diskUsedBytes=63088525312 diskUsedPercent=30.492237565934822 mem=9.9%20GB%20available%20%2F%2011.7%20GB%20total heap=90%20MB%20used%20of%201.6%20GB%20limit%20(5.7%25) disk=133.9%20GB%20available%20%2F%20192.7%20GB%20total cgroupVersion=2 cgroupMemLimitBytes=3135369216 cgroupMemCurrentBytes=1081643008 cgroupMemPeakBytes=3135848448 cgroupOomEvents=0 cgroupOomKills=0
+[2026-12-06T10:07:10.679Z] [INFO] 
+[2026-12-06T10:07:10.679Z] [INFO] 🎉 SUCCESS: A solution draft has been prepared as a pull request
+[2026-12-06T10:07:10.681Z] [INFO] 📍 URL: https://github.com/link-assistant/router/pull/858
+[2026-12-06T10:07:10.682Z] [INFO] 📎 Solution draft log has been attached to the Pull Request
+[2026-12-06T10:07:10.683Z] [INFO] 
+[2026-12-06T10:07:10.683Z] [INFO] ✨ Please review the pull request for the proposed solution draft.
+[2026-12-06T10:07:10.686Z] [INFO] 
+[2026-12-06T10:07:10.686Z] [INFO] 🔄 Auto-merge mode enabled - will merge the pull request once CI passes and it is mergeable
+[2026-12-06T10:07:10.693Z] [INFO]    Completion restarts skipped: the requirements report is experimental and off by default (--requirements-report enables it)
+[2026-12-06T10:07:10.695Z] [INFO] 
+[2026-12-06T10:07:10.696Z] [INFO] 🔍 Auto-restart debug:
+[2026-12-06T10:07:10.697Z] [INFO]    argv.watch (user flag): false
+[2026-12-06T10:07:10.698Z] [INFO]    shouldRestart (auto-detected): false
+[2026-12-06T10:07:10.701Z] [INFO]    temporaryWatch (will be enabled): false
+[2026-12-06T10:07:10.703Z] [INFO]    prNumber: 858
+[2026-12-06T10:07:10.704Z] [INFO]    prBranch: null
+[2026-12-06T10:07:10.710Z] [INFO]    branchName: issue-857-b520c28d37aa
+[2026-12-06T10:07:10.711Z] [INFO]    isContinueMode: false
+[2026-12-06T10:07:10.714Z] [INFO] 
+[2026-12-06T10:07:10.715Z] [INFO] 📊 startWatchMode called with:
+[2026-12-06T10:07:10.716Z] [INFO]    argv.watch: false
+[2026-12-06T10:07:10.718Z] [INFO]    params.prNumber: 858
+[2026-12-06T10:07:10.720Z] [INFO]    Watch mode not enabled - exiting startWatchMode
+[2026-12-06T10:07:10.739Z] [STDOUT] Initial commit with task details
+
+Adding .gitkeep for PR creation (default mode).
+This file will be removed when the task is complete.
+
+Issue: https://github.com/link-assistant/router/issues/857
+
+[2026-12-06T10:07:10.740Z] [INFO] 🔄 Cleanup:                  Reverting .gitkeep commit
+[2026-12-06T10:07:10.742Z] [INFO]    Using saved commit hash: 4115fdc...
+[2026-12-06T10:07:11.305Z] [STDOUT] From https://github.com/link-assistant/router
+ * branch                issue-857-b520c28d37aa -> FETCH_HEAD
+[2026-12-06T10:07:11.347Z] [STDOUT] Already up to date.
+[2026-12-06T10:07:11.352Z] [INFO]    Synced local branch before cleanup
+[2026-12-06T10:07:11.372Z] [INFO]    .gitkeep changed after the initial auto-commit; leaving PR changes untouched
+[2026-12-06T10:07:11.783Z] [INFO]    🔍 PR #858 draft state: isDraft=false, state=OPEN
+[2026-12-06T10:07:11.785Z] [INFO]   ✅ PR status:              Already in ready for review
+[2026-12-06T10:07:12.333Z] [VERBOSE] [VERBOSE] /merge: Merge permissions for link-assistant/router: push=true, admin=true, maintain=true
+[2026-12-06T10:07:12.334Z] [VERBOSE] [VERBOSE] /merge: Can merge: true
+[2026-12-06T10:07:12.341Z] [INFO] 
+[2026-12-06T10:07:12.343Z] [INFO] 🔄 AUTO-RESTART-UNTIL-MERGEABLE MODE ACTIVE 
+[2026-12-06T10:07:12.345Z] [INFO]    Monitoring PR:          #858
+[2026-12-06T10:07:12.346Z] [INFO]    Mode:                   Auto-merge (will merge when ready)
+[2026-12-06T10:07:12.348Z] [INFO]    Checking interval:      120 seconds (minimum: 120s)
+[2026-12-06T10:07:12.350Z] [INFO]    Initial cooldown:       120 seconds
+[2026-12-06T10:07:12.352Z] [INFO]    Max restart iterations: 5
+[2026-12-06T10:07:12.355Z] [INFO]    Max limit resumes:      5
+[2026-12-06T10:07:12.356Z] [INFO]    Watch timeout:          24 hour(s)
+[2026-12-06T10:07:12.357Z] [INFO]    Wait for all repo actions: No (PR-scoped CI only)
+[2026-12-06T10:07:12.358Z] [INFO]    Stop conditions:        PR merged, PR closed, or becomes mergeable
+[2026-12-06T10:07:12.359Z] [INFO]    Restart triggers:       New comments and reviews, unresolved review threads, review bot findings, issue title/description edits, CI failures, merge conflicts
+[2026-12-06T10:07:12.364Z] [INFO]    Review bots:            chatgpt-codex-connector[bot], coderabbitai[bot], copilot-pull-request-reviewer[bot], gemini-code-assist[bot], sourcery-ai[bot], qodo-merge-pro[bot], cursor[bot], greptile-apps[bot] (wait up to 15 minute(s) for their review of the head commit)
+[2026-12-06T10:07:12.365Z] [INFO] 
+[2026-12-06T10:07:12.366Z] [INFO] Press Ctrl+C to stop watching manually
+[2026-12-06T10:07:12.367Z] [INFO] 
+[2026-12-06T10:07:12.368Z] [INFO] ⏳ Initial cooldown:         Waiting 120s before first check...
+[2026-12-06T10:07:12.371Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":0,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-06T10:07:12.335Z","deadline":"2026-12-07T10:07:12.335Z","at":"2026-12-06T10:07:12.370Z"}
+[2026-12-06T10:09:12.373Z] [INFO] ✅ Cooldown complete:        Starting monitoring loop
+[2026-12-06T10:09:12.376Z] [INFO] 
+[2026-12-06T10:09:12.380Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":1,"blocker":"checking","blockerLabel":"the next GitHub check","detail":null,"since":"2026-12-06T10:07:12.335Z","deadline":"2026-12-07T10:07:12.335Z","at":"2026-12-06T10:09:12.379Z"}
+[2026-12-06T10:09:14.806Z] [INFO] 🔍 Check #1:                 2026-12-06T10:09:12.379Z
+[2026-12-06T10:09:16.543Z] [VERBOSE] [VERBOSE] /merge: PR #858 detailed CI status: success
+[2026-12-06T10:09:16.557Z] [VERBOSE] [VERBOSE] /merge:   Total: 91, Passed: 91, Failed: 0, Cancelled: 0, Stale: 0, Pending: 0, Queued: 0
+[2026-12-06T10:09:17.415Z] [VERBOSE] [VERBOSE] /merge: Found 17 workflow run(s) for https://github.com/link-assistant/router/commit/bb7777a4072951fbeb0a8c7e9639180fded0e381
+[2026-12-06T10:09:17.418Z] [VERBOSE] [VERBOSE] /merge:   - Nix Packaging [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657723
+[2026-12-06T10:09:17.419Z] [VERBOSE] [VERBOSE] /merge:   - Documentation public links [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657752
+[2026-12-06T10:09:17.420Z] [VERBOSE] [VERBOSE] /merge:   - Fuzz [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657935
+[2026-12-06T10:09:17.420Z] [VERBOSE] [VERBOSE] /merge:   - Soak [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657829
+[2026-12-06T10:09:17.422Z] [VERBOSE] [VERBOSE] /merge:   - Real Client Capture [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657915
+[2026-12-06T10:09:17.424Z] [VERBOSE] [VERBOSE] /merge:   - macOS Keychain [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657841
+[2026-12-06T10:09:17.425Z] [VERBOSE] [VERBOSE] /merge:   - CI/CD Pipeline [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657900
+[2026-12-06T10:09:17.425Z] [VERBOSE] [VERBOSE] /merge:   - Upgrade matrix [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657794
+[2026-12-06T10:09:17.426Z] [VERBOSE] [VERBOSE] /merge:   - Dependabot Health [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657798
+[2026-12-06T10:09:17.427Z] [VERBOSE] [VERBOSE] /merge:   - Workflow policy [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657952
+[2026-12-06T10:09:17.427Z] [VERBOSE] [VERBOSE] /merge:   - Downstream Operations and Contracts [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657832
+[2026-12-06T10:09:17.428Z] [VERBOSE] [VERBOSE] /merge:   - Documentation [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657799
+[2026-12-06T10:09:17.429Z] [VERBOSE] [VERBOSE] /merge:   - Docker Runtime Build [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657825
+[2026-12-06T10:09:17.430Z] [VERBOSE] [VERBOSE] /merge:   - Mutants [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657765
+[2026-12-06T10:09:17.430Z] [VERBOSE] [VERBOSE] /merge:   - Security [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657778
+[2026-12-06T10:09:17.431Z] [VERBOSE] [VERBOSE] /merge:   - Secret scan [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657726
+[2026-12-06T10:09:17.432Z] [VERBOSE] [VERBOSE] /merge:   - Benchmarks [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657724
+[2026-12-06T10:09:18.007Z] [VERBOSE] [VERBOSE] /merge: PR #858 mergeable: true, state: CLEAN, isDraft: false
+[2026-12-06T10:09:18.009Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"watch","check":1,"blocker":"none","blockerLabel":"nothing (no merge blockers)","detail":null,"since":"2026-12-06T10:07:12.335Z","deadline":"2026-12-07T10:07:12.335Z","at":"2026-12-06T10:09:18.008Z"}
+[2026-12-06T10:09:24.435Z] [INFO]   🔍 Multi-mechanism CI consensus check: Waiting 10s then verifying...
+[2026-12-06T10:09:36.215Z] [VERBOSE] [VERBOSE] /merge: PR #858 detailed CI status: success
+[2026-12-06T10:09:36.216Z] [VERBOSE] [VERBOSE] /merge:   Total: 91, Passed: 91, Failed: 0, Cancelled: 0, Stale: 0, Pending: 0, Queued: 0
+[2026-12-06T10:09:36.879Z] [VERBOSE] [VERBOSE] /merge: Found 17 workflow run(s) for https://github.com/link-assistant/router/commit/bb7777a4072951fbeb0a8c7e9639180fded0e381
+[2026-12-06T10:09:36.880Z] [VERBOSE] [VERBOSE] /merge:   - Nix Packaging [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657723
+[2026-12-06T10:09:36.881Z] [VERBOSE] [VERBOSE] /merge:   - Documentation public links [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657752
+[2026-12-06T10:09:36.882Z] [VERBOSE] [VERBOSE] /merge:   - Fuzz [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657935
+[2026-12-06T10:09:36.883Z] [VERBOSE] [VERBOSE] /merge:   - Soak [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657829
+[2026-12-06T10:09:36.886Z] [VERBOSE] [VERBOSE] /merge:   - Real Client Capture [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657915
+[2026-12-06T10:09:36.886Z] [VERBOSE] [VERBOSE] /merge:   - macOS Keychain [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657841
+[2026-12-06T10:09:36.887Z] [VERBOSE] [VERBOSE] /merge:   - CI/CD Pipeline [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657900
+[2026-12-06T10:09:36.888Z] [VERBOSE] [VERBOSE] /merge:   - Upgrade matrix [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657794
+[2026-12-06T10:09:36.889Z] [VERBOSE] [VERBOSE] /merge:   - Dependabot Health [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657798
+[2026-12-06T10:09:36.889Z] [VERBOSE] [VERBOSE] /merge:   - Workflow policy [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657952
+[2026-12-06T10:09:36.890Z] [VERBOSE] [VERBOSE] /merge:   - Downstream Operations and Contracts [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657832
+[2026-12-06T10:09:36.891Z] [VERBOSE] [VERBOSE] /merge:   - Documentation [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657799
+[2026-12-06T10:09:36.892Z] [VERBOSE] [VERBOSE] /merge:   - Docker Runtime Build [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657825
+[2026-12-06T10:09:36.893Z] [VERBOSE] [VERBOSE] /merge:   - Mutants [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657765
+[2026-12-06T10:09:36.893Z] [VERBOSE] [VERBOSE] /merge:   - Security [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657778
+[2026-12-06T10:09:36.894Z] [VERBOSE] [VERBOSE] /merge:   - Secret scan [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657726
+[2026-12-06T10:09:36.895Z] [VERBOSE] [VERBOSE] /merge:   - Benchmarks [completed/success]: https://github.com/link-assistant/router/actions/runs/47636657724
+[2026-12-06T10:09:36.896Z] [VERBOSE] [VERBOSE] consensus: CheckRuns=true(success), WorkflowRuns=true(17), AllCommits=skip, RepoActions=skip → AGREE
+[2026-12-06T10:09:36.897Z] [INFO]   ✅ All CI mechanisms agree: CheckRuns=success, WorkflowRuns=complete(17), RepoActions=skipped
+[2026-12-06T10:09:36.899Z] [INFO] ✅ PR IS MERGEABLE!          
+[2026-12-06T10:09:39.711Z] [WARNING]   🔗 Merge prerequisites:    1 declared and not yet met
+[2026-12-06T10:09:39.713Z] [INFO] 🔗 Ensuring PR #858 links issue #857 before merging...
+[2026-12-06T10:09:43.757Z] [INFO] Issue links verified for 1 issue(s) on PR #858
+[2026-12-06T10:09:43.759Z] [INFO] Requirements report check skipped: it is experimental and off by default (--requirements-report or HIVE_MIND_REQUIREMENTS_REPORT=true enables it)
+[2026-12-06T10:09:43.764Z] [INFO] 
+[2026-12-06T10:09:43.765Z] [WARNING]   ⚠️ AUTO-MERGE HELD BACK:   1 declared merge prerequisite(s) are not met yet.
+[2026-12-06T10:09:43.765Z] [WARNING] - Declared in the pull request description: "- The investigation records 24 initial workflow runs, seven older publication job inventories, all six template comparisons, the Hive Mind guidance, and the publication prerequisites. The PHP and Pyth..." — [link-foundation/php-ai-driven-development-pipeline-template#62](https://github.com/link-foundation/php-ai-driven-development-pipeline-template/issues/62) is open; [link-foundation/python-ai-driven-development-pipeline-template#194](https://github.com/link-foundation/python-ai-driven-development-pipeline-template/issues/194) is open
+[2026-12-06T10:09:43.768Z] [WARNING]      Action:               Merge or close the prerequisites first (or remove the declaration if it no longer applies), then merge this pull request.
+[2026-12-06T10:09:44.223Z] [VERBOSE] [VERBOSE] Found last session-ending comment at index 1, searching from index 2
+[2026-12-06T10:09:44.224Z] [VERBOSE] [VERBOSE] No matching comment found after last session-ending comment (searched 0 comments)
+[2026-12-06T10:09:45.213Z] [INFO]    💬 Posted stop reason to #858: the automation stopped with reason `merge_prerequisite`
+[2026-12-06T10:09:45.217Z] [STDOUT] [HIVE-MIND SOLVE] {"phase":"finished","decision":"stopped","reason":"merge_prerequisite","check":1,"since":"2026-12-06T10:07:12.335Z","at":"2026-12-06T10:09:45.215Z"}
+[2026-12-06T10:09:45.219Z] [INFO] ℹ️  Not uploading the session log again: the attached log already covers every AI session, and the auto-merge held-back comment explains the stop
+[2026-12-06T10:09:45.221Z] [INFO] 
+[2026-12-06T10:09:45.221Z] [INFO] 🏁 Ending work session:      2026-12-06T10:09:45.221Z
+[2026-12-06T10:09:45.649Z] [INFO]    🔍 PR #858 draft state: isDraft=false, state=OPEN
+[2026-12-06T10:09:45.653Z] [INFO]   ✅ PR status:              Already in ready for review
+[2026-12-06T10:09:45.659Z] [INFO] 
+[2026-12-06T10:09:45.659Z] [INFO] 📁 Keeping directory (auto-cleanup is off by default for public repositories): /tmp/gh-issue-solver-1796541124232
+[2026-12-06T10:09:47.163Z] [INFO] 
+[2026-12-06T10:09:47.163Z] [INFO] 📁 Complete log file: /home/box/solve-2026-12-06T07-11-48-326Z.log
+[2026-12-06T10:09:47.165Z] [INFO] 
+[2026-12-06T10:09:47.165Z] [INFO] 🔍 Active Node.js handles at exit (2 handles, 1 requests):
+[2026-12-06T10:09:47.167Z] [INFO]    Handle: Socket (fd=2)
+[2026-12-06T10:09:47.168Z] [INFO]    Handle: Socket (fd=1)
+[2026-12-06T10:09:47.169Z] [INFO]    Request: FSReqPromise
+[2026-12-06T10:09:47.174Z] [INFO] 📈 Resource usage (solve exit 0):
+[2026-12-06T10:09:47.174Z] [INFO]    CPU load: 0.50 0.77 0.79 (6 CPUs)
+[2026-12-06T10:09:47.174Z] [INFO]    Memory: 9.9 GB available / 11.7 GB total (1.8 GB used)
+[2026-12-06T10:09:47.174Z] [INFO]    Process RSS: 299 MB, V8 heap: 94 MB used of 1.6 GB limit (5.9%)
+[2026-12-06T10:09:47.174Z] [INFO]    Disk (/): 133.9 GB available / 192.7 GB total (30.5% used)
+[2026-12-06T10:09:47.174Z] [INFO]    Container memory (cgroup v2): 1.0 GB used of 2.9 GB limit, peak 2.9 GB; processes killed by the OOM killer so far: 0
+[2026-12-06T10:09:47.174Z] [INFO] 📈 [RESOURCES] phase=solve_exit ts=2026-12-06T10%3A09%3A47.171Z load1=0.5 load5=0.77 load15=0.79 cpuCount=6 memTotalBytes=12541476864 memAvailableBytes=10643681280 memUsedBytes=1897795584 processRssBytes=313196544 processHeapUsedBytes=99007512 processHeapTotalBytes=102543360 processExternalBytes=6266324 processHeapLimitBytes=1668546560 processHeapUsedPercent=5.933757820938482 diskPath=%2F diskTotalBytes=206900281344 diskAvailableBytes=143799209984 diskUsedBytes=63084294144 diskUsedPercent=30.49019253826617 mem=9.9%20GB%20available%20%2F%2011.7%20GB%20total heap=94%20MB%20used%20of%201.6%20GB%20limit%20(5.9%25) disk=133.9%20GB%20available%20%2F%20192.7%20GB%20total cgroupVersion=2 cgroupMemLimitBytes=3135369216 cgroupMemCurrentBytes=1089286144 cgroupMemPeakBytes=3135848448 cgroupOomEvents=0 cgroupOomKills=0
+[2026-12-06T10:09:47.179Z] [INFO] 
+[2026-12-06T10:09:47.180Z] [INFO] ✅ Process completed
+[2026-12-06T10:09:47.181Z] [INFO] 📁 Full log file: /home/box/solve-2026-12-06T07-11-48-326Z.log
+[2026-12-06T10:09:47.182Z] [INFO] 🔍 Development log finalize: issue #857, PR #858, branch issue-857-b520c28d37aa, session 01a24a35-977a-79f0-8169-86621ca01a55, log slice from byte 0
