@@ -528,8 +528,22 @@ fn release_workflow_enforces_single_platform_coverage() {
         !coverage.contains("continue-on-error: true"),
         "instrumentation and coverage failures must fail closed"
     );
+
+    let build = workflow
+        .split_once("\n  build:\n")
+        .and_then(|(_, jobs)| jobs.split_once("\n  auto-release:\n"))
+        .expect("CI must define the package build before auto release")
+        .0;
+    let build_dependencies = build
+        .lines()
+        .find_map(|line| line.strip_prefix("    needs: ["))
+        .and_then(|needs| needs.strip_suffix(']'))
+        .expect("the package build should declare its prerequisites");
+    let requires_coverage = build_dependencies
+        .split(',')
+        .any(|job| job.trim() == "coverage");
     assert!(
-        workflow.contains("needs: [javascript, lint, test, coverage]"),
+        requires_coverage && build.contains("needs.coverage.result == 'success'"),
         "the package build must be gated by coverage"
     );
 }
