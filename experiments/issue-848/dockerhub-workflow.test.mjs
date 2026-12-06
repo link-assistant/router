@@ -34,11 +34,15 @@ test('tagged preflight receives the same OIDC configuration and complete source 
   for (const file of ['release-preflight.mjs', 'registry-access.mjs', 'dockerhub-auth.mjs']) assert.ok(job.includes(`scripts/${file}`));
   for (const variable of ['DOCKERHUB_USERNAME', 'DOCKERHUB_OIDC_CONNECTIONID', 'DOCKERHUB_TOKEN']) assert.ok(job.includes(`${variable}:`));
   assert.match(job, /node scripts\/release-preflight.mjs/);
-  assert.ok(job.includes('scripts/check-release-lifecycle-secrets.sh'));
-  assert.match(job, /run: bash scripts\/check-release-lifecycle-secrets.sh/);
-  assert.match(job, /ROUTER_SSH_KNOWN_HOSTS: \$\{\{ secrets.ROUTER_SSH_KNOWN_HOSTS \}\}/);
+  assert.doesNotMatch(job, /check-release-lifecycle-secrets\.sh|ROUTER_SSH_KNOWN_HOSTS/);
   assert.match(jobs.get('create-github-release'), /needs\.release-preflight\.result == 'success'/);
   assert.match(jobs.get('publish-docker-images'), /fail-fast: false/);
+});
+
+test('macOS lifecycle checks its SSH configuration in the verification job', { timeout: 5000 }, () => {
+  const job = jobs.get('verify-macos-client-lifecycle');
+  assert.match(job, /run: bash scripts\/check-release-lifecycle-secrets\.sh/);
+  assert.match(job, /ROUTER_SSH_KNOWN_HOSTS: \$\{\{ secrets.ROUTER_SSH_KNOWN_HOSTS \}\}/);
 });
 
 
