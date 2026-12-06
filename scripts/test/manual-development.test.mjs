@@ -159,7 +159,7 @@ test('scope jobs and history-only scanning are admitted only with their exact re
     ['bindings.yml', doc => { doc.jobs.scope.permissions.actions = 'write'; }],
     ['bindings.yml', doc => { doc.on.pull_request = null; }],
     ['bindings.yml', doc => { doc.jobs.javascript.with['evidence-scope'] = 'another.yml'; }],
-    ['benchmarks.yml', doc => { delete doc.jobs['base-javascript'].with['evidence-scope']; }],
+    ['benchmarks.yml', doc => { doc.jobs['base-javascript'].with['evidence-scope'] = 'benchmarks.yml'; }],
     ['workflows.yml', doc => { doc.on.pull_request.types.pop(); }],
     ['workflows.yml', doc => { delete doc.jobs['pr-bindings']; }],
     ['workflows.yml', doc => { doc.jobs['pr-bindings'].if = '${{ always() }}'; }],
@@ -239,7 +239,14 @@ test('archived native profiles require explicit opt-in on supported runners', { 
 });
 
 test('benchmark measurements match across the gated revisions and coverage is opt-in', { timeout: 30_000 }, () => {
-  const { compare } = parse(sources['benchmarks.yml']).jobs;
+  const benchmarks = parse(sources['benchmarks.yml']);
+  const { compare, 'resolve-base': resolveBase } = benchmarks.jobs;
+  assert.deepEqual(benchmarks.on.push, { branches: ['main'] });
+  assert.deepEqual(Object.keys(benchmarks.on).sort(), ['push', 'workflow_dispatch']);
+  for (const [file, source] of Object.entries(sources)) {
+    if (file !== 'benchmarks.yml') assert.doesNotMatch(source, /uses: \.\/\.github\/workflows\/benchmarks\.yml/);
+  }
+  assert.equal(resolveBase.steps.find(step => step.id === 'source').env.BASE_REF, '${{ github.event.before || inputs.base }}');
   assert.equal(compare.env.BENCHMARK_MEASUREMENT_SECONDS, '6');
   assert.equal(compare.steps.filter(step => step.run?.includes('--measurement-time "$BENCHMARK_MEASUREMENT_SECONDS"')).length, 2);
   assert.ok(mutation('workflows.yml', doc => { doc.on.pull_request.types.push('labeled'); }).length);
@@ -249,6 +256,10 @@ test('benchmark measurements match across the gated revisions and coverage is op
     doc => { doc.jobs.compare.env.MEASURE_BASE_COVERAGE = "${{ inputs.measure_base_coverage }}"; },
     doc => { doc.jobs.compare.needs = ['javascript', 'resolve-base']; },
     doc => { doc.jobs['base-javascript'].with.sha = 'main'; },
+    doc => { doc.on.pull_request = null; },
+    doc => { doc.on.push.branches.push('topic'); },
+    doc => { delete doc.jobs.scope.if; },
+    doc => { doc.jobs.compare['continue-on-error'] = true; },
   ]) assert.ok(mutation('benchmarks.yml', change).length);
 });
 

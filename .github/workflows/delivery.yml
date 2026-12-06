@@ -32,6 +32,8 @@ jobs:
     needs: [javascript]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      observation: ${{ steps.verify.outputs.observation }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,11 +48,18 @@ jobs:
           toolchain: 1.100.1
       - run: bash scripts/install-ci-cargo-tool.sh rust-script
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - name: Verify exact merged source and complete delivery
+      - name: Observe exact merged source delivery
+        id: verify
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ROUTER_DELIVERY_TRACE: ${{ github.event_name == 'workflow_dispatch' && inputs.trace && '1' || '0' }}
-        run: rust-script scripts/check-delivery.rs --source-sha "$GITHUB_SHA" --verify-artifacts
+        run: |
+          status=0
+          rust-script scripts/check-delivery.rs --source-sha "$GITHUB_SHA" --verify-artifacts || status=$?
+          if [[ "$GITHUB_EVENT_NAME" != schedule ]]; then
+            exit "$status"
+          fi
+          node scripts/observe-scheduled-delivery.mjs "$status"
       - name: Save delivery state and explicit recovery command
         if: always()
         run: |
@@ -64,6 +73,10 @@ jobs:
         with:
           name: delivery-state
           path: target/verification/delivery.json
+          if-no-files-found: error
+      - name: Confirm verified delivery
+        if: steps.verify.outputs.observation == 'delivered'
+        run: echo "Delivery verified for $GITHUB_SHA"
 
   report-schedule:
     name: Report scheduled result

@@ -10,6 +10,7 @@ const requiredJobs = [
 ];
 const releaseDecisions = ['Auto Release', 'Instant Release'];
 const unsuccessful = result => result !== 'success' && result !== 'skipped';
+const releaseWorkflowPath = '.github/workflows/release.yml';
 
 function readPages(api, endpoint, key) {
   const pages = api(endpoint);
@@ -37,24 +38,48 @@ function latestJobs(jobs, run) {
   return [...byName.values()].flat();
 }
 
-export function readDeliveryRuns(api, repository, source) {
+function matchingRuns(api, repository, source, ref, events) {
   if (!/^[A-Za-z0-9][\w.-]*\/[A-Za-z0-9][\w.-]*$/.test(repository) || !/^[0-9a-f]{40}$/.test(source)) {
     throw new Error('Expected a GitHub owner/repository and a full source SHA');
   }
-  const actions = `repos/${repository}/actions`;
-  const endpoint = `${actions}/workflows/release.yml/runs?head_sha=${source}&branch=main&per_page=100`;
-  const runs = readPages(api, endpoint, 'workflow_runs').filter(run =>
-    run.head_sha === source && run.head_branch === 'main' && run.path === '.github/workflows/release.yml' &&
-    ['push', 'workflow_dispatch'].includes(run.event))
+  const endpoint = `repos/${repository}/actions/workflows/release.yml/runs?head_sha=${source}&branch=${ref}&per_page=100`;
+  return readPages(api, endpoint, 'workflow_runs').filter(run =>
+    run.head_sha === source && run.head_branch === ref && run.path === releaseWorkflowPath && events.includes(run.event))
     .sort((left, right) => right.id - left.id);
+}
 
-  return runs.map(run => {
-    if (!Number.isSafeInteger(run.id) || run.id < 1 || !Number.isSafeInteger(run.run_attempt) || run.run_attempt < 1) {
-      throw new Error('Missing GitHub release run or attempt identity');
-    }
+function runIdentity(run) {
+  if (!Number.isSafeInteger(run.id) || run.id < 1 || !Number.isSafeInteger(run.run_attempt) || run.run_attempt < 1) {
+    throw new Error('Missing GitHub release run or attempt identity');
+  }
+  return {
+    id: run.id, run_attempt: run.run_attempt, head_sha: run.head_sha,
+    created_at: run.created_at, run_started_at: run.run_started_at,
+    event: run.event, status: run.status, conclusion: run.conclusion, url: run.html_url,
+  };
+}
+
+export function readTaggedDeliveryRuns(api, repository, version, revision) {
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Expected a stable release version');
+  return matchingRuns(api, repository, revision, `v${version}`, ['workflow_dispatch']).map(runIdentity);
+}
+
+export function readReleaseCreationRun(api, repository, parent) {
+  const [run] = matchingRuns(api, repository, parent, 'main', ['push', 'workflow_dispatch']);
+  if (!run || run.status === 'completed') return;
+  const receipt = runIdentity(run);
+  const jobs = latestJobs(readPages(api, `repos/${repository}/actions/runs/${run.id}/jobs?filter=all&per_page=100`, 'jobs'), run);
+  if (jobs.some(job => job.steps?.some(step => step.conclusion === 'success' && (
+    job.name === 'Auto Release' && step.name === 'Collect changelog and bump version' ||
+    job.name === 'Instant Release' && step.name === 'Version and commit'
+  )))) return receipt;
+}
+
+export function readDeliveryRuns(api, repository, source) {
+  const actions = `repos/${repository}/actions`;
+  return matchingRuns(api, repository, source, 'main', ['push', 'workflow_dispatch']).map(run => {
     const receipt = {
-      id: run.id, run_attempt: run.run_attempt, head_sha: source, created_at: run.created_at,
-      event: run.event, status: run.status, conclusion: run.conclusion, url: run.html_url,
+      ...runIdentity(run),
       validation_complete: false, without_successful_jobs: [], failed_jobs: [],
     };
     if (run.status !== 'completed') return receipt;
@@ -75,12 +100,13 @@ export function readDeliveryRuns(api, repository, source) {
   });
 }
 
+export const githubReleaseApi = endpoint => JSON.parse(execFileSync('gh', ['api', '--paginate', '--slurp', endpoint], {
+  encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 30_000,
+}));
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const api = endpoint => JSON.parse(execFileSync('gh', ['api', '--paginate', '--slurp', endpoint], {
-    encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 30_000,
-  }));
   try {
-    process.stdout.write(JSON.stringify(readDeliveryRuns(api, process.argv[2] ?? '', process.argv[3] ?? '')));
+    process.stdout.write(JSON.stringify(readDeliveryRuns(githubReleaseApi, process.argv[2] ?? '', process.argv[3] ?? '')));
   } catch (error) {
     console.error(`Cannot read delivery job receipts. ${error.message}`);
     process.exitCode = 1;

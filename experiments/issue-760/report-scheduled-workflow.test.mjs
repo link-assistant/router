@@ -23,7 +23,10 @@ function fixture() {
   return { items, calls, request };
 }
 
-const statuses = (javascript, checker) => ({ javascript: { result: javascript }, delivery: { result: checker } });
+const statuses = (javascript, checker, observation = checker === 'success' ? 'delivered' : '') => ({
+  javascript: { result: javascript },
+  delivery: { result: checker, outputs: { observation } },
+});
 const pass = statuses('success', 'success');
 const fail = statuses('success', 'failure');
 function observe(request, runNumber, results, attempt = 1) {
@@ -71,9 +74,14 @@ test('a rerun cannot reopen an issue after a newer successful schedule', async (
 test('a historical rerun cannot open the first incident after a newer schedule passed', async () => {
   const { items, calls, request } = fixture();
   const api = (method, endpoint, body) => {
-    if (endpoint.startsWith('/actions/')) {
+    if (endpoint.startsWith('/actions/workflows/')) {
       assert.match(endpoint, /branch=main&event=schedule&status=success/);
-      return { workflow_runs: [{ run_number: 5 }] };
+      return { workflow_runs: [{ run_number: 5, run_attempt: 1, id: 50 }] };
+    }
+    if (endpoint === '/actions/runs/50/attempts/1/jobs?per_page=100') {
+      return { jobs: [{ name: 'delivery', conclusion: 'success', steps: [
+        { name: 'Confirm verified delivery', conclusion: 'success' },
+      ] }] };
     }
     return request(method, endpoint, body);
   };
@@ -81,6 +89,47 @@ test('a historical rerun cannot open the first incident after a newer schedule p
   assert.equal(items.length, 1);
   await observe(api, 5, fail, 2);
   assert.equal(calls.filter(call => call.method === 'POST').length, 1);
+});
+
+test('a pending schedule neither opens nor closes an incident and can be followed by verified recovery', async () => {
+  const { items, calls, request } = fixture();
+  const pending = statuses('success', 'success', 'pending');
+  await observe(request, 1, pending);
+  assert.equal(calls.length, 0);
+  await observe(request, 2, fail);
+  const incident = { ...items[1] };
+  await observe(request, 3, pending);
+  assert.deepEqual(items[1], incident);
+  await observe(request, 4, pass);
+  assert.equal(items[1].state, 'closed');
+  assert.match(items[1].body, /run: 4\.1/);
+});
+
+test('a pending run does not suppress the first incident from an older rerun', async () => {
+  const { calls, request } = fixture();
+  const api = (method, endpoint, body) => {
+    if (endpoint.startsWith('/actions/workflows/')) {
+      return { workflow_runs: [{ run_number: 5, run_attempt: 1, id: 50 }] };
+    }
+    if (endpoint === '/actions/runs/50/attempts/1/jobs?per_page=100') {
+      return { jobs: [{ name: 'delivery', conclusion: 'success', steps: [
+        { name: 'Observe exact merged source delivery', conclusion: 'success' },
+        { name: 'Confirm verified delivery', conclusion: 'skipped' },
+      ] }] };
+    }
+    return request(method, endpoint, body);
+  };
+  await observe(api, 4, fail, 2);
+  assert.equal(calls.filter(call => call.method === 'POST').length, 1);
+});
+
+test('job failure and missing verification are both actionable even when the verifier step ran', async () => {
+  const { items, request } = fixture();
+  await observe(request, 1, statuses('success', 'failure', 'pending'));
+  assert.equal(items[1].state, 'open');
+  await observe(request, 2, statuses('success', 'success', ''));
+  assert.match(items[1].body, /did not supply a verified delivery receipt/);
+  assert.equal(items[1].state, 'open');
 });
 
 test('finds a closed tracking issue on subsequent pages', async () => {

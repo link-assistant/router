@@ -58,6 +58,7 @@ const workflowTools = new Set([
   'experiments/issue-805/test-registry-bootstrap.py',
   'experiments/issue-827/extract-artifacts-test.py',
   'experiments/issue-827/release-preflight.test.mjs',
+  'experiments/issue-834/scheduled-delivery.test.mjs',
   'experiments/issue-852/collect-nix-rust-elf.mjs',
   'experiments/issue-852/nix-rust-elf.test.mjs',
   'experiments/issue-852/workflow-regressions.test.mjs',
@@ -65,6 +66,7 @@ const workflowTools = new Set([
   'scripts/check-delivery.rs',
   'scripts/dockerhub-auth.mjs',
   'scripts/extract-artifacts.py',
+  'scripts/observe-scheduled-delivery.mjs',
   'scripts/prepare-registry-retry.py',
   'scripts/publish-crate.rs',
   'scripts/registry-access.mjs',
@@ -96,7 +98,6 @@ export const prScopeOwner = 'workflows.yml';
 export const prScopeGroup = 'pr-group';
 // Keep Release, Security and Fuzz under their existing workflow identities.
 export const groupedPullRequests = Object.freeze({
-  'benchmarks.yml': 'Benchmarks',
   'bindings.yml': 'Downstream Operations and Contracts',
   'dependabot-health.yml': 'Dependabot Health',
   'docker-build.yml': 'Docker Runtime Build',
@@ -242,26 +243,23 @@ function previousTestedRun({ git, gh, repository, profile, eventName, headRef, p
   return undefined;
 }
 
-function verifiedMerge(git, commits, previous, hasBenchmarkBase) {
-  if (commits.length !== (hasBenchmarkBase ? 2 : 1)) return undefined;
-  const parentsByCommit = commits.map(commit => {
-    try {
-      git(['cat-file', '-e', `${commit}^{commit}`]);
-    } catch {
-      git(['fetch', '--no-tags', '--depth=2', '--filter=blob:none', 'origin', commit]);
-    }
-    const parents = git(['show', '-s', '--format=%P', commit]).trim().split(' ');
-    return { commit, parents };
-  });
-  const matches = parentsByCommit.filter(({ parents }, index) =>
-    parents.length === 2 && parents[1] === previous &&
-    (!hasBenchmarkBase || parents[0] === commits[1 - index]));
-  if (matches.length !== 1) return undefined;
-  return { commit: matches[0].commit, base: matches[0].parents[0] };
+function verifiedMerge(git, commits, previous) {
+  if (commits.length !== 1) return undefined;
+  const [commit] = commits;
+  try {
+    git(['cat-file', '-e', `${commit}^{commit}`]);
+  } catch {
+    git(['fetch', '--no-tags', '--depth=2', '--filter=blob:none', 'origin', commit]);
+  }
+  const parents = git(['show', '-s', '--format=%P', commit]).trim().split(' ');
+  if (parents.length === 2 && parents[1] === previous) return commit;
 }
 
-export function selectWork({ profile, eventName, event, sha, repository, git, gh, grouped = false, trace = () => {} }) {
+export function selectWork({ profile, eventName, event, ref = event?.ref, sha, repository, git, gh, grouped = false, trace = () => {} }) {
   if (!scopedWorkflows.includes(profile)) throw new Error('unrecognized workflow profile');
+  if (profile === 'benchmarks.yml' && (ref !== 'refs/heads/main' || !['push', 'workflow_dispatch'].includes(eventName))) {
+    return { selected: false, reason: 'benchmarks run only on main pushes and dispatches' };
+  }
   const full = reason => ({ selected: true, reason });
   if (!['pull_request', 'push'].includes(eventName)) return full('explicit, scheduled or merge-queue verification');
   let checking = 'checkout identity';
@@ -305,8 +303,7 @@ export function selectWork({ profile, eventName, event, sha, repository, git, gh
           return complete;
         }
         const { run } = proof;
-        // TypeScript evidence names the tested commits. The benchmark workflow
-        // tests both the PR merge and its first parent, the comparison base.
+        // TypeScript evidence names the tested merge commit.
         proving = 'TypeScript evidence artifact';
         const artifactPages = gh(`repos/${repository}/actions/runs/${run.id}/artifacts?per_page=20`, true);
         const artifacts = artifactPages.flatMap(page => page.artifacts);
@@ -314,17 +311,14 @@ export function selectWork({ profile, eventName, event, sha, repository, git, gh
         const receipts = artifacts.filter(artifact => !artifact.expired && artifact.name.startsWith(receiptPrefix))
           .map(artifact => artifact.name.slice(receiptPrefix.length)).filter(commit => shaPattern.test(commit));
         proving = 'previous tested merge commit and exact tree diff';
-        const hasBenchmarkBase = profile === 'benchmarks.yml';
-        const tested = verifiedMerge(git, receipts, proof.head, hasBenchmarkBase);
+        const tested = verifiedMerge(git, receipts, proof.head);
         if (tested) {
-          const mergeDelta = changedFiles(git, tested.commit, sha);
-          const benchmarkBaseChanged = hasBenchmarkBase && tested.base !== base &&
-            isRelevant(profile, changedFiles(git, tested.base, base), eventName);
-          if (!benchmarkBaseChanged && !isRelevant(profile, mergeDelta, eventName)) {
+          const mergeDelta = changedFiles(git, tested, sha);
+          if (!isRelevant(profile, mergeDelta, eventName)) {
             const reason = delta.length && delta.every(entry => entry.placeholder)
               ? 'placeholder cleanup after a verified equivalent tree'
               : 'no changed workflow inputs since the previous verified merge';
-            return { selected: false, reason, compared: tested.commit, previousRun: run.id, files: mergeDelta.length };
+            return { selected: false, reason, compared: tested, previousRun: run.id, files: mergeDelta.length };
           }
         }
       } catch {
@@ -374,6 +368,7 @@ function main(env) {
   const input = {
     eventName,
     event,
+    ref: env.GITHUB_REF,
     sha,
     repository: env.GITHUB_REPOSITORY,
     git,
