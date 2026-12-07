@@ -29,6 +29,10 @@ test('explicit benchmark steps preserve the complete original reusable workflow 
   });
   assert.equal(result.status, 0, result.stderr);
   const [before, after] = JSON.parse(result.stdout);
+  // Superseded PR runs skip the aggregate. Compare every other field with
+  // the frozen predecessor, including the aggregate's result checks.
+  assert.equal(before.jobs.complete.if, '${{ always() }}');
+  before.jobs.complete.if = "${{ always() && (github.event_name != 'pull_request' || !cancelled()) }}";
   assert.deepEqual(after, before);
 });
 
