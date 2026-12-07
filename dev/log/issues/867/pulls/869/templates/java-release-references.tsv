@@ -1,0 +1,13 @@
+.github/workflows/release.yml	354	gh release upload "$TAG" target/*.jar --clobber
+.github/workflows/release.yml	358	- name: Verify published release artifacts
+.github/workflows/release.yml	370	echo "Verified that every release JAR is downloadable and byte-identical."
+.github/workflows/release.yml	454	gh release upload "$TAG" target/*.jar --clobber
+.github/workflows/release.yml	458	- name: Verify published release artifacts
+.github/workflows/release.yml	470	echo "Verified that every release JAR is downloadable and byte-identical."
+.github/workflows/release.yml	539	gh release upload "$TAG" target/*.jar --clobber
+.github/workflows/release.yml	543	- name: Verify published release artifacts
+.github/workflows/release.yml	555	echo "Verified that every release JAR is downloadable and byte-identical."
+scripts/check-ci-dependencies.mjs	79	if (!stableVersion.test(normalized) || release.draft || release.prerelease) {
+scripts/check-ci-dependencies.mjs	94	const release = JSON.parse(execFileSync('gh', ['api', `repos/${repo}/releases/tags/${version}`], { encoding: 'utf8' }));
+scripts/workflow-policy.test.mjs	64	assert.equal((workflow.match(/name: Verify published release artifacts/g) || []).length, 3);
+scripts/workflow-policy.test.mjs	65	assert.doesNotMatch(workflow, /gh release upload[^\n]*\|\| true/);

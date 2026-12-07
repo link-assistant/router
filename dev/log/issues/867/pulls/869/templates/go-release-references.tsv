@@ -1,0 +1,1 @@
+scripts/ci/check-dependencies.mjs	98	if (release.draft || release.prerelease)

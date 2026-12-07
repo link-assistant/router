@@ -1,0 +1,8 @@
+1387	delivery	UNKNOWN STEP	2026-12-07T02:01:58.6703493Z Release delivery verification did not pass: no main delivery run for this revision completed successfully; inspect the failed jobs and steps
+1389	delivery	UNKNOWN STEP	2026-12-07T02:01:58.6705043Z   "artifact_error": null,
+1405	delivery	UNKNOWN STEP	2026-12-07T02:01:58.6710562Z       "failed_jobs": [
+1408	delivery	UNKNOWN STEP	2026-12-07T02:01:58.6711168Z           "name": "Test (windows-latest)",
+1410	delivery	UNKNOWN STEP	2026-12-07T02:01:58.6711646Z             "Run Windows integration tests with bounded targets"
+1423	delivery	UNKNOWN STEP	2026-12-07T02:01:58.6715245Z         "Test (windows-latest)",
+1430	delivery	UNKNOWN STEP	2026-12-07T02:01:58.6716726Z   "source_revision": "050c2cf1ba3c8a57468be1a04e90c09d9875ddd1",
+1431	delivery	UNKNOWN STEP	2026-12-07T02:01:58.6717000Z   "state": "merged",

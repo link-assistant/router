@@ -1,0 +1,47 @@
+{
+  "artifact_error": null,
+  "artifacts_verified": false,
+  "asset_digests": null,
+  "image_digest": null,
+  "mutation_performed": false,
+  "reason": "no main delivery run for this revision completed successfully; inspect the failed jobs and steps",
+  "recovery": "gh workflow run release.yml --repo link-assistant/router --ref main -f release_mode=recover -f bump_type=patch",
+  "recovery_prerequisite": null,
+  "release_contains_source": false,
+  "release_revision": "f5333fd5e046f808a070ecdab43d8faddf958448",
+  "release_stable": false,
+  "runs": [
+    {
+      "conclusion": "failure",
+      "created_at": "2026-12-06T23:47:09Z",
+      "event": "push",
+      "failed_jobs": [
+        {
+          "conclusion": "failure",
+          "name": "Test (windows-latest)",
+          "steps": [
+            "Run Windows integration tests with bounded targets"
+          ],
+          "url": "https://github.com/link-assistant/router/actions/runs/47718265584/job/146323534720"
+        }
+      ],
+      "head_sha": "050c2cf1ba3c8a57468be1a04e90c09d9875ddd1",
+      "id": 47718265584,
+      "run_attempt": 1,
+      "run_started_at": "2026-12-06T23:47:09Z",
+      "status": "completed",
+      "url": "https://github.com/link-assistant/router/actions/runs/47718265584",
+      "validation_complete": false,
+      "without_successful_jobs": [
+        "Test (windows-latest)",
+        "Build Package",
+        "Auto Release or Instant Release"
+      ]
+    }
+  ],
+  "schema": "link-assistant-router/delivery/v1",
+  "source_revision": "050c2cf1ba3c8a57468be1a04e90c09d9875ddd1",
+  "state": "merged",
+  "version": "1.31.1",
+  "workflow_state": "active"
+}

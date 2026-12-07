@@ -1,0 +1,8 @@
+916	Publish attested binaries (darwin-arm64)	UNKNOWN STEP	2026-12-06T23:52:26.4892290Z ^[[36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \^[[0m
+1313	Publish attested binaries (darwin-arm64)	UNKNOWN STEP	2026-12-06T23:52:37.4013620Z .router-ci-tools/scripts/install-ci-cargo-tool.sh: line 71: toolchain_args[@]: unbound variable
+2172	Publish attested binaries (darwin-arm64)	UNKNOWN STEP	2026-12-07T00:18:00.8405820Z .router-ci-tools/scripts/install-ci-cargo-tool.sh: line 71: toolchain_args[@]: unbound variable
+2242	Publish attested binaries (darwin-arm64)	UNKNOWN STEP	2026-12-07T00:18:01.3806670Z ^[[1m^[[91merror^[[0m: no such command: `cyclonedx`
+3191	Publish attested binaries (darwin-amd64)	UNKNOWN STEP	2026-12-06T23:54:09.9276360Z ^[[36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \^[[0m
+3588	Publish attested binaries (darwin-amd64)	UNKNOWN STEP	2026-12-06T23:54:22.0341120Z .router-ci-tools/scripts/install-ci-cargo-tool.sh: line 71: toolchain_args[@]: unbound variable
+4451	Publish attested binaries (darwin-amd64)	UNKNOWN STEP	2026-12-07T00:14:02.1102770Z .router-ci-tools/scripts/install-ci-cargo-tool.sh: line 71: toolchain_args[@]: unbound variable
+4521	Publish attested binaries (darwin-amd64)	UNKNOWN STEP	2026-12-07T00:14:02.4404960Z ^[[1m^[[91merror^[[0m: no such command: `cyclonedx`
