@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -52,16 +53,21 @@ def metadata(url):
     return record
 
 
-def wait_for_pypi_metadata(url):
-    """Retry exact-version 404s through the end of the propagation window."""
+def wait_for_pypi_metadata(url, expected):
+    """Wait for the version and its missing files to reach the exact endpoint."""
     deadline = time.monotonic() + PYPI_PROPAGATION_SECONDS
     delay = 2
     while True:
         record = metadata(url)
         if record is not None:
-            return record
+            names = {item["filename"] for item in record["urls"]}
+            if not names < expected or len(names) != len(record["urls"]):
+                return record
         remaining = deadline - time.monotonic()
         if remaining <= 0:
+            if record is not None:
+                raise ValueError(f"PyPI distributions still missing after waiting "
+                                 f"{PYPI_PROPAGATION_SECONDS} seconds: {', '.join(sorted(expected - names))}")
             raise ValueError(f"PyPI exact-version metadata is still absent after waiting "
                              f"{PYPI_PROPAGATION_SECONDS} seconds: {url}")
         time.sleep(min(delay, remaining))
@@ -111,17 +117,16 @@ class NpmBootstrapRequired(RuntimeError):
 
 def npm_bootstrap_message(version, source_run, repository):
     asset = f"link-assistant-router-{version}.tgz"
-    run = source_run or "<tagged release run id>"
+    run = f" Source run: https://github.com/{repository}/actions/runs/{source_run}." if source_run else ""
     return (
         "@link-assistant/router has never been published to npm. npm Trusted Publishing (OIDC) cannot be "
         "configured until the package exists, so this first publication happens outside the workflow with an "
         "npm owner's web sign-in (issue #805, no access token needed): as an npm owner of @link-assistant, run "
         f"scripts/bootstrap-npm-package.sh {version} --publish to publish the attested GitHub asset {asset} "
-        "after npm login --auth-type=web, then retry the existing release without rebuilding it: "
-        f"gh workflow run release.yml --repo {repository} --ref main -f release_mode=retry-registries "
-        f"-f release_version={version} -f source_run={run} -f bump_type=patch. "
-        "Afterwards add the npm trusted publisher (organization link-assistant, repository router, "
-        "workflow release.yml, no environment) so every later release publishes through OIDC."
+        "after npm login --auth-type=web. Afterwards add the npm trusted publisher (organization link-assistant, "
+        "repository router, workflow release.yml, no environment) so every later release publishes through OIDC. "
+        f"Automatic release recovery checks the delivered asset and resumes the remaining publication for v{version}."
+        f"{run}"
     )
 
 
@@ -149,23 +154,31 @@ def npm_identity(version, asset, load=metadata, download=fetch):
     return True
 
 
-def python_identity(version, assets, load=metadata, download=fetch):
+def missing_python_distributions(version, assets, load=metadata, download=fetch, *, allow_partial=False):
     record = load(f"https://pypi.org/pypi/link-assistant-router/{version}/json")
     if record is None:
-        return False
+        return assets
     if record["info"]["version"] != version or record["info"]["name"].replace("_", "-") != "link-assistant-router":
         raise ValueError("PyPI returned the wrong package identity")
     urls = {item["filename"]: item for item in record["urls"]}
-    if set(urls) != {asset.name for asset in assets}:
+    expected = {asset.name for asset in assets}
+    published = set(urls)
+    if len(urls) != len(record["urls"]) or published - expected or (not allow_partial and published != expected):
         raise ValueError("PyPI distribution set differs from the attested wheel and sdist")
     for asset in assets:
-        item = urls[asset.name]
+        item = urls.get(asset.name)
+        if item is None:
+            continue
         if item.get("yanked"):
             raise ValueError("PyPI exact-version distribution is yanked")
         expected = asset.read_bytes()
         if hashlib.sha256(expected).hexdigest() != item["digests"]["sha256"] or download(item["url"]) != expected:
             raise ValueError(f"PyPI distribution differs from the attested asset: {asset.name}")
-    return True
+    return [asset for asset in assets if asset.name not in published]
+
+
+def python_identity(version, assets, load=metadata, download=fetch):
+    return not missing_python_distributions(version, assets, load, download)
 
 
 # Every distribution format PyPI accepts or has accepted. Anything else in the
@@ -181,9 +194,8 @@ def python_distribution_assets(directory, version):
     files next to the uploaded distributions (issues #805 and #806), so a broad
     `link_assistant_router-<version>*` glob is not the distribution set.
 
-    Fails closed when the wheel or sdist is missing, or when any other
-    distribution (another wheel, another version, another format) is present,
-    because the PyPI publish action uploads every distribution in the directory.
+    The attested inputs must include the wheel and sdist before selecting
+    which distributions still need publication.
     """
     distributions = sorted(path for path in directory.iterdir()
                            if path.is_file() and path.name.endswith(DISTRIBUTION_SUFFIXES))
@@ -234,9 +246,13 @@ def main():
     parser.add_argument("--version", required=True)
     parser.add_argument("--assets", type=Path, required=True)
     parser.add_argument("--probe", action="store_true")
+    parser.add_argument("--stage-missing", type=Path,
+                        help="Python probe only: copy missing attested distributions to a new upload directory")
     parser.add_argument("--publish-preflight", action="store_true",
                         help="npm only: fail with bootstrap instructions when the package does not exist")
     args = parser.parse_args()
+    if args.stage_missing and (args.kind != "python" or not args.probe or args.publish_preflight):
+        parser.error("--stage-missing requires a Python distribution probe")
     if args.publish_preflight:
         if args.kind != "npm":
             parser.error("--publish-preflight applies to npm only")
@@ -256,8 +272,18 @@ def main():
         load = metadata if args.probe else lambda url: wait_for_npm_metadata(url, packument_url=NPM_PACKAGE_URL)
         exists = npm_identity(args.version, args.assets / f"link-assistant-router-{args.version}.tgz", load=load)
     else:
-        load = metadata if args.probe else wait_for_pypi_metadata
-        exists = python_identity(args.version, python_distribution_assets(args.assets, args.version), load=load)
+        assets = python_distribution_assets(args.assets, args.version)
+        if args.stage_missing:
+            missing = missing_python_distributions(args.version, assets, allow_partial=True)
+            if missing:
+                args.stage_missing.mkdir()
+                for asset in missing:
+                    shutil.copyfile(asset, args.stage_missing / asset.name)
+            exists = not missing
+        else:
+            expected = {asset.name for asset in assets}
+            load = metadata if args.probe else lambda url: wait_for_pypi_metadata(url, expected)
+            exists = python_identity(args.version, assets, load=load)
     if args.probe:
         print("present=true" if exists else "present=false")
     elif not exists:

@@ -201,12 +201,13 @@ class Distributions(unittest.TestCase):
         self.assertIn('scripts/registry-distributions.py npm', workflow)
         python = workflow.split('  publish-python:', 1)[1].split('  finalize-release:', 1)[0]
         python_command = 'python3 scripts/registry-distributions.py python --version "$RELEASE_VERSION" --assets dist'
-        probe = python.index(f'{python_command} --probe >> "$GITHUB_OUTPUT"')
+        probe = python.index(f'{python_command} --probe --stage-missing dist-publish >> "$GITHUB_OUTPUT"')
         publish = python.index('uses: pypa/gh-action-pypi-publish@')
         verify = python.index(f'{python_command}\n')
         self.assertLess(probe, publish)
         self.assertLess(publish, verify)
         self.assertIn("if: steps.registry.outputs.present != 'true'", python[publish:verify])
+        self.assertIn('packages-dir: dist-publish', python[publish:verify])
         self.assertIn("needs.prepare-registry-retry.result == 'success'", workflow)
         final = workflow.split('  finalize-release:', 1)[1].split('  changelog-pr:', 1)[0]
         for required in ["needs.publish-npm.result == 'success'", "needs.publish-python.result == 'success'"]:
@@ -300,6 +301,41 @@ class PyPIPropagation(unittest.TestCase):
         self.clock.sleep.assert_not_called()
         self.install.assert_not_called()
 
+    def test_partial_publication_stages_only_the_missing_attested_sdist(self):
+        wheel, sdist = self.record['urls']
+        self.read_metadata.side_effect = [{**self.record, 'urls': [wheel]}, self.record]
+        upload = self.dist / 'upload'
+        self.assertEqual(self.verify('--probe', '--stage-missing', str(upload)), 'present=false\n')
+        self.assertEqual([asset.name for asset in upload.iterdir()], [sdist['filename']])
+        self.assertEqual((upload / sdist['filename']).read_bytes(), self.urls[sdist['url']])
+        self.assertEqual(self.requests, [self.metadata_url, wheel['url']])
+
+        retry = self.dist / 'retry'
+        self.assertEqual(self.verify('--probe', '--stage-missing', str(retry)), 'present=true\n')
+        self.assertFalse(retry.exists())
+        self.install.assert_not_called()
+
+    def test_partial_publication_refuses_a_mismatched_existing_wheel(self):
+        wheel = {**self.record['urls'][0], 'digests': {'sha256': 'wrong'}}
+        self.read_metadata.return_value = {**self.record, 'urls': [wheel]}
+        upload = self.dist / 'upload'
+        with self.assertRaisesRegex(ValueError, 'differs from the attested asset'):
+            self.verify('--probe', '--stage-missing', str(upload))
+        self.assertFalse(upload.exists())
+
+    def test_post_publish_waits_for_the_remaining_distribution_to_propagate(self):
+        self.read_metadata.side_effect = [{**self.record, 'urls': self.record['urls'][:1]}, self.record]
+        self.assertIn('Verified registry hashes and ordinary exact-version python install', self.verify())
+        self.assertEqual(self.requests, [self.metadata_url] * 2 + list(self.urls))
+        self.clock.sleep.assert_called_once_with(2)
+
+    def test_post_publish_fails_if_the_remaining_distribution_never_appears(self):
+        self.read_metadata.return_value = {**self.record, 'urls': self.record['urls'][:1]}
+        with self.assertRaisesRegex(ValueError, 'distributions still missing after waiting 180 seconds'):
+            self.verify()
+        self.assertEqual(self.elapsed, 180)
+        self.install.assert_not_called()
+
     def test_post_publish_does_not_retry_other_http_or_network_errors(self):
         for error in [self.http_error(401), self.http_error(403), self.http_error(503),
                       urllib.error.URLError('connection failed')]:
@@ -319,7 +355,6 @@ class PyPIPropagation(unittest.TestCase):
         cases = [
             (None, 'null metadata'),
             ({**self.record, 'info': {**self.record['info'], 'version': '1.25.5'}}, 'wrong package identity'),
-            ({**self.record, 'urls': [wheel]}, 'distribution set differs'),
             ({**self.record, 'urls': [wheel, sdist, {**wheel, 'filename': 'extra.whl'}]}, 'distribution set differs'),
             ({**self.record, 'urls': [{**wheel, 'yanked': True}, sdist]}, 'distribution is yanked'),
             ({**self.record, 'urls': [{**wheel, 'digests': {'sha256': 'bad'}}, sdist]}, 'differs from the attested asset'),

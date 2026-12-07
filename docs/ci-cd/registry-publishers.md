@@ -132,23 +132,22 @@ exact-version installation. Use current npm with Trusted Publishing support.
 
 Once the package exists, select **Trusted Publisher → GitHub Actions** in
 npm package settings and enter `link-assistant`, `router`, `release.yml`,
-with the environment field empty. Run the registry retry below to finish
-delivery using the existing release assets.
+with the environment field empty. Automatic recovery verifies the delivered
+npm bytes and finishes delivery using the existing release assets.
 
 ### PyPI verification after attestation upload (issue #805)
 
-`pypa/gh-action-pypi-publish` writes `*.publish.attestation` files next to
-the uploaded distributions in `dist/`. The post-publication verifier used to
-glob `link_assistant_router-VERSION*`, so it saw four files and rejected the
-correct `v1.25.4` upload with `expected the exact attested Python wheel and
-sdist`. It now selects exactly one wheel and the sdist by name. A missing
-or extra distribution still fails.
+The probe checks any existing wheel or source distribution against its
+attested GitHub asset and stages only missing files in `dist-publish/`.
+The publisher writes its `*.publish.attestation` sidecars there. Final
+verification requires the complete wheel and source distribution in PyPI
+and verifies both against the original `dist/` downloads.
 
-PyPI can briefly return HTTP 404 for exact-version metadata after accepting
-the upload (issue #812). The post-upload verifier backs off for up to three
-minutes and makes a final lookup at the end of that window. An exact version
-that is still absent fails the job. Authentication and network errors fail
-immediately, and visible metadata must pass all identity and integrity checks.
+PyPI can briefly return HTTP 404 or a partial file inventory after accepting
+an upload. The post-upload verifier backs off for up to three minutes and
+makes a final lookup at the end of that window. Missing files fail the job.
+Authentication and network errors fail immediately, and the final inventory
+must pass all identity and integrity checks.
 
 ## Retry an existing release
 

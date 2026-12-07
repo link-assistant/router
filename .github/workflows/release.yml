@@ -2325,13 +2325,13 @@ jobs:
           for artifact in dist/*; do
             gh attestation verify "$artifact" --repo "${{ github.repository }}" --source-ref "refs/tags/v${RELEASE_VERSION}" --source-digest "$RELEASE_COMMIT"
           done
-      - name: Check for already delivered identical Python distributions
+      - name: Check delivered Python distributions and stage only missing files
         id: registry
-        run: python3 scripts/registry-distributions.py python --version "$RELEASE_VERSION" --assets dist --probe >> "$GITHUB_OUTPUT"
+        run: python3 scripts/registry-distributions.py python --version "$RELEASE_VERSION" --assets dist --probe --stage-missing dist-publish >> "$GITHUB_OUTPUT"
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
         if: steps.registry.outputs.present != 'true'
         with:
-          packages-dir: dist
+          packages-dir: dist-publish
       - name: Wait for PyPI metadata and verify hashes and exact-version install
         run: python3 scripts/registry-distributions.py python --version "$RELEASE_VERSION" --assets dist
 
