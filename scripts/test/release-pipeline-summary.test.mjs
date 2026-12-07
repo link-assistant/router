@@ -402,6 +402,28 @@ test('main confirms stable publication while the separate Docker Hub mirror is q
   await assert.rejects(confirmTaggedRelease(inputs), /concluded failure/);
 });
 
+test('main accepts a completed workflow failure only when the Docker Hub mirror caused it', { timeout: 5_000 }, async () => {
+  const { inputs, evidence, endpoints, calls, reports } = receiptFixture();
+  evidence.run.conclusion = 'failure';
+  evidence.run.run_attempt = 1;
+  const finalized = evidence.jobs[0];
+  const mirror = { ...finalized, name: 'Mirror stable release to Docker Hub / mirror', conclusion: 'failure' };
+  const summary = { ...finalized, name: 'Report pipeline outcome and prerequisites' };
+  evidence.jobs.push(mirror, summary);
+
+  await confirmTaggedRelease({ ...inputs, waitForRecovery: true });
+  assert.deepEqual(calls, [endpoints.run, `${endpoints.jobs}1`, endpoints.page, '1.31.0']);
+  assert.match(reports[0], /Docker Hub mirror for v1\.31\.0 concluded failure\. Stable publication is complete/);
+
+  for (const failedJob of [finalized, summary]) {
+    failedJob.conclusion = 'failure';
+    await assert.rejects(confirmTaggedRelease(inputs), /concluded failure/);
+    failedJob.conclusion = 'success';
+  }
+  mirror.conclusion = 'success';
+  await assert.rejects(confirmTaggedRelease(inputs), /concluded failure/);
+});
+
 test('a completed tagged receipt tolerates stale release metadata within the exact-read budget', async () => {
   const { inputs, evidence, endpoints, calls } = receiptFixture();
   evidence.page.prerelease = true;

@@ -8,6 +8,7 @@ const finalJob = 'Publish complete stable release';
 const mirrorJob = 'Mirror stable release to Docker Hub / mirror';
 const summaryJob = 'Report pipeline outcome and prerequisites';
 const crateName = 'link-assistant-router';
+const passed = job => job.status === 'completed' && ['success', 'skipped'].includes(job.conclusion);
 const intervalMs = 30_000;
 // Leave time to report an actionable deadline before GitHub stops the job.
 const waitMs = 265 * 60_000;
@@ -103,24 +104,28 @@ export async function confirmTaggedRelease({
         throw new Error(`The dispatch receipt does not identify a release.yml run for ${tag} at ${sha}`);
       }
       const completed = run.status === 'completed';
-      if (completed) {
-        const recoverable = waitForRecovery && Number.isSafeInteger(run.run_attempt) && run.run_attempt <= 3 &&
-          ['failure', 'timed_out', 'cancelled', 'stale', 'startup_failure'].includes(run.conclusion);
-        if (recoverable && failedAttempt !== run.run_attempt) {
-          failedAttempt = run.run_attempt;
-          recoveryDeadline = Math.min(now() + 10 * 60_000, deadline);
-          report(`Tagged attempt ${failedAttempt} for ${tag} concluded ${run.conclusion}. Waiting for automatic recovery of run ${runId}.`);
-        }
-        if (recoverable && now() < recoveryDeadline) {
-          await wait(Math.min(intervalMs, recoveryDeadline - now()));
-          continue;
-        }
-      }
       // GitHub can report the run as queued while only a downstream job awaits a runner.
       if (completed || run.status === 'in_progress' || run.status === 'queued') {
         const jobs = await readJobs(readGitHub, endpoint);
         const ownJobs = jobs.filter(job => String(job.run_id) === runId && job.head_sha === sha);
-        if (completed && run.conclusion !== 'success') {
+        const finalization = ownJobs.filter(job => job.name === finalJob);
+        const stable = finalization.length === 1 && finalization[0].status === 'completed' && finalization[0].conclusion === 'success';
+        const mirrors = ownJobs.filter(job => job.name === mirrorJob);
+        const mirrorFailed = stable && run.conclusion === 'failure' && mirrors.length === 1 &&
+          mirrors[0].status === 'completed' && ['failure', 'timed_out'].includes(mirrors[0].conclusion) &&
+          ownJobs.every(job => job.name === mirrorJob || passed(job));
+        if (completed && run.conclusion !== 'success' && !mirrorFailed) {
+          const recoverable = waitForRecovery && Number.isSafeInteger(run.run_attempt) && run.run_attempt <= 3 &&
+            ['failure', 'timed_out', 'cancelled', 'stale', 'startup_failure'].includes(run.conclusion);
+          if (recoverable && failedAttempt !== run.run_attempt) {
+            failedAttempt = run.run_attempt;
+            recoveryDeadline = Math.min(now() + 10 * 60_000, deadline);
+            report(`Tagged attempt ${failedAttempt} for ${tag} concluded ${run.conclusion}. Waiting for automatic recovery of run ${runId}.`);
+          }
+          if (recoverable && now() < recoveryDeadline) {
+            await wait(Math.min(intervalMs, recoveryDeadline - now()));
+            continue;
+          }
           const failedJobs = ownJobs.filter(job => job.conclusion && !['success', 'skipped'].includes(job.conclusion));
           for (const job of failedJobs) {
             const failedStep = job.steps?.find(step => step.conclusion === 'failure');
@@ -128,11 +133,8 @@ export async function confirmTaggedRelease({
           }
           throw new Error(`Tagged publishing for ${tag} concluded ${run.conclusion ?? 'without a result'}`);
         }
-        const finalization = ownJobs.filter(job => job.name === finalJob);
-        const stable = finalization.length === 1 && finalization[0].status === 'completed' && finalization[0].conclusion === 'success';
-        const coreComplete = stable && !completed && ownJobs.some(job => job.name === mirrorJob) &&
-          ownJobs.every(job => job.name === mirrorJob || (job.name === summaryJob && job.status !== 'completed') ||
-            (job.status === 'completed' && ['success', 'skipped'].includes(job.conclusion)));
+        const coreComplete = stable && !completed && mirrors.length === 1 &&
+          ownJobs.every(job => job.name === mirrorJob || (job.name === summaryJob && job.status !== 'completed') || passed(job));
         if (completed || coreComplete) {
           if (!stable) throw new Error(`Tagged publishing for ${tag} has no successful stable finalization job`);
           await waitForReleaseState({
@@ -140,6 +142,7 @@ export async function confirmTaggedRelease({
             read: () => readGitHub(`repos/${repository}/releases/tags/${tag}`, true),
           });
           await verifyPublicCrate(version, readCrate);
+          if (mirrorFailed) report(`Docker Hub mirror for ${tag} concluded ${mirrors[0].conclusion}. Stable publication is complete. Reconciliation retries the mirror independently.`);
           return;
         }
       }
