@@ -72,6 +72,10 @@ This includes the `v1.31.2` dependency pin affected by RUSTSEC-2026-0649 and
 RUSTSEC-2026-0650, which a fresh audit rejects even though the original run
 passed its dependency audit.
 
+A main delivery run can confirm stable publication while the separate Docker
+Hub mirror is queued. It still requires the exact tagged finalization job,
+the stable release page, and the public crate.
+
 GitHub documents suppression of most events created with `GITHUB_TOKEN` and
 dispatch exceptions. This is one hypothesis for missing automatic handoff,
 not an established cause of #633. Proving supported human/App/token merge

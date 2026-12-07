@@ -5,6 +5,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { stableVersionTag } from './select-stable-release.mjs';
 
 const finalJob = 'Publish complete stable release';
+const mirrorJob = 'Mirror stable release to Docker Hub / mirror';
+const summaryJob = 'Report pipeline outcome and prerequisites';
 const crateName = 'link-assistant-router';
 const intervalMs = 30_000;
 // Leave time to report an actionable deadline before GitHub stops the job.
@@ -87,7 +89,8 @@ export async function confirmTaggedRelease({
           run.event !== 'workflow_dispatch' || run.path !== '.github/workflows/release.yml') {
         throw new Error(`The dispatch receipt does not identify a release.yml run for ${tag} at ${sha}`);
       }
-      if (run.status === 'completed') {
+      const completed = run.status === 'completed';
+      if (completed) {
         const recoverable = waitForRecovery && Number.isSafeInteger(run.run_attempt) && run.run_attempt <= 3 &&
           ['failure', 'timed_out', 'cancelled', 'stale', 'startup_failure'].includes(run.conclusion);
         if (recoverable && failedAttempt !== run.run_attempt) {
@@ -99,10 +102,12 @@ export async function confirmTaggedRelease({
           await wait(Math.min(intervalMs, recoveryDeadline - now()));
           continue;
         }
+      }
+      if (completed || run.status === 'in_progress') {
         const jobs = await readJobs(readGitHub, endpoint);
         const ownJobs = jobs.filter(job => String(job.run_id) === runId && job.head_sha === sha);
-        const failedJobs = ownJobs.filter(job => job.conclusion && !['success', 'skipped'].includes(job.conclusion));
-        if (run.conclusion !== 'success') {
+        if (completed && run.conclusion !== 'success') {
+          const failedJobs = ownJobs.filter(job => job.conclusion && !['success', 'skipped'].includes(job.conclusion));
           for (const job of failedJobs) {
             const failedStep = job.steps?.find(step => step.conclusion === 'failure');
             report(`- ${job.name} (${job.conclusion})${failedStep ? ` — ${failedStep.name}` : ''}`);
@@ -110,15 +115,20 @@ export async function confirmTaggedRelease({
           throw new Error(`Tagged publishing for ${tag} concluded ${run.conclusion ?? 'without a result'}`);
         }
         const finalization = ownJobs.filter(job => job.name === finalJob);
-        if (finalization.length !== 1 || finalization[0].status !== 'completed' || finalization[0].conclusion !== 'success') {
-          throw new Error(`Tagged publishing for ${tag} has no successful stable finalization job`);
+        const stable = finalization.length === 1 && finalization[0].status === 'completed' && finalization[0].conclusion === 'success';
+        const onlyMirrorPending = stable && !completed &&
+          ownJobs.some(job => job.name === mirrorJob && job.status !== 'completed') &&
+          ownJobs.every(job => job.name === mirrorJob || (job.name === summaryJob && job.status !== 'completed') ||
+            (job.status === 'completed' && ['success', 'skipped'].includes(job.conclusion)));
+        if (completed || onlyMirrorPending) {
+          if (!stable) throw new Error(`Tagged publishing for ${tag} has no successful stable finalization job`);
+          const release = await readGitHub(`repos/${repository}/releases/tags/${tag}`);
+          if (release?.tag_name !== tag || release.draft !== false || release.prerelease !== false) {
+            throw new Error(`GitHub has no stable release for ${tag}`);
+          }
+          await verifyPublicCrate(version, readCrate);
+          return;
         }
-        const release = await readGitHub(`repos/${repository}/releases/tags/${tag}`);
-        if (release?.tag_name !== tag || release.draft !== false || release.prerelease !== false) {
-          throw new Error(`GitHub has no stable release for ${tag}`);
-        }
-        await verifyPublicCrate(version, readCrate);
-        return;
       }
       readErrors = 0;
       if (run.status !== lastStatus) {

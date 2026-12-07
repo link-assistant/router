@@ -209,6 +209,26 @@ test('tagged receipt rejects a dispatch-only success, a staged page and unavaila
   }
 });
 
+test('main confirms stable publication while the separate Docker Hub mirror is queued', { timeout: 5_000 }, async () => {
+  const { inputs, evidence, endpoints, calls } = receiptFixture();
+  evidence.run.status = 'in_progress';
+  evidence.run.conclusion = null;
+  const pending = { ...evidence.jobs[0], status: 'queued', conclusion: null };
+  evidence.jobs.push(
+    { ...pending, name: 'Mirror stable release to Docker Hub / mirror' },
+    { ...pending, name: 'Report pipeline outcome and prerequisites' },
+  );
+  await confirmTaggedRelease(inputs);
+  assert.deepEqual(calls, [endpoints.run, `${endpoints.jobs}1`, endpoints.page, '1.31.0']);
+
+  evidence.jobs.push({ ...pending, name: 'Dependency Audit' });
+  inputs.wait = async () => {
+    evidence.run.status = 'completed';
+    evidence.run.conclusion = 'failure';
+  };
+  await assert.rejects(confirmTaggedRelease(inputs), /concluded failure/);
+});
+
 test('tagged receipt names failed prerequisites and bounds the wait', { timeout: 5_000 }, async () => {
   const failed = receiptFixture();
   failed.evidence.run.conclusion = 'failure';
