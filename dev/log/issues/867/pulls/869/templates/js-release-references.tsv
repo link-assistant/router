@@ -1,0 +1,17 @@
+.github/workflows/release.yml	271	run: node scripts/check-npm-tarball-size.mjs
+scripts/format-github-release.mjs	96	$`gh api "repos/${repository}/releases/tags/${tag}"`.run({ capture: true })
+scripts/format-release-notes.mjs	103	$`gh api "repos/${repository}/releases/${releaseId}"`.run({ capture: true })
+scripts/format-release-notes.mjs	171	await $`gh api repos/${repository}/releases/${releaseId} -X PATCH --input -`.run(
+scripts/github-release-state.mjs	17	`${apiUrl.replace(/\/$/, '')}/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`,
+scripts/preflight-credentials.sh	26	#      credential is broken. Every configured target must verify in release
+scripts/preflight-credentials.sh	411	printf '::error::release-preflight: not all configured targets verified (%d unknown) -- refusing to release on an unproven credential set\n' "$n_unknown"
+scripts/publish-failure-classifier.mjs	34	? `npm refused ${JSON.stringify(packageName)} with E413 Payload Too Large. The compressed package tarball grew beyond the registry upload limit; retrying the same bytes cannot help. Run node scripts/check-npm-tarball-size.mjs, inspect its largest files, narrow package.json files, or move platform binaries into version-pinned optionalDependencies.`
+scripts/publish-to-npm.mjs	6	*   should_pull: Verify the validated release commit landed on main before publishing
+scripts/publish-to-npm.mjs	25	} from './check-npm-tarball-size.mjs';
+scripts/publish-to-npm.mjs	60	describe: 'Verify the validated release commit landed on main',
+scripts/setup-npm.mjs	52	if (left.prerelease === right.prerelease) {
+scripts/setup-npm.mjs	56	if (!left.prerelease) {
+scripts/setup-npm.mjs	60	if (!right.prerelease) {
+scripts/setup-npm.mjs	64	return left.prerelease > right.prerelease ? 1 : -1;
+scripts/setup-npm.mjs	85	!parsed.prerelease &&
+tests/check-release-needed.test.js	92	(path) => path === '/repos/fixture/repo/releases/tags/v1.2.3'

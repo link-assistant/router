@@ -156,12 +156,12 @@ def python_identity(version, assets, load=metadata, download=fetch):
     if record["info"]["version"] != version or record["info"]["name"].replace("_", "-") != "link-assistant-router":
         raise ValueError("PyPI returned the wrong package identity")
     urls = {item["filename"]: item for item in record["urls"]}
-    if set(urls) != {asset.name for asset in assets}:
+    if len(record["urls"]) != len(urls) or set(urls) != {asset.name for asset in assets}:
         raise ValueError("PyPI distribution set differs from the attested wheel and sdist")
     for asset in assets:
         item = urls[asset.name]
-        if item.get("yanked"):
-            raise ValueError("PyPI exact-version distribution is yanked")
+        if item.get("yanked") is not False:
+            raise ValueError("PyPI exact-version distribution is yanked or has no yank status")
         expected = asset.read_bytes()
         if hashlib.sha256(expected).hexdigest() != item["digests"]["sha256"] or download(item["url"]) != expected:
             raise ValueError(f"PyPI distribution differs from the attested asset: {asset.name}")
@@ -233,9 +233,12 @@ def main():
     parser.add_argument("kind", choices=["npm", "python"])
     parser.add_argument("--version", required=True)
     parser.add_argument("--assets", type=Path, required=True)
-    parser.add_argument("--probe", action="store_true")
-    parser.add_argument("--publish-preflight", action="store_true",
-                        help="npm only: fail with bootstrap instructions when the package does not exist")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--probe", action="store_true")
+    mode.add_argument("--verify-existing", action="store_true",
+                      help="compare public registry bytes to the named GitHub assets without installing")
+    mode.add_argument("--publish-preflight", action="store_true",
+                      help="npm only: fail with bootstrap instructions when the package does not exist")
     args = parser.parse_args()
     if args.publish_preflight:
         if args.kind != "npm":
@@ -253,15 +256,25 @@ def main():
         print("Package exists; npm publishes through the trusted publisher (OIDC).")
         return
     if args.kind == "npm":
-        load = metadata if args.probe else lambda url: wait_for_npm_metadata(url, packument_url=NPM_PACKAGE_URL)
+        load = (metadata if args.probe or args.verify_existing
+                else lambda url: wait_for_npm_metadata(url, packument_url=NPM_PACKAGE_URL))
         exists = npm_identity(args.version, args.assets / f"link-assistant-router-{args.version}.tgz", load=load)
     else:
-        load = metadata if args.probe else wait_for_pypi_metadata
-        exists = python_identity(args.version, python_distribution_assets(args.assets, args.version), load=load)
+        load = metadata if args.probe or args.verify_existing else wait_for_pypi_metadata
+        if args.verify_existing:
+            assets = [
+                args.assets / f"link_assistant_router-{args.version}-py3-none-any.whl",
+                args.assets / f"link_assistant_router-{args.version}.tar.gz",
+            ]
+        else:
+            assets = python_distribution_assets(args.assets, args.version)
+        exists = python_identity(args.version, assets, load=load)
     if args.probe:
         print("present=true" if exists else "present=false")
     elif not exists:
         raise ValueError("exact version is absent from its registry after publication")
+    elif args.verify_existing:
+        print(f"Verified public exact-version {args.kind} registry bytes")
     else:
         with tempfile.TemporaryDirectory(prefix="router-registry-install-") as temporary:
             install(args.kind, args.version, Path(temporary))

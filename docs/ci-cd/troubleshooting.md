@@ -77,6 +77,17 @@ variable` under macOS system Bash, leaving `cargo cyclonedx` unavailable. A reru
 of that tag still uses the original installer. The corrected workflow needs a
 new patch release. [Failed macOS packaging job](https://github.com/link-assistant/router/actions/runs/47669656664/job/146168165387)
 
+For `v1.31.2`, GitHub accepted the prerelease creation, but the list endpoint
+omitted the tag in the subsequent check. The tagged workflow then skipped
+packaging. New tagged runs verify the GitHub page by exact tag, with a bounded
+wait for visibility. Stable finalization also checks the exact prerelease flag.
+The historical audit supplements the paginated list with exact reads for
+omitted and staged releases, then checks each stable release against the
+assets promised by its tag's workflow. To log the exact-tag attempts after
+publishing, enable GitHub runner debug logging or set
+`ROUTER_RELEASE_TRACE=1` when running the check outside Actions.
+[Failed tagged publication](https://github.com/link-assistant/router/actions/runs/47742446624)
+
 When a run may still be active, check the exact run before dispatching again.
 After fixing a retryable failure that occurred before the verified assets were
 ready, set `RELEASE_VERSION` to the exact version and dispatch publication from
@@ -90,6 +101,14 @@ gh workflow run release.yml --repo link-assistant/router --ref "v${RELEASE_VERSI
 If the tagged run already passed provenance and macOS verification, use the
 [registry-only retry](registry-publishers.md#retry-an-existing-release) with its
 run ID. Both recovery modes preserve the tagged source.
+
+## Checks Were Cancelled After a Pull Request Update
+
+Each PR workflow keeps its checks for the newest event on that PR. When you
+push a new commit, GitHub cancels earlier checks in the same workflow and runs
+the checks for the new head. The four active JavaScript stages must pass for
+that head's merge commit before Rust starts. Main, tag, and scheduled releases
+keep their publication queues. [GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
 
 ## Crates.io Publishing Fails
 

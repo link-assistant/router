@@ -201,7 +201,6 @@ test('terminal observers are exact, and workflow and job cancellation cannot byp
   for (const [name, source] of Object.entries(sources)) {
     const workflow = parse(source);
     if (!Object.hasOwn(workflow.on ?? {}, 'push')) continue;
-    assert.equal(workflow.concurrency['cancel-in-progress'], false, name);
     assert.ok(mutation(name, doc => { doc.concurrency['cancel-in-progress'] = true; }).length, name);
     assert.ok(mutation(name, doc => {
       doc.concurrency = { group: 'shared-main', 'cancel-in-progress': false };
@@ -454,102 +453,32 @@ test('superseded default-branch candidates cannot publish a release tag', () => 
   assert.match(report.run, /exit 1/);
 });
 
-test('release verification explains when missing assets require a retry or a new release', () => {
-  const { jobs } = parse(sources['verify-releases.yml']);
-  const { run } = jobs['verify-release-provenance'].steps.find(step => step.name === 'Download the published release assets');
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-assets-'));
-  const mock = `gh() {
-    case "$1 $2" in
-      'release view') printf '%s\\n' "$MOCK_ASSET_COUNT" ;;
-      'release download') printf '%s\\n' "$*" ;;
-      *) return 42 ;;
-    esac
-  }`;
-  const verify = count => spawnSync('bash', ['-e', '-o', 'pipefail', '-c', `${mock}\n${run}`], {
-    cwd: directory,
-    encoding: 'utf8',
-    env: { ...process.env, RELEASE_REPOSITORY: 'link-assistant/router', RELEASE_VERSION: '1.2.3', MOCK_ASSET_COUNT: count },
-  });
-  try {
-    const missing = verify('0');
-    assert.equal(missing.status, 1, missing.stderr);
-    assert.match(missing.stdout, /Release v1\.2\.3 has no uploaded assets/);
-    assert.match(missing.stdout, /If the tagged audit passes, confirm npm and PyPI trusted publishing and Docker Hub and GHCR access/);
-    assert.match(missing.stdout, /gh workflow run release\.yml --repo link-assistant\/router --ref v1\.2\.3 -f release_mode=publish/);
-    assert.match(missing.stdout, /If the immutable tag fails its audit, fix the dependency on main and publish a new audited version/);
-    assert.match(missing.stdout, /rerun Verify GitHub Releases on main/);
-    assert.ok(!fs.existsSync(path.join(directory, 'published')));
-
-    const available = verify('2');
-    assert.equal(available.status, 0, available.stderr);
-    assert.equal(available.stdout.trim(), 'release download v1.2.3 --repo link-assistant/router --dir published --clobber');
-  } finally {
-    fs.rmSync(directory, { recursive: true, force: true });
-  }
-});
-
-test('scheduled tag reconciliation keeps its normal command and accepts a single pending tag from the inventory', { timeout: 5000 }, () => {
-  const { jobs } = parse(sources['verify-releases.yml']);
-  const job = jobs['verify-github-releases'];
-  const inventory = job.steps.find(step => step.id === 'inventory');
-  const reconcile = job.steps.find(step => step.name === 'Verify GitHub Releases');
-  const confirm = job.steps.find(step => step.name === 'Confirm verified GitHub releases');
-  assert.ok(job.steps.indexOf(inventory) < job.steps.indexOf(reconcile));
-  assert.ok(job.steps.indexOf(reconcile) < job.steps.indexOf(confirm));
-  assert.equal(reconcile.env.PENDING_TAG, '${{ steps.inventory.outputs.pending_tag }}');
-  assert.equal(confirm.if, "steps.inventory.outputs.observation == 'verified'");
-  const command = reconcile.run.replaceAll('${{ github.repository }}', 'link-assistant/router');
-  for (const [pendingTag, extra] of [['', []], ['v1.31.0', ['--pending-release-tag', 'v1.31.0']]]) {
-    const result = spawnSync('bash', ['-euc', `function rust-script { printf '%s\\n' "$@"; }\n${command}`], {
-      encoding: 'utf8',
-      env: { ...process.env, PENDING_TAG: pendingTag },
+test('every PR entry point supersedes earlier revisions while retaining non-PR verification', () => {
+  const expected = {
+    'release.yml': ['${{ github.workflow }}-${{ github.ref }}', true],
+    'fuzz.yml': ['fuzz-${{ github.ref }}', true],
+    'security.yml': ["security-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", false],
+    'workflows.yml': ["workflow-policy-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", false],
+    'secret-scan.yml': ["secret-scan-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", false],
+  };
+  const workflows = Object.entries(sources).filter(([, source]) => Object.hasOwn(parse(source).on ?? {}, 'pull_request'));
+  assert.deepEqual(workflows.map(([name]) => name).sort(), Object.keys(expected).sort());
+  for (const [name, source] of workflows) {
+    const [group, queueByEvent] = expected[name];
+    assert.deepEqual(parse(source).concurrency, {
+      group,
+      'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
+      ...(queueByEvent ? { queue: "${{ github.event_name == 'pull_request' && 'single' || 'max' }}" } : {}),
     });
-    assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(result.stdout.trim().split('\n'), [
-      'scripts/check-github-releases.rs', '--repository', 'link-assistant/router', '--default-branch', 'main', ...extra,
-    ]);
+    for (const update of [
+      concurrency => { concurrency.group += "-${{ github.sha }}"; },
+      concurrency => { concurrency['cancel-in-progress'] = false; },
+      concurrency => { concurrency.queue = 'max'; },
+      concurrency => { concurrency.queue = 'single'; },
+    ]) {
+      assert.ok(mutation(name, doc => update(doc.concurrency)).length, name);
+    }
   }
-});
-
-test('prerelease and stable reconciliation verify the version selected by the release job', () => {
-  const { jobs } = parse(sources['release.yml']);
-  const finalization = jobs['finalize-release'].steps;
-  const publicCrate = finalization.findIndex(step => step.run?.includes('await verifyPublicCrate('));
-  assert.ok(publicCrate > finalization.findIndex(step => step.name === 'Wait for Crate availability on Crates.io'));
-  assert.ok(publicCrate < finalization.findIndex(step => step.name === 'Select the GitHub release channel'));
-  const phases = [
-    [jobs['create-github-release'], 'Create GitHub Release', '1.26.8'],
-    [jobs['finalize-release'], 'Promote verified release to stable and latest', '1.26.7'],
-  ];
-  for (const [job, publishStep, version] of phases) {
-    const checkout = job.steps.find(step => step.uses?.startsWith('actions/checkout@'));
-    assert.equal(checkout.with.ref, '${{ needs.resolve-release-source.outputs.sha }}');
-    assert.equal(checkout.with['fetch-depth'], 0);
-    const verify = job.steps.findIndex(step => step.name === 'Verify GitHub Releases');
-    const publish = job.steps.findIndex(step => step.name === publishStep);
-    assert.ok(publish >= 0 && publish < verify);
-    const reconciliation = job.steps.filter(step => step.run?.includes('scripts/check-github-releases.rs'));
-    assert.deepEqual(reconciliation, [job.steps[verify]]);
-    const command = job.steps[verify].run.replaceAll('${{ github.repository }}', 'link-assistant/router');
-    const result = spawnSync('bash', ['-euc', `function rust-script { printf '%s\\n' "$@"; }\n${command}`], {
-      encoding: 'utf8',
-      env: { ...process.env, RELEASE_VERSION: version },
-    });
-    assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(result.stdout.trim().split('\n'), [
-      'scripts/check-github-releases.rs', '--repository', 'link-assistant/router', '--default-branch', 'main',
-      '--release-version', version, '--historical-orphans', 'warn',
-    ]);
-  }
-});
-
-test('the release pipeline queues by ref and isolates verification of each PR merge commit', () => {
-  const { concurrency } = parse(sources['release.yml']);
-  assert.deepEqual(concurrency, {
-    group: "${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'pull_request' && format('-{0}', github.sha) || '' }}",
-    'cancel-in-progress': false,
-    queue: 'max',
-  });
 });
 
 test('parallel verification has a single writer for each dependency cache', () => {

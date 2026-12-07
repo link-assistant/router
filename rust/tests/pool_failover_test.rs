@@ -435,6 +435,17 @@ async fn spawn(app: Router) -> (String, tokio::task::JoinHandle<()>) {
 
 impl Pool {
     async fn start(options: Options) -> Self {
+        if std::env::var("ROUTER_POOL_FAILOVER_TRACE").as_deref() == Ok("1") {
+            let _ = tracing_subscriber::fmt()
+                .with_env_filter(concat!(
+                    "link_assistant_router::pool_retry=debug,",
+                    "link_assistant_router::accounts_limits=debug,",
+                    "link_assistant_router::account_policy_dispatch=debug,",
+                    "link_assistant_router::codex_capacity=debug"
+                ))
+                .with_test_writer()
+                .try_init();
+        }
         link_assistant_router::upstream_guard::install_process_policy(
             link_assistant_router::upstream_guard::NetworkPolicy::parse(Some("loopback")),
         );

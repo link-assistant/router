@@ -1,0 +1,23 @@
+.github/workflows/desktop-release.yml	260	gh release upload "$TAG" "${assets[@]}" SHA256SUMS.txt BUILD-PROVENANCE.txt \
+scripts/check-release-needed.rs	109	format!("https://api.github.com/repos/{repository}/releases/tags/{tag_prefix}{version}");
+scripts/preflight-credentials.sh	284	printf '::error::release-preflight: unverified credential set (%d unknown) -- refusing to release on an unproven credential set\n' "$n_unknown"
+scripts/version-and-commit.rs	244	"Remote branch advanced during atomic push (attempt {attempt}/3). Rebasing onto the verified release base {next_tip}."
+scripts/version-and-commit.rs	467	/// Verify the release write before it becomes a commit (issue #159).
+scripts/version-and-commit.rs	475	fn verify_release_write(
+scripts/version-and-commit.rs	762	if let Err(e) = verify_release_write(
+scripts/version-and-commit/tests.rs	3	update_cargo_lock, verify_release_write,
+scripts/version-and-commit/tests.rs	262	// --- issue #159: verify the release write before committing ---------------
+scripts/version-and-commit/tests.rs	293	verify_release_write(&changelog, &dir, &lock, "crate", "0.2.0", true)
+scripts/version-and-commit/tests.rs	306	verify_release_write(&changelog, &dir, &lock, "crate", "0.2.0", false)
+scripts/version-and-commit/tests.rs	310	let error = verify_release_write(&changelog, &dir, &lock, "crate", "0.2.0", true).unwrap_err();
+scripts/version-and-commit/tests.rs	329	let error = verify_release_write(&changelog, &dir, &lock, "crate", "0.2.0", true).unwrap_err();
+scripts/version-and-commit/tests.rs	364	let error = verify_release_write(&changelog, &dir, &lock, "crate", "1.0.0", false).unwrap_err();
+scripts/version-and-commit/tests.rs	381	let error = verify_release_write(&changelog, &dir, &lock, "crate", "0.2.0", true).unwrap_err();
+scripts/version-and-commit/tests.rs	410	verify_release_write(
+scripts/version-and-commit/tests.rs	430	verify_release_write(
+tests/unit/ci-cd/issue_163.rs	367	"verified-nothing must fail release mode: {}",
+tests/unit/ci-cd/workflow_desktop_release.rs	76	assert!(workflow.contains("gh release upload"));
+tests/unit/ci-cd/workflow_release.rs	495	"auto release should publish and verify crates.io before creating the GitHub release"
+tests/unit/ci-cd/workflow_release.rs	511	"manual release should publish and verify crates.io before creating the GitHub release"
+tests/unit/ci-cd/workflow_release.rs	542	"{job_name} should verify the installable crates.io artifact before release artifacts"
+tests/unit/ci-cd/workflow_release.rs	656	"release-needed check should verify GitHub release artifacts"

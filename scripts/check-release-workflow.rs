@@ -40,6 +40,8 @@ fn main() {
         "artifact-metadata: write",
         "uses: ./.router-ci-tools/.github/actions/download-artifact",
         "uses: ./.github/actions/download-artifact",
+        "cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+        "queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}",
         "cancel-in-progress: false",
         "npm run build 2>&1 | tee /tmp/admin-ui-build.log",
         "git diff --exit-code -- ui/dist",
@@ -312,7 +314,8 @@ fn main() {
 
     let finalization = workflow
         .split_once("\n  finalize-release:\n")
-        .map(|(_, job)| job);
+        .and_then(|(_, rest)| rest.split_once("\n  changelog-pr:"))
+        .map(|(job, _)| job);
     match finalization {
         Some(job) => {
             for required in [
@@ -334,14 +337,25 @@ fn main() {
                         .to_string(),
                 );
             }
-            if !job.contains("scripts/publish-crate.rs")
-                || !job.contains("--prerelease=false --latest")
-                || !job.contains("await verifyPublicCrate(process.env.RELEASE_VERSION)")
-                || !job.contains(".tagName == $tag and .isDraft == false and .isPrerelease == false")
-            {
+            let completion_steps = [
+                "run: rust-script scripts/publish-crate.rs",
+                "run: rust-script scripts/wait-for-crate.rs",
+                "await verifyPublicCrate(process.env.RELEASE_VERSION)",
+                "run: node .router-ci-tools/scripts/release-channels.mjs",
+                "--prerelease=false --latest\n",
+                "--prerelease=false --latest=false\n",
+                concat!(
+                    "run: rust-script scripts/check-github-releases.rs ",
+                    "--repository \"${{ github.repository }}\" --default-branch main ",
+                    "--release-version \"${RELEASE_VERSION}\" --historical-orphans warn --release-state stable",
+                ),
+            ];
+            let ordered = completion_steps.into_iter().try_fold(job, |remaining, step| {
+                remaining.split_once(step).map(|(_, rest)| rest)
+            });
+            if ordered.is_none() {
                 failures.push(
-                    "finalization must publish the crate and promote the verified prerelease"
-                        .to_string(),
+                    "finalization must publish and verify the crate before promotion, then verify the exact stable tag".to_string(),
                 );
             }
             let preparation = workflow.split_once("\n  finalize-release:\n").unwrap().0;

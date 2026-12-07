@@ -1,0 +1,12 @@
+# Original downloads and mutable post-publication receipts stay in the local case folder.
+/github/runs/
+/github/release-inventory.json
+/github/main-dec06-runs.json
+/github/main-live-runs.json
+/github/annotations.tsv
+/github/warning-counts.tsv
+/templates/*-source.tar.gz
+/templates/*-tree.json
+/templates/hive-mind-CI-CD-BEST-PRACTICES.md
+/templates/router-ci-candidates.txt
+/live/

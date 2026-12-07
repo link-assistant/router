@@ -3,16 +3,37 @@ import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { isActiveRun, releaseCommitParent } from './observe-scheduled-delivery.mjs';
 import { githubReleaseApi, readReleaseCreationRun, readTaggedDeliveryRuns } from './release-run-receipts.mjs';
-import { compareVersionTags, readReleasePages, selectStableRelease, stableVersionTag } from './select-stable-release.mjs';
+import { compareVersionTags, readExactRelease, readReleasePages, refreshReleasePages, selectStableRelease, stableVersionTag } from './select-stable-release.mjs';
 
 const releaseWorkflow = '.github/workflows/release.yml';
 
-export function tagPublishesNativeAssets(tag, run = execFileSync) {
+export function expectedReleaseAssets(tag, run = execFileSync) {
   const options = { encoding: 'utf8', timeout: 15_000 };
   const path = run('git', ['ls-tree', '--name-only', tag, '--', releaseWorkflow], options).trim();
-  if (!path) return false;
+  if (!path) return [];
   const workflow = run('git', ['show', `${tag}:${releaseWorkflow}`], options);
-  return /^  publish-release-artifacts:[\t ]*\r?$/m.test(workflow);
+  const nativeJob = /^  publish-release-artifacts:[\t ]*\r?\n((?: +[^\n]*\n|\r?\n)*)/m.exec(workflow)?.[1];
+  if (!nativeJob) return [];
+  // The earlier matrix declared only an architecture and used Linux-specific
+  // archive names. Its checksum and SBOM names had no operating-system suffix.
+  const matrix = [...nativeJob.matchAll(/^          - (?:os: (linux|darwin)\r?\n            )?arch: (amd64|arm64)\r?$/gm)];
+  if (!matrix.length) throw new Error(`Cannot determine the native release matrix for ${tag}`);
+  const version = tag.slice(1);
+  const assets = matrix.flatMap(([, os, arch]) => {
+    const file = `link-assistant-router-${version}`;
+    const platform = os ? `${os}-${arch}` : arch;
+    return [`${file}-${os ?? 'linux'}-${arch}.tar.gz`, `${file}-${platform}.cdx.json`, `${file}-${platform}.sha256`];
+  });
+  if (/^  publish-integration-artifacts:[\t ]*\r?$/m.test(workflow)) {
+    assets.push(
+      `link-assistant-router-${version}.tgz`,
+      `link_assistant_router-${version}-py3-none-any.whl`,
+      `link_assistant_router-${version}.tar.gz`,
+      `router-contracts-${version}.tar.gz`,
+      `router-integrations-${version}.sha256`,
+    );
+  }
+  return assets;
 }
 
 function mergedReleaseInventory(pages, mergedTags) {
@@ -35,23 +56,27 @@ function mergedReleaseInventory(pages, mergedTags) {
   return { tags, byTag, mergedReleases, latest };
 }
 
-export function inspectHistoricalReleases(pages, mergedTags, publishesNativeAssets) {
-  return historicalReleases(mergedReleaseInventory(pages, mergedTags), publishesNativeAssets);
+export function inspectHistoricalReleases(pages, mergedTags, requiredAssets) {
+  return historicalReleases(mergedReleaseInventory(pages, mergedTags), requiredAssets);
 }
 
-function historicalReleases({ mergedReleases, latest }, publishesNativeAssets) {
+function historicalReleases({ mergedReleases, latest }, requiredAssets) {
   // The merged-source checker handles the current and upcoming release. Here
   // a newer stable release proves the older version has been superseded.
   const superseded = mergedReleases.filter(release => compareVersionTags(release.tag_name, latest) < 0);
   const pending = superseded.filter(release => release.draft || release.prerelease)
     .map(release => ({ tag: release.tag_name, draft: release.draft, assetCount: release.assets.length }));
-  const missingNativeAssets = superseded.filter(release =>
-    !release.draft && !release.prerelease && !release.assets.length && publishesNativeAssets(release.tag_name))
-    .map(release => release.tag_name);
-  return { pending, missingNativeAssets };
+  const incompleteAssets = [];
+  for (const release of superseded) {
+    if (release.draft || release.prerelease) continue;
+    const uploaded = new Set(release.assets.filter(asset => asset.state === 'uploaded').map(asset => asset.name));
+    const missing = requiredAssets(release.tag_name).filter(name => !uploaded.has(name));
+    if (missing.length) incompleteAssets.push({ tag: release.tag_name, missing });
+  }
+  return { pending, incompleteAssets };
 }
 
-export function observeReleaseInventory({ pages, tags, scheduled, now, revisionFor, taggedRuns, activeCreation, publishesNativeAssets }) {
+export function observeReleaseInventory({ pages, tags, scheduled, now, revisionFor, taggedRuns, activeCreation, requiredAssets }) {
   const inventory = mergedReleaseInventory(pages, tags);
   const current = inventory.tags.filter(tag => compareVersionTags(tag, inventory.latest) > 0);
   const outstanding = current.map(tag => {
@@ -75,15 +100,20 @@ export function observeReleaseInventory({ pages, tags, scheduled, now, revisionF
     }
     if (publication) outstanding.shift();
   }
-  return { outstanding, publication, ...historicalReleases(inventory, publishesNativeAssets) };
+  return { outstanding, publication, ...historicalReleases(inventory, requiredAssets) };
 }
 
-function main(env) {
+async function main(env) {
   const repository = env.GITHUB_REPOSITORY;
-  const pages = readReleasePages(repository);
   const git = args => execFileSync('git', args, { encoding: 'utf8', timeout: 15_000 }).trimEnd();
   const tags = git(['tag', '--merged', 'origin/main', '--list', 'v*']).split('\n');
-  const { outstanding, publication, pending, missingNativeAssets } = observeReleaseInventory({
+  const pages = await refreshReleasePages({
+    pages: readReleasePages(repository), tags, includeStaged: true,
+    lookup: tag => readExactRelease({
+      repository, tag, api: env.GITHUB_API_URL, token: env.GH_TOKEN, missing: 'absent',
+    }),
+  });
+  const { outstanding, publication, pending, incompleteAssets } = observeReleaseInventory({
     pages, tags, scheduled: env.GITHUB_EVENT_NAME === 'schedule',
     revisionFor: tag => git(['rev-parse', `refs/tags/${tag}^{commit}`]),
     taggedRuns: (version, revision) => readTaggedDeliveryRuns(githubReleaseApi, repository, version, revision),
@@ -92,11 +122,11 @@ function main(env) {
       const run = parent && readReleaseCreationRun(githubReleaseApi, repository, parent);
       if (run) return { run, parent };
     },
-    publishesNativeAssets: tagPublishesNativeAssets,
+    requiredAssets: expectedReleaseAssets,
   });
   const releaseUrl = tag => `https://github.com/${repository}/releases/tag/${tag}`;
   const runLink = run => `[run ${run.id}, attempt ${run.run_attempt}](https://github.com/${repository}/actions/runs/${run.id})`;
-  const actionable = outstanding.length || pending.length || missingNativeAssets.length;
+  const actionable = outstanding.length || pending.length || incompleteAssets.length;
   if (env.GITHUB_OUTPUT) {
     const observation = actionable ? 'failed' : publication ? 'pending' : 'verified';
     const allowance = publication ? `pending_tag=${publication.tag}\n` : '';
@@ -125,13 +155,16 @@ function main(env) {
           `- [${tag}](${releaseUrl(tag)}) (${draft ? 'draft' : 'prerelease'}, ${assetCount} uploaded assets)`),
         '',
       ] : []),
-      ...(missingNativeAssets.length ? [
-        '### Historical stable releases with no uploaded native assets',
+      ...(incompleteAssets.length ? [
+        '### Historical stable releases with missing uploaded assets',
         '',
-        ...missingNativeAssets.map(tag => `- [${tag}](${releaseUrl(tag)})`),
+        ...incompleteAssets.flatMap(({ tag, missing }) => [
+          `- [${tag}](${releaseUrl(tag)})`,
+          ...missing.map(name => `  - \`${name}\``),
+        ]),
         '',
       ] : []),
-      ...(pending.length || missingNativeAssets.length ? [
+      ...(pending.length || incompleteAssets.length ? [
         'A release maintainer must review each immutable tag and its publication receipts.',
         'For eligible versions, run the tagged release workflow in publish mode after the tag audit and registry preflight pass.',
         'Protect newer default channels during recovery. For abandoned versions, record a maintainer decision before changing any tag or release.',
@@ -148,4 +181,4 @@ function main(env) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.env);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.env);

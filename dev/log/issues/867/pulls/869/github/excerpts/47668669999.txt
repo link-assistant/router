@@ -1,0 +1,5 @@
+582	Every Tag Has a GitHub Release	UNKNOWN STEP	2026-12-06T15:49:26.4619064Z  * [new tag]             v1.31.0                 -> v1.31.0
+1111	Every Tag Has a GitHub Release	UNKNOWN STEP	2026-12-06T15:50:15.8074093Z Error: pre-existing tags without a GitHub Release:
+1112	Every Tag Has a GitHub Release	UNKNOWN STEP	2026-12-06T15:50:15.8074506Z v1.31.0
+1150	Every Tag Has a GitHub Release	UNKNOWN STEP	2026-12-06T15:50:24.3188402Z ### Historical releases still staged
+1151	Every Tag Has a GitHub Release	UNKNOWN STEP	2026-12-06T15:50:24.3202154Z ##[error]Historical GitHub releases are still staged or lack expected native assets. Review the affected tags and maintainer actions in the summary.
