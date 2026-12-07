@@ -111,7 +111,7 @@ jobs:
             status=failed
           fi
           printf 'status=%s\n' "$status" >> "$GITHUB_OUTPUT"
-          printf '### Docker Hub mirror\n\n`v%s` — **%s**\n' "$RELEASE_VERSION" "$status" >> "$GITHUB_STEP_SUMMARY"
+          printf "### Docker Hub mirror\n\n\`v%s\` — **%s**\n" "$RELEASE_VERSION" "$status" >> "$GITHUB_STEP_SUMMARY"
           if [[ -f scripts/report-dockerhub-release.mjs ]]; then
             node scripts/report-dockerhub-release.mjs "$status"
           fi
