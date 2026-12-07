@@ -32,6 +32,7 @@ export function auditPrConcurrency(name, workflow) {
 
 function prJob(name) {
   const conditions = [
+    ...(name === 'macos-keychain.yml' ? ['false'] : []),
     prEvent,
     ...(defaultActivities.has(name) ? ["github.event.action != 'ready_for_review'"] : []),
     ...(DRAFT_SUPPLEMENTS.includes(name) ? ["toJSON(github.event.pull_request.draft) == 'false'"] : []),
@@ -41,7 +42,7 @@ function prJob(name) {
   return {
     name: groupedPullRequests[name],
     needs: ['scope'],
-    if: `\${{ ${name === 'macos-keychain.yml' ? 'false' : conditions.join(' && ')} }}`,
+    if: `\${{ ${conditions.join(' && ')} }}`,
     uses: `./.github/workflows/${name}`,
     with: { 'pr-selected': true },
     permissions: { ...permissions, ...(name === 'dependabot-health.yml' ? { 'pull-requests': 'read' } : {}) },

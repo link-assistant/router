@@ -40,7 +40,10 @@ test('active GitHub Actions runners are Linux except protected Darwin release pa
 test('Windows and macOS tests are retained with no CI trigger or matrix entry', () => {
   const keychain = workflows['macos-keychain.yml'];
   assert.deepEqual(Object.keys(keychain.on), ['workflow_call']);
-  assert.equal(workflows['workflows.yml'].jobs['pr-macos-keychain'].if, '${{ false }}');
+  assert.equal(workflows['workflows.yml'].jobs['pr-macos-keychain'].if, [
+    "${{ false && github.event_name == 'pull_request' && toJSON(github.event.pull_request.draft) == 'false'",
+    "&& needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['macos-keychain.yml'] == true }}",
+  ].join(' '));
   assert.match(keychain.jobs.keychain.if, / && \(false\)\)$/);
   assert.ok(keychain.jobs.keychain.steps.some(step => step.run?.includes('--test macos_keychain_test')));
   const testJob = workflows['release.yml'].jobs.test;
