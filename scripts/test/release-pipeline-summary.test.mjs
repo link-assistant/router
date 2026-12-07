@@ -184,8 +184,16 @@ test('prerelease and stable reconciliation verify the version selected by the re
   const { jobs } = release;
   const finalization = jobs['finalize-release'].steps;
   const publicCrate = finalization.findIndex(step => step.run?.includes('await verifyPublicCrate('));
+  const channel = finalization.findIndex(step => step.name === 'Select the GitHub release channel');
   assert.ok(publicCrate > finalization.findIndex(step => step.name === 'Wait for Crate availability on Crates.io'));
-  assert.ok(publicCrate < finalization.findIndex(step => step.name === 'Select the GitHub release channel'));
+  assert.ok(publicCrate < channel);
+  const latest = finalization.findIndex(step => step.name === 'Promote verified release to stable and latest');
+  const older = finalization.findIndex(step => step.name === 'Publish an older verified release without changing latest');
+  assert.ok(channel < latest && latest < older);
+  assert.equal(finalization[latest].if, "steps.channel.outputs.latest == 'true'");
+  assert.equal(finalization[older].if, "steps.channel.outputs.latest != 'true'");
+  assert.match(finalization[latest].run, /--prerelease=false --latest$/);
+  assert.match(finalization[older].run, /--prerelease=false --latest=false$/);
   const toolsCheckout = finalization.find(step => step.with?.path === '.router-ci-tools');
   assert.equal(toolsCheckout.with.ref, '${{ github.sha }}');
   assert.equal(toolsCheckout.with['fetch-depth'], 0);
@@ -196,6 +204,7 @@ test('prerelease and stable reconciliation verify the version selected by the re
   const phases = [
     [jobs['create-github-release'], 'Create GitHub Release', '1.26.8', []],
     [jobs['finalize-release'], 'Promote verified release to stable and latest', '1.26.7', ['--release-state', 'stable']],
+    [jobs['finalize-release'], 'Publish an older verified release without changing latest', '1.26.6', ['--release-state', 'stable']],
   ];
   for (const [job, publishStep, version, extra] of phases) {
     const checkout = job.steps.find(step => step.uses?.startsWith('actions/checkout@'));
