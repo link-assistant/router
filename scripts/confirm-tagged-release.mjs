@@ -12,14 +12,14 @@ const waitMs = 265 * 60_000;
 
 class RetryableRead extends Error {}
 
-async function readJson(url, label, headers, waitForRun = false) {
+async function readJson(url, label, headers, waitForVisibility = false, request = fetch) {
   let response;
   try {
-    response = await fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(15_000) });
+    response = await request(url, { headers, redirect: 'error', signal: AbortSignal.timeout(15_000) });
   } catch {
     throw new RetryableRead(`${label} is temporarily unreachable`);
   }
-  if ((waitForRun && response.status === 404) || response.status === 429 || response.status >= 500 ||
+  if ((waitForVisibility && response.status === 404) || response.status === 429 || response.status >= 500 ||
       (response.status === 403 && (response.headers.has('retry-after') || response.headers.get('x-ratelimit-remaining') === '0'))) {
     throw new RetryableRead(`${label} returned HTTP ${response.status}`);
   }
@@ -28,6 +28,39 @@ async function readJson(url, label, headers, waitForRun = false) {
     return await response.json();
   } catch {
     throw new RetryableRead(`${label} returned incomplete JSON`);
+  }
+}
+
+// A release write can be acknowledged before all GitHub reads converge.
+// Check the selected tag directly, without depending on the release collection.
+export async function waitForPublishedRelease({
+  repository, tag, stable = false, api = 'https://api.github.com', token, trace = false,
+  request = fetch, wait = sleep, report = console.error,
+}) {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || !stableVersionTag.test(tag)) {
+    throw new Error('Expected the release owner/repository and exact numeric version tag');
+  }
+  const url = `${api}/repos/${repository}/releases/tags/${tag}`;
+  const label = `GitHub release ${tag}`;
+  const headers = { Accept: 'application/vnd.github+json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const delays = [1_000, 2_000, 4_000, 8_000];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const release = await readJson(url, label, headers, true, request);
+      if (release?.tag_name !== tag || typeof release.draft !== 'boolean' || typeof release.prerelease !== 'boolean') {
+        throw new Error(`${label} returned invalid exact-tag metadata`);
+      }
+      if (release.draft) throw new Error(`${label} is still a draft`);
+      if (stable && release.prerelease) throw new RetryableRead(`${label} is still a prerelease`);
+      if (trace) report(`${label} verified as ${release.prerelease ? 'a prerelease' : 'stable'} on read ${attempt + 1}.`);
+      return;
+    } catch (error) {
+      if (!(error instanceof RetryableRead)) throw error;
+      if (attempt === delays.length) throw new Error(`${error.message} after ${attempt + 1} exact-tag reads`);
+      if (trace) report(`${error.message} on read ${attempt + 1}. Retrying in ${delays[attempt]} ms.`);
+      await wait(delays[attempt]);
+    }
   }
 }
 
@@ -100,7 +133,7 @@ export async function confirmTaggedRelease({
         if (finalization.length !== 1 || finalization[0].status !== 'completed' || finalization[0].conclusion !== 'success') {
           throw new Error(`Tagged publishing for ${tag} has no successful stable finalization job`);
         }
-        const release = await readGitHub(`repos/${repository}/releases/tags/${tag}`);
+        const release = await readGitHub(`repos/${repository}/releases/tags/${tag}`, true);
         if (release?.tag_name !== tag || release.draft !== false || release.prerelease !== false) {
           throw new Error(`GitHub has no stable release for ${tag}`);
         }
@@ -133,9 +166,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     report(`[Tagged publishing run for v${version}](${link})`);
     await confirmTaggedRelease({
       repository, runId, version, sha, report,
-      readGitHub: (endpoint, waitForRun) => readJson(`${api}/${endpoint}`, 'GitHub publishing evidence', {
+      readGitHub: (endpoint, waitForVisibility) => readJson(`${api}/${endpoint}`, 'GitHub publishing evidence', {
         Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`,
-      }, waitForRun),
+      }, waitForVisibility),
     });
     report(`Verified GitHub stable release and crates.io availability for v${version}.`);
   } catch (error) {

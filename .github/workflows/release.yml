@@ -697,6 +697,8 @@ jobs:
       - name: Run Windows integration tests with bounded targets
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          ROUTER_POOL_FAILOVER_TRACE: ${{ runner.debug || '0' }}
         run: |
           $ErrorActionPreference = 'Stop'
           $testFiles = Get-ChildItem rust/tests -File -Filter '*_test.rs' | Sort-Object Name
@@ -1077,6 +1079,7 @@ jobs:
         env:
           HAS_FRAGMENTS: ${{ steps.bump_type.outputs.has_fragments }}
           RECOVER_DELIVERY: ${{ github.event.inputs.release_mode == 'recover' }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: rust-script scripts/check-release-needed.rs
 
       - name: Collect changelog and bump version
@@ -1761,8 +1764,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: rust-script scripts/create-github-release.rs --release-version "${RELEASE_VERSION}" --repository "${{ github.repository }}" --crates-io-url "https://crates.io/crates/link-assistant-router" --docker-hub-url "https://hub.docker.com/r/konard/link-assistant-router" --prerelease true
 
-      # Verify the newly created prerelease before packaging. Earlier orphan tags
-      # still warn here and fail the scheduled reconciliation workflow.
+      # Verify the exact prerelease before packaging. The collection can lag
+      # creation. Earlier orphan tags still warn here and fail scheduled reconciliation.
       - name: Verify GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -2400,9 +2403,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: .router-ci-tools
+          fetch-depth: 0
           persist-credentials: false
           sparse-checkout: |
+            scripts/check-github-releases.rs
             scripts/confirm-tagged-release.mjs
+            scripts/list-published-release-tags.mjs
             scripts/release-channels.mjs
             scripts/select-stable-release.mjs
           sparse-checkout-cone-mode: false
@@ -2427,19 +2433,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release edit "v${RELEASE_VERSION}" --repo "${{ github.repository }}" --prerelease=false --latest=false
-      - name: Require the exact release to be stable
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          release="$(gh release view "v${RELEASE_VERSION}" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease)"
-          if ! jq -e --arg tag "v${RELEASE_VERSION}" '.tagName == $tag and .isDraft == false and .isPrerelease == false' <<< "$release" >/dev/null; then
-            echo "::error::GitHub did not report a stable release for v${RELEASE_VERSION} after promotion."
-            exit 1
-          fi
       - name: Verify GitHub Releases
+        working-directory: .router-ci-tools
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${RELEASE_VERSION}" --historical-orphans warn
+        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${RELEASE_VERSION}" --historical-orphans warn --release-state stable
 
   # === MANUAL CHANGELOG PR ===
   changelog-pr:

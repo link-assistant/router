@@ -31,17 +31,17 @@
 //! [dependencies]
 //! regex = "1.13.2"
 //! ureq = "3.5.2"
-//! serde = { version = "1.0.229", features = ["derive"] }
 //! serde_json = "1.0.154"
 //! ```
 
 use regex::Regex;
-use serde::Deserialize;
+use serde_json::Value;
 use std::env;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
 use std::process::exit;
+use std::time::Duration;
 
 #[path = "release-status.rs"]
 mod release_status;
@@ -152,45 +152,47 @@ fn get_crate_name(cargo_toml_path: &str) -> Result<String, String> {
     }
 }
 
-#[derive(Deserialize)]
-struct CratesIoVersion {
-    version: Option<CratesIoVersionInfo>,
-}
-
-#[derive(Deserialize)]
-struct CratesIoVersionInfo {
-    #[allow(dead_code)]
-    num: String,
-}
-
-fn check_version_on_crates_io(crate_name: &str, version: &str) -> bool {
-    let url = format!("https://crates.io/api/v1/crates/{}/{}", crate_name, version);
-
-    match ureq::get(&url)
-        .header("User-Agent", "rust-script-check-release")
-        .call()
-    {
-        Ok(mut response) => {
-            if response.status() == 200 {
-                // Version exists on crates.io
-                if let Ok(body) = response.body_mut().read_to_string() {
-                    if let Ok(data) = serde_json::from_str::<CratesIoVersion>(&body) {
-                        return data.version.is_some();
-                    }
-                }
-            }
-            false
-        }
-        Err(ureq::Error::StatusCode(404)) => {
-            // Version doesn't exist on crates.io
-            false
-        }
-        Err(e) => {
-            eprintln!("Warning: Could not check crates.io: {}", e);
-            // On error, assume not published (safer than incorrectly skipping)
-            false
-        }
+fn registry_record(url: &str, token: Option<&str>) -> Result<Option<Value>, String> {
+    let agent = ureq::Agent::new_with_config(
+        ureq::Agent::config_builder()
+            .timeout_global(Some(Duration::from_secs(30)))
+            .max_redirects(0)
+            .build(),
+    );
+    let mut request = agent
+        .get(url)
+        .header("User-Agent", "link-assistant-router-release-check");
+    if let Some(token) = token.filter(|token| !token.is_empty()) {
+        request = request
+            .header("Accept", "application/vnd.github+json")
+            .header("Authorization", format!("Bearer {token}"));
     }
+    let response = match request.call() {
+        Ok(response) if response.status() == 200 => response,
+        Ok(response) => return Err(format!("{url} returned HTTP {}", response.status())),
+        Err(ureq::Error::StatusCode(404)) => return Ok(None),
+        Err(ureq::Error::StatusCode(status)) => return Err(format!("{url} returned HTTP {status}")),
+        Err(_) => return Err(format!("{url} could not be read")),
+    };
+    serde_json::from_reader(response.into_body().into_reader())
+        .map(Some)
+        .map_err(|error| format!("{url} returned invalid JSON: {error}"))
+}
+
+fn crate_published(record: Option<Value>, crate_name: &str, version: &str) -> Result<bool, String> {
+    let Some(record) = record else {
+        return Ok(false);
+    };
+    let release = &record["version"];
+    if release["crate"] != crate_name || release["num"] != version || release["yanked"] != false {
+        return Err(format!("crates.io did not return the exact non-yanked {crate_name} {version}"));
+    }
+    Ok(true)
+}
+
+fn check_version_on_crates_io(crate_name: &str, version: &str) -> Result<bool, String> {
+    let url = format!("https://crates.io/api/v1/crates/{crate_name}/{version}");
+    crate_published(registry_record(&url, None)?, crate_name, version)
 }
 
 fn split_docker_image(image: &str) -> Option<(&str, &str)> {
@@ -204,65 +206,37 @@ fn split_docker_image(image: &str) -> Option<(&str, &str)> {
     }
 }
 
-fn check_docker_hub_tag(image: &str, version: &str) -> bool {
-    let Some((namespace, repository)) = split_docker_image(image) else {
-        eprintln!(
-            "Warning: Could not parse Docker Hub image '{}'; expected namespace/repository",
-            image
-        );
-        return false;
-    };
+fn check_docker_hub_tag(image: &str, version: &str) -> Result<bool, String> {
+    let (namespace, repository) = split_docker_image(image)
+        .ok_or_else(|| format!("Invalid Docker Hub image {image}, expected namespace/repository"))?;
 
     let url = format!(
         "https://hub.docker.com/v2/repositories/{}/{}/tags/{}",
         namespace, repository, version
     );
 
-    match ureq::get(&url)
-        .header("User-Agent", "rust-script-check-release")
-        .call()
-    {
-        Ok(response) => response.status() == 200,
-        Err(ureq::Error::StatusCode(404)) => false,
-        Err(e) => {
-            eprintln!("Warning: Could not check Docker Hub tag: {}", e);
-            false
-        }
+    match registry_record(&url, None)? {
+        None => Ok(false),
+        Some(record) if record["name"] == version => Ok(true),
+        Some(_) => Err(format!("Docker Hub did not return the exact tag {image}:{version}")),
     }
 }
 
-fn check_github_release(repository: &str, version: &str) -> bool {
-    let url = format!(
-        "https://api.github.com/repos/{}/releases/tags/v{}",
-        repository, version
-    );
-
-    let mut request = ureq::get(&url)
-        .header("User-Agent", "rust-script-check-release")
-        .header("Accept", "application/vnd.github+json");
-
-    if let Ok(token) = env::var("GITHUB_TOKEN") {
-        if !token.is_empty() {
-            let auth_header = format!("Bearer {}", token);
-            request = request.header("Authorization", auth_header.as_str());
-        }
+fn github_release_published(record: Option<Value>, tag: &str) -> Result<bool, String> {
+    let Some(record) = record else {
+        return Ok(false);
+    };
+    if record["tag_name"] != tag || !record["draft"].is_boolean() || !record["prerelease"].is_boolean() {
+        return Err(format!("GitHub returned invalid exact-tag metadata for {tag}"));
     }
+    Ok(release_status::is_stable_release(&record))
+}
 
-    match request.call() {
-        Ok(response) => {
-            serde_json::from_reader::<_, serde_json::Value>(response.into_body().into_reader())
-                .map(|release| release_status::is_stable_release(&release))
-                .unwrap_or_else(|error| {
-                    eprintln!("Warning: Could not parse GitHub release: {error}");
-                    false
-                })
-        }
-        Err(ureq::Error::StatusCode(404)) => false,
-        Err(e) => {
-            eprintln!("Warning: Could not check GitHub release: {}", e);
-            false
-        }
-    }
+fn check_github_release(repository: &str, version: &str) -> Result<bool, String> {
+    let tag = format!("v{version}");
+    let url = format!("https://api.github.com/repos/{repository}/releases/tags/{tag}");
+    let token = env::var("GITHUB_TOKEN").ok();
+    github_release_published(registry_record(&url, token.as_deref())?, &tag)
 }
 
 fn main() {
@@ -319,15 +293,20 @@ fn main() {
             }
         };
 
-        let is_published = check_version_on_crates_io(&crate_name, &current_version);
+        let crate_published = check_version_on_crates_io(&crate_name, &current_version);
         let dockerhub_image = get_dockerhub_image();
         let docker_published = check_docker_hub_tag(&dockerhub_image, &current_version);
         let github_release_published = get_github_repository()
-            .map(|repository| check_github_release(&repository, &current_version))
-            .unwrap_or_else(|| {
-                eprintln!("Warning: GITHUB_REPOSITORY not set; assuming GitHub release is missing");
-                false
-            });
+            .ok_or_else(|| "GITHUB_REPOSITORY is required to verify release state".to_string())
+            .and_then(|repository| check_github_release(&repository, &current_version));
+        let checks = [crate_published, docker_published, github_release_published];
+        for error in checks.iter().filter_map(|check| check.as_ref().err()) {
+            eprintln!("Error: {error}");
+        }
+        let [Ok(is_published), Ok(docker_published), Ok(github_release_published)] = checks else {
+            eprintln!("Release status is unknown. Refusing automatic publication until the checks succeed.");
+            exit(1);
+        };
 
         println!(
             "Crate: {}, Version: {}, Published on crates.io: {}",
@@ -366,11 +345,34 @@ fn main() {
 #[cfg(test)]
 mod recovery_tests {
     use super::*;
+    use serde_json::json;
     #[test]
     fn recovery_preserves_partial_identity_and_requires_a_new_trigger_for_changed_source() {
         assert_eq!(recovery_skip_bump(false, true), Ok(true));
         assert_eq!(recovery_skip_bump(true, true), Ok(true));
         assert_eq!(recovery_skip_bump(true, false), Ok(false));
         assert!(recovery_skip_bump(false, false).is_err());
+    }
+
+    #[test]
+    fn missing_metadata_differs_from_an_incorrect_or_yanked_crate() {
+        let metadata = json!({"version": {"crate": "router", "num": "1.2.3", "yanked": false}});
+        assert_eq!(crate_published(None, "router", "1.2.3"), Ok(false));
+        assert_eq!(crate_published(Some(metadata.clone()), "router", "1.2.3"), Ok(true));
+        assert!(crate_published(Some(metadata.clone()), "other", "1.2.3").is_err());
+        assert!(crate_published(Some(metadata), "router", "1.2.4").is_err());
+        let yanked = json!({"version": {"crate": "router", "num": "1.2.3", "yanked": true}});
+        assert!(crate_published(Some(yanked), "router", "1.2.3").is_err());
+    }
+
+    #[test]
+    fn only_the_requested_public_stable_release_is_already_published() {
+        let stable = json!({"tag_name": "v1.2.3", "draft": false, "prerelease": false});
+        let staged = json!({"tag_name": "v1.2.3", "draft": false, "prerelease": true});
+        assert_eq!(github_release_published(Some(stable.clone()), "v1.2.3"), Ok(true));
+        assert_eq!(github_release_published(Some(staged), "v1.2.3"), Ok(false));
+        assert_eq!(github_release_published(None, "v1.2.3"), Ok(false));
+        assert!(github_release_published(Some(stable), "v1.2.4").is_err());
+        assert!(github_release_published(Some(json!({"tag_name": "v1.2.3"})), "v1.2.3").is_err());
     }
 }

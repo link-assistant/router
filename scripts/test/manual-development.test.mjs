@@ -511,17 +511,39 @@ test('scheduled tag reconciliation keeps its normal command and accepts a single
   }
 });
 
+test('scheduled release provenance checks both public images and all exact package identities', () => {
+  const { jobs } = parse(sources['verify-releases.yml']);
+  const { steps } = jobs['verify-release-provenance'];
+  assert.ok(!steps.some(step => step.uses?.startsWith('docker/login-action@')));
+  const provenance = steps.find(step => step.name === 'Verify the latest release matches its tag commit');
+  assert.match(provenance.run, /--image "ghcr\.io\//);
+  assert.match(provenance.run, /--image "docker\.io\/konard\/link-assistant-router:/);
+  const packages = steps.find(step => step.name === 'Verify public package identities');
+  assert.equal(packages.if, "${{ !cancelled() && steps.download.outcome == 'success' }}");
+  assert.match(packages.run, /for registry in npm python/);
+  assert.match(packages.run, /--verify-existing/);
+  assert.match(packages.run, /await verifyPublicCrate\(process\.env\.RELEASE_VERSION\)/);
+  assert.match(packages.run, /exit "\$status"/);
+});
+
 test('prerelease and stable reconciliation verify the version selected by the release job', () => {
   const { jobs } = parse(sources['release.yml']);
   const finalization = jobs['finalize-release'].steps;
   const publicCrate = finalization.findIndex(step => step.run?.includes('await verifyPublicCrate('));
   assert.ok(publicCrate > finalization.findIndex(step => step.name === 'Wait for Crate availability on Crates.io'));
   assert.ok(publicCrate < finalization.findIndex(step => step.name === 'Select the GitHub release channel'));
+  const toolsCheckout = finalization.find(step => step.with?.path === '.router-ci-tools');
+  assert.equal(toolsCheckout.with.ref, '${{ github.sha }}');
+  assert.equal(toolsCheckout.with['fetch-depth'], 0);
+  for (const script of ['check-github-releases.rs', 'list-published-release-tags.mjs', 'confirm-tagged-release.mjs', 'select-stable-release.mjs']) {
+    assert.ok(toolsCheckout.with['sparse-checkout'].split('\n').includes(`scripts/${script}`));
+  }
+  assert.equal(finalization.find(step => step.name === 'Verify GitHub Releases')['working-directory'], '.router-ci-tools');
   const phases = [
-    [jobs['create-github-release'], 'Create GitHub Release', '1.26.8'],
-    [jobs['finalize-release'], 'Promote verified release to stable and latest', '1.26.7'],
+    [jobs['create-github-release'], 'Create GitHub Release', '1.26.8', []],
+    [jobs['finalize-release'], 'Promote verified release to stable and latest', '1.26.7', ['--release-state', 'stable']],
   ];
-  for (const [job, publishStep, version] of phases) {
+  for (const [job, publishStep, version, extra] of phases) {
     const checkout = job.steps.find(step => step.uses?.startsWith('actions/checkout@'));
     assert.equal(checkout.with.ref, '${{ needs.resolve-release-source.outputs.sha }}');
     assert.equal(checkout.with['fetch-depth'], 0);
@@ -538,7 +560,7 @@ test('prerelease and stable reconciliation verify the version selected by the re
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(result.stdout.trim().split('\n'), [
       'scripts/check-github-releases.rs', '--repository', 'link-assistant/router', '--default-branch', 'main',
-      '--release-version', version, '--historical-orphans', 'warn',
+      '--release-version', version, '--historical-orphans', 'warn', ...extra,
     ]);
   }
 });

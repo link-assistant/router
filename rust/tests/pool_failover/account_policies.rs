@@ -223,7 +223,13 @@ async fn an_initial_policy_cooldown_wait_consumes_the_retry_round() {
     let (status, output) =
         tokio::time::timeout(Duration::from_secs(5), pool.send_codex(&turn("gpt-5")))
             .await
-            .unwrap();
+            .unwrap_or_else(|_| {
+                panic!(
+                    "initial cooldown request exceeded its five-second deadline after {:?}. Vendor accounts seen: {:?}",
+                    started.elapsed(),
+                    pool.vendor.accounts_seen()
+                )
+            });
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{output}");
     assert_eq!(pool.vendor.accounts_seen(), ["primary"], "{output}");
     assert!(

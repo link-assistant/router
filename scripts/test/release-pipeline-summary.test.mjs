@@ -5,7 +5,9 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { confirmTaggedRelease } from '../confirm-tagged-release.mjs';
+import { confirmTaggedRelease, waitForPublishedRelease } from '../confirm-tagged-release.mjs';
+import { readPublishedReleaseTags } from '../list-published-release-tags.mjs';
+import { releaseChannels, versionTagsFromRemote } from '../release-channels.mjs';
 
 const require = createRequire(new URL('../ci/package.json', import.meta.url));
 const { parse } = require('yaml');
@@ -223,4 +225,98 @@ test('tagged receipt names failed prerequisites and bounds the wait', { timeout:
   queued.inputs.now = () => time;
   queued.inputs.wait = async delay => { time += delay; };
   await assert.rejects(confirmTaggedRelease(queued.inputs), /Timed out.*\(queued\)/);
+});
+
+test('a staged tag can be verified before it appears in the paginated inventory', { timeout: 5_000 }, async () => {
+  const repository = 'link-assistant/router';
+  const tag = 'v1.31.2';
+  const calls = [];
+  const tags = await readPublishedReleaseTags({
+    repository, tag,
+    verifyCurrent: inputs => waitForPublishedRelease({
+      ...inputs,
+      request: async url => {
+        calls.push(url);
+        return Response.json({ tag_name: tag, draft: false, prerelease: true });
+      },
+    }),
+    readPages: repo => {
+      calls.push(repo);
+      return [
+        [{ tag_name: 'v1.31.1', draft: false }, { tag_name: 'v1.31.0', draft: true }],
+        [{ tag_name: 'v1.30.0', draft: false }],
+      ];
+    },
+  });
+  assert.deepEqual(calls, ['https://api.github.com/repos/link-assistant/router/releases/tags/v1.31.2', repository]);
+  assert.deepEqual(tags, ['v1.31.1', 'v1.30.0', tag]);
+});
+
+test('a newer release tag absent from the GitHub listing still protects consumer channels', () => {
+  const pages = [[{ tag_name: 'v1.31.1', draft: false, prerelease: false }]];
+  const hash = 'a'.repeat(40);
+  const tags = versionTagsFromRemote(`${hash}\trefs/tags/v1.31.2\n${hash}\trefs/tags/v1.31.3-rc.1\n`);
+  assert.deepEqual(tags, ['v1.31.2']);
+  assert.deepEqual(releaseChannels('1.31.1', pages, tags), { latest: false, npm_tag: 'release-v1.31.1' });
+  assert.deepEqual(releaseChannels('1.31.2', pages, tags), { latest: true, npm_tag: 'latest' });
+  assert.throws(() => versionTagsFromRemote('invalid\trefs/tags/v1.31.2\n'), /Invalid remote tag/);
+});
+
+test('the inventory cannot satisfy an absent exact release and still excludes unverified drafts', { timeout: 5_000 }, async () => {
+  const repository = 'link-assistant/router';
+  const tag = 'v1.31.2';
+  const delays = [];
+  await assert.rejects(readPublishedReleaseTags({
+    repository, tag,
+    verifyCurrent: inputs => waitForPublishedRelease({
+      ...inputs,
+      request: async () => new Response(null, { status: 404 }),
+      wait: async delay => { delays.push(delay); },
+    }),
+    readPages: () => assert.fail('Exact-tag visibility must be verified before trusting the collection'),
+  }), /HTTP 404 after 5 exact-tag reads/);
+  assert.deepEqual(delays, [1_000, 2_000, 4_000, 8_000]);
+  assert.deepEqual(await readPublishedReleaseTags({
+    repository,
+    verifyCurrent: () => assert.fail('Scheduled history has no selected tag'),
+    readPages: () => [[{ tag_name: tag, draft: true }, { tag_name: 'v1.31.1', draft: false }]],
+  }), ['v1.31.1']);
+});
+
+test('stable verification waits through a transient read and prerelease promotion', { timeout: 5_000 }, async () => {
+  const tag = 'v1.31.2';
+  const replies = [
+    new Response(null, { status: 503 }),
+    Response.json({ tag_name: tag, draft: false, prerelease: true }),
+    Response.json({ tag_name: tag, draft: false, prerelease: false }),
+  ];
+  const delays = [];
+  const reports = [];
+  await waitForPublishedRelease({
+    repository: 'link-assistant/router', tag, stable: true, trace: true,
+    request: async () => replies.shift(),
+    wait: async delay => { delays.push(delay); },
+    report: line => reports.push(line),
+  });
+  assert.deepEqual(delays, [1_000, 2_000]);
+  assert.equal(replies.length, 0);
+  assert.match(reports[0], /HTTP 503/);
+  assert.match(reports[1], /still a prerelease/);
+  assert.match(reports[2], /verified as stable on read 3/);
+});
+
+test('exact verification rejects a draft, a mismatched tag and unauthorized access', { timeout: 5_000 }, async () => {
+  const tag = 'v1.31.2';
+  for (const [response, error] of [
+    [Response.json({ tag_name: tag, draft: true, prerelease: false }), /still a draft/],
+    [Response.json({ tag_name: 'v1.31.1', draft: false, prerelease: false }), /invalid exact-tag metadata/],
+    [new Response(null, { status: 403 }), /HTTP 403/],
+  ]) {
+    await assert.rejects(waitForPublishedRelease({
+      repository: 'link-assistant/router', tag,
+      request: async () => response,
+      wait: () => assert.fail('Permanent failures must fail immediately'),
+      report: () => assert.fail('Release tracing is off by default'),
+    }), error);
+  }
 });
