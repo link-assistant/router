@@ -2,7 +2,7 @@
 //! Upload only missing release assets; retries never overwrite published bytes.
 //! ```cargo
 //! [dependencies]
-//! serde_json = "1.0.154"
+//! serde_json = "1.0.157"
 //! tracing = "0.1.44"
 //! [target.'cfg(unix)'.dependencies]
 //! rustix = { version = "1.1.6", features = ["process"] }
