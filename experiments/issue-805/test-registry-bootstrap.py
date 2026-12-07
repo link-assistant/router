@@ -190,11 +190,19 @@ class Workflow(unittest.TestCase):
         self.assertIn('ref: ${{ needs.resolve-release-source.outputs.sha }}', crate_checkout)
         self.assertIn('needs.release-javascript.result', job)
         self.assertNotIn('ref: ${{ github.sha }}', crate_checkout)
-        # A later isolated checkout may supply current channel policy; it must
-        # neither replace the crate checkout nor run before crate publication.
+        # Current policy supplies the archive probe from a separate checkout.
+        # The crate itself must still be packaged from the immutable tag.
         policy_checkout = job.index('      - name: Check out channel policy')
-        self.assertLess(job.index('run: rust-script scripts/publish-crate.rs'), policy_checkout)
-        self.assertIn('path: .router-ci-tools', job[policy_checkout:])
+        archive_probe = job.index('      - name: Check for an already delivered identical crate')
+        verify_archive = job.index('      - name: Verify the local Cargo archive before publishing')
+        publish_crate = job.index('run: rust-script scripts/publish-crate.rs')
+        require_archive = job.index('      - name: Require exact non-yanked crate metadata before promotion')
+        self.assertIn('path: .router-ci-tools', job[policy_checkout:archive_probe])
+        self.assertLess(policy_checkout, archive_probe)
+        self.assertLess(archive_probe, verify_archive)
+        self.assertLess(verify_archive, publish_crate)
+        self.assertLess(publish_crate, require_archive)
+        self.assertLess(require_archive, job.index('gh release edit'))
         source = workflow.split('  resolve-release-source:', 1)[1].split('  release-javascript:', 1)[0]
         self.assertIn('inputs.release_mode == \'retry-registries\'', source)
         self.assertIn('needs.prepare-registry-retry.outputs.release-version', source)
