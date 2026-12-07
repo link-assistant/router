@@ -51,13 +51,13 @@ fn missing_releases(tags: &str, releases: &str) -> Vec<String> {
         .collect()
 }
 
-/// Direct release maintainers to the gated workflow that produces the assets.
+/// Point to the gated publication results and preserve the original tag.
 fn remediation(repository: &str) -> String {
     format!(
         "Review the failed publication for each listed tag at\n  \
          https://github.com/{repository}/actions/workflows/release.yml\n\
-         For an intended release, verify the existing tag's source and resume the gated \
-         publication workflow for that exact tag. Verify the assets and registry delivery.\n\
+         Automated recovery retries eligible tagged publications. Review its summary for \
+         the failed prerequisite and registry or asset status.\n\
          Preserve the immutable tag and record any required source fix for a replacement release."
     )
 }
@@ -239,13 +239,13 @@ mod tests {
     }
 
     #[test]
-    fn remediation_requires_gated_delivery_or_maintainer_review() {
+    fn remediation_reports_automatic_recovery_and_preserves_immutable_tags() {
         let message = remediation("owner/project");
 
         assert!(message.contains("https://github.com/owner/project/actions/workflows/release.yml"));
-        assert!(message.contains("publication workflow for that exact tag"));
-        assert!(message.contains("Verify the assets and registry delivery"));
-        assert!(message.contains("release maintainer to review and remove the tag"));
+        assert!(message.contains("Automated recovery retries eligible tagged publications"));
+        assert!(message.contains("failed prerequisite and registry or asset status"));
+        assert!(message.contains("Preserve the immutable tag"));
     }
 
     #[test]
