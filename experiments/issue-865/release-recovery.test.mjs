@@ -57,17 +57,20 @@ const job = (name, conclusion) => ({ name, conclusion, status: 'completed', head
 const noAssets = { missing: ['GitHub assets', 'npm', 'stable GitHub promotion'], assetsComplete: false };
 
 function fixture({ releases = [staged], jobs = [], tagged = run, candidate = noAssets, requireTag, inspectCore, inspectDocker,
-  mainHasIndependentDocker = false } = {}) {
+  mainHasIndependentDocker = false, mainFragments = '20261207_000000_fixed.md' } = {}) {
   const actions = [];
   const summaries = [];
   const receipts = [];
-  const git = ([command, ref]) => {
+  const git = ([command, ref, tree]) => {
     if (command === 'tag') return releases.map(row => row.tag_name).join('\n');
     if (command === 'rev-parse') {
       const currentTag = ref.slice('refs/tags/'.length, -'^{commit}'.length);
       return defects[currentTag] ?? sha;
     }
-    if (command === 'ls-tree') return ref === 'origin/main:changelog.d' ? '20261207_000000_fixed.md' : workflow;
+    if (command === 'ls-tree') {
+      assert.equal(ref, '--name-only');
+      return tree === 'origin/main:changelog.d' ? mainFragments : workflow;
+    }
     if (command === 'show') {
       const base = '          - publish\n  publish-integration-artifacts:\n';
       return mainHasIndependentDocker && ref.startsWith('origin/main:') ? base + '  publish-dockerhub:\n' : base;
@@ -167,6 +170,9 @@ test('a moved tag cannot schedule recovery and exhausted retries identify the ex
 
 test('an immutable installer defect selects the next patch and a verified successor marks the old prerelease', async () => {
   const old = { ...staged, tag_name: 'v1.31.1' };
+  const missingFragment = fixture({ releases: [old], mainFragments: 'README.md' });
+  await assert.rejects(missingFragment.reconcile(), /a patch changelog fragment must be present on main/);
+  assert.deepEqual(missingFragment.actions, []);
   const patch = fixture({ releases: [old] });
   await patch.reconcile();
   assert.deepEqual(patch.actions[0].body, {
