@@ -40,11 +40,9 @@ The reconciliation job checks the exact tag and starts bounded recovery for
 the newest eligible incomplete release. Its summary and [tracking issue](https://github.com/link-assistant/router/issues/865)
 record the missing outputs, failed prerequisite, and recovery run.
 
-When the macOS lifecycle credential step fails, configure the missing Actions
-secrets named in the run so automatic recovery can proceed. The lifecycle gate
-uses `ROUTER_SSH_TARGET`, `ROUTER_SSH_KEY`, `ROUTER_SSH_KNOWN_HOSTS`,
-`ROUTER_REMOTE_ADDRESS` and `ROUTER_HOST_CLI_TOKEN`. The report records the
-failed step and its run URL without reading secret values.
+For legacy tagged workflows that ran the macOS lifecycle job, the delivery
+report links any failed credential step. Current publication runs record the
+disabled test policy alongside successful release provenance. [Registry retry policy](registry-publishers.md#retry-an-existing-release)
 
 Recovery restarts failed tagged jobs or reuses verified artifacts for a
 registry retry. It adds missing GitHub assets and retains existing attested

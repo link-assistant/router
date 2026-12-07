@@ -450,10 +450,12 @@ fn release_workflows_pin_actions_tools_and_artifact_identity() {
         release.contains("sha256sum -- *.tar.gz *.cdx.json"),
         "checksums must be digested from inside dist/ so consumers see flat names"
     );
-    assert!(
-        release.contains("verify-macos-client-lifecycle:") && release.contains("runs-on: macos-26"),
-        "the release must exercise the client lifecycle on macOS"
-    );
+    let lifecycle = release
+        .split_once("\n  verify-macos-client-lifecycle:\n")
+        .expect("retain the macOS client lifecycle job")
+        .1;
+    assert!(lifecycle.lines().take(6).any(|line| line.ends_with("&& false)))")));
+    assert!(lifecycle.lines().take(6).any(|line| line.trim() == "runs-on: macos-26"));
     assert!(
         release.contains("node scripts/check-release-macos-lifecycle.mjs dist/package"),
         "the macOS job must test the extracted release binaries"

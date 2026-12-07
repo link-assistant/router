@@ -5,7 +5,12 @@ import { completeCodeJobs, previousCodeChecksPassed, REQUIRED_CODE_JOBS } from '
 const sha = 'a'.repeat(40);
 const base = 'b'.repeat(40);
 const env = { GITHUB_REPOSITORY: 'link-assistant/router', GITHUB_EVENT_NAME: 'pull_request', GITHUB_PR_NUMBER: '853', GITHUB_BASE_SHA: base };
-const jobs = () => REQUIRED_CODE_JOBS.map(name => ({ name, status: 'completed', conclusion: 'success' }));
+const platformJobs = ['Test (macos-26)', 'Test (windows-latest)'];
+const linuxPolicy = { name: 'Record Linux-only CI test policy', conclusion: 'success' };
+const jobs = () => REQUIRED_CODE_JOBS.map(name => ({
+  name, status: 'completed', conclusion: 'success',
+  ...(name === 'Test (ubuntu-24.04)' ? { steps: [linuxPolicy] } : {}),
+}));
 const candidate = () => ({ id: 123, run_attempt: 2, head_sha: sha, event: 'pull_request', status: 'completed', conclusion: 'success', pull_requests: [{ number: 853, base: { sha: base } }], created_at: '2026-12-04T10:00:00Z' });
 const fixture = (runs = [candidate()], entries = jobs()) => (command, args) => {
   assert.equal(command, 'gh');
@@ -23,6 +28,20 @@ test('requires every original code job to succeed, with no missing, skipped or d
   assert.equal(completeCodeJobs([...jobs(), jobs()[0]]), false);
   const pending = jobs(); pending[0].status = 'in_progress';
   assert.equal(completeCodeJobs(pending), false);
+});
+
+test('only successful Linux policy evidence replaces the historical native check requirements', () => {
+  const legacy = jobs().map(({ steps, ...entry }) => entry);
+  const platformResults = platformJobs.map(name => ({ name, status: 'completed', conclusion: 'success' }));
+  assert.equal(completeCodeJobs([...legacy, ...platformResults]), true);
+  assert.equal(completeCodeJobs([...legacy, platformResults[0]]), false);
+  assert.equal(completeCodeJobs(legacy), false);
+  assert.equal(completeCodeJobs([...jobs(), platformResults[0]]), false);
+  for (const steps of [[], [linuxPolicy, linuxPolicy], [{ ...linuxPolicy, conclusion: 'failure' }]]) {
+    const entries = jobs();
+    entries.find(job => job.name === 'Test (ubuntu-24.04)').steps = steps;
+    assert.equal(completeCodeJobs(entries), false);
+  }
 });
 
 test('binds successful evidence to the exact prior head, PR, base, and run attempt', () => {

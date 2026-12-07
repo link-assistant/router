@@ -177,13 +177,13 @@ gh workflow run release.yml --repo link-assistant/router --ref main \
   -f source_run=45694212338 -f bump_type=patch
 ```
 
-The current approved workflow resolves the old immutable tag and verifies
-that the supplied tagged run successfully completed both provenance and
-macOS lifecycle gates. Current tags must pass the shipped-binary smoke and
-local lifecycle checks. The workflow accepts either a successful configured
-remote check or an explicit skip for unavailable QA secrets. Older tags
-that required the remote check still need its successful result. See the
-[macOS lifecycle verification](../testing-tiers.md#macos-release-lifecycle).
+The retry resolves the immutable tag and requires a successful provenance job
+from the exact tagged run. Under the Linux-only CI policy, the provenance job
+records that the retained macOS lifecycle job was disabled, and the run must
+show that job as skipped. Older runs need the successful macOS lifecycle gate
+required by their workflow. Where those older workflows made the remote
+check optional, a successful local fixture allows an explicit remote skip.
+[macOS lifecycle verification](../testing-tiers.md#macos-release-lifecycle)
 The retry downloads and reverifies the existing release's
 attestations, archive checksums and image source identity. It never rebuilds,
 reuploads or replaces those assets or changes the tag.

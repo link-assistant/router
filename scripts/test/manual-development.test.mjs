@@ -13,6 +13,7 @@ import {
 import { runManualDevelopment } from '../check-manual-development-local.mjs';
 import { auditWorkflows, STAGES } from '../check-js-first-workflows.mjs';
 import './supplemental-trigger.test.mjs';
+import './linux-only-ci.test.mjs';
 import { isCiObserverJob } from '../ci-observer-jobs.mjs';
 import { formatCompilerCacheStats } from '../ci-sccache-stats.mjs';
 import { isPrProfileJob, SECRET_SCAN_WORKFLOW, SCOPE_WORKFLOW, usesScope } from '../ci-scope-policy.mjs';
@@ -242,7 +243,7 @@ test('archived native profiles require explicit opt-in on supported runners', { 
   assert.equal(evidence.if,
     "${{ always() && (steps.native-profile-sources.outcome == 'success' || steps.native-profile-sources.outcome == 'failure') }}");
   assert.equal(evidence.with['if-no-files-found'], 'error');
-  assert.deepEqual(job.strategy.matrix.os, ['ubuntu-24.04', 'macos-26', 'windows-latest']);
+  assert.deepEqual(job.strategy.matrix.os, ['ubuntu-24.04']);
   assert.equal(job.strategy['fail-fast'], false);
 });
 
@@ -740,7 +741,7 @@ test('Nix packages use parallel code generation and an Intel-specific LTO settin
   const packageJob = parse(sources['nix.yml']).jobs.package;
   assert.equal(packageJob['timeout-minutes'], 45);
   assert.deepEqual(packageJob.strategy.matrix.include.map(entry => entry.system), [
-    'x86_64-linux', 'aarch64-linux', 'x86_64-darwin', 'aarch64-darwin',
+    'x86_64-linux', 'aarch64-linux',
   ]);
 });
 

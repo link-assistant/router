@@ -128,11 +128,15 @@ test('retries the first failed prerequisite of the same tagged run and deduplica
   assert.match(harness.summaries.join('\n'), /already pending/);
 });
 
-test('recovers registries only when both of the existing artifact verification gates passed', async () => {
+test('recovers registries from a legacy tagged run with both artifact verification receipts', async () => {
+  const lifecycle = {
+    ...job('Verify macOS client lifecycle', 'success'),
+    steps: [{ name: 'Exercise shipped host CLI against the forwarded router', status: 'completed', conclusion: 'success' }],
+  };
   const harness = fixture({
     tagged: { ...run, conclusion: 'success' },
     candidate: { missing: ['crates.io'], assetsComplete: true, ghcr: [['amd64', sha]] },
-    jobs: [job('Verify published release provenance', 'success'), job('Verify macOS client lifecycle', 'success')],
+    jobs: [job('Verify published release provenance', 'success'), lifecycle],
   });
   await harness.reconcile();
   assert.deepEqual(harness.actions[0], {
@@ -141,6 +145,28 @@ test('recovers registries only when both of the existing artifact verification g
       release_mode: 'retry-registries', release_version: '1.31.2', source_run: '42', bump_type: 'patch',
     } },
   });
+});
+
+test('registry-only recovery requires a successful policy receipt for a skipped macOS lifecycle', async () => {
+  const provenance = job('Verify published release provenance', 'success');
+  const lifecycle = job('Verify macOS client lifecycle', 'skipped');
+  const policy = { name: 'Record disabled macOS lifecycle policy', status: 'completed', conclusion: 'success' };
+  for (const [steps, lifecycleJobs, expected] of [
+    [[policy], [lifecycle], 'retry-registries'],
+    [[], [lifecycle], 'publish'],
+    [[{ ...policy, conclusion: 'skipped' }], [lifecycle], 'publish'],
+    [[policy, policy], [lifecycle], 'publish'],
+    [[policy], [lifecycle, lifecycle], 'publish'],
+    [[policy], [], 'publish'],
+  ]) {
+    const harness = fixture({
+      tagged: { ...run, conclusion: 'success' },
+      candidate: { missing: ['crates.io'], assetsComplete: true, ghcr: [['amd64', sha]] },
+      jobs: [{ ...provenance, steps }, ...lifecycleJobs],
+    });
+    await harness.reconcile();
+    assert.equal(harness.actions[0].body.inputs.release_mode, expected);
+  }
 });
 
 test('scheduled reconciliation dispatches the newest core repair before probing older stable releases', async () => {

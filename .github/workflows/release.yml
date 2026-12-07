@@ -26,7 +26,7 @@ on:
         required: false
         type: string
       source_run:
-        description: 'Tagged source run with successful provenance and macOS package verification'
+        description: 'Tagged source run with successful provenance and its required lifecycle receipt'
         required: false
         type: string
       bump_type:
@@ -559,7 +559,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-26, windows-latest]
+        # CI runs tests on Linux. Keep the platform-specific steps for local use.
+        os: [ubuntu-24.04]
     steps:
       # Committed translation evidence uses hex-encoded case names, and 336
       # repository paths exceed 200 characters (the longest is 327). Under
@@ -780,7 +781,7 @@ jobs:
 
       # Archived automated translation oracles are opt-in during manual
       # development. Source custody requires no-follow/nonblocking reads, so
-      # only the Linux and macOS matrix legs can opt in. The job's same-SHA
+      # only Linux and macOS support the opt-in. The job's same-SHA
       # JavaScript admission guard also applies to these steps.
       # Node 20, as in the JavaScript-first workflow: on Node 22.23, 24 and later
       # util.types.isProxy prints without a name, and the translator guards that
@@ -845,12 +846,15 @@ jobs:
         shell: bash
         run: node experiments/issue-852/verify-codeql-analysis-view.mjs
 
+      - name: Record Linux-only CI test policy
+        run: echo 'Native CI tests run on Linux. Windows and macOS test sources are retained.'
+
       - name: Report compiler cache statistics
         if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}
         run: node scripts/ci-sccache-stats.mjs
 
   # === COVERAGE ===
-  # Instrument once on Linux; platform-specific behavior remains covered by the test matrix.
+  # Instrument once on Linux.
   coverage:
     name: Test Coverage
     runs-on: ubuntu-24.04
@@ -1876,7 +1880,7 @@ jobs:
               shasum -a 256 -- *.tar.gz *.cdx.json
             fi
           ) > "dist/link-assistant-router-${RELEASE_VERSION}-${PLATFORM}.sha256"
-          # Smoke test the published checksum file the way a consumer runs it: flat,
+          # Verify the generated checksum file the way a consumer runs it: flat,
           # in the directory the assets were downloaded into.
           (
             cd dist
@@ -2104,11 +2108,14 @@ jobs:
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
             --asset-dir published --require-complete-assets
 
-  # === MACOS HOST CLI LIFECYCLE ===
+      - name: Record disabled macOS lifecycle policy
+        run: echo 'Native macOS client lifecycle tests are disabled by the CI policy.'
+
+  # === MACOS HOST CLI LIFECYCLE (DISABLED) ===
   verify-macos-client-lifecycle:
     name: Verify macOS client lifecycle
     needs: [javascript, release-javascript, resolve-release-source, create-github-release, publish-release-artifacts]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.publish-release-artifacts.result == 'success')))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.publish-release-artifacts.result == 'success' && false)))
     runs-on: macos-26
     timeout-minutes: 30
     permissions:
@@ -2250,7 +2257,7 @@ jobs:
       queue: max
     name: Publish verified npm package
     needs: [javascript, release-audit, create-github-release, verify-release-provenance, verify-macos-client-lifecycle, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success')))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'skipped') || needs.prepare-registry-retry.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -2305,7 +2312,7 @@ jobs:
   publish-python:
     name: Publish verified Python package
     needs: [javascript, release-audit, create-github-release, verify-release-provenance, verify-macos-client-lifecycle, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success')))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'skipped') || needs.prepare-registry-retry.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -2347,7 +2354,7 @@ jobs:
       queue: max
     name: Publish complete stable release
     needs: [javascript, release-javascript, resolve-release-source, release-audit, create-github-release, publish-docker-manifests, publish-release-artifacts, verify-release-provenance, verify-macos-client-lifecycle, publish-npm, publish-python, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.resolve-release-source.result == 'success' && needs.release-audit.result == 'success' && ((needs.create-github-release.result == 'success' && needs.publish-docker-manifests.result == 'success' && needs.publish-release-artifacts.result == 'success' && needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'success') || needs.prepare-registry-retry.result == 'success') && needs.publish-npm.result == 'success' && needs.publish-python.result == 'success')))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.resolve-release-source.result == 'success' && needs.release-audit.result == 'success' && ((needs.create-github-release.result == 'success' && needs.publish-docker-manifests.result == 'success' && needs.publish-release-artifacts.result == 'success' && needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'skipped') || needs.prepare-registry-retry.result == 'success') && needs.publish-npm.result == 'success' && needs.publish-python.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

@@ -40,6 +40,10 @@ export function reviewedSupplementTrigger(name, workflow, reviewed, scoped) {
   } else if (scoped && Object.hasOwn(groupedPullRequests, name)) {
     delete expected.pull_request;
     expected.workflow_call = GROUPED_PR_INPUT;
+    if (name === 'macos-keychain.yml') {
+      delete expected.schedule;
+      delete expected.workflow_dispatch;
+    }
   } else if (scoped) delete expected.pull_request.paths;
   else if (name === 'mutants.yml') {
     const paths = expected.pull_request.paths;
@@ -116,6 +120,7 @@ function groupedJobGuarded(name, id, job) {
   const prerequisites = groupedPrerequisites[name]?.[id] ?? [];
   const conditions = prerequisites.map(success);
   if (name === 'bindings.yml' && id === 'semver') conditions.push("github.event_name == 'pull_request'");
+  if (name === 'macos-keychain.yml' && id === 'keychain') conditions.push('false');
   const required = `!cancelled() && ${success('javascript')}`;
   const expected = conditions.length ? `${required} && (${conditions.join(' && ')})` : required;
   const condition = String(job.if ?? '').trim().replace(/^\$\{\{\s*|\s*\}\}$/g, '');

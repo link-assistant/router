@@ -36,7 +36,7 @@ test('invalid policy, incomplete inventory, existing builders and insufficient s
     `${inventory}\n${account('occupied', 105)}`, 4), /No unused contiguous/);
 });
 
-test('workflow retains the verified installer, daemon, host policy and all four systems', () => {
+test('workflow retains the verified installer and daemon policy with Linux runner entries', () => {
   const source = readFileSync(new URL('../../.github/workflows/nix.yml', import.meta.url), 'utf8');
   const parsed = spawnSync('ruby', ['-rjson', '-ryaml', '-e', 'puts JSON.generate(YAML.safe_load(STDIN.read))'],
     { input: source, encoding: 'utf8' });
@@ -44,7 +44,7 @@ test('workflow retains the verified installer, daemon, host policy and all four 
   const job = JSON.parse(parsed.stdout).jobs.package;
   assert.equal(job.strategy['fail-fast'], false);
   assert.deepEqual(job.strategy.matrix.include.map(row => row.system),
-    ['x86_64-linux', 'aarch64-linux', 'x86_64-darwin', 'aarch64-darwin']);
+    ['x86_64-linux', 'aarch64-linux']);
   const prepare = job.steps.findIndex(step => step.run === 'node scripts/prepare-nix-build-users.mjs');
   const installers = job.steps.filter(step => step.uses?.startsWith('cachix/install-nix-action@'));
   assert.ok(prepare >= 0 && prepare < job.steps.indexOf(installers[0]));

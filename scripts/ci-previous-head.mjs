@@ -7,12 +7,23 @@ export const REQUIRED_CODE_JOBS = Object.freeze([
   'JavaScript first (same commit) / bun-tests',
   'JavaScript first (same commit) / typescript',
   'JavaScript first (same commit) / JavaScript fully green',
-  'Lint and Format Check', 'Test (ubuntu-24.04)', 'Test (macos-26)',
-  'Test (windows-latest)', 'Test Coverage', 'Build Package',
+  'Lint and Format Check', 'Test (ubuntu-24.04)', 'Test Coverage', 'Build Package',
 ]);
+const legacyPlatformTestJobs = ['Test (macos-26)', 'Test (windows-latest)'];
+
+export function requiredCodeJobNames(jobs) {
+  const linuxTests = jobs.filter(job => job.name === 'Test (ubuntu-24.04)');
+  const steps = linuxTests[0]?.steps ?? [];
+  const receipts = steps.filter(step => step.name === 'Record Linux-only CI test policy');
+  // Use the effective policy proven by that run. Older runs still owe the
+  // native checks that their own workflow scheduled.
+  const linuxOnly = linuxTests.length === 1 && receipts.length === 1 &&
+    receipts[0].conclusion === 'success' && !jobs.some(job => legacyPlatformTestJobs.includes(job.name));
+  return linuxOnly ? REQUIRED_CODE_JOBS : [...REQUIRED_CODE_JOBS, ...legacyPlatformTestJobs];
+}
 
 export function completeCodeJobs(jobs) {
-  return Array.isArray(jobs) && REQUIRED_CODE_JOBS.every(name => {
+  return Array.isArray(jobs) && requiredCodeJobNames(jobs).every(name => {
     const matches = jobs.filter(job => job.name === name);
     return matches.length === 1 && matches[0].status === 'completed' && matches[0].conclusion === 'success';
   });

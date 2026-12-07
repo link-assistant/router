@@ -43,19 +43,46 @@ export function publicationCandidates(releases, mergedTags, exactTag) {
     .sort((left, right) => compareVersionTags(right.tag_name, left.tag_name));
 }
 
+function completedEntry(entries, name) {
+  const matching = entries.filter(entry => entry.name === name);
+  return matching.length === 1 && matching[0].status === 'completed' ? matching[0] : undefined;
+}
+
+function verifiedArtifactReceipt(jobs) {
+  const provenance = completedEntry(jobs, 'Verify published release provenance');
+  const lifecycle = completedEntry(jobs, 'Verify macOS client lifecycle');
+  if (provenance?.conclusion !== 'success') return false;
+  const policy = 'Record disabled macOS lifecycle policy';
+  const provenanceSteps = provenance.steps ?? [];
+  if (provenanceSteps.some(step => step.name === policy)) {
+    return completedEntry(provenanceSteps, policy)?.conclusion === 'success' && lifecycle?.conclusion === 'skipped';
+  }
+  if (lifecycle?.conclusion !== 'success') return false;
+  const steps = lifecycle.steps ?? [];
+  const result = name => completedEntry(steps, name)?.conclusion;
+  const remote = 'Exercise shipped host CLI against the forwarded router';
+  const configuration = 'Check remote macOS lifecycle configuration';
+  if (!steps.some(step => step.name === configuration)) return result(remote) === 'success';
+  const remoteResult = result(remote);
+  return result('Download and verify the published darwin-arm64 asset') === 'success' &&
+    result('Exercise shipped host CLI against the local fixture') === 'success' &&
+    result(configuration) === 'success' &&
+    (remoteResult === 'success' || remoteResult === 'skipped') &&
+    result('Forward the remote router to a localhost port') === remoteResult;
+}
+
 export function recoveryMode({ candidate, jobs = [], taggedRun, hasRegistryRun, now = Date.now() }) {
   if (!candidate.missing.length) return 'complete';
   if (taggedRun && taggedRun.status !== 'completed') return 'pending';
   if (hasRegistryRun) return 'pending';
-  const recorded = name => jobs.some(job => job.name === name && job.status === 'completed' && job.conclusion === 'success');
-  if (taggedRun && retryableRunResults.has(taggedRun.conclusion) && !recorded(finalJob)) {
+  const finalized = completedEntry(jobs, finalJob)?.conclusion === 'success';
+  if (taggedRun && retryableRunResults.has(taggedRun.conclusion) && !finalized) {
     if (taggedRun.run_attempt > maximumAttempts) return 'exhausted';
     // GitHub only keeps a run eligible for rerun for 30 days.
     const age = now - Date.parse(taggedRun.created_at);
     if (!Number.isFinite(age) || age < 30 * 24 * 60 * 60_000) return 'rerun';
   }
-  if (candidate.assetsComplete && candidate.ghcr && taggedRun &&
-      recorded('Verify published release provenance') && recorded('Verify macOS client lifecycle')) {
+  if (candidate.assetsComplete && candidate.ghcr && taggedRun && verifiedArtifactReceipt(jobs)) {
     return 'retry-registries';
   }
   return 'publish';

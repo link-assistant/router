@@ -202,6 +202,27 @@ class Distributions(unittest.TestCase):
                 with self.subTest(name=name, result=result), self.assertRaises(ValueError):
                     verify({**skipped, name: result})
 
+    def test_retry_requires_a_successful_policy_receipt_for_the_disabled_lifecycle(self):
+        repository, version, commit = 'link-assistant/router', '1.18.2', 'commit'
+        record = {
+            'head_sha': commit, 'path': '.github/workflows/release.yml',
+            'repository': {'full_name': repository}, 'head_branch': f'v{version}', 'event': 'workflow_dispatch',
+        }
+        receipt = {'name': 'Record disabled macOS lifecycle policy', 'conclusion': 'success'}
+        provenance = {'name': 'Verify published release provenance', 'conclusion': 'success', 'steps': [receipt]}
+        lifecycle = {'name': 'Verify macOS client lifecycle', 'conclusion': 'skipped'}
+        retry.validate_run(record, [provenance, lifecycle], repository, version, commit)
+        for jobs in [
+            [provenance], [provenance, lifecycle, lifecycle],
+            [{**provenance, 'conclusion': 'failure'}, lifecycle],
+            [{**provenance, 'steps': []}, lifecycle],
+            [{**provenance, 'steps': [receipt, receipt]}, lifecycle],
+            [{**provenance, 'steps': [{**receipt, 'conclusion': 'cancelled'}]}, lifecycle],
+            *([provenance, {**lifecycle, 'conclusion': result}] for result in ('success', 'failure', 'cancelled', None)),
+        ]:
+            with self.subTest(jobs=jobs), self.assertRaises(ValueError):
+                retry.validate_run(record, jobs, repository, version, commit)
+
     def test_workflow_supports_existing_assets_and_exact_hash_checks(self):
         workflow = (ROOT/'.github/workflows/release.yml').read_text()
         self.assertTrue('prepare-registry-retry:' in workflow, "missing retry job")

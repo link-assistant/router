@@ -65,8 +65,9 @@ curl -s "https://crates.io/api/v1/crates/YOUR_CRATE_NAME" | jq
 Open **Reconcile unfinished releases** in the run summary. The controller checks
 the newest affected tag against the exact GitHub release page, its published
 assets, and the public registries. If a tagged job fails after staging, recovery
-reruns its failed jobs. If provenance and macOS verification already passed and
-only registry delivery is incomplete, recovery dispatches a registry-only retry.
+reruns its failed jobs. If provenance and the applicable lifecycle receipt
+are recorded and only registry delivery is incomplete, recovery dispatches a
+[registry-only retry](registry-publishers.md#retry-an-existing-release).
 The default-branch and scheduled runs also reconcile interrupted publications.
 
 The controller reserves each attempt in [the publication tracking issue](https://github.com/link-assistant/router/issues/865)
@@ -100,116 +101,3 @@ stable promotion and copies the existing multi-platform GHCR image. If the
 mirror fails, its tracking issue links the exact run and shows the prerequisite.
 Scheduled reconciliation retries the mirror without rebuilding or republishing
 the core release.
-
-## Checks Were Cancelled After a Pull Request Update
-
-Each PR workflow keeps its checks for the newest event on that PR. When you
-push a new commit, GitHub cancels earlier checks in the same workflow and runs
-the checks for the new head. The four active JavaScript stages must pass for
-that head's merge commit before Rust starts. Main, tag, and scheduled releases
-keep their publication queues. [GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
-
-## Crates.io Publishing Fails
-
-### Symptom
-The "Publish to Crates.io" step fails with an error.
-
-### Common Errors
-
-#### "please provide a non-empty token" or authentication errors
-Check the approved crates.io Trusted Publishing configuration and the
-`Exchange crates.io identity before testing its publish scope` step.
-The approved [fallback](registry-publishers.md#bootstrap) requires both an
-explicit repository variable and a scoped recovery token.
-
-#### "already uploaded" or "already exists"
-The publisher handles an existing exact version. The release still
-requires the post-publication registry and anonymous installation checks.
-
-### Reference
-- [browser-commander Issue #33](https://github.com/link-foundation/browser-commander/issues/33)
-- [Cargo Publishing Documentation](https://doc.rust-lang.org/cargo/reference/publishing.html)
-
----
-
-## Secret Configuration Issues
-
-See [registry publisher bootstrap](registry-publishers.md#bootstrap) for
-account permissions, OIDC identity, and container credentials. Keep the
-credentials scoped to the publishing jobs. The registry preflight reports
-the outcome of each probe without printing tokens.
-
-The release job reports any missing remote macOS QA secret names in its summary.
-With incomplete QA credentials it runs the shipped-binary checks against the
-local fixture and skips the remote steps. If both remote steps are enabled
-and either fails, inspect the SSH and lifecycle step logs. See the [macOS
-lifecycle verification](../testing-tiers.md#macos-release-lifecycle).
-
-### Reference
-- [GitHub Actions Secrets Documentation](https://docs.github.com/actions/security-guides/using-secrets-in-github-actions)
-
----
-
-## Multi-Language Repository Issues
-
-### Symptom
-Scripts fail to find `Cargo.toml` or run in the wrong directory.
-
-### Solution
-This template auto-detects the repository structure:
-- **Single-language:** `Cargo.toml` in repository root
-- **Multi-language:** `Cargo.toml` in `rust/` subfolder
-
-If auto-detection fails, you can explicitly configure the Rust root:
-```bash
-# Via environment variable
-RUST_ROOT=rust rust-script scripts/publish-crate.rs
-
-# Via CLI argument
-rust-script scripts/publish-crate.rs --rust-root rust
-```
-
-### Workflow Configuration
-For multi-language repos, ensure your workflow has the correct `working-directory`:
-```yaml
-defaults:
-  run:
-    working-directory: rust
-
-steps:
-  - name: Publish to Crates.io
-    working-directory: .  # Override for scripts that handle paths themselves
-    run: rust-script rust/scripts/publish-crate.rs
-```
-
-### Reference
-- [browser-commander Issue #31](https://github.com/link-foundation/browser-commander/issues/31)
-
----
-
-## General Debugging Tips
-
-### 1. Check Job Dependencies
-View the workflow graph in GitHub Actions to see which jobs depend on which.
-
-### 2. Download Full Logs
-```bash
-gh run view <run-id> --repo owner/repo --log > ci-logs.txt
-```
-
-### 3. Enable Debug Logging
-Add this secret to enable debug logging:
-- Name: `ACTIONS_STEP_DEBUG`
-- Value: `true`
-
-### 4. Check crates.io Status
-Sometimes crates.io has issues. Check: https://status.crates.io/
-
-### 5. Verify Package Locally
-Before pushing, verify your package builds and passes checks:
-```bash
-cargo fmt --all -- --check
-cargo clippy --all-targets --all-features
-cargo test --all-features
-cargo package --list
-```

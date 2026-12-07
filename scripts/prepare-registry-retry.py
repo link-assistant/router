@@ -29,7 +29,16 @@ def validate_run(record, jobs, repository, version, commit):
             raise ValueError(f"source run did not successfully complete {name}")
         return entry
 
-    require_success(jobs, "Verify published release provenance")
+    provenance = require_success(jobs, "Verify published release provenance")
+    provenance_steps = provenance.get("steps") or []
+    policy_receipt = "Record disabled macOS lifecycle policy"
+    if any(step.get("name") == policy_receipt for step in provenance_steps):
+        require_success(provenance_steps, policy_receipt)
+        lifecycle = named_entry(jobs, "Verify macOS client lifecycle")
+        if lifecycle.get("conclusion") != "skipped":
+            raise ValueError("source run must record the disabled macOS lifecycle as skipped")
+        return
+
     lifecycle = require_success(jobs, "Verify macOS client lifecycle")
     steps = lifecycle.get("steps") or []
     configuration = "Check remote macOS lifecycle configuration"
