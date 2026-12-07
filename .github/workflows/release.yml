@@ -48,8 +48,8 @@ on:
         type: string
 
 concurrency:
-  # Supersede PR candidates while retaining the per-ref queue for release writes.
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A PR event and a release event must never resolve to the same group.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
   queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
 
