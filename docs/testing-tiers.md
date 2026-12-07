@@ -259,16 +259,21 @@ also runs in that workflow, so a release can show it proven without a Mac.
 
 ### macOS release lifecycle
 
-The tagged release verifies the downloaded arm64 archive's checksum and runs
-its shipped commands on macOS. A mandatory local fixture checks setup,
-reachability and removal for Codex, Claude Code, OpenCode, Qwen Code and Agent.
+CI tests run on Linux. The tagged release builds both macOS architectures and
+verifies their asset checksums and provenance from Linux. The macOS lifecycle
+test job is disabled. Its retained fixture tests setup, reachability and
+removal for Codex, Claude Code, OpenCode, Qwen Code and Agent on macOS.
 The OpenCode wrapper launches a repository-owned fixture with its minted run
 token and generated configuration. Vendor binaries stay out of the release
-test's executable search path. Pull requests exercise the same fixture
-with the binaries from the native test build.
+test's executable search path. Use the retained test with a native macOS build
+or an extracted macOS release package.
 
-Set all five Actions secrets to also exercise the shipped commands against
-a dedicated QA Router over an SSH-forwarded localhost port.
+```sh
+ROUTER_LIFECYCLE_TEST_PACKAGE=/path/to/package node --test scripts/test/release-macos-lifecycle.test.mjs
+```
+
+The retained workflow defines five settings for exercising the shipped
+commands against a dedicated QA Router over an SSH-forwarded localhost port.
 
 | Secret | Value |
 | --- | --- |
@@ -282,11 +287,10 @@ Use a dedicated QA deployment with healthy models for each client dialect.
 The doctor commands each make one bounded inference request. The workflow
 uses isolated configuration roots, revokes the setup credentials and puts a
 one-hour expiry on every credential it requests. If any secret is missing or
-blank, the workflow reports the missing names and skips the remote steps.
-With all five secrets present, SSH and live lifecycle failures block
-publication. Registry retries require the exact tagged source run's successful
-macOS verification and provenance, with an explicit remote skip accepted
-after the shipped commands pass the local fixture.
+blank, its credential checker reports the missing names. Registry retries
+require successful provenance on the exact tagged run. Current runs also
+record that the macOS job was disabled. Historical runs must satisfy the
+macOS lifecycle policy embedded in their immutable tag.
 
 A downstream can then drop its copies of these areas and keep only the
 assertions that are its own: SSH tunnels, its entitlement choices, and its
@@ -304,8 +308,8 @@ workflows with the triggers listed below.
 | Claude Code feature matrix (`rust/tests/claude_code_feature_matrix_test.rs`) | Vision, PDFs, citations, thinking, structured outputs, server tools and beta headers pass through the native surface and are translated or refused cleanly on the Codex bridge (#675) | `cargo test --test claude_code_feature_matrix_test` | every change |
 | Benchmarks (`rust/benches/hot_paths.rs`) | Flags median regressions over 25% in SSE translation, request translation or token validation by comparing the before and after revisions of a relevant `main` push on the same runner. Benchmark failures are visible in their own workflow and publication proceeds independently. | `cargo bench --bench hot_paths -- --save-baseline before`, change, `cargo bench --bench hot_paths -- --save-baseline after`, then `rust-script scripts/compare-benchmarks.rs before after` | `benchmarks.yml` |
 | Mutation testing (`.cargo/mutants.toml`) | Tests notice changes to token validation and reservations, the SSRF guard, authentication, credential handling, budget settlement and log redaction (#672) | `cargo install cargo-mutants --locked`, then use the single-file configuration below | `mutants.yml`: changed lines on pull requests (eight shards), every listed module nightly (sixteen shards) |
-| Soak (`rust/tests/soak_test.rs`, ignored) | Streamed, translated, unary and client-abandoned requests leave resident memory and live tasks bounded, with no reservation open; Linux also checks open descriptors (#672, #705) | `SOAK_SECONDS=60 cargo test --release --test soak_test -- --ignored --nocapture` | `soak.yml`: Linux and macOS, one minute on pull requests, ten nightly; diagnostics uploaded even on failure |
-| macOS Keychain (`rust/tests/macos_keychain_test.rs`) | Router finds `Claude Code-credentials` and its `CLAUDE_CONFIG_DIR`-scoped entry in a real keychain, and prefers it to a stale credentials file (#674) | on macOS, against a throwaway keychain seeded as `macos-keychain.yml` does, with `ROUTER_TEST_KEYCHAIN=1` | `macos-keychain.yml` |
+| Soak (`rust/tests/soak_test.rs`, ignored) | Streamed, translated, unary and client-abandoned requests leave resident memory and live tasks bounded, with no reservation open; Linux also checks open descriptors (#672, #705) | `SOAK_SECONDS=60 cargo test --release --test soak_test -- --ignored --nocapture` | `soak.yml`: Linux, one minute on pull requests, ten nightly; diagnostics uploaded even on failure |
+| macOS Keychain (`rust/tests/macos_keychain_test.rs`) | Router finds `Claude Code-credentials` and its `CLAUDE_CONFIG_DIR`-scoped entry in a real keychain, and prefers it to a stale credentials file (#674) | on macOS, against a throwaway keychain seeded as `macos-keychain.yml` does, with `ROUTER_TEST_KEYCHAIN=1` | Disabled |
 | Upgrade matrix (`scripts/upgrade-matrix.sh`, `rust/tests/upgrade_fixture_test.rs`) | A data directory written by each of the last three releases (capped, admin and revoked tokens, a provider with an encrypted key, a server profile) is listed, served and extended unchanged by the new build (#673) | `cargo test --test upgrade_fixture_test`, or `scripts/upgrade-matrix.sh download v1.15.3 /tmp/old`, `seed /tmp/old/router /tmp/state`, `verify target/debug/router /tmp/state` | `upgrade-matrix.yml` |
 
 For one module, generate a fresh configuration with
@@ -352,6 +356,10 @@ and a fake API key); regenerate it with
 `scripts/upgrade-matrix.sh fixture <released router> rust/tests/fixtures/upgrade/<version>`.
 
 ## In CI
+
+Linux runs the automated test workflows, including Rust, bindings, soak and
+both Linux Nix architectures. Windows and macOS-specific tests and the
+Darwin flake outputs remain available locally.
 
 Tier 4 runs from `.github/workflows/live-tier.yml`, on `workflow_dispatch` only,
 and reads its credentials from repository secrets. It deliberately does not run

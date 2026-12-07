@@ -1,0 +1,12 @@
+Attempt 1 for fbd77a3e1bcd3789a26924f75e295e1434a7c4da
+https://github.com/link-assistant/router/actions/runs/47840965376/attempts/1
+
+Windows job 146852847141
+48353: 2026-12-07T18:17:43.2056075Z test account_policies::an_initial_policy_cooldown_wait_consumes_the_retry_round ... ok
+48406: 2026-12-07T18:17:53.0190621Z test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.33s
+103964: 2026-12-07T18:20:14.3530877Z ##[error]The operation was canceled.
+
+Completed attempt jobs recorded JavaScript aggregate success at 17:14:26 UTC,
+coverage success at 18:07:49 UTC and Linux test success at 18:09:07 UTC.
+macOS job 146852847305 was cancelled with an empty step list and no runner name.
+The attempt was marked completed with conclusion cancelled at 18:20:22 UTC.

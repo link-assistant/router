@@ -1,9 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { REQUIRED_CODE_JOBS } from './ci-previous-head.mjs';
+import { requiredCodeJobNames } from './ci-previous-head.mjs';
 
 const requiredJobs = [
-  ...REQUIRED_CODE_JOBS,
   'scope / Select checks from the event diff',
   'Tunnel Image Smoke Test',
   'Dependency Audit',
@@ -86,7 +85,8 @@ export function readDeliveryRuns(api, repository, source) {
     // Rerunning failed jobs carries successful siblings forward. Keep one
     // generation per job and never borrow records from a later run attempt.
     const jobs = latestJobs(readPages(api, `${actions}/runs/${run.id}/jobs?filter=all&per_page=100`, 'jobs'), run);
-    const required = run.event === 'push' ? [...requiredJobs, 'Detect Changes'] : requiredJobs;
+    const required = [...requiredCodeJobNames(jobs), ...requiredJobs];
+    if (run.event === 'push') required.push('Detect Changes');
     receipt.without_successful_jobs = required.filter(name => !successfulJob(jobs, name, source));
     if (!releaseDecisions.some(name => successfulJob(jobs, name, source))) {
       receipt.without_successful_jobs.push('Auto Release or Instant Release');

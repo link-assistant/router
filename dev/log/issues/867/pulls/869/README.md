@@ -8,6 +8,7 @@ Issue [#867](https://github.com/link-assistant/router/issues/867) was opened on 
 - [Exact merged-source delivery artifact](github/failing-delivery-state.json)
 - [Exact public registry observations](github/public-registry-observations.tsv)
 - [Maintainer follow-up on cancelling superseded PR runs](github/maintainer-feedback-7476128329.json)
+- [Maintainer follow-up on Linux-only CI testing](github/maintainer-feedback-7491781473.json)
 
 The local case folder contains 32 historical GitHub attempt ZIPs, subsequent branch verification archives, failed-log exports, REST job inventories, the maintainer's screenshot, and the original template archives and recursive trees. Raw archives and live receipts are ignored by Git to keep binaries, repeated job output, and post-publication receipts out of the source commit. The tracked excerpts retain their original line numbers. Some exported fields were shortened or redacted during credential sanitization. Use the linked Actions run to obtain its exact head and the original job output. Archive receipts record the size and SHA-256 at download time. GitHub can regenerate its log ZIPs, and sanitized copies can also have different bytes. The archived runs establish historical facts. PR verification needs separate receipts for each tested revision.
 

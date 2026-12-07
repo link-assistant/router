@@ -31,3 +31,4 @@ run	attempt	workflow	ref	sha_summary	created	conclusion	url
 47772772473	1	Secret scan	issue-867-f381011b63fb	7b3…c86	2026-12-07T07:33:28Z	success	https://github.com/link-assistant/router/actions/runs/47772772473
 47772772635	1	Workflow policy	issue-867-f381011b63fb	7b3…c86	2026-12-07T07:33:28Z	success	https://github.com/link-assistant/router/actions/runs/47772772635
 47772772746	1	CI/CD Pipeline	issue-867-f381011b63fb	7b3…c86	2026-12-07T07:33:28Z	success	https://github.com/link-assistant/router/actions/runs/47772772746
+47840965376	1	CI/CD Pipeline	issue-867-f381011b63fb	fbd…4da	2026-12-07T14:21:44Z	cancelled	https://github.com/link-assistant/router/actions/runs/47840965376

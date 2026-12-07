@@ -98,7 +98,8 @@ gh workflow run release.yml --repo link-assistant/router --ref "v${RELEASE_VERSI
   -f release_mode=publish -f bump_type=patch
 ```
 
-If the tagged run already passed provenance and macOS verification, use the
+If the tagged run already passed provenance and recorded its applicable
+macOS lifecycle policy, use the
 [registry-only retry](registry-publishers.md#retry-an-existing-release) with its
 run ID. Both recovery modes preserve the tagged source.
 
@@ -140,11 +141,10 @@ account permissions, OIDC identity, and container credentials. Keep the
 credentials scoped to the publishing jobs. The registry preflight reports
 the outcome of each probe without printing tokens.
 
-The release job reports any missing remote macOS QA secret names in its summary.
-With incomplete QA credentials it runs the shipped-binary checks against the
-local fixture and skips the remote steps. If both remote steps are enabled
-and either fails, inspect the SSH and lifecycle step logs. See the [macOS
-lifecycle verification](../testing-tiers.md#macos-release-lifecycle).
+For historical releases that ran the macOS lifecycle job, its summary records
+any missing remote QA secret names. If SSH or the remote test failed, inspect
+the corresponding step logs. Current CI retains the disabled job and the
+locally runnable fixture. [macOS lifecycle verification](../testing-tiers.md#macos-release-lifecycle)
 
 ### Reference
 - [GitHub Actions Secrets Documentation](https://docs.github.com/actions/security-guides/using-secrets-in-github-actions)

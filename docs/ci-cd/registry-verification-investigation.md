@@ -10,8 +10,8 @@ This investigation reviewed `main` at
 `48ec95c4fbcc1f036a7910b566344a6207328250`, the `v1.31.0` tag commit
 `4ad843299fe8de652c28422bbbde1ac210eb43fc`, and the then-open PR #861 head
 `abb44cf4ca61e9ba9b6e1d55f7fbb3bd8773a884`. The proposals below are the
-outcome of the investigation. The workflows still implement the current
-behavior described here.
+outcome of the investigation. The workflow descriptions below refer to that
+snapshot. [Current release and retry policy](registry-publishers.md)
 
 ## What each check establishes
 

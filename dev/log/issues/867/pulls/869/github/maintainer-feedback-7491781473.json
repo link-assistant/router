@@ -1,0 +1,7 @@
+{
+  "id": 7491781473,
+  "html_url": "https://github.com/link-assistant/router/pull/869#issuecomment-7491781473",
+  "created_at": "2026-12-07T18:19:46Z",
+  "author": "konard",
+  "body": "We need to permanently disable all windows and macOS tests (keeping them in code). That is required to speed up our development cycle."
+}

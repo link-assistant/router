@@ -83,7 +83,7 @@ jobs:
   pr-macos-keychain:
     name: macOS Keychain
     needs: [scope]
-    if: ${{ github.event_name == 'pull_request' && toJSON(github.event.pull_request.draft) == 'false' && needs.scope.result == 'success' && fromJSON(needs.scope.outputs.profiles)['macos-keychain.yml'] == true }}
+    if: ${{ false }}
     uses: ./.github/workflows/macos-keychain.yml # zizmor: ignore[self-repository]
     with:
       pr-selected: true
