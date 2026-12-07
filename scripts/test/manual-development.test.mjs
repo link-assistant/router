@@ -407,15 +407,15 @@ test('registry preflight distinguishes push access from empty upload cleanup', a
     return validateRegistryCredentials(env, (input, options) => {
       const url = new URL(input);
       calls.push([url.hostname, url.pathname, options.method]);
-      if (url.pathname === '/token' || url.hostname === 'auth.docker.io') return Response.json({ token: 'fixture-scope' });
+      assert.equal(url.hostname, 'ghcr.io');
+      if (url.pathname === '/token') return Response.json({ token: 'fixture-scope' });
       if (url.pathname.endsWith('/manifests/latest')) return new Response();
       if (options.method === 'POST') {
         return new Response(null, {
           status: postStatus,
-          headers: { location: url.hostname === 'ghcr.io' ? ghcrLocation : '/v2/owner/router/blobs/uploads/fixture' },
+          headers: { location: ghcrLocation },
         });
       }
-      assert.equal(url.hostname, 'registry-1.docker.io');
       assert.equal(options.method, 'DELETE');
       return new Response(null, {
         status: 401,
@@ -423,16 +423,17 @@ test('registry preflight distinguishes push access from empty upload cleanup', a
       });
     });
   }
-  const verified = await probe(202, '/opaque/fixture');
-  assert.match(verified.find(check => check.name === 'Docker Hub').detail, /Cleanup returned HTTP 401 and requested delete permission for the current image/);
+  const verified = await probe(202, '/v2/owner/router/blobs/uploads/fixture');
+  assert.match(verified.find(check => check.name === 'GHCR').detail, /Cleanup returned HTTP 401 and requested delete permission for the current image/);
   assert.doesNotMatch(JSON.stringify(verified), /sensitive|repository:owner\/router/);
-  assert.match(verified.find(check => check.name === 'GHCR').detail, /outside the current image upload path/);
-  assert.equal(verified.filter(check => ['Docker Hub', 'GHCR'].includes(check.name) && check.verdict === 'verified').length, 2);
+  const opaque = await probe(202, '/opaque/fixture');
+  assert.match(opaque.find(check => check.name === 'GHCR').detail, /outside the current image upload path/);
+  assert.equal(verified.find(check => check.name === 'GHCR').verdict, 'verified');
   assert.deepEqual(calls.filter(([, , method]) => method === 'DELETE'), [
-    ['registry-1.docker.io', '/v2/owner/router/blobs/uploads/fixture', 'DELETE'],
+    ['ghcr.io', '/v2/owner/router/blobs/uploads/fixture', 'DELETE'],
   ]);
   const denied = await probe(403, 'https://other.example/upload/fixture');
-  assert.equal(denied.filter(check => ['Docker Hub', 'GHCR'].includes(check.name) && check.verdict === 'denied').length, 2);
+  assert.equal(denied.find(check => check.name === 'GHCR').verdict, 'denied');
   const offOrigin = (await probe(202, 'https://other.example/upload/fixture')).find(check => check.name === 'GHCR');
   assert.equal(offOrigin.verdict, 'unknown');
   assert.match(offOrigin.detail, /outside its authenticated origin/);
@@ -474,10 +475,8 @@ test('release verification explains when missing assets require a retry or a new
     const missing = verify('0');
     assert.equal(missing.status, 1, missing.stderr);
     assert.match(missing.stdout, /Release v1\.2\.3 has no uploaded assets/);
-    assert.match(missing.stdout, /If the tagged audit passes, confirm npm and PyPI trusted publishing and Docker Hub and GHCR access/);
-    assert.match(missing.stdout, /gh workflow run release\.yml --repo link-assistant\/router --ref v1\.2\.3 -f release_mode=publish/);
-    assert.match(missing.stdout, /If the immutable tag fails its audit, fix the dependency on main and publish a new audited version/);
-    assert.match(missing.stdout, /rerun Verify GitHub Releases on main/);
+    assert.match(missing.stdout, /Reconcile unfinished releases job starts automatic recovery/);
+    assert.match(missing.stdout, /If the immutable tag fails its audit, fix the dependency on main/);
     assert.ok(!fs.existsSync(path.join(directory, 'published')));
 
     const available = verify('2');

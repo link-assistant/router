@@ -6,10 +6,51 @@ const checkout = {
 };
 
 const scheduledChecks = {
-  'delivery.yml': ['delivery'],
-  'verify-releases.yml': ['verify-github-releases', 'verify-release-provenance'],
+  'delivery.yml': ['delivery', 'reconcile-publication'],
+  'verify-releases.yml': ['verify-github-releases', 'verify-release-provenance', 'reconcile-publication'],
   'fuzz.yml': ['fuzz'],
 };
+
+// These two helpers do not build, run native tools or consume workflow
+// artifacts. The caller retains the full release gate. Audit the fixed
+// dispatch boundary and immutable helper checkout for independent recovery.
+export function auditReleaseHelper(name, workflow) {
+  const mirror = name === 'release-dockerhub.yml';
+  const id = mirror ? 'mirror' : 'reconcile';
+  const job = workflow.jobs?.[id];
+  if (!job || !isDeepStrictEqual(Object.keys(workflow.jobs), [id]) ||
+      !isDeepStrictEqual(workflow.permissions, {}) ||
+      !isDeepStrictEqual(Object.keys(workflow.on ?? {}).sort(), ['workflow_call', mirror ? 'workflow_dispatch' : 'workflow_run']) ||
+      job['runs-on'] !== 'ubuntu-24.04' || job['timeout-minutes'] !== (mirror ? 20 : 10) ||
+      !isDeepStrictEqual(job.concurrency, {
+        group: mirror ? 'release-dockerhub-channel' : 'release-recovery-controller',
+        'cancel-in-progress': false, queue: 'max',
+      }) ||
+      !isDeepStrictEqual(job.permissions, mirror ? { contents: 'read', 'id-token': 'write', issues: 'write' } :
+        { actions: 'write', contents: 'write', issues: 'write' }) ||
+      job.if !== (mirror
+        ? "github.repository == 'link-assistant/router' && (github.ref == 'refs/heads/main' || github.ref == format('refs/tags/v{0}', inputs.version))"
+        : "github.repository == 'link-assistant/router' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.head_branch, 'v') && github.event.workflow_run.conclusion != 'success'))")) return false;
+  const actions = (job.steps ?? []).filter(step => step.uses).map(step => step.uses);
+  const scripts = (job.steps ?? []).filter(step => step.run).map(step => step.run);
+  const checkoutStep = job.steps?.[0];
+  if (!isDeepStrictEqual(actions, mirror
+    ? [checkout.uses, 'docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550']
+    : [checkout.uses]) || checkoutStep?.with?.ref !== '${{ github.sha }}' ||
+      checkoutStep.with['persist-credentials'] !== false || checkoutStep.with.repository ||
+      checkoutStep.with['sparse-checkout-cone-mode'] !== false) return false;
+  if (!mirror) {
+    return isDeepStrictEqual(workflow.on.workflow_run, { workflows: ['CI/CD Pipeline'], types: ['completed'] }) &&
+      isDeepStrictEqual(scripts, ['node scripts/reconcile-release-publication.mjs']) &&
+      isDeepStrictEqual(job.steps[1].env, { GH_TOKEN: '${{ github.token }}', TRIGGER_RUN: '${{ github.event.workflow_run.id }}' });
+  }
+  return isDeepStrictEqual(scripts.slice(0, -1), [
+    'node scripts/report-dockerhub-release.mjs verify', 'node scripts/dockerhub-auth.mjs',
+    'bash scripts/mirror-dockerhub-release.sh',
+  ]) && job.steps.every(step => step['continue-on-error'] === true) &&
+    scripts.at(-1)?.includes('node scripts/report-dockerhub-release.mjs "$status"') &&
+    !/\b(?:cargo|rustc|rust-script|clippy-driver|curl|wget)\b/.test(scripts.at(-1));
+}
 
 // These terminal jobs inspect hosted job results even when the gate fails.
 // Match their entire job spec so the exception cannot admit a Rust command,

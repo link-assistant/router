@@ -9,6 +9,10 @@ fn main() {
         .expect("failed to read .github/workflows/release.yml");
     let reconciliation = fs::read_to_string(".github/workflows/verify-releases.yml")
         .expect("failed to read .github/workflows/verify-releases.yml");
+    let mirror = fs::read_to_string(".github/workflows/release-dockerhub.yml")
+        .expect("failed to read the Docker Hub mirror workflow");
+    let recovery = fs::read_to_string(".github/workflows/release-recovery.yml")
+        .expect("failed to read the release recovery workflow");
     let cargo_tool_installer = fs::read_to_string("scripts/install-ci-cargo-tool.sh")
         .expect("failed to read scripts/install-ci-cargo-tool.sh");
 
@@ -19,7 +23,6 @@ fn main() {
         "publish-docker-manifests:",
         "packages: write",
         "CARGO_REGISTRY_TOKEN: ${{ steps.crates-io-auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN || secrets.CARGO_TOKEN }}",
-        "DOCKERHUB_IMAGE: konard/link-assistant-router",
         "rust-script scripts/wait-for-crate.rs",
         "bash scripts/install-ci-cargo-tool.sh rust-script",
         "bash scripts/install-ci-cargo-tool.sh cargo-audit",
@@ -65,7 +68,7 @@ fn main() {
         "subject-path: dist/*",
         "provenance: mode=max",
         "sbom: true",
-        "rust-script scripts/upload-release-assets.rs",
+        "node scripts/upload-release-asset-group.mjs upload dist",
         "gh attestation verify",
         "Verify tag and package version",
         "gh release view \"v${RELEASE_VERSION}\"",
@@ -82,12 +85,7 @@ fn main() {
         "bash scripts/verify-ghcr-visibility.sh",
         "GHCR_IMAGE: ghcr.io/link-assistant/router",
         "org.opencontainers.image.source=https://github.com/link-assistant/router",
-        "username: ${{ steps.dockerhub-auth.outputs.username }}",
-        "password: ${{ steps.dockerhub-auth.outputs.password }}",
-        "DOCKERHUB_OIDC_CONNECTIONID: ${{ vars.DOCKERHUB_OIDC_CONNECTIONID }}",
-        "node .router-ci-tools/scripts/dockerhub-auth.mjs",
         "ghcr.io/${{ github.repository }}",
-        "${{ env.DOCKERHUB_IMAGE }}",
         "labels: ${{ steps.image-labels.outputs.labels }}",
         "grep -v '^org.opencontainers.image.revision='",
         "needs: [javascript, release-javascript, resolve-release-source, create-github-release]",
@@ -119,10 +117,15 @@ fn main() {
         failures.push("Docker build and manifest jobs must grant packages: write".to_string());
     }
 
-    if count_occurrences(&workflow, "docker/login-action@") < 4 {
-        failures.push(
-            "Docker build and manifest jobs must both log in to GHCR and Docker Hub".to_string(),
-        );
+    if count_occurrences(&workflow, "docker/login-action@") != 3
+        || count_occurrences(&mirror, "docker/login-action@") != 1
+        || workflow.contains("id: dockerhub-auth")
+        || !mirror.contains("DOCKERHUB_IMAGE: konard/link-assistant-router")
+        || !mirror.contains("password: ${{ steps.dockerhub-auth.outputs.password }}")
+        || !workflow.contains("needs: [javascript, resolve-release-source, finalize-release]")
+        || !workflow.contains("needs.finalize-release.result == 'success'")
+    {
+        failures.push("GHCR must publish independently and Docker Hub must mirror after stable promotion".to_string());
     }
 
     if count_occurrences(&workflow, "docker/build-push-action@") != 1 {
@@ -139,6 +142,8 @@ fn main() {
     for line in workflow
         .lines()
         .chain(reconciliation.lines())
+        .chain(mirror.lines())
+        .chain(recovery.lines())
         .chain(artifact_downloader.lines())
         .map(|line| line.trim_start().trim_start_matches("- "))
         .filter_map(|line| line.strip_prefix("uses:"))
@@ -248,7 +253,7 @@ fn main() {
     }
 
     if count_occurrences(&workflow, "docker buildx imagetools create") != 2 {
-        failures.push("both registries must receive one merged runtime manifest".to_string());
+        failures.push("GHCR must receive a versioned runtime manifest with a guarded latest update".to_string());
     }
 
     if count_occurrences(&workflow, "rust-script scripts/check-docker-platforms.rs") != 1 {

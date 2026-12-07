@@ -66,7 +66,7 @@ export async function verifyPublicCrate(version, readCrate = readPublicCrate) {
 
 export async function confirmTaggedRelease({
   repository, runId, version, sha, readGitHub, readCrate,
-  now = Date.now, wait = sleep, report = console.log,
+  now = Date.now, wait = sleep, report = console.log, waitForRecovery = false,
 }) {
   const tag = `v${version}`;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || !/^[1-9]\d*$/.test(runId) ||
@@ -78,6 +78,8 @@ export async function confirmTaggedRelease({
   const deadline = now() + waitMs;
   let lastStatus;
   let readErrors = 0;
+  let failedAttempt;
+  let recoveryDeadline;
   while (now() < deadline) {
     try {
       const run = await readGitHub(endpoint, true);
@@ -86,6 +88,17 @@ export async function confirmTaggedRelease({
         throw new Error(`The dispatch receipt does not identify a release.yml run for ${tag} at ${sha}`);
       }
       if (run.status === 'completed') {
+        const recoverable = waitForRecovery && Number.isSafeInteger(run.run_attempt) && run.run_attempt <= 3 &&
+          ['failure', 'timed_out', 'cancelled', 'stale', 'startup_failure'].includes(run.conclusion);
+        if (recoverable && failedAttempt !== run.run_attempt) {
+          failedAttempt = run.run_attempt;
+          recoveryDeadline = Math.min(now() + 10 * 60_000, deadline);
+          report(`Tagged attempt ${failedAttempt} for ${tag} concluded ${run.conclusion}. Waiting for automatic recovery of run ${runId}.`);
+        }
+        if (recoverable && now() < recoveryDeadline) {
+          await wait(Math.min(intervalMs, recoveryDeadline - now()));
+          continue;
+        }
         const jobs = await readJobs(readGitHub, endpoint);
         const ownJobs = jobs.filter(job => String(job.run_id) === runId && job.head_sha === sha);
         const failedJobs = ownJobs.filter(job => job.conclusion && !['success', 'skipped'].includes(job.conclusion));
@@ -132,7 +145,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     report(`[Tagged publishing run for v${version}](${link})`);
     await confirmTaggedRelease({
-      repository, runId, version, sha, report,
+      repository, runId, version, sha, report, waitForRecovery: true,
       readGitHub: (endpoint, waitForRun) => readJson(`${api}/${endpoint}`, 'GitHub publishing evidence', {
         Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`,
       }, waitForRun),

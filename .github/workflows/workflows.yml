@@ -218,6 +218,7 @@ jobs:
       - run: node scripts/check-workflow-budgets.mjs
       - run: node --test --test-concurrency=1 experiments/issue-852/*.test.mjs
       - run: node --test --test-concurrency=1 experiments/issue-857/*.test.mjs
+      - run: node --test --test-concurrency=1 experiments/issue-865/*.test.mjs
       - run: python3 experiments/issue-852/test-consolidate-evidence.py
         timeout-minutes: 1
       - run: node --test experiments/issue-760/report-scheduled-workflow.test.mjs

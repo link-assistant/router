@@ -62,34 +62,30 @@ curl -s "https://crates.io/api/v1/crates/YOUR_CRATE_NAME" | jq
 
 ## Tagged Publication Did Not Complete
 
-Open the tagged run linked from **Confirm tagged release completed publication**
-and inspect the earliest failed job. If the run failed at **Check release
-credentials before tagged packaging**, a registry owner can repair the exact
-publisher identity or permissions listed in the [preflight guide](registry-publishers.md#tagged-release-preflight).
-If the run failed at a build, audit, or publication job, use that job's diagnostic
-to decide whether the same tag is retryable. A fix to the source, lockfiles, or
-workflow committed in the tag requires a new release tag. The normal changelog
-release applies that fix and leaves the original tag and any staged assets intact.
+Open **Reconcile unfinished releases** in the run summary. The controller checks
+the newest affected tag against the exact GitHub release page, its published
+assets, and the public registries. If a tagged job fails after staging, recovery
+reruns its failed jobs. If provenance and macOS verification already passed and
+only registry delivery is incomplete, recovery dispatches a registry-only retry.
+The default-branch and scheduled runs also reconcile interrupted publications.
 
-For `v1.31.0`, the tagged run passed registry preflight and reached macOS
-packaging. The pinned tool installer reported `toolchain_args[@]: unbound
-variable` under macOS system Bash, leaving `cargo cyclonedx` unavailable. A rerun
-of that tag still uses the original installer. The corrected workflow needs a
-new patch release. [Failed macOS packaging job](https://github.com/link-assistant/router/actions/runs/47669656664/job/146168165387)
+The controller reserves each attempt in [the publication tracking issue](https://github.com/link-assistant/router/issues/865)
+before making a recovery request. The summary records the affected tag, its
+commit, the missing deliverables, and the recovery run. Three automatic
+attempts are allowed per tag. Exhaustion identifies the failed prerequisite.
+For an authorization error, correct the publisher identity or permissions in
+the [preflight guide](registry-publishers.md#tagged-release-preflight).
 
-When a run may still be active, check the exact run before dispatching again.
-After fixing a retryable failure that occurred before the verified assets were
-ready, set `RELEASE_VERSION` to the exact version and dispatch publication from
-its tag:
+The macOS system Bash installer defect in `v1.31.0` and `v1.31.1` requires a
+corrected patch from main. Recovery uses the reviewed fix and changelog
+fragment. Once the successor's core release is verified, the old prereleases
+show a link to it. Their tags and assets remain available. [Failed macOS packaging job](https://github.com/link-assistant/router/actions/runs/47669656664/job/146168165387)
 
-```bash
-gh workflow run release.yml --repo link-assistant/router --ref "v${RELEASE_VERSION}" \
-  -f release_mode=publish -f bump_type=patch
-```
-
-If the tagged run already passed provenance and macOS verification, use the
-[registry-only retry](registry-publishers.md#retry-an-existing-release) with its
-run ID. Both recovery modes preserve the tagged source.
+Docker Hub has its own status in the release summary. The mirror runs after
+stable promotion and copies the existing multi-platform GHCR image. If the
+mirror fails, its tracking issue links the exact run and shows the prerequisite.
+Scheduled reconciliation retries the mirror without rebuilding or republishing
+the core release.
 
 ## Crates.io Publishing Fails
 

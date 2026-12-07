@@ -135,7 +135,7 @@ test('all mutable release defaults have serialized, version-aware writers', () =
   assert.ok(source.includes('ref: ${{ github.sha }}\n          path: .router-ci-tools'));
 });
 
-test('the immutable manifest checkout retains authentication and channel helper imports', () => {
+test('the immutable GHCR manifest checkout retains its channel helper imports', () => {
   const parsed = spawnSync('ruby', ['-rjson', '-ryaml', '-e', 'puts JSON.generate(YAML.safe_load(STDIN.read))'], {
     input: workflow('release.yml'), encoding: 'utf8', timeout: 5000,
   });
@@ -154,15 +154,9 @@ test('the immutable manifest checkout retains authentication and channel helper 
   const missing = selection => [...required].filter(path => !selection.includes(path));
   const selection = checkout.with['sparse-checkout'].trim().split(/\s+/);
   assert.deepEqual(missing(selection), []);
-  // Either side of the actual merge conflict omits the other entry point's
-  // import closure. Exercise both incomplete predecessor selections.
-  for (const omitted of [
-    ['scripts/dockerhub-auth.mjs', 'scripts/registry-access.mjs'],
-    ['scripts/release-channels.mjs', 'scripts/select-stable-release.mjs'],
-  ]) {
-    assert.ok(omitted.every(path => required.has(path)));
-    assert.deepEqual(missing(selection.filter(path => !omitted.includes(path))), omitted);
-  }
+  const omitted = ['scripts/release-channels.mjs', 'scripts/select-stable-release.mjs'];
+  assert.ok(omitted.every(path => required.has(path)));
+  assert.deepEqual(missing(selection.filter(path => !omitted.includes(path))), omitted);
 });
 
 

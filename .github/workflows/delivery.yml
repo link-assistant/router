@@ -78,9 +78,19 @@ jobs:
         if: steps.verify.outputs.observation == 'delivered'
         run: echo "Delivery verified for $GITHUB_SHA"
 
+  reconcile-publication:
+    name: Reconcile unfinished releases
+    needs: [javascript]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (github.ref == 'refs/heads/main'))
+    uses: ./.github/workflows/release-recovery.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+
   report-schedule:
     name: Report scheduled result
-    needs: [javascript, delivery]
+    needs: [javascript, delivery, reconcile-publication]
     if: ${{ !cancelled() && github.event_name == 'schedule' && github.ref_name == github.event.repository.default_branch }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

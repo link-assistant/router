@@ -1,16 +1,9 @@
 #!/usr/bin/env rust-script
 //! Check if a release is needed based on changelog fragments and version state
 //!
-//! This script checks:
-//! 1. If there are changelog fragments to process
-//! 2. If the current version has already been published to crates.io
-//! 3. If the matching Docker Hub image tag and GitHub release exist
-//!
-//! IMPORTANT: This script checks external release artifacts, NOT git tags.
-//! This is critical because:
-//! - Git tags can exist without the package being published
-//! - GitHub releases create tags but do not publish to crates.io or Docker Hub
-//! - A crates.io publish can succeed while later Docker/GitHub release steps fail
+//! Changelog fragments create a new tag. An existing tag without a release
+//! page starts tagged publication; the recovery controller owns partially
+//! published versions that already have a page.
 //!
 //! Supports both single-language and multi-language repository structures:
 //! - Single-language: Cargo.toml in repository root
@@ -20,8 +13,7 @@
 //!
 //! Environment variables:
 //!   - HAS_FRAGMENTS: 'true' if changelog fragments exist (from get-bump-type.rs)
-//!   - DOCKERHUB_IMAGE: Docker Hub image name to verify (default: konard/link-assistant-router)
-//!   - GITHUB_REPOSITORY: GitHub repository to verify (for example: link-assistant/router)
+//!   - GITHUB_REPOSITORY: GitHub repository whose current release is checked
 //!
 //! Outputs (written to GITHUB_OUTPUT):
 //!   - should_release: 'true' if a release should be created
@@ -31,20 +23,15 @@
 //! [dependencies]
 //! regex = "1.13.2"
 //! ureq = "3.5.2"
-//! serde = { version = "1.0.229", features = ["derive"] }
 //! serde_json = "1.0.154"
 //! ```
 
 use regex::Regex;
-use serde::Deserialize;
 use std::env;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
 use std::process::exit;
-
-#[path = "release-status.rs"]
-mod release_status;
 
 /// A recovery of an existing release commit keeps the same version identity.
 fn recovery_skip_bump(has_fragments: bool, tagged_head: bool) -> Result<bool, &'static str> {
@@ -99,12 +86,6 @@ fn get_cargo_toml_path(rust_root: &str) -> String {
     }
 }
 
-fn get_dockerhub_image() -> String {
-    get_arg("dockerhub-image")
-        .or_else(|| get_arg("docker-hub-image"))
-        .unwrap_or_else(|| "konard/link-assistant-router".to_string())
-}
-
 fn get_github_repository() -> Option<String> {
     get_arg("repository").or_else(|| env::var("GITHUB_REPOSITORY").ok().filter(|s| !s.is_empty()))
 }
@@ -139,99 +120,7 @@ fn get_current_version(cargo_toml_path: &str) -> Result<String, String> {
     }
 }
 
-fn get_crate_name(cargo_toml_path: &str) -> Result<String, String> {
-    let content = fs::read_to_string(cargo_toml_path)
-        .map_err(|e| format!("Failed to read {}: {}", cargo_toml_path, e))?;
-
-    let re = Regex::new(r#"(?m)^name\s*=\s*"([^"]+)""#).unwrap();
-
-    if let Some(caps) = re.captures(&content) {
-        Ok(caps.get(1).unwrap().as_str().to_string())
-    } else {
-        Err(format!("Could not find name in {}", cargo_toml_path))
-    }
-}
-
-#[derive(Deserialize)]
-struct CratesIoVersion {
-    version: Option<CratesIoVersionInfo>,
-}
-
-#[derive(Deserialize)]
-struct CratesIoVersionInfo {
-    #[allow(dead_code)]
-    num: String,
-}
-
-fn check_version_on_crates_io(crate_name: &str, version: &str) -> bool {
-    let url = format!("https://crates.io/api/v1/crates/{}/{}", crate_name, version);
-
-    match ureq::get(&url)
-        .header("User-Agent", "rust-script-check-release")
-        .call()
-    {
-        Ok(mut response) => {
-            if response.status() == 200 {
-                // Version exists on crates.io
-                if let Ok(body) = response.body_mut().read_to_string() {
-                    if let Ok(data) = serde_json::from_str::<CratesIoVersion>(&body) {
-                        return data.version.is_some();
-                    }
-                }
-            }
-            false
-        }
-        Err(ureq::Error::StatusCode(404)) => {
-            // Version doesn't exist on crates.io
-            false
-        }
-        Err(e) => {
-            eprintln!("Warning: Could not check crates.io: {}", e);
-            // On error, assume not published (safer than incorrectly skipping)
-            false
-        }
-    }
-}
-
-fn split_docker_image(image: &str) -> Option<(&str, &str)> {
-    let mut parts = image.split('/');
-    let namespace = parts.next()?;
-    let repository = parts.next()?;
-    if parts.next().is_some() || namespace.is_empty() || repository.is_empty() {
-        None
-    } else {
-        Some((namespace, repository))
-    }
-}
-
-fn check_docker_hub_tag(image: &str, version: &str) -> bool {
-    let Some((namespace, repository)) = split_docker_image(image) else {
-        eprintln!(
-            "Warning: Could not parse Docker Hub image '{}'; expected namespace/repository",
-            image
-        );
-        return false;
-    };
-
-    let url = format!(
-        "https://hub.docker.com/v2/repositories/{}/{}/tags/{}",
-        namespace, repository, version
-    );
-
-    match ureq::get(&url)
-        .header("User-Agent", "rust-script-check-release")
-        .call()
-    {
-        Ok(response) => response.status() == 200,
-        Err(ureq::Error::StatusCode(404)) => false,
-        Err(e) => {
-            eprintln!("Warning: Could not check Docker Hub tag: {}", e);
-            false
-        }
-    }
-}
-
-fn check_github_release(repository: &str, version: &str) -> bool {
+fn check_github_release(repository: &str, version: &str) -> Result<bool, String> {
     let url = format!(
         "https://api.github.com/repos/{}/releases/tags/v{}",
         repository, version
@@ -241,7 +130,7 @@ fn check_github_release(repository: &str, version: &str) -> bool {
         .header("User-Agent", "rust-script-check-release")
         .header("Accept", "application/vnd.github+json");
 
-    if let Ok(token) = env::var("GITHUB_TOKEN") {
+    if let Ok(token) = env::var("GH_TOKEN").or_else(|_| env::var("GITHUB_TOKEN")) {
         if !token.is_empty() {
             let auth_header = format!("Bearer {}", token);
             request = request.header("Authorization", auth_header.as_str());
@@ -250,18 +139,17 @@ fn check_github_release(repository: &str, version: &str) -> bool {
 
     match request.call() {
         Ok(response) => {
-            serde_json::from_reader::<_, serde_json::Value>(response.into_body().into_reader())
-                .map(|release| release_status::is_stable_release(&release))
-                .unwrap_or_else(|error| {
-                    eprintln!("Warning: Could not parse GitHub release: {error}");
-                    false
-                })
+            let release: serde_json::Value =
+                serde_json::from_reader(response.into_body().into_reader())
+                    .map_err(|error| format!("Could not parse GitHub release: {error}"))?;
+            let tag = format!("v{version}");
+            if release["tag_name"].as_str() != Some(tag.as_str()) {
+                return Err(format!("GitHub returned the wrong release for v{version}"));
+            }
+            Ok(release["draft"] == false)
         }
-        Err(ureq::Error::StatusCode(404)) => false,
-        Err(e) => {
-            eprintln!("Warning: Could not check GitHub release: {}", e);
-            false
-        }
+        Err(ureq::Error::StatusCode(404)) => Ok(false),
+        Err(error) => Err(format!("Could not check GitHub release v{version}: {error}")),
     }
 }
 
@@ -302,57 +190,20 @@ fn main() {
     }
 
     if !has_fragments {
-        // No fragments - check if current version is published on crates.io
-        let crate_name = match get_crate_name(&cargo_toml) {
-            Ok(name) => name,
-            Err(e) => {
-                eprintln!("Error: {}", e);
-                exit(1);
-            }
-        };
-
-        let current_version = match get_current_version(&cargo_toml) {
-            Ok(version) => version,
-            Err(e) => {
-                eprintln!("Error: {}", e);
-                exit(1);
-            }
-        };
-
-        let is_published = check_version_on_crates_io(&crate_name, &current_version);
-        let dockerhub_image = get_dockerhub_image();
-        let docker_published = check_docker_hub_tag(&dockerhub_image, &current_version);
-        let github_release_published = get_github_repository()
-            .map(|repository| check_github_release(&repository, &current_version))
-            .unwrap_or_else(|| {
-                eprintln!("Warning: GITHUB_REPOSITORY not set; assuming GitHub release is missing");
-                false
-            });
-
-        println!(
-            "Crate: {}, Version: {}, Published on crates.io: {}",
-            crate_name, current_version, is_published
-        );
-        println!(
-            "Docker image: {}, Tag published on Docker Hub: {}",
-            dockerhub_image, docker_published
-        );
-        println!(
-            "GitHub release v{} published: {}",
-            current_version, github_release_published
-        );
-
-        if is_published && docker_published && github_release_published {
-            println!(
-                "No changelog fragments and v{} is fully published",
-                current_version
-            );
+        let current_version = get_current_version(&cargo_toml).unwrap_or_else(|error| {
+            eprintln!("{error}");
+            exit(1);
+        });
+        let repository = get_github_repository().expect("GITHUB_REPOSITORY or --repository");
+        let page_exists = check_github_release(&repository, &current_version).unwrap_or_else(|error| {
+            eprintln!("{error}");
+            exit(1);
+        });
+        if page_exists {
+            println!("v{current_version} has a release page. The reconciliation job checks delivery.");
             set_output("should_release", "false");
         } else {
-            println!(
-                "No changelog fragments but v{} is missing at least one release artifact",
-                current_version
-            );
+            println!("v{current_version} has no release page. Dispatch its existing tag.");
             set_output("should_release", "true");
             set_output("skip_bump", "true");
         }

@@ -49,7 +49,8 @@ function fixture(overrides = () => undefined) {
       return Response.json({ errors: [{ detail: 'invalid tarball length' }] }, { status: 400 });
     }
     if (url.pathname === '/token') {
-      const image = url.hostname === 'ghcr.io' ? mockCredentials.GITHUB_REPOSITORY : mockCredentials.DOCKERHUB_IMAGE;
+      assert.equal(url.hostname, 'ghcr.io');
+      const image = mockCredentials.GITHUB_REPOSITORY;
       const scope = url.searchParams.get('scope');
       assert.ok([`repository:${image}:pull`, `repository:${image}:pull,push`].includes(scope));
       return Response.json({ token: scope.endsWith('pull,push') ? 'write-token' : 'read-token' });
@@ -71,17 +72,16 @@ function fixture(overrides = () => undefined) {
   return { fetch, calls };
 }
 
-test('publish preflight proves the package exchanges and cancels both empty image writes', async () => {
+test('publish preflight proves the package exchanges and cancels the empty GHCR write', async () => {
   const { fetch, calls } = fixture();
   const results = await validateRegistryCredentials(mockCredentials, fetch);
-  assert.deepEqual(results.map(result => result.verdict), Array(5).fill('verified'), JSON.stringify(results));
+  assert.deepEqual(results.map(result => result.verdict), Array(4).fill('verified'), JSON.stringify(results));
   for (const { detail } of results.slice(3)) {
     assert.match(detail, /accepted and cancelled an empty upload session/);
   }
-  assert.ok(calls.includes('POST registry-1.docker.io/v2/konard/link-assistant-router/blobs/uploads/'));
   assert.ok(calls.includes('POST ghcr.io/v2/link-assistant/router/blobs/uploads/'));
   assert.ok(calls.includes('DELETE ghcr.io/v2/link-assistant/router/blobs/uploads/empty-upload'));
-  assert.ok(calls.includes('DELETE registry-1.docker.io/v2/konard/link-assistant-router/blobs/uploads/empty-upload'));
+  assert.ok(calls.every(call => !call.includes('docker.io')));
 });
 
 test('preflight distinguishes denials, unavailable endpoints, and the npm bootstrap path', async () => {
@@ -89,33 +89,27 @@ test('preflight distinguishes denials, unavailable endpoints, and the npm bootst
     if (url.hostname === 'registry.npmjs.org') return new Response(null, { status: 404 });
     if (url.pathname === '/_/oidc/audience') return new Response(null, { status: 429 });
     if (url.hostname === 'crates.io') return Response.json({ errors: [{ detail: 'other error' }] }, { status: 400 });
-    if (url.hostname === 'registry-1.docker.io' && options.method === 'POST') return new Response(null, { status: 403 });
     if (url.hostname === 'ghcr.io' && options.method === 'POST') {
       return new Response(null, { status: 202, headers: { Location: 'https://other.example/upload' } });
     }
   });
   const results = await validateRegistryCredentials(mockCredentials, fetch);
-  assert.deepEqual(results.map(result => result.verdict), ['bootstrap', 'unknown', 'unknown', 'denied', 'unknown']);
-  assert.match(results[3].detail, /supply DOCKERHUB_TOKEN with push access/);
-  assert.match(results[4].detail, /outside its authenticated origin/);
+  assert.deepEqual(results.map(result => result.verdict), ['bootstrap', 'unknown', 'unknown', 'unknown']);
+  assert.match(results[3].detail, /outside its authenticated origin/);
   assert.ok(calls.every(call => !call.includes('other.example')));
   assert.ok(calls.every(call => !call.startsWith('DELETE ')));
   assert.ok(results.every(result => !JSON.stringify(result).includes('runner-token')));
 });
 
 test('preflight still requires GHCR public pull and acceptance of an authenticated upload', async () => {
-  const { fetch, calls } = fixture((url, options) => {
+  const { fetch, calls } = fixture(url => {
     if (url.hostname === 'ghcr.io' && url.pathname.endsWith('/manifests/latest')) {
       return new Response(null, { status: 403 });
     }
-    if (url.hostname === 'registry-1.docker.io' && options.method === 'POST') {
-      return new Response(null, { status: 401 });
-    }
   });
   const results = await validateRegistryCredentials(mockCredentials, fetch);
-  assert.deepEqual(results.slice(3).map(({ verdict }) => verdict), ['denied', 'denied']);
-  assert.match(results[3].detail, /Registry blob-upload permission check returned HTTP 401/);
-  assert.match(results[4].detail, /Anonymous manifest pull.*returned HTTP 403/);
+  assert.deepEqual(results.slice(3).map(({ verdict }) => verdict), ['denied']);
+  assert.match(results[3].detail, /Anonymous manifest pull.*returned HTTP 403/);
   assert.ok(calls.every(call => !call.startsWith('DELETE ') && !call.startsWith('POST ghcr.io')));
 });
 
@@ -147,26 +141,16 @@ test('registry cleanup differences do not block a verified write to the exact re
     '/v2/link-assistant/router/manifests/latest',
   ]) {
     const { fetch, calls } = fixture((url, options) => {
-      if (url.hostname === 'registry-1.docker.io' && options.method === 'DELETE') {
-        return new Response(null, {
-          status: 401,
-          headers: {
-            'WWW-Authenticate': `Bearer realm="https://example.org/?sensitive=value",scope="repository:${mockCredentials.DOCKERHUB_IMAGE}:pull,push,delete"`,
-          },
-        });
-      }
       if (url.hostname === 'ghcr.io' && options.method === 'POST') {
         return new Response(null, { status: 202, headers: { Location: `${location}?sensitive=value` } });
       }
     });
     const results = await validateRegistryCredentials(mockCredentials, fetch);
-    const dockerHub = results.find(({ name }) => name === 'Docker Hub');
     const ghcr = results.find(({ name }) => name === 'GHCR');
-    assert.deepEqual(results.map(({ verdict }) => verdict), Array(5).fill('verified'));
-    assert.match(dockerHub.detail, /accepted an empty upload for the current image\. Cleanup returned HTTP 401/);
+    assert.deepEqual(results.map(({ verdict }) => verdict), Array(4).fill('verified'));
     assert.match(ghcr.detail, /accepted an empty upload for the current image\. Cleanup skipped because the URL was outside the current image upload path/);
     assert.doesNotMatch(JSON.stringify(results), /sensitive|repository:|another\/image/);
-    assert.equal(calls.filter(call => call.startsWith('DELETE registry-1.docker.io')).length, 1);
+    assert.ok(calls.every(call => !call.includes('docker.io')));
     assert.ok(calls.every(call => !call.startsWith('DELETE ghcr.io')));
   }
 });

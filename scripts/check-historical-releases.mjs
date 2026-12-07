@@ -43,7 +43,12 @@ function historicalReleases({ mergedReleases, latest }, publishesNativeAssets) {
   // The merged-source checker handles the current and upcoming release. Here
   // a newer stable release proves the older version has been superseded.
   const superseded = mergedReleases.filter(release => compareVersionTags(release.tag_name, latest) < 0);
-  const pending = superseded.filter(release => release.draft || release.prerelease)
+  const stable = new Set(mergedReleases.filter(release => !release.draft && !release.prerelease).map(release => release.tag_name));
+  const markedSuperseded = release => {
+    const marker = /^<!-- router-superseded:(v\d+\.\d+\.\d+) -->$/m.exec(release.body ?? '');
+    return marker && stable.has(marker[1]) && compareVersionTags(marker[1], release.tag_name) > 0;
+  };
+  const pending = superseded.filter(release => release.draft || (release.prerelease && !markedSuperseded(release)))
     .map(release => ({ tag: release.tag_name, draft: release.draft, assetCount: release.assets.length }));
   const missingNativeAssets = superseded.filter(release =>
     !release.draft && !release.prerelease && !release.assets.length && publishesNativeAssets(release.tag_name))

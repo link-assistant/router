@@ -6,7 +6,8 @@
 //!   [--pending-release-tag <tag>]
 //!
 //! `--release-version` scopes the hard failure to the version being released right now:
-//! its tag *must* have a release. Orphan tags left behind by earlier runs are unrelated to
+//! its tag *must* have a release, confirmed through the exact-tag endpoint.
+//! Orphan tags left behind by earlier runs are unrelated to
 //! the current publication, so `--historical-orphans warn` reports them without failing the
 //! run — the scheduled reconciliation workflow keeps enforcing them as an error.
 //! The scheduled workflow can pass `--pending-release-tag` after confirming an active
@@ -57,7 +58,7 @@ fn remediation(repository: &str) -> String {
          https://github.com/{repository}/actions/workflows/release.yml\n\
          For an intended release, verify the existing tag's source and resume the gated \
          publication workflow for that exact tag. Verify the assets and registry delivery.\n\
-         For an abandoned version, ask a release maintainer to review and remove the tag."
+         Preserve the immutable tag and record any required source fix for a replacement release."
     )
 }
 
@@ -115,10 +116,11 @@ fn check(
         return Err(format!("no version tags found on {merged_ref}"));
     }
 
-    let releases = command_output(
-        "node",
-        &["scripts/list-published-release-tags.mjs", repository],
-    )?;
+    let mut list_args = vec!["scripts/list-published-release-tags.mjs", repository];
+    if let Some(tag) = release_tag {
+        list_args.push(tag);
+    }
+    let releases = command_output("node", &list_args)?;
     let mut missing = missing_releases(&tags, &releases);
     let pending = match pending_release_tag {
         Some(tag) => allow_pending_release(&tags, &mut missing, tag)?,

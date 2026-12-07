@@ -55,7 +55,8 @@ export function auditManualDevelopment(sources) {
   delete projected[MANUAL_WORKFLOW];
   const manualRef = `./.github/workflows/${MANUAL_WORKFLOW}`;
   for (const [name, workflow] of documents) {
-    if ([MANUAL_WORKFLOW, 'javascript-first.yml', SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW].includes(name)) continue;
+    if ([MANUAL_WORKFLOW, 'javascript-first.yml', SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW,
+      'release-dockerhub.yml', 'release-recovery.yml'].includes(name)) continue;
     if (workflow?.jobs?.javascript?.uses !== manualRef) errors.push(`${name}/javascript: temporary manual development caller required`);
     for (const [id, job] of Object.entries(workflow?.jobs ?? {})) {
       if (job.uses === manualRef) {

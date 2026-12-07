@@ -762,41 +762,19 @@ fn readme_rust_badge_tracks_the_manifest() {
 }
 
 #[test]
-fn release_workflow_publishes_synced_docker_hub_image_before_crate() {
+fn release_workflow_mirrors_docker_hub_after_stable_promotion() {
     let workflow = read_lf(".github/workflows/release.yml");
+    let mirror = read_lf(".github/workflows/release-dockerhub.yml");
 
-    assert!(
-        workflow.contains("DOCKERHUB_IMAGE: konard/link-assistant-router"),
-        "workflow should publish the router image under the konard Docker Hub account"
-    );
-    assert_eq!(
-        workflow
-            .matches("password: ${{ steps.dockerhub-auth.outputs.password }}")
-            .count(),
-        3,
-        "Docker build, manifest and provenance-verification jobs should use the proved Docker Hub credential"
-    );
-    assert_eq!(
-        workflow
-            .matches("username: ${{ steps.dockerhub-auth.outputs.username }}")
-            .count(),
-        3,
-        "Docker build, manifest and provenance-verification jobs should use the selected Docker Hub identity"
-    );
-    assert_eq!(
-        workflow.matches("id: dockerhub-auth").count(),
-        3,
-        "each Docker Hub login should have its own credential selection step"
-    );
-    assert!(
-        !workflow.contains("password: ${{ secrets.DOCKERHUB_TOKEN }}"),
-        "Docker Hub logins must not bypass trusted publishing with the fallback secret"
-    );
-    assert_eq!(
-        workflow.matches("docker/login-action@").count(),
-        6,
-        "Docker build, manifest and provenance-verification jobs should log in to both GHCR and Docker Hub"
-    );
+    assert!(mirror.contains("DOCKERHUB_IMAGE: konard/link-assistant-router"));
+    assert!(mirror.contains("username: ${{ steps.dockerhub-auth.outputs.username }}"));
+    assert!(mirror.contains("password: ${{ steps.dockerhub-auth.outputs.password }}"));
+    assert!(mirror.contains("DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}"));
+    assert_eq!(mirror.matches("docker/login-action@").count(), 1);
+    assert_eq!(workflow.matches("docker/login-action@").count(), 3);
+    assert!(!workflow.contains("id: dockerhub-auth"));
+    assert!(workflow.contains("needs: [javascript, resolve-release-source, finalize-release]"));
+    assert!(workflow.contains("needs.finalize-release.result == 'success'"));
     assert_eq!(
         workflow.matches("docker/metadata-action@").count(),
         1,
@@ -834,8 +812,8 @@ fn release_scripts_check_all_release_artifacts() {
         .expect("release script should be readable");
 
     assert!(
-        release_check.contains("check_docker_hub_tag"),
-        "release-needed check should include Docker Hub tag state"
+        !release_check.contains("check_docker_hub_tag"),
+        "the separate mirror must own Docker Hub status"
     );
     assert!(
         release_check.contains("check_github_release"),
