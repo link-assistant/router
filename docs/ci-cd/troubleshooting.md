@@ -81,6 +81,9 @@ corrected patch from main. Recovery uses the reviewed fix and changelog
 fragment. Once the successor's core release is verified, the old prereleases
 show a link to it. Their tags and assets remain available. [Failed macOS packaging job](https://github.com/link-assistant/router/actions/runs/47669656664/job/146168165387)
 
+Recovery also selects a corrected patch if an older tag's immutable workflow
+fails at a Docker Hub authentication step required for core publication.
+
 Docker Hub has its own status in the release summary. The mirror runs after
 stable promotion and copies the existing multi-platform GHCR image. If the
 mirror fails, its tracking issue links the exact run and shows the prerequisite.

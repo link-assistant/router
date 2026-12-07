@@ -9,18 +9,19 @@ export const defects = Object.freeze({
 });
 export const installerFix = '8f82dd70eafef68f8e085f0d6c3dabb2a16349d9';
 
-export function requiredReleaseAssets(version) {
+export function requiredReleaseAssets(version, includeCrate = false) {
   const native = ['linux-amd64', 'linux-arm64', 'darwin-amd64', 'darwin-arm64'].flatMap(platform =>
     ['tar.gz', 'cdx.json', 'sha256'].map(ext => `link-assistant-router-${version}-${platform}.${ext}`));
   return [...native, `link-assistant-router-${version}.tgz`,
     `link_assistant_router-${version}-py3-none-any.whl`, `link_assistant_router-${version}.tar.gz`,
-    `router-contracts-${version}.tar.gz`, `router-integrations-${version}.sha256`];
+    `router-contracts-${version}.tar.gz`, `router-integrations-${version}.sha256`,
+    ...(includeCrate ? [`link-assistant-router-${version}.crate`] : [])];
 }
 
-export function missingReleaseAssets(assets, version) {
+export function missingReleaseAssets(assets, version, includeCrate) {
   if (!Array.isArray(assets)) throw new Error('GitHub omitted the release asset inventory');
   const complete = new Set(assets.filter(asset => asset.state === 'uploaded' && asset.size > 0).map(asset => asset.name));
-  return requiredReleaseAssets(version).filter(asset => !complete.has(asset));
+  return requiredReleaseAssets(version, includeCrate).filter(asset => !complete.has(asset));
 }
 
 export function publicationCandidates(releases, mergedTags, exactTag) {

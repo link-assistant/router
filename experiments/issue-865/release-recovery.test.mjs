@@ -56,7 +56,8 @@ const run = {
 const job = (name, conclusion) => ({ name, conclusion, status: 'completed', head_sha: sha, run_id: run.id });
 const noAssets = { missing: ['GitHub assets', 'npm', 'stable GitHub promotion'], assetsComplete: false };
 
-function fixture({ releases = [staged], jobs = [], tagged = run, candidate = noAssets, requireTag, inspectDocker } = {}) {
+function fixture({ releases = [staged], jobs = [], tagged = run, candidate = noAssets, requireTag, inspectDocker,
+  mainHasIndependentDocker = false } = {}) {
   const actions = [];
   const summaries = [];
   const receipts = [];
@@ -67,8 +68,10 @@ function fixture({ releases = [staged], jobs = [], tagged = run, candidate = noA
       return defects[currentTag] ?? sha;
     }
     if (command === 'ls-tree') return ref === 'origin/main:changelog.d' ? '20261207_000000_fixed.md' : workflow;
-    if (command === 'show') return '          - publish\n  publish-integration-artifacts:\n';
-    if (command === 'branch') return 'origin/main';
+    if (command === 'show') {
+      const base = '          - publish\n  publish-integration-artifacts:\n';
+      return mainHasIndependentDocker && ref.startsWith('origin/main:') ? base + '  publish-dockerhub:\n' : base;
+    }
     if (command === 'merge-base') return installerFix;
     assert.fail(`Unexpected git command ${command}`);
   };
@@ -163,6 +166,19 @@ test('an immutable installer defect selects the next patch and a verified succes
   assert.equal(replacement.actions.length, 1);
   assert.equal(replacement.actions[0].endpoint, 'releases/8');
   assert.match(replacement.actions[0].body.body, /Superseded by \[v1\.31\.2\]/);
+});
+
+test('a Docker Hub failure inside a legacy core job selects the fixed patch workflow', async () => {
+  const dockerJob = {
+    ...job('Publish Docker images', 'failure'),
+    steps: [{ name: 'Log in to Docker Hub', conclusion: 'failure' }],
+  };
+  const harness = fixture({ jobs: [dockerJob], mainHasIndependentDocker: true });
+  await harness.reconcile('42');
+  assert.deepEqual(harness.actions[0].body, {
+    ref: 'main', return_run_details: true, inputs: { release_mode: 'recover', bump_type: 'patch', automatic_patch: 'true' },
+  });
+  assert.match(harness.summaries.join('\n'), /Immutable release workflow requires Docker Hub to publish core assets/);
 });
 
 test('an unavailable Docker Hub leaves the verified core untouched', async () => {

@@ -146,7 +146,10 @@ fn check_github_release(repository: &str, version: &str) -> Result<bool, String>
             if release["tag_name"].as_str() != Some(tag.as_str()) {
                 return Err(format!("GitHub returned the wrong release for v{version}"));
             }
-            Ok(release["draft"] == false)
+            release["draft"]
+                .as_bool()
+                .map(|draft| !draft)
+                .ok_or_else(|| format!("GitHub omitted the draft state for v{version}"))
         }
         Err(ureq::Error::StatusCode(404)) => Ok(false),
         Err(error) => Err(format!("Could not check GitHub release v{version}: {error}")),

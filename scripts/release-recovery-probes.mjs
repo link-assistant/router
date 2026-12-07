@@ -34,9 +34,9 @@ export function imagePlatforms(reference) {
 }
 
 export async function inspectCorePublication(repository, release, version, {
-  metadata = publicMetadata, inspect = imagePlatforms,
+  metadata = publicMetadata, inspect = imagePlatforms, includeCrate = false,
 } = {}) {
-  const missingAssets = missingReleaseAssets(release.assets, version);
+  const missingAssets = missingReleaseAssets(release.assets, version, includeCrate);
   const [npm, pypi, crates] = await Promise.all([
     metadata(`https://registry.npmjs.org/@link-assistant%2Frouter/${version}`),
     metadata(`https://pypi.org/pypi/link-assistant-router/${version}/json`),

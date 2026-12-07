@@ -16,11 +16,10 @@ const release = await api(`releases/tags/${tag}`);
 if (release?.tag_name !== tag || release.draft !== false || !Number.isSafeInteger(release.id)) {
   throw new Error(`The established release for ${tag} could not be resolved`);
 }
-const expected = requiredReleaseAssets(version).filter(name => {
+const expected = requiredReleaseAssets(version, true).filter(name => {
   const native = /^link-assistant-router-.+-(linux|darwin)-(amd64|arm64)\./.test(name);
   return group === 'integrations' ? !native : native && name.includes(`-${group}.`);
 });
-if (group === 'integrations') expected.push(`link-assistant-router-${version}.crate`);
 const assets = await pages(`releases/${release.id}/assets`);
 const missing = expected.filter(name => !assets.some(asset => asset.name === name && asset.state === 'uploaded' && asset.size > 0));
 appendFileSync(output, `complete=${missing.length === 0}\n`);
