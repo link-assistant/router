@@ -22,6 +22,7 @@ const gateTools = new Set([
   'scripts/ci-observer-jobs.mjs',
   'scripts/ci-scope.mjs',
   'scripts/ci-scope-policy.mjs',
+  'scripts/confirm-tagged-release.mjs',
   'scripts/fixed-nine-draft-policy.mjs',
   'scripts/lint-js-first.mjs',
   'scripts/manual-development-policy.mjs',

@@ -40,13 +40,20 @@ runs it on every pull request.
 
 ## Stable publication waits for complete artifacts
 
-The release page is first created as a prerelease with `make_latest=false`.
+The main workflow dispatches publication for the immutable release tag and
+records the run ID returned by GitHub. It waits for that exact run to succeed,
+including `Publish complete stable release`. It then verifies the exact stable
+GitHub page and the public, non-yanked crates.io version before reporting success.
+
+The tagged workflow stages the GitHub page as a prerelease with
+`make_latest=false` after the tagged audit, build, and registry preflight pass.
 Crates.io publication and promotion to GitHub stable/latest occur only in
 `finalize-release`, after all four binary archives, both native container
-architectures, both registry manifests, provenance verification and the macOS
-lifecycle job succeed. Failed or cancelled packaging leaves the prerelease
-available for diagnosis and recovery, without announcing a stable release.
-Delivery and recovery scripts treat that prerelease as incomplete.
+architectures, both registry manifests, provenance verification, the macOS
+lifecycle job, and npm and PyPI publication succeed. Failed or cancelled
+packaging can leave a staged prerelease available for recovery. A missing,
+failed, or skipped publication receipt fails the selected release and links to
+the tagged run and [recovery instructions](troubleshooting.md#tagged-publication-did-not-complete).
 
 The Docker dependency-cache stage creates every declared target from the Cargo
 manifest, including custom benchmark, test and example paths. The final source

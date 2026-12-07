@@ -342,12 +342,14 @@ test('release creation and tagged publishing require the dependency audit to pas
   }
   assert.equal(releaseAudit.steps.at(-1).if, 'env.RELEASE_SHA != github.sha');
   const preflight = workflow.jobs['release-preflight'];
-  assert.ok(preflight.needs.includes('release-audit'));
-  assert.match(preflight.if, /needs\.release-audit\.result == 'success' && github\.event_name == 'workflow_dispatch'/);
+  assert.deepEqual(preflight.needs, ['javascript', 'audit']);
+  assert.match(preflight.if, /needs\.audit\.result == 'success' && github\.event_name == 'workflow_dispatch'/);
+  assert.ok(build.needs.includes('release-preflight'));
+  assert.match(build.if, /inputs\.release_mode == 'publish' && startsWith\(github\.ref, 'refs\/tags\/v'\)\) \|\| needs\.release-preflight\.result == 'success'/);
   const prerelease = workflow.jobs['create-github-release'];
   assert.ok(prerelease.needs.includes('release-preflight'));
   assert.ok(prerelease.needs.includes('build'));
-  assert.match(prerelease.if, /needs\.release-audit\.result == 'success' && needs\.build\.result == 'success' && \(\(/);
+  assert.match(prerelease.if, /needs\.release-audit\.result == 'success' && needs\.build\.result == 'success' && github\.event_name == 'workflow_dispatch'/);
   assert.match(prerelease.if, /startsWith\(github\.ref, 'refs\/tags\/v'\) && needs\.release-preflight\.result == 'success'/);
   for (const id of ['lint', 'test', 'coverage']) {
     assert.ok(build.needs.includes(id));
@@ -511,6 +513,10 @@ test('scheduled tag reconciliation keeps its normal command and accepts a single
 
 test('prerelease and stable reconciliation verify the version selected by the release job', () => {
   const { jobs } = parse(sources['release.yml']);
+  const finalization = jobs['finalize-release'].steps;
+  const publicCrate = finalization.findIndex(step => step.run?.includes('await verifyPublicCrate('));
+  assert.ok(publicCrate > finalization.findIndex(step => step.name === 'Wait for Crate availability on Crates.io'));
+  assert.ok(publicCrate < finalization.findIndex(step => step.name === 'Select the GitHub release channel'));
   const phases = [
     [jobs['create-github-release'], 'Create GitHub Release', '1.26.8'],
     [jobs['finalize-release'], 'Promote verified release to stable and latest', '1.26.7'],
@@ -874,7 +880,12 @@ test('tagged release source must equal the audited commit and dispatch must yiel
   assert.equal(resolve.id, 'source');
   assert.equal(resolve.env.GH_TOKEN, '${{ github.token }}');
   assert.ok(jobs['pipeline-summary'].needs.includes('resolve-release-source'));
-  const dispatch = jobs['create-github-release'].steps.find(step => step.name === 'Dispatch publishing with the release tag as source').run;
+  const [dispatch] = jobs['dispatch-tagged-release'].steps;
+  assert.equal(dispatch.id, 'dispatch');
+  assert.equal(jobs['dispatch-tagged-release'].outputs['run-id'], '${{ steps.dispatch.outputs.run_id }}');
+  assert.equal(jobs['confirm-tagged-release'].steps.at(-1).env.TAGGED_RUN_ID, '${{ needs.dispatch-tagged-release.outputs.run-id }}');
+  assert.ok(jobs['pipeline-summary'].needs.includes('confirm-tagged-release'));
+  assert.ok(jobs['create-github-release'].steps.every(step => !step.run?.includes('/dispatches')));
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-workflow-'));
   try {
     const auditedCommit = 'a'.repeat(40);
@@ -897,6 +908,7 @@ test('tagged release source must equal the audited commit and dispatch must yiel
     const resolveTag = env => run(`${resolveMock}\n${resolve.run}`, env);
     const missing = resolveTag({ TAG_COMMIT: '' });
     assert.equal(missing.status, 23, missing.stderr);
+    assert.match(missing.stdout, /Check the tag and Actions repository access/);
     const invalid = resolveTag({ TAG_COMMIT: 'not-a-commit' });
     assert.equal(invalid.status, 1, invalid.stderr);
     assert.match(invalid.stderr, /did not return a commit/);
@@ -912,11 +924,13 @@ test('tagged release source must equal the audited commit and dispatch must yiel
         [ "$*" = 'api --method POST repos/link-assistant/router/actions/workflows/release.yml/dispatches -f ref=v1.2.3 -f inputs[release_mode]=publish -f inputs[bump_type]=patch -F return_run_details=true' ] || return 42
         echo "$RECEIPT"
       }`;
-    const empty = run(`${dispatchMock}\n${dispatch}`, { RECEIPT: '{}' });
-    assert.equal(empty.status, 4, empty.stderr);
+    const empty = run(`${dispatchMock}\n${dispatch.run}`, { RECEIPT: '{}' });
+    assert.equal(empty.status, 1, empty.stderr);
+    assert.match(empty.stdout, /returned no run ID/);
     assert.ok(!fs.existsSync(path.join(directory, 'summary')));
-    const receipt = run(`${dispatchMock}\n${dispatch}`, { RECEIPT: '{"workflow_run_id":123}' });
+    const receipt = run(`${dispatchMock}\n${dispatch.run}`, { RECEIPT: '{"workflow_run_id":123}' });
     assert.equal(receipt.status, 0, receipt.stderr);
+    assert.match(fs.readFileSync(path.join(directory, 'outputs'), 'utf8'), /\nrun_id=123\n$/);
     assert.match(fs.readFileSync(path.join(directory, 'summary'), 'utf8'), /github\.com\/link-assistant\/router\/actions\/runs\/123/);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
