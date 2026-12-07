@@ -151,3 +151,54 @@ test('finds a closed tracking issue on subsequent pages', async () => {
 test('surfaces API failures instead of losing the result silently', async () => {
   await assert.rejects(observe(async () => { throw new Error('API outage'); }, 3, fail), /API outage/);
 });
+
+function verifyReleases(request, runNumber, observation, { inventory = 'success', provenance = 'success', attempt = 1 } = {}) {
+  return reportSchedule({
+    workflow: 'verify-releases.yml',
+    name: 'Verify GitHub Releases',
+    branch: 'main',
+    runUrl: `https://github.com/example/router/actions/runs/${runNumber}`,
+    runNumber, attempt, request,
+    results: {
+      javascript: { result: 'success' },
+      'verify-github-releases': { result: inventory, outputs: { observation } },
+      'verify-release-provenance': { result: provenance },
+    },
+  });
+}
+
+test('pending release publication leaves the incident open and preserves other release failures', { timeout: 1000 }, async () => {
+  const { items, calls, request } = fixture();
+  await verifyReleases(request, 1, 'pending');
+  assert.equal(calls.length, 0);
+  await verifyReleases(request, 2, 'pending', { inventory: 'failure' });
+  assert.equal(items[1].state, 'open');
+  const incident = { ...items[1] };
+  await verifyReleases(request, 3, 'pending');
+  assert.deepEqual(items[1], incident);
+  await verifyReleases(request, 4, 'pending', { provenance: 'failure' });
+  assert.match(items[1].body, /verify-release-provenance.*failure/);
+  await verifyReleases(request, 5, '');
+  assert.match(items[1].body, /did not supply a verified release inventory/);
+  await verifyReleases(request, 6, 'verified');
+  assert.equal(items[1].state, 'closed');
+  assert.match(items[1].body, /run: 6\.1/);
+});
+
+test('a newer pending inventory does not suppress an older release incident', { timeout: 1000 }, async () => {
+  const { items, request } = fixture();
+  const api = (method, endpoint, body) => {
+    if (endpoint.startsWith('/actions/workflows/verify-releases.yml/runs?')) {
+      return { workflow_runs: [{ run_number: 5, run_attempt: 1, id: 50 }] };
+    }
+    if (endpoint === '/actions/runs/50/attempts/1/jobs?per_page=100') {
+      return { jobs: [{ name: 'Every Tag Has a GitHub Release', conclusion: 'success', steps: [
+        { name: 'Verify GitHub Releases', conclusion: 'success' },
+        { name: 'Confirm verified GitHub releases', conclusion: 'skipped' },
+      ] }] };
+    }
+    return request(method, endpoint, body);
+  };
+  await verifyReleases(api, 4, 'failed', { inventory: 'failure', attempt: 2 });
+  assert.equal(items[1].state, 'open');
+});
