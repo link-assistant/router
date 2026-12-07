@@ -103,7 +103,8 @@ export async function confirmTaggedRelease({
           continue;
         }
       }
-      if (completed || run.status === 'in_progress') {
+      // GitHub can report the run as queued while only a downstream job awaits a runner.
+      if (completed || run.status === 'in_progress' || run.status === 'queued') {
         const jobs = await readJobs(readGitHub, endpoint);
         const ownJobs = jobs.filter(job => String(job.run_id) === runId && job.head_sha === sha);
         if (completed && run.conclusion !== 'success') {
@@ -116,11 +117,10 @@ export async function confirmTaggedRelease({
         }
         const finalization = ownJobs.filter(job => job.name === finalJob);
         const stable = finalization.length === 1 && finalization[0].status === 'completed' && finalization[0].conclusion === 'success';
-        const onlyMirrorPending = stable && !completed &&
-          ownJobs.some(job => job.name === mirrorJob && job.status !== 'completed') &&
+        const coreComplete = stable && !completed && ownJobs.some(job => job.name === mirrorJob) &&
           ownJobs.every(job => job.name === mirrorJob || (job.name === summaryJob && job.status !== 'completed') ||
             (job.status === 'completed' && ['success', 'skipped'].includes(job.conclusion)));
-        if (completed || onlyMirrorPending) {
+        if (completed || coreComplete) {
           if (!stable) throw new Error(`Tagged publishing for ${tag} has no successful stable finalization job`);
           const release = await readGitHub(`repos/${repository}/releases/tags/${tag}`);
           if (release?.tag_name !== tag || release.draft !== false || release.prerelease !== false) {

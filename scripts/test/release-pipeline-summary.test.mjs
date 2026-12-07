@@ -211,15 +211,28 @@ test('tagged receipt rejects a dispatch-only success, a staged page and unavaila
 
 test('main confirms stable publication while the separate Docker Hub mirror is queued', { timeout: 5_000 }, async () => {
   const { inputs, evidence, endpoints, calls } = receiptFixture();
-  evidence.run.status = 'in_progress';
+  evidence.run.status = 'queued';
   evidence.run.conclusion = null;
   const pending = { ...evidence.jobs[0], status: 'queued', conclusion: null };
+  const mirror = { ...pending, name: 'Mirror stable release to Docker Hub / mirror' };
   evidence.jobs.push(
-    { ...pending, name: 'Mirror stable release to Docker Hub / mirror' },
+    mirror,
     { ...pending, name: 'Report pipeline outcome and prerequisites' },
   );
-  await confirmTaggedRelease(inputs);
-  assert.deepEqual(calls, [endpoints.run, `${endpoints.jobs}1`, endpoints.page, '1.31.0']);
+  const expected = [endpoints.run, `${endpoints.jobs}1`, endpoints.page, '1.31.0'];
+  for (const [runStatus, mirrorStatus, conclusion] of [
+    ['queued', 'queued', null],
+    ['in_progress', 'in_progress', null],
+    ['queued', 'completed', 'success'],
+    ['queued', 'completed', 'failure'],
+  ]) {
+    evidence.run.status = runStatus;
+    mirror.status = mirrorStatus;
+    mirror.conclusion = conclusion;
+    calls.length = 0;
+    await confirmTaggedRelease(inputs);
+    assert.deepEqual(calls, expected);
+  }
 
   evidence.jobs.push({ ...pending, name: 'Dependency Audit' });
   inputs.wait = async () => {
@@ -241,6 +254,7 @@ test('tagged receipt names failed prerequisites and bounds the wait', { timeout:
 
   const queued = receiptFixture();
   queued.evidence.run.status = 'queued';
+  queued.evidence.jobs = [];
   let time = 0;
   queued.inputs.now = () => time;
   queued.inputs.wait = async delay => { time += delay; };
