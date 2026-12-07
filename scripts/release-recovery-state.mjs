@@ -8,6 +8,13 @@ export const defects = Object.freeze({
   'v1.31.1': 'f5333fd5e046f808a070ecdab43d8faddf958448',
 });
 export const installerFix = '8f82dd70eafef68f8e085f0d6c3dabb2a16349d9';
+export const affectedSerdeRelease = '582cc91caca05060a022d0cee8122978d1d15c8d';
+
+export function hasPatchedSerdeJson(lock) {
+  const packages = [...lock.matchAll(/^\[\[package\]\]\nname = "serde_json"\nversion = "([^"\n]+)"$/gm)];
+  return packages.length > 0 && packages.every(([, version]) =>
+    stableVersionTag.test(`v${version}`) && compareVersionTags(`v${version}`, 'v1.0.157') >= 0);
+}
 
 export function requiredReleaseAssets(version, includeCrate = false) {
   const native = ['linux-amd64', 'linux-arm64', 'darwin-amd64', 'darwin-arm64'].flatMap(platform =>

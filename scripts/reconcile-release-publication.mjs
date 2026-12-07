@@ -2,7 +2,7 @@ import { pathToFileURL } from 'node:url';
 import { githubRecoveryApi, reportReleaseLine } from './release-recovery-api.mjs';
 import { dockerMirrorMissing, inspectCorePublication, runGit } from './release-recovery-probes.mjs';
 import {
-  defects, installerFix, maximumAttempts, publicationCandidates, recoveryMode,
+  affectedSerdeRelease, defects, hasPatchedSerdeJson, installerFix, maximumAttempts, publicationCandidates, recoveryMode,
 } from './release-recovery-state.mjs';
 import { compareVersionTags, stableVersionTag } from './select-stable-release.mjs';
 
@@ -183,6 +183,17 @@ export async function reconcilePublications({
         if (defects[tag] !== sha) throw new Error(`Known irrecoverable tag ${tag} moved from ${defects[tag]} to ${sha}`);
         const patch = await replacementFor(release, sha, `Immutable macOS tool installer defect (fixed in \`${installerFix}\`)`,
           ref => git(['merge-base', installerFix, ref]) === installerFix, null, releaseRows);
+        if (!patch) continue;
+        await patch();
+        return;
+      }
+
+      if (release.prerelease && sha === affectedSerdeRelease) {
+        // The original run passed its audit before the serde_json advisories
+        // reached CI. Use a corrected patch even if failed jobs can be replayed.
+        const rows = trigger ? await pages('releases') : releaseRows;
+        const patch = await replacementFor(release, sha, 'Immutable serde_json pin fails RUSTSEC-2026-0649 and RUSTSEC-2026-0650 (fixed in 1.0.157)',
+          ref => hasPatchedSerdeJson(git(['show', `${ref}:Cargo.lock`])), trigger, rows);
         if (!patch) continue;
         await patch();
         return;

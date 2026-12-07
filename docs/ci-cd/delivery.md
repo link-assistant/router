@@ -68,6 +68,9 @@ or their asset list is empty despite a native publication job at the immutable
 tag. Reconciliation checks the tag identity, prerequisite receipts and
 existing distribution before dispatching recovery. Known immutable defects
 use a corrected patch from main and link the old tag to the verified release.
+This includes the `v1.31.2` dependency pin affected by RUSTSEC-2026-0649 and
+RUSTSEC-2026-0650, which a fresh audit rejects even though the original run
+passed its dependency audit.
 
 GitHub documents suppression of most events created with `GITHUB_TOKEN` and
 dispatch exceptions. This is one hypothesis for missing automatic handoff,

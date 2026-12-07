@@ -5,7 +5,7 @@ import { confirmTaggedRelease } from '../../scripts/confirm-tagged-release.mjs';
 import { reconciledReleaseTags } from '../../scripts/list-published-release-tags.mjs';
 import { confirmExactRelease } from '../../scripts/read-exact-release.mjs';
 import { reconcilePublications } from '../../scripts/reconcile-release-publication.mjs';
-import { defects, installerFix } from '../../scripts/release-recovery-state.mjs';
+import { affectedSerdeRelease, defects, hasPatchedSerdeJson, installerFix } from '../../scripts/release-recovery-state.mjs';
 
 const repository = 'link-assistant/router';
 const tag = 'v1.31.2';
@@ -57,7 +57,7 @@ const job = (name, conclusion) => ({ name, conclusion, status: 'completed', head
 const noAssets = { missing: ['GitHub assets', 'npm', 'stable GitHub promotion'], assetsComplete: false };
 
 function fixture({ releases = [staged], jobs = [], tagged = run, candidate = noAssets, requireTag, inspectCore, inspectDocker,
-  mainHasIndependentDocker = false, mainFragments = '20261207_000000_fixed.md' } = {}) {
+  mainHasIndependentDocker = false, mainFragments = '20261207_000000_fixed.md', mainLock = '' } = {}) {
   const actions = [];
   const summaries = [];
   const receipts = [];
@@ -65,13 +65,14 @@ function fixture({ releases = [staged], jobs = [], tagged = run, candidate = noA
     if (command === 'tag') return releases.map(row => row.tag_name).join('\n');
     if (command === 'rev-parse') {
       const currentTag = ref.slice('refs/tags/'.length, -'^{commit}'.length);
-      return defects[currentTag] ?? sha;
+      return defects[currentTag] ?? (tagged?.head_branch === currentTag ? tagged.head_sha : sha);
     }
     if (command === 'ls-tree') {
       assert.equal(ref, '--name-only');
       return tree === 'origin/main:changelog.d' ? mainFragments : workflow;
     }
     if (command === 'show') {
+      if (ref.endsWith(':Cargo.lock')) return mainLock;
       const base = '          - publish\n  publish-integration-artifacts:\n';
       return mainHasIndependentDocker && ref.startsWith('origin/main:') ? base + '  publish-dockerhub:\n' : base;
     }
@@ -200,6 +201,34 @@ test('a Docker Hub failure inside a legacy core job selects the fixed patch work
     ref: 'main', return_run_details: true, inputs: { release_mode: 'recover', bump_type: 'patch', automatic_patch: 'true' },
   });
   assert.match(harness.summaries.join('\n'), /Immutable release workflow requires Docker Hub to publish core assets/);
+});
+
+test('a prerelease with the known vulnerable lock requires a patched successor even if failed jobs are replayable', async () => {
+  const affected = { ...run, head_sha: affectedSerdeRelease };
+  const locked = version => `[[package]]\nname = "serde_json"\nversion = "${version}"\n`;
+  const oldLock = locked('1.0.154');
+  const fixedLock = locked('1.0.157');
+  assert.equal(hasPatchedSerdeJson(fixedLock + oldLock), false);
+
+  const outdated = fixture({ tagged: affected, mainLock: oldLock });
+  await assert.rejects(outdated.reconcile('42'), /RUSTSEC-2026-0649.*fix and a patch changelog fragment.*runs\/42/);
+  assert.deepEqual(outdated.actions, []);
+
+  const corrected = fixture({ tagged: affected, mainLock: fixedLock });
+  await corrected.reconcile('42');
+  assert.deepEqual(corrected.actions[0].body, {
+    ref: 'main', return_run_details: true, inputs: { release_mode: 'recover', bump_type: 'patch', automatic_patch: 'true' },
+  });
+
+  const successor = { ...staged, tag_name: 'v1.31.3', id: 9, prerelease: false };
+  const replacement = fixture({
+    releases: [staged, successor], tagged: affected, mainLock: fixedLock,
+    candidate: { missing: [], ghcr: [] }, inspectDocker: async () => false,
+  });
+  await replacement.reconcile();
+  assert.equal(replacement.actions.length, 1);
+  assert.equal(replacement.actions[0].endpoint, 'releases/8');
+  assert.match(replacement.actions[0].body.body, /Superseded by \[v1\.31\.3\]/);
 });
 
 test('an unavailable Docker Hub leaves the verified core untouched', async () => {
