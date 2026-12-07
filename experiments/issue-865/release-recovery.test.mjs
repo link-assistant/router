@@ -55,7 +55,7 @@ const run = {
 const job = (name, conclusion) => ({ name, conclusion, status: 'completed', head_sha: sha, run_id: run.id });
 const noAssets = { missing: ['GitHub assets', 'npm', 'stable GitHub promotion'], assetsComplete: false };
 
-function fixture({ releases = [staged], jobs = [], tagged = run, candidate = noAssets, requireTag, inspectCore, inspectDocker,
+function fixture({ releases = [staged], listed = releases, jobs = [], tagged = run, candidate = noAssets, requireTag, inspectCore, inspectDocker,
   mainHasIndependentDocker = false, mainFragments = '20261207_000000_fixed.md', mainLock = '' } = {}) {
   const actions = [];
   const summaries = [];
@@ -108,7 +108,7 @@ function fixture({ releases = [staged], jobs = [], tagged = run, candidate = noA
       service: {
         api, requireTag: requireTag ?? (async () => {}),
         pages: async endpoint => {
-          if (endpoint === 'releases') return releases;
+          if (endpoint === 'releases') return listed;
           if (endpoint === 'issues/865/comments') return receipts;
           if (endpoint.includes('/jobs')) return jobs;
           if (endpoint.includes('/runs?')) return tagged ? [tagged] : [];
@@ -182,6 +182,13 @@ test('scheduled reconciliation dispatches the newest core repair before probing 
   await harness.reconcile();
   assert.equal(harness.actions.length, 1);
   assert.doesNotMatch(harness.summaries.join('\n'), /mirror failed/);
+});
+
+test('scheduled reconciliation recovers the newest release when the inventory omits its exact tag', async () => {
+  const harness = fixture({ releases: [staged], listed: [] });
+  await harness.reconcile();
+  assert.deepEqual(harness.actions.map(row => row.endpoint), ['actions/runs/42/rerun-failed-jobs']);
+  assert.match(harness.summaries.join('\n'), /Recovery attempt 1\/3 for \[v1\.31\.2\]/);
 });
 
 test('a moved tag cannot schedule recovery and exhausted retries identify the exact failure', async () => {

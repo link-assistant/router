@@ -4,7 +4,7 @@ import { dockerMirrorMissing, inspectCorePublication, runGit } from './release-r
 import {
   affectedSerdeRelease, defects, hasPatchedSerdeJson, installerFix, maximumAttempts, publicationCandidates, recoveryMode,
 } from './release-recovery-state.mjs';
-import { compareVersionTags, stableVersionTag } from './select-stable-release.mjs';
+import { compareVersionTags, refreshReleasePages, stableVersionTag } from './select-stable-release.mjs';
 
 const workflow = '.github/workflows/release.yml';
 const dockerAuthSteps = new Set(['Resolve and prove Docker Hub publishing credentials', 'Log in to Docker Hub']);
@@ -45,9 +45,12 @@ export async function reconcilePublications({
     if (trigger.status !== 'completed') return;
   }
 
+  const readRelease = tag => api(`releases/tags/${tag}`, { allowMissing: true });
+  const listReleases = async () => (await refreshReleasePages({
+    pages: [await pages('releases')], tags, includeStaged: true, lookup: readRelease,
+  })).flat();
   const releaseRows = trigger && !Object.hasOwn(defects, trigger.head_branch)
-    ? [await api(`releases/tags/${trigger.head_branch}`, { allowMissing: true })]
-    : await pages('releases');
+    ? [await readRelease(trigger.head_branch)] : await listReleases();
   const candidates = publicationCandidates(releaseRows, tags, trigger?.head_branch);
   if (!candidates.length) return;
   const receipts = (await pages(ledger)).map(parseAttempt).filter(Boolean);
@@ -126,8 +129,7 @@ export async function reconcilePublications({
       .find(row => row.prerelease === false && compareVersionTags(row.tag_name, tag) > 0);
     if (successor) {
       const successorSha = git(['rev-parse', `refs/tags/${successor.tag_name}^{commit}`]);
-      const current = isFixed(successorSha)
-        ? await api(`releases/tags/${successor.tag_name}`, { allowMissing: true }) : null;
+      const current = isFixed(successorSha) ? await readRelease(successor.tag_name) : null;
       if (current?.tag_name === successor.tag_name && current.draft === false && current.prerelease === false &&
           (await inspectCore(repository, current, current.tag_name.slice(1), {
             includeCrate: checksCrate(git(['show', `${successorSha}:${workflow}`])),
@@ -162,8 +164,7 @@ export async function reconcilePublications({
     if (!scope) return null;
     const definition = git(['show', `${sha}:${workflow}`]);
     if (!/^\s+- publish\s*$/m.test(definition) || !/^  publish-integration-artifacts:\s*$/m.test(definition)) return null;
-    const release = trigger && !Object.hasOwn(defects, tag) ? listRow :
-      await api(`releases/tags/${tag}`, { allowMissing: true });
+    const release = trigger && !Object.hasOwn(defects, tag) ? listRow : await readRelease(tag);
     if (release?.tag_name !== tag || release.draft !== false) return null;
     await requireTag(tag, sha);
     return { tag, version, sha, definition, release };
@@ -191,7 +192,7 @@ export async function reconcilePublications({
       if (release.prerelease && sha === affectedSerdeRelease) {
         // The original run passed its audit before the serde_json advisories
         // reached CI. Use a corrected patch even if failed jobs can be replayed.
-        const rows = trigger ? await pages('releases') : releaseRows;
+        const rows = trigger ? await listReleases() : releaseRows;
         const patch = await replacementFor(release, sha, 'Immutable serde_json pin fails RUSTSEC-2026-0649 and RUSTSEC-2026-0650 (fixed in 1.0.157)',
           ref => hasPatchedSerdeJson(git(['show', `${ref}:Cargo.lock`])), trigger, rows);
         if (!patch) continue;
@@ -224,7 +225,7 @@ export async function reconcilePublications({
       if (legacyDockerFailure) {
         // The workflow definition comes from the immutable tag. Running it
         // again would put Docker Hub in the core release dependency chain.
-        const rows = trigger ? await pages('releases') : releaseRows;
+        const rows = trigger ? await listReleases() : releaseRows;
         const patch = await replacementFor(release, sha, 'Immutable release workflow requires Docker Hub to publish core assets',
           ref => independentDocker(git(['show', `${ref}:${workflow}`])), taggedRun, rows);
         if (!patch) continue;
