@@ -156,6 +156,7 @@ fn blocked_by_lifecycle_configuration(runs: &[Value]) -> bool {
 fn complete_assets(assets: &[Value], version: &str) -> Result<(), String> {
     let names: std::collections::BTreeSet<_> = assets
         .iter()
+        .filter(|asset| asset["state"] == "uploaded")
         .filter_map(|asset| asset["name"].as_str())
         .collect();
     for name in required_release_assets(version) {
@@ -408,7 +409,8 @@ fn inspect(repository: &str, source: &str, verify: bool) -> Result<Value, String
         &["api", &format!("repos/{repository}/releases/tags/{tag}")],
     )
     .ok()
-    .and_then(|text| serde_json::from_str::<Value>(&text).ok());
+    .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+    .filter(|release| release["tag_name"] == tag.as_str());
     let release_stable = release
         .as_ref()
         .is_some_and(release_status::is_stable_release);
@@ -555,9 +557,12 @@ mod tests {
         assert!(complete_assets(&[], "1.2.3").is_err());
         let mut assets: Vec<_> = required_release_assets("1.2.3")
             .into_iter()
-            .map(|name| json!({"name":name}))
+            .map(|name| json!({"name":name, "state":"uploaded"}))
             .collect();
         assert!(complete_assets(&assets, "1.2.3").is_ok());
+        assets[0]["state"] = json!("new");
+        assert!(complete_assets(&assets, "1.2.3").is_err());
+        assets[0]["state"] = json!("uploaded");
         assets.pop();
         assert!(complete_assets(&assets, "1.2.3").is_err());
     }

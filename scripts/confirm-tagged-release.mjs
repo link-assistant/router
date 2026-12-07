@@ -2,7 +2,7 @@
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { stableVersionTag } from './select-stable-release.mjs';
+import { hasReleaseIdentity, readExactRelease, readReleaseJson, RetryableReleaseRead, stableVersionTag } from './select-stable-release.mjs';
 
 const finalJob = 'Publish complete stable release';
 const crateName = 'link-assistant-router';
@@ -10,41 +10,16 @@ const intervalMs = 30_000;
 // Leave time to report an actionable deadline before GitHub stops the job.
 const waitMs = 265 * 60_000;
 
-class RetryableRead extends Error {}
-
-async function readJson(url, label, headers, waitForVisibility = false, request = fetch) {
-  let response;
-  try {
-    response = await request(url, { headers, redirect: 'error', signal: AbortSignal.timeout(15_000) });
-  } catch {
-    throw new RetryableRead(`${label} is temporarily unreachable`);
-  }
-  if ((waitForVisibility && response.status === 404) || response.status === 429 || response.status >= 500 ||
-      (response.status === 403 && (response.headers.has('retry-after') || response.headers.get('x-ratelimit-remaining') === '0'))) {
-    throw new RetryableRead(`${label} returned HTTP ${response.status}`);
-  }
-  if (!response.ok) throw new Error(`${label} returned HTTP ${response.status}`);
-  try {
-    return await response.json();
-  } catch {
-    throw new RetryableRead(`${label} returned incomplete JSON`);
-  }
-}
-
 // A release write can be acknowledged before all GitHub reads converge.
 // Check the selected tag directly, without depending on the release collection.
 export async function waitForPublishedRelease({
   repository, tag, stable = false, api = 'https://api.github.com', token, trace = false,
   request = fetch, wait = sleep, report = console.error,
 }) {
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || !stableVersionTag.test(tag)) {
-    throw new Error('Expected the release owner/repository and exact numeric version tag');
-  }
-  const url = `${api}/repos/${repository}/releases/tags/${tag}`;
-  const label = `GitHub release ${tag}`;
-  const headers = { Accept: 'application/vnd.github+json' };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  await waitForReleaseState({ tag, stable, trace, wait, report, read: () => readJson(url, label, headers, true, request) });
+  await waitForReleaseState({
+    tag, stable, trace, wait, report,
+    read: () => readExactRelease({ repository, tag, api, token, request, missing: 'retry' }),
+  });
 }
 
 async function waitForReleaseState({ tag, stable, read, wait, trace = false, report = console.error }) {
@@ -53,15 +28,15 @@ async function waitForReleaseState({ tag, stable, read, wait, trace = false, rep
   for (let attempt = 0; ; attempt++) {
     try {
       const release = await read();
-      if (release?.tag_name !== tag || typeof release.draft !== 'boolean' || typeof release.prerelease !== 'boolean') {
+      if (!hasReleaseIdentity(release, tag)) {
         throw new Error(`${label} returned invalid exact-tag metadata`);
       }
       if (release.draft) throw new Error(`${label} is still a draft`);
-      if (stable && release.prerelease) throw new RetryableRead(`${label} is still a prerelease`);
+      if (stable && release.prerelease) throw new RetryableReleaseRead(`${label} is still a prerelease`);
       if (trace) report(`${label} verified as ${release.prerelease ? 'a prerelease' : 'stable'} on read ${attempt + 1}.`);
       return;
     } catch (error) {
-      if (!(error instanceof RetryableRead)) throw error;
+      if (!(error instanceof RetryableReleaseRead)) throw error;
       if (attempt === delays.length) throw new Error(`${error.message} after ${attempt + 1} exact-tag reads`);
       if (trace) report(`${error.message} on read ${attempt + 1}. Retrying in ${delays[attempt]} ms.`);
       await wait(delays[attempt]);
@@ -85,13 +60,13 @@ async function readPublicCrate(version) {
   const headers = { 'User-Agent': 'link-assistant/router release verification' };
   for (const delay of [1_000, 2_000]) {
     try {
-      return await readJson(url, `crates.io ${crateName} ${version}`, headers, true);
+      return await readReleaseJson(url, `crates.io ${crateName} ${version}`, headers, { missing: 'retry' });
     } catch (error) {
-      if (!(error instanceof RetryableRead)) throw error;
+      if (!(error instanceof RetryableReleaseRead)) throw error;
       await sleep(delay);
     }
   }
-  return readJson(url, `crates.io ${crateName} ${version}`, headers, true);
+  return readReleaseJson(url, `crates.io ${crateName} ${version}`, headers, { missing: 'retry' });
 }
 
 export async function verifyPublicCrate(version, readCrate = readPublicCrate) {
@@ -151,7 +126,7 @@ export async function confirmTaggedRelease({
         report(`Tagged publishing for ${tag} is ${lastStatus}.`);
       }
     } catch (error) {
-      if (!(error instanceof RetryableRead) || ++readErrors >= 5) throw error;
+      if (!(error instanceof RetryableReleaseRead) || ++readErrors >= 5) throw error;
       report(`Receipt check will retry: ${error.message}`);
     }
     await wait(Math.min(intervalMs, Math.max(0, deadline - now())));
@@ -172,9 +147,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await confirmTaggedRelease({
       repository, runId, version, sha, report,
       trace: process.env.RUNNER_DEBUG === '1' || process.env.ROUTER_RELEASE_TRACE === '1',
-      readGitHub: (endpoint, waitForVisibility) => readJson(`${api}/${endpoint}`, 'GitHub publishing evidence', {
+      readGitHub: (endpoint, waitForVisibility) => readReleaseJson(`${api}/${endpoint}`, 'GitHub publishing evidence', {
         Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`,
-      }, waitForVisibility),
+      }, { missing: waitForVisibility ? 'retry' : undefined }),
     });
     report(`Verified GitHub stable release and crates.io availability for v${version}.`);
   } catch (error) {

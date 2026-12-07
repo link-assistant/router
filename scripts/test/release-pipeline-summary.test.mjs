@@ -7,7 +7,9 @@ import path from 'node:path';
 import test from 'node:test';
 import { confirmTaggedRelease, waitForPublishedRelease } from '../confirm-tagged-release.mjs';
 import { readPublishedReleaseTags } from '../list-published-release-tags.mjs';
+import { confirmImageTagAbsent } from '../registry-access.mjs';
 import { releaseChannels, versionTagsFromRemote } from '../release-channels.mjs';
+import { readExactRelease, refreshReleasePages, RetryableReleaseRead, selectStableRelease } from '../select-stable-release.mjs';
 
 const require = createRequire(new URL('../ci/package.json', import.meta.url));
 const { parse } = require('yaml');
@@ -76,6 +78,8 @@ test('scheduled release provenance checks both public images and all exact packa
   const { jobs } = verifyReleases;
   const { steps } = jobs['verify-release-provenance'];
   assert.ok(!steps.some(step => step.uses?.startsWith('docker/login-action@')));
+  const selection = steps.find(step => step.id === 'latest');
+  assert.equal(selection.run, 'node scripts/select-stable-release.mjs --refresh-tagged-releases');
   const provenance = steps.find(step => step.name === 'Verify the latest release matches its tag commit');
   assert.match(provenance.run, /--image "ghcr\.io\//);
   assert.match(provenance.run, /--image "docker\.io\/konard\/link-assistant-router:/);
@@ -87,6 +91,93 @@ test('scheduled release provenance checks both public images and all exact packa
   assert.match(packages.run, /--verify-existing/);
   assert.match(packages.run, /await verifyPublicCrate\(process\.env\.RELEASE_VERSION\)/);
   assert.match(packages.run, /exit "\$status"/);
+});
+
+test('scheduled release selection refreshes omitted and staged tags from exact reads', async () => {
+  const stable = { tag_name: 'v1.30.0', draft: false, prerelease: false };
+  const staged = { tag_name: 'v1.31.0', draft: false, prerelease: true };
+  const promoted = { ...staged, prerelease: false };
+  const reads = [];
+  const delays = [];
+  const refreshed = await refreshReleasePages({
+    pages: [[stable], [staged]],
+    tags: ['v1.30.0', 'v1.31.0', 'v1.31.1', 'v1.31.2', 'v1.32.0-rc.1'],
+    includeStaged: true,
+    lookup: async tag => {
+      reads.push(tag);
+      if (tag === staged.tag_name) return promoted;
+      if (tag === 'v1.31.1') {
+        if (reads.filter(read => read === tag).length === 1) throw new RetryableReleaseRead('HTTP 429');
+        return { ...promoted, tag_name: tag };
+      }
+      assert.equal(tag, 'v1.31.2');
+      return null;
+    },
+    wait: async delay => delays.push(delay),
+  });
+  assert.deepEqual(refreshed, [[stable], [promoted], [{ ...promoted, tag_name: 'v1.31.1' }]]);
+  assert.deepEqual(reads, ['v1.31.0', 'v1.31.1', 'v1.31.2', 'v1.31.1']);
+  assert.deepEqual(delays, [1_000]);
+  assert.equal(selectStableRelease(refreshed), '1.31.1');
+  await assert.rejects(refreshReleasePages({
+    pages: [[stable]], tags: ['v1.31.0'], lookup: async () => stable,
+  }), /invalid exact-tag metadata/);
+});
+
+test('version tag inventory keeps an omitted release only after a public exact-tag read', async () => {
+  const stable = { tag_name: 'v1.30.0', draft: false, prerelease: false };
+  const staged = { tag_name: 'v1.31.0', draft: false, prerelease: true };
+  const tags = await readPublishedReleaseTags({
+    repository: 'link-assistant/router',
+    mergedTags: ['v1.30.0', 'v1.31.0', 'v1.31.1'],
+    readPages: () => [[stable]],
+    lookup: options => readExactRelease({
+      ...options,
+      request: async url => {
+        const tag = url.split('/').at(-1);
+        assert.ok(['v1.31.0', 'v1.31.1'].includes(tag));
+        return tag === 'v1.31.0' ? Response.json(staged) : new Response(null, { status: 404 });
+      },
+    }),
+  });
+  assert.deepEqual(tags, ['v1.30.0', 'v1.31.0']);
+});
+
+test('updating an image tag requires a definitive exact manifest absence', async () => {
+  const image = 'ghcr.io/link-assistant/router:1.31.2';
+  const check = (status, body) => confirmImageTagAbsent(image, async (url, options) => {
+    const request = new URL(url);
+    if (request.pathname === '/token') {
+      assert.equal(request.hostname, 'ghcr.io');
+      assert.equal(request.searchParams.get('scope'), 'repository:link-assistant/router:pull');
+      assert.deepEqual(options.headers, {});
+      return Response.json({ token: 'test-read-token' });
+    }
+    assert.equal(request.href, 'https://ghcr.io/v2/link-assistant/router/manifests/1.31.2');
+    assert.equal(options.headers.Authorization, 'Bearer test-read-token');
+    return Response.json(body, { status });
+  });
+  await check(404, { errors: [{ code: 'MANIFEST_UNKNOWN' }] });
+  await assert.rejects(check(404, { message: 'not found' }), /did not confirm the manifest was absent/);
+  await assert.rejects(check(403, { errors: [{ code: 'MANIFEST_UNKNOWN' }] }), /HTTP 403/);
+  await assert.rejects(check(200, { schemaVersion: 2 }), /HTTP 200/);
+  await confirmImageTagAbsent('konard/link-assistant-router:1.31.2', async (url, options) => {
+    const request = new URL(url);
+    if (request.hostname === 'auth.docker.io') {
+      assert.equal(request.searchParams.get('service'), 'registry.docker.io');
+      assert.equal(request.searchParams.get('scope'), 'repository:konard/link-assistant-router:pull');
+      assert.deepEqual(options.headers, {});
+      return Response.json({ access_token: 'test-read-token' });
+    }
+    assert.equal(request.href, 'https://registry-1.docker.io/v2/konard/link-assistant-router/manifests/1.31.2');
+    assert.equal(options.headers.Authorization, 'Bearer test-read-token');
+    return Response.json({ errors: [{ code: 'MANIFEST_UNKNOWN' }] }, { status: 404 });
+  });
+  const steps = release.jobs['publish-docker-manifests'].steps;
+  const manifest = steps.find(step => step.name === 'Create multi-platform manifests');
+  const checkout = steps.find(step => step.with?.path === '.router-ci-tools');
+  assert.match(manifest.run, /node \.router-ci-tools\/scripts\/check-image-tag-absence\.mjs "\$reference"/);
+  assert.match(checkout.with['sparse-checkout'], /scripts\/check-image-tag-absence\.mjs/);
 });
 
 test('prerelease and stable reconciliation verify the version selected by the release job', () => {

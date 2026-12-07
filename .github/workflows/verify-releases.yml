@@ -54,7 +54,7 @@ jobs:
         run: bash scripts/install-ci-cargo-tool.sh rust-script
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        if: ${{ !cancelled() && github.ref_name == github.event.repository.default_branch }}
+        if: ${{ !cancelled() }}
         with:
           node-version: '26.13.1'
           package-manager-cache: false
@@ -124,7 +124,7 @@ jobs:
         id: latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/select-stable-release.mjs
+        run: node scripts/select-stable-release.mjs --refresh-tagged-releases
 
       - name: Download the published release assets
         id: download

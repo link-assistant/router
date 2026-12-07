@@ -1363,6 +1363,7 @@ jobs:
             scripts/select-stable-release.mjs
             scripts/dockerhub-auth.mjs
             scripts/registry-access.mjs
+            scripts/check-image-tag-absence.mjs
             scripts/install-ci-cargo-tool.sh
             scripts/ci/cargo-tools/releases.tsv
             scripts/ci/cargo-tools/rust-script/Cargo.lock
@@ -1435,11 +1436,11 @@ jobs:
                 docker buildx imagetools create -t "${registry}:latest" "${registry}@${digest}"
               fi
             else
-              # A network/auth failure cannot authorize replacing a version.
-              grep -Eqi 'manifest unknown|not found' /tmp/manifest-error.log || {
+              # Only the exact registry manifest can establish version absence.
+              if ! node .router-ci-tools/scripts/check-image-tag-absence.mjs "$reference"; then
                 cat /tmp/manifest-error.log >&2
                 return 1
-              }
+              fi
               tags=(-t "$reference")
               if [ "$PROMOTE_LATEST" = true ]; then tags+=(-t "${registry}:latest"); fi
               docker buildx imagetools create "${tags[@]}" "$@"

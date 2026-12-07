@@ -118,11 +118,14 @@ fn check(
         return Err(format!("no version tags found on {merged_ref}"));
     }
     let mut args = vec!["scripts/list-published-release-tags.mjs", repository];
+    let merged_tags = tags.lines().filter(|tag| is_numeric_version_tag(tag)).collect::<Vec<_>>().join(",");
     if let Some(tag) = release_tag {
         if !tags.lines().any(|merged_tag| merged_tag == tag) {
             return Err(format!("release tag {tag} is not merged into {merged_ref}"));
         }
         args.extend([tag, release_state]);
+    } else {
+        args.extend(["--merged-tags", &merged_tags]);
     }
     let releases = command_output("node", &args)?;
     let mut missing = missing_releases(&tags, &releases);

@@ -81,8 +81,10 @@ For `v1.31.2`, GitHub accepted the prerelease creation, but the list endpoint
 omitted the tag in the subsequent check. The tagged workflow then skipped
 packaging. New tagged runs verify the GitHub page by exact tag, with a bounded
 wait for visibility. Stable finalization also checks the exact prerelease flag.
-The inventory of older tags still comes from the paginated list. To log the
-exact-tag attempts, enable GitHub runner debug logging or set
+The historical audit supplements the paginated list with exact reads for
+omitted and staged releases, then checks each stable release against the
+assets promised by its tag's workflow. To log the exact-tag attempts after
+publishing, enable GitHub runner debug logging or set
 `ROUTER_RELEASE_TRACE=1` when running the check outside Actions.
 [Failed tagged publication](https://github.com/link-assistant/router/actions/runs/47742446624)
 

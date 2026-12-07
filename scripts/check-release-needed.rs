@@ -155,6 +155,20 @@ fn get_crate_name(cargo_toml_path: &str) -> Result<String, String> {
 }
 
 fn registry_record(url: &str, headers: &[(&str, &str)]) -> Result<Option<Value>, String> {
+    read_registry_record(url, headers, None)
+}
+
+fn confirms_oci_manifest_absence(body: &Value) -> bool {
+    body["errors"].as_array().is_some_and(|errors| {
+        !errors.is_empty() && errors.iter().all(|error| error["code"] == "MANIFEST_UNKNOWN")
+    })
+}
+
+fn read_registry_record(
+    url: &str,
+    headers: &[(&str, &str)],
+    confirm_absence: Option<fn(&Value) -> bool>,
+) -> Result<Option<Value>, String> {
     let agent = ureq::Agent::new_with_config(
         ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(30)))
@@ -182,7 +196,18 @@ fn registry_record(url: &str, headers: &[(&str, &str)]) -> Result<Option<Value>,
                     }
                     Err(error) => format!("{url} returned an unreadable response: {error}"),
                 },
-                404 => return Ok(None),
+                404 => {
+                    if let Some(confirm) = confirm_absence {
+                        let bytes = response.body_mut().read_to_vec()
+                            .map_err(|error| format!("{url} returned an unreadable absence response: {error}"))?;
+                        let detail = serde_json::from_slice(&bytes)
+                            .map_err(|error| format!("{url} returned invalid absence metadata: {error}"))?;
+                        if !confirm(&detail) {
+                            return Err(format!("{url} did not confirm the requested manifest was absent"));
+                        }
+                    }
+                    return Ok(None);
+                }
                 status if matches!(status, 429 | 500..=599)
                     || (status == 403
                         && (response.headers().contains_key("retry-after")
@@ -259,7 +284,7 @@ fn check_ghcr_tag(repository: &str, version: &str) -> Result<bool, String> {
         ("Authorization", authorization.as_str()),
         ("Accept", "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json"),
     ];
-    match registry_record(&url, &headers)? {
+    match read_registry_record(&url, &headers, Some(confirms_oci_manifest_absence))? {
         None => Ok(false),
         Some(record) if record["schemaVersion"] == 2
             && record["manifests"].as_array().is_some_and(|manifests| !manifests.is_empty()) => Ok(true),
@@ -437,6 +462,17 @@ fn main() {
 mod recovery_tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_missing_oci_manifest_requires_an_explicit_registry_error() {
+        assert!(confirms_oci_manifest_absence(&json!({"errors": [{"code": "MANIFEST_UNKNOWN"}]})));
+        assert!(!confirms_oci_manifest_absence(&json!({"message": "not found"})));
+        assert!(!confirms_oci_manifest_absence(&json!({"errors": []})));
+        assert!(!confirms_oci_manifest_absence(&json!({
+            "errors": [{"code": "MANIFEST_UNKNOWN"}, {"code": "DENIED"}]
+        })));
+    }
+
     #[test]
     fn recovery_preserves_partial_identity_and_requires_a_new_trigger_for_changed_source() {
         assert_eq!(recovery_skip_bump(false, true), Ok(true));
