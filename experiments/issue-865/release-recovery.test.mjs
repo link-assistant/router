@@ -56,7 +56,7 @@ const run = {
 const job = (name, conclusion) => ({ name, conclusion, status: 'completed', head_sha: sha, run_id: run.id });
 const noAssets = { missing: ['GitHub assets', 'npm', 'stable GitHub promotion'], assetsComplete: false };
 
-function fixture({ releases = [staged], jobs = [], tagged = run, candidate = noAssets, requireTag, inspectDocker,
+function fixture({ releases = [staged], jobs = [], tagged = run, candidate = noAssets, requireTag, inspectCore, inspectDocker,
   mainHasIndependentDocker = false } = {}) {
   const actions = [];
   const summaries = [];
@@ -100,7 +100,7 @@ function fixture({ releases = [staged], jobs = [], tagged = run, candidate = noA
     actions, receipts, summaries,
     reconcile: exactRun => reconcilePublications({
       repository, server: 'https://github.com', ownRun: '99', exactRun, git,
-      inspectCore: async () => candidate, inspectDocker,
+      inspectCore: inspectCore ?? (async () => candidate), inspectDocker,
       now: () => 1_000_000, report: line => summaries.push(line),
       service: {
         api, requireTag: requireTag ?? (async () => {}),
@@ -138,6 +138,21 @@ test('recovers registries only when both of the existing artifact verification g
       release_mode: 'retry-registries', release_version: '1.31.2', source_run: '42', bump_type: 'patch',
     } },
   });
+});
+
+test('scheduled reconciliation dispatches the newest core repair before probing older stable releases', async () => {
+  const harness = fixture({
+    releases: [staged, previous],
+    inspectCore: async (_repository, release) => {
+      if (release.tag_name === tag) return noAssets;
+      assert.deepEqual(harness.actions.map(row => row.endpoint), ['actions/runs/42/rerun-failed-jobs']);
+      return { missing: [], ghcr: [] };
+    },
+    inspectDocker: async () => false,
+  });
+  await harness.reconcile();
+  assert.equal(harness.actions.length, 1);
+  assert.doesNotMatch(harness.summaries.join('\n'), /mirror failed/);
 });
 
 test('a moved tag cannot schedule recovery and exhausted retries identify the exact failure', async () => {

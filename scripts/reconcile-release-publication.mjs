@@ -135,6 +135,7 @@ export async function reconcilePublications({
         const marker = `<!-- router-superseded:${successor.tag_name} -->`;
         if (!String(release.body).includes(marker)) {
           await requireTag(successor.tag_name, successorSha);
+          await requireTag(tag, sha);
           const note = `${marker}\n**Superseded by [${successor.tag_name}](${tagLink(successor.tag_name)})**. ${description}.`;
           await api(`releases/${release.id}`, { method: 'PATCH', body: { body: `${note}\n\n${release.body ?? ''}` } });
           report(`Marked [${tag}](${tagLink(tag)}) superseded by ${successor.tag_name}.`);
@@ -152,43 +153,44 @@ export async function reconcilePublications({
     };
   }
 
-  const stable = candidates.find(release => release.prerelease === false);
-  let coreAction;
-  const mirrors = [];
-  const failures = [];
-  let pendingCandidate;
-  for (const listRow of candidates) {
+  async function auditRelease(listRow) {
     const tag = listRow.tag_name;
     const version = tag.slice(1);
     const sha = git(['rev-parse', `refs/tags/${tag}^{commit}`]);
     if (trigger && trigger.head_sha !== sha) throw new Error(`The triggering run audited ${trigger.head_sha}, but ${tag} resolves to ${sha}`);
     const scope = git(['ls-tree', '--name-only', sha, '--', workflow]);
-    if (!scope) continue;
+    if (!scope) return null;
     const definition = git(['show', `${sha}:${workflow}`]);
-    if (!/^\s+- publish\s*$/m.test(definition) || !/^  publish-integration-artifacts:\s*$/m.test(definition)) continue;
+    if (!/^\s+- publish\s*$/m.test(definition) || !/^  publish-integration-artifacts:\s*$/m.test(definition)) return null;
     const release = trigger && !Object.hasOwn(defects, tag) ? listRow :
       await api(`releases/tags/${tag}`, { allowMissing: true });
-    if (release?.tag_name !== tag || release.draft !== false) continue;
+    if (release?.tag_name !== tag || release.draft !== false) return null;
     await requireTag(tag, sha);
+    return { tag, version, sha, definition, release };
+  }
 
-    if (Object.hasOwn(defects, tag)) {
-      if (defects[tag] !== sha) throw new Error(`Known irrecoverable tag ${tag} moved from ${defects[tag]} to ${sha}`);
-      const patch = await replacementFor(release, sha, `Immutable macOS tool installer defect (fixed in \`${installerFix}\`)`,
-        ref => git(['merge-base', installerFix, ref]) === installerFix, null, releaseRows);
-      if (!coreAction && !pendingCandidate) coreAction = patch;
-      continue;
-    }
+  const audited = new Map();
+  const coreState = new Map();
+  const failures = [];
+  async function recoverCore() {
+    for (const listRow of candidates) {
+      const current = await auditRelease(listRow);
+      audited.set(listRow.tag_name, current);
+      if (!current) continue;
+      const { tag, version, sha, definition, release } = current;
 
-    if ((coreAction || pendingCandidate) && release.prerelease !== false) continue;
-    let candidate;
-    try {
-      candidate = await inspectCore(repository, release, version, { includeCrate: checksCrate(definition) });
-    } catch (error) {
-      if (!coreAction && !pendingCandidate) throw error;
-      failures.push(`${tag} at ${sha}: ${error.message}`);
-      continue;
-    }
-    if (candidate.missing.length && !coreAction && !pendingCandidate) {
+      if (Object.hasOwn(defects, tag)) {
+        if (defects[tag] !== sha) throw new Error(`Known irrecoverable tag ${tag} moved from ${defects[tag]} to ${sha}`);
+        const patch = await replacementFor(release, sha, `Immutable macOS tool installer defect (fixed in \`${installerFix}\`)`,
+          ref => git(['merge-base', installerFix, ref]) === installerFix, null, releaseRows);
+        if (!patch) continue;
+        await patch();
+        return;
+      }
+
+      const candidate = await inspectCore(repository, release, version, { includeCrate: checksCrate(definition) });
+      coreState.set(tag, candidate);
+      if (!candidate.missing.length) continue;
       const runs = await getTaggedRuns(tag, sha);
       const taggedRun = runs[0];
       if (trigger && taggedRun?.id !== trigger.id) continue;
@@ -201,10 +203,9 @@ export async function reconcilePublications({
       const failedPrerequisite = firstFailed ? `; first failed prerequisite: ${firstFailed.name}${step ? ` / ${step.name}` : ''}` : '';
       const description = `Missing ${candidate.missing.join(', ')}${failedPrerequisite}`;
       if (mode === 'pending') {
-        pendingCandidate = tag;
         const pendingRun = recordsFor(tag, sha).at(-1)?.id ?? taggedRun?.id;
         report(`Recovery for ${tag} is already pending${pendingRun ? ` in [run ${pendingRun}](${runLink(pendingRun)})` : ''}. ${description}.`);
-        continue;
+        return;
       }
       const independentDocker = source => /^  publish-dockerhub:\s*$/m.test(source);
       const legacyDockerFailure = release.prerelease && !independentDocker(definition) && jobs.some(job =>
@@ -213,9 +214,11 @@ export async function reconcilePublications({
         // The workflow definition comes from the immutable tag. Running it
         // again would put Docker Hub in the core release dependency chain.
         const rows = trigger ? await pages('releases') : releaseRows;
-        coreAction = await replacementFor(release, sha, 'Immutable release workflow requires Docker Hub to publish core assets',
+        const patch = await replacementFor(release, sha, 'Immutable release workflow requires Docker Hub to publish core assets',
           ref => independentDocker(git(['show', `${ref}:${workflow}`])), taggedRun, rows);
-        continue;
+        if (!patch) continue;
+        await patch();
+        return;
       }
       if (mode === 'exhausted' || recordsFor(tag, sha).length >= maximumAttempts) {
         try {
@@ -226,7 +229,7 @@ export async function reconcilePublications({
         }
         continue;
       }
-      coreAction = () => tryRecovery(tag, sha, mode, description, taggedRun, async () => {
+      await tryRecovery(tag, sha, mode, description, taggedRun, async () => {
         if (mode === 'rerun') {
           const current = await api(`actions/runs/${taggedRun.id}`);
           if (current.status !== 'completed' || current.run_attempt !== taggedRun.run_attempt) {
@@ -240,19 +243,23 @@ export async function reconcilePublications({
         }
         return dispatch('release.yml', tag, { release_mode: 'publish', bump_type: 'patch' });
       });
-    } else if (!candidate.missing.length && release.prerelease === false && !trigger) {
-      mirrors.push({ tag, sha, version, ghcr: candidate.ghcr });
+      return;
     }
+    if (!failures.length) report('No eligible incomplete core release requires recovery.');
   }
 
-  try {
-    if (coreAction) await coreAction();
-    else if (!pendingCandidate && !failures.length) report('No eligible incomplete core release requires recovery.');
-    if (failures.length) throw new Error(failures.join('\n'));
-  } finally {
-    for (const { tag, sha, version, ghcr } of mirrors) {
+  async function recoverDockerMirror() {
+    const stable = candidates.filter(release => release.prerelease === false);
+    for (const listRow of stable) {
+      const tag = listRow.tag_name;
       try {
-        const latest = tag === stable?.tag_name;
+        const current = audited.has(tag) ? audited.get(tag) : await auditRelease(listRow);
+        if (current?.release.prerelease !== false) continue;
+        const { sha, version, definition, release } = current;
+        const candidate = coreState.get(tag) ?? await inspectCore(repository, release, version, { includeCrate: checksCrate(definition) });
+        if (candidate.missing.length) continue;
+        const { ghcr } = candidate;
+        const latest = tag === stable[0].tag_name;
         if (!await inspectDocker(dockerImage, version, ghcr, latest)) continue;
         await tryRecovery(tag, sha, 'docker', `Docker Hub ${dockerImage}:${version}${latest ? ' or latest' : ''} is pending`, null,
           () => dispatch('release-dockerhub.yml', 'main', { version, sha }));
@@ -262,6 +269,14 @@ export async function reconcilePublications({
       }
       break;
     }
+  }
+
+  try {
+    await recoverCore();
+    if (failures.length) throw new Error(failures.join('\n'));
+  } finally {
+    // Independent mirror discovery cannot delay dispatch of the selected core recovery.
+    if (!trigger) await recoverDockerMirror();
   }
 }
 
