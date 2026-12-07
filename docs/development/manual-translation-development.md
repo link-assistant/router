@@ -100,10 +100,11 @@ stage and supplies no verification of translation.
 The release test matrix also leaves the archived 2026-11-01 copied-profile
 oracles unrun by default. Once the archives are refreshed and re-pinned, set
 the repository variable `ROUTER_REQUIRE_NATIVE_PROFILE_ORACLES` to `1` to run
-their preflight and copied Rust tests on Linux and macOS. A stale archive, a
-failed source check or a failed copied test fails an opted-in job. Windows
-continues to run the standard Rust test matrix without the copied oracles,
-whose source reader requires `O_NOFOLLOW` and `O_NONBLOCK`.
+their preflight and copied Rust tests in the Linux CI matrix. A stale archive,
+a failed source check or a failed copied test fails an opted-in job. The
+copied-profile source reader requires `O_NOFOLLOW` and `O_NONBLOCK`. Windows
+and macOS test source stays in the repository under the
+[Linux-only CI testing policy](../testing-tiers.md).
 
 ## Rust and publication boundary
 
