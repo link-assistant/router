@@ -61,6 +61,22 @@ test('a green run with skipped native tests or a skipped release decision is inc
   assert.deepEqual(receipt.without_successful_jobs, ['Test (macos-26)', 'Auto Release or Instant Release']);
 });
 
+test('a complete Linux-only receipt binds the successful policy step to the verified run', () => {
+  const receiptStep = { name: 'Record Linux-only CI test policy', conclusion: 'success' };
+  const others = jobs.filter(record => !['Test (ubuntu-24.04)', 'Test (macos-26)', 'Test (windows-latest)'].includes(record.name));
+  const verify = overrides => {
+    const linux = job('Test (ubuntu-24.04)', { steps: [receiptStep], ...overrides });
+    const [receipt] = readDeliveryRuns(sources([push], [...others, linux]), 'example/router', sha);
+    return receipt.validation_complete;
+  };
+  assert.equal(verify({}), true);
+  for (const overrides of [
+    { conclusion: 'skipped' }, { steps: [] }, { steps: [receiptStep, receiptStep] },
+    { steps: [{ ...receiptStep, conclusion: 'cancelled' }] },
+    { head_sha: '2'.repeat(40) }, { run_attempt: 2 },
+  ]) assert.equal(verify(overrides), false);
+});
+
 test('recovery allows a partial rerun to reuse only successful jobs for the same SHA and run', () => {
   const dispatch = { ...push, event: 'workflow_dispatch', run_attempt: 2 };
   const first = jobs.filter(record => record.name !== 'Detect Changes').map(record =>

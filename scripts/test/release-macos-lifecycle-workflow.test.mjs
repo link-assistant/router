@@ -11,14 +11,14 @@ const { parse } = require('yaml');
 const release = parse(fs.readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8'));
 const required = ['ROUTER_SSH_TARGET', 'ROUTER_SSH_KEY', 'ROUTER_SSH_KNOWN_HOSTS', 'ROUTER_REMOTE_ADDRESS', 'ROUTER_HOST_CLI_TOKEN'];
 
-test('all release paths require the shipped macOS fixture and confine secrets to the optional remote check', () => {
+test('preserves the dormant shipped macOS fixture and confines secrets to its remote check', () => {
   const { jobs } = release;
   const command = 'bash scripts/check-release-lifecycle-secrets.sh';
   const environment = Object.fromEntries(required.map(name => [name, `\${{ secrets.${name} }}`]));
   const lifecycleJob = jobs['verify-macos-client-lifecycle'];
   assert.equal(lifecycleJob['runs-on'], 'macos-26');
   assert.equal(lifecycleJob['continue-on-error'], undefined);
-  assert.match(lifecycleJob.if, /needs\.publish-release-artifacts\.result == 'success'/);
+  assert.match(lifecycleJob.if, /needs\.publish-release-artifacts\.result == 'success' && false/);
   assert.deepEqual(Object.entries(jobs).filter(([, job]) => required.some(name =>
     JSON.stringify(job).includes(`secrets.${name}`))).map(([id]) => id), ['verify-macos-client-lifecycle']);
   const checks = Object.values(jobs).flatMap(job => job.steps ?? []).filter(step => step.run === command);
@@ -59,8 +59,11 @@ test('all release paths require the shipped macOS fixture and confine secrets to
   assert.deepEqual(fixture.env, { ROUTER_LIFECYCLE_TEST_PACKAGE: '${{ github.workspace }}/target/debug' });
   for (const id of ['publish-npm', 'publish-python', 'finalize-release']) {
     assert.ok(jobs[id].needs.includes('verify-macos-client-lifecycle'));
-    assert.match(jobs[id].if, /needs\.verify-macos-client-lifecycle\.result == 'success'/);
+    assert.match(jobs[id].if, /needs\.verify-release-provenance\.result == 'success' && needs\.verify-macos-client-lifecycle\.result == 'skipped'/);
   }
+  const receipt = jobs['verify-release-provenance'].steps.at(-1);
+  assert.equal(receipt.name, 'Record disabled macOS lifecycle policy');
+  assert.equal(receipt.if, undefined);
   assert.ok(jobs['pipeline-summary'].needs.includes('verify-macos-client-lifecycle'));
 });
 

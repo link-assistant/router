@@ -2338,10 +2338,10 @@ SOAK_SECONDS=60 cargo test --release --test soak_test -- --ignored --nocapture
 cargo test --test upgrade_fixture_test
 ```
 
-Mutation testing (`cargo mutants`, configured in `.cargo/mutants.toml`), the
-macOS Keychain suite and the upgrade matrix over the last three releases run in
-their own workflows; [docs/testing-tiers.md](docs/testing-tiers.md) lists what
-each one proves and how to run it.
+Mutation testing (`cargo mutants`, configured in `.cargo/mutants.toml`) and the
+upgrade matrix over the last three releases run in their own workflows. CI
+tests run on Linux. Windows and macOS tests, including the macOS Keychain
+suite, are available for local runs. [Testing tiers and commands](docs/testing-tiers.md)
 
 ### Code quality checks
 

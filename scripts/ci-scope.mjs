@@ -35,6 +35,7 @@ const gateTools = new Set([
   'scripts/sync-rust-assets.mjs',
   'scripts/test/check-native-profile-oracle-sources.test.mjs',
   'scripts/test/ci-scope.test.mjs',
+  'scripts/test/linux-only-ci.test.mjs',
   'scripts/test/manual-development.test.mjs',
   'scripts/test/supplemental-trigger.test.mjs',
   'scripts/test/node-case-deadlines.test.mjs',

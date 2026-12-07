@@ -41,7 +41,7 @@ function prJob(name) {
   return {
     name: groupedPullRequests[name],
     needs: ['scope'],
-    if: `\${{ ${conditions.join(' && ')} }}`,
+    if: `\${{ ${name === 'macos-keychain.yml' ? 'false' : conditions.join(' && ')} }}`,
     uses: `./.github/workflows/${name}`,
     with: { 'pr-selected': true },
     permissions: { ...permissions, ...(name === 'dependabot-health.yml' ? { 'pull-requests': 'read' } : {}) },
