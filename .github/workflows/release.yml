@@ -44,11 +44,10 @@ on:
         type: string
 
 concurrency:
-  # A new PR merge SHA can start checks while older candidates finish. Main and
-  # tag runs keep their existing per-ref queue for release writes.
-  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'pull_request' && format('-{0}', github.sha) || '' }}
-  cancel-in-progress: false
-  queue: max
+  # Supersede PR candidates while retaining the per-ref queue for release writes.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
 
 permissions:
   contents: read

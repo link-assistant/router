@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { parityCheckBudgets } from './parity-check-budgets.mjs';
 import { isCiObserverJob } from './ci-observer-jobs.mjs';
-import { auditPrScope, auditScopeWorkflow, auditScopedGate, auditSecretScan, GROUPED_PR_INPUT, isPrProfileJob, SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW, usesScope } from './ci-scope-policy.mjs';
+import { auditPrConcurrency, auditPrScope, auditScopeWorkflow, auditScopedGate, auditSecretScan, GROUPED_PR_INPUT, isPrProfileJob, SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW, usesScope } from './ci-scope-policy.mjs';
 import { groupedPullRequests, scopedWorkflows } from './ci-scope.mjs';
 import {DRAFT_SUPPLEMENTS,DRAFT_SUPPLEMENT_CONDITION,DRAFT_SUPPLEMENT_PR_TYPES,readFixedNineDraftWorkflowSources} from './fixed-nine-draft-policy.mjs';
 const require = createRequire(new URL('./ci/package.json', import.meta.url));
@@ -265,10 +265,15 @@ export function auditWorkflows(sources) {
     if (name === gateName) continue;
     if (name === SCOPE_WORKFLOW || scopeEnabled && name === SECRET_SCAN_WORKFLOW) continue;
     if (!workflow.jobs || !Object.keys(workflow.jobs).length) { errors.push(`${name}: jobs missing`); continue; }
-    if (!workflow.concurrency?.group || workflow.concurrency?.['cancel-in-progress'] !== false) errors.push(`${name}: Rust workflows must set cancel-in-progress: false`);
-    if (Object.hasOwn(workflow.on ?? {}, 'push') && workflow.concurrency?.queue !== 'max' &&
-        !workflow.concurrency?.group?.includes('${{ github.run_id }}')) {
-      errors.push(`${name}: push runs must use a run-specific concurrency group or retain queued runs`);
+    const prConcurrency = auditPrConcurrency(name, workflow);
+    if (prConcurrency === false) {
+      errors.push(`${name}: reviewed PR cancel-in-progress policy must retain queued runs outside pull requests`);
+    } else if (prConcurrency === undefined) {
+      if (!workflow.concurrency?.group || workflow.concurrency?.['cancel-in-progress'] !== false) errors.push(`${name}: Rust workflows must set cancel-in-progress: false`);
+      if (Object.hasOwn(workflow.on ?? {}, 'push') && workflow.concurrency?.queue !== 'max' &&
+          !workflow.concurrency?.group?.includes('${{ github.run_id }}')) {
+        errors.push(`${name}: push runs must use a run-specific concurrency group or retain queued runs`);
+      }
     }
     const js = workflow.jobs.javascript;
     const draftSupplement=draftSupplementNames.has(name);

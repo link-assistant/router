@@ -13,6 +13,23 @@ const prEvent = "github.event_name == 'pull_request'";
 const benchmarks = 'benchmarks.yml';
 export const GROUPED_PR_INPUT = { inputs: { 'pr-selected': { type: 'boolean', required: true } } };
 
+const cancelPr = `\${{ ${prEvent} }}`;
+const prOrNonPrQueue = `\${{ ${prEvent} && 'single' || 'max' }}`;
+const prOrRun = prefix => `${prefix}-\${{ ${prEvent} && github.ref || github.run_id }}`;
+const reviewedPrConcurrency = {
+  'release.yml': { group: '${{ github.workflow }}-${{ github.ref }}', 'cancel-in-progress': cancelPr, queue: prOrNonPrQueue },
+  'fuzz.yml': { group: 'fuzz-${{ github.ref }}', 'cancel-in-progress': cancelPr, queue: prOrNonPrQueue },
+  'security.yml': { group: prOrRun('security'), 'cancel-in-progress': cancelPr },
+  'workflows.yml': { group: prOrRun('workflow-policy'), 'cancel-in-progress': cancelPr },
+  [SECRET_SCAN_WORKFLOW]: { group: prOrRun('secret-scan'), 'cancel-in-progress': cancelPr },
+};
+
+export function auditPrConcurrency(name, workflow) {
+  const expected = reviewedPrConcurrency[name];
+  if (!expected) return;
+  return Object.hasOwn(workflow.on ?? {}, 'pull_request') && isDeepStrictEqual(workflow.concurrency, expected);
+}
+
 function prJob(name) {
   const conditions = [
     prEvent,
@@ -105,7 +122,7 @@ export function auditSecretScan(actual) {
     name: 'Secret scan',
     on: { pull_request: null, push: { branches: ['main'] }, workflow_dispatch: null },
     permissions: { contents: 'read' },
-    concurrency: { group: 'secret-scan-${{ github.run_id }}', 'cancel-in-progress': false },
+    concurrency: reviewedPrConcurrency[SECRET_SCAN_WORKFLOW],
     jobs: { secrets: {
       'runs-on': 'ubuntu-24.04',
       'timeout-minutes': 10,

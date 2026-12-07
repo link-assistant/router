@@ -40,6 +40,8 @@ fn main() {
         "artifact-metadata: write",
         "uses: ./.router-ci-tools/.github/actions/download-artifact",
         "uses: ./.github/actions/download-artifact",
+        "cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+        "queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}",
         "cancel-in-progress: false",
         "npm run build 2>&1 | tee /tmp/admin-ui-build.log",
         "git diff --exit-code -- ui/dist",
