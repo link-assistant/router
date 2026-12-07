@@ -118,6 +118,9 @@ skipped. Every downstream caller job keeps its original success/dependency
 conditions and additionally requires that output to be `true`; literal
 `true`/`false` values are rejected by the policy audit.
 
+A pull request workflow cancelled by a newer run skips the aggregate. On an
+active pull request run the aggregate still reports failed or skipped stages.
+
 Once admitted, Rust lint, tests, coverage, builds and the other existing Rust
 workflows run with unchanged commands, and their failures remain fatal. The
 fixed nine draft-workflow triggers and draft conditions are preserved. Local

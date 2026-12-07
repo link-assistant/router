@@ -82,6 +82,17 @@ test('release helpers must preserve their branch and checkout guards', () => {
   }).length);
 });
 
+test('a cancelled pull request workflow does not keep its JavaScript aggregate queued', () => {
+  const workflow = parse(sources[MANUAL_WORKFLOW]);
+  assert.equal(
+    workflow.jobs.complete.if,
+    "${{ always() && (github.event_name != 'pull_request' || !cancelled()) }}",
+  );
+  assert.ok(mutation(MANUAL_WORKFLOW, doc => {
+    doc.jobs.complete.if = '${{ always() }}';
+  }).length);
+});
+
 test('manual lane refuses missing, skipped, ignored, reordered or substituted checks', { timeout: 30_000 }, () => {
   const changes = [
     doc => { delete doc.jobs.typescript; },

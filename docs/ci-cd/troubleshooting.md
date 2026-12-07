@@ -110,6 +110,8 @@ the checks for the new head. The group uses the PR number and a dedicated
 prefix. Events without a PR number keep a run-specific PR group. Main, tag and
 scheduled releases keep their publication queues. The four active JavaScript
 stages must pass for that head's merge commit before Rust starts.
+The aggregate skips when GitHub cancels the entire PR run, so a superseded run
+does not wait for a runner to report its JavaScript stage results.
 [GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
 
 For an unexpected cancellation, check the run summary annotation first. A

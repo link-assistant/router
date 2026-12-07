@@ -161,7 +161,8 @@ export function manualJobs() {
   jobs.complete = {
     name: 'JavaScript fully green',
     'runs-on': 'ubuntu-24.04', 'timeout-minutes': 5,
-    needs: MANUAL_STAGES.map(([id]) => id), if: '${{ always() }}',
+    needs: MANUAL_STAGES.map(([id]) => id),
+    if: "${{ always() && (github.event_name != 'pull_request' || !cancelled()) }}",
     outputs: { rust_allowed: '${{ steps.admit.outputs.rust_allowed }}' },
     steps: [{ name: 'Require every active development stage; report suspended checks', id: 'admit',
       env: { STAGE_RESULTS: '${{ toJSON(needs) }}' }, run: MANUAL_AGGREGATE }],
