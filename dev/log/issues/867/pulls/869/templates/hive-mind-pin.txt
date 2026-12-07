@@ -1,1 +1,1 @@
-62fa3236801ea48e5652b2d4afc8584b6cc63e03
+https://github.com/link-assistant/hive-mind/blob/62fa3236801ea48e5652b2d4afc8584b6cc63e03/docs/CI-CD-BEST-PRACTICES.md

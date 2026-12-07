@@ -9,7 +9,7 @@ Issue [#867](https://github.com/link-assistant/router/issues/867) was opened on 
 - [Exact public registry observations](github/public-registry-observations.tsv)
 - [Maintainer follow-up on cancelling superseded PR runs](github/maintainer-feedback-7476128329.json)
 
-The local case folder contains 32 historical GitHub attempt ZIPs, subsequent branch verification archives, failed-log exports, REST job inventories, the maintainer's screenshot, and the original template archives and recursive trees. Raw archives and live receipts are ignored by Git to keep binaries, repeated job output, and post-publication receipts out of the source commit. The tracked excerpts retain their original line numbers. Archive receipts include run ID, attempt, size, and SHA-256. GitHub regenerates log ZIPs at download time, so regenerated archive bytes can differ from the captured archive. The archived runs establish historical facts. PR verification needs separate receipts for the final head.
+The local case folder contains 32 historical GitHub attempt ZIPs, subsequent branch verification archives, failed-log exports, REST job inventories, the maintainer's screenshot, and the original template archives and recursive trees. Raw archives and live receipts are ignored by Git to keep binaries, repeated job output, and post-publication receipts out of the source commit. The tracked excerpts retain their original line numbers. Some exported fields were shortened or redacted during credential sanitization. Use the linked Actions run to obtain its exact head and the original job output. Archive receipts record the size and SHA-256 at download time. GitHub can regenerate its log ZIPs, and sanitized copies can also have different bytes. The archived runs establish historical facts. PR verification needs separate receipts for each tested revision.
 
 To retrieve an original run attempt again from GitHub:
 
@@ -24,4 +24,4 @@ gh run view "$run_id" --repo link-assistant/router --attempt "$attempt" --log-fa
   > "$case_dir/github/runs/$run_id-failed.log"
 ```
 
-Each template SHA appears in [pins.txt](templates/pins.txt). The full trees, per-file CI source indexes, and archive hashes bind the comparison to those revisions. The ZIP and source archive files contain the original data. The excerpts and tables are selections from those originals.
+The [template pins](templates/pins.txt) link directly to each immutable source tree. The full trees, per-file CI source indexes, and archive hashes bind the comparison to those revisions. The excerpts and tables are selections from the archived data.

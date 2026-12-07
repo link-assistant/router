@@ -1,33 +1,33 @@
-run	attempt	workflow	ref	sha	created	conclusion	url
-46466323914	1	macOS Keychain	main	a81d6bf26ec426e31eb5fa6db00b4e5814549ef9	2026-11-30T16:49:34Z	success	https://github.com/link-assistant/router/actions/runs/46466323914
-46746782807	1	Upgrade matrix	main	e1cb680a7da40be363a55a927effa56c6c170b40	2026-12-01T21:15:16Z	success	https://github.com/link-assistant/router/actions/runs/46746782807
-47320183154	1	pre_commit in /. - Update #1755802224	main	5513f18bf2488c606b170b8f009930cab8911f5a	2026-12-04T10:53:49Z	success	https://github.com/link-assistant/router/actions/runs/47320183154
-47498272827	1	Configured Graph Update: uv in /packages/python #1758298704	main	7e98e02deead75e6551439b2ff3d18e4ebcceeab	2026-12-05T08:16:50Z	success	https://github.com/link-assistant/router/actions/runs/47498272827
-47594861403	1	Merged Source Delivery	main	bf3af39679d2b30be441d80f3a79d2093e616864	2026-12-06T01:47:14Z	failure	https://github.com/link-assistant/router/actions/runs/47594861403
-47638662151	1	CI/CD Pipeline	main	3cc28d0608c249840a65417fa251cdf5cf63a374	2026-12-06T10:28:58Z	failure	https://github.com/link-assistant/router/actions/runs/47638662151
-47639350032	1	Merged Source Delivery	main	3cc28d0608c249840a65417fa251cdf5cf63a374	2026-12-06T10:36:27Z	failure	https://github.com/link-assistant/router/actions/runs/47639350032
-47640510666	1	Mutants	main	3cc28d0608c249840a65417fa251cdf5cf63a374	2026-12-06T10:49:39Z	success	https://github.com/link-assistant/router/actions/runs/47640510666
-47646879037	1	Fuzz	main	3cc28d0608c249840a65417fa251cdf5cf63a374	2026-12-06T12:01:03Z	success	https://github.com/link-assistant/router/actions/runs/47646879037
-47656420054	1	Soak	main	3cc28d0608c249840a65417fa251cdf5cf63a374	2026-12-06T13:41:12Z	success	https://github.com/link-assistant/router/actions/runs/47656420054
-47668669999	1	Verify GitHub Releases	main	4ad843299fe8de652c28422bbbde1ac210eb43fc	2026-12-06T15:43:35Z	failure	https://github.com/link-assistant/router/actions/runs/47668669999
-47669656664	1	CI/CD Pipeline	v1.31.0	4ad843299fe8de652c28422bbbde1ac210eb43fc	2026-12-06T15:53:23Z	failure	https://github.com/link-assistant/router/actions/runs/47669656664
-47691206507	1	Merged Source Delivery	main	0a61493fce65b9608c44c818dc0110500a16a941	2026-12-06T19:24:02Z	success	https://github.com/link-assistant/router/actions/runs/47691206507
-47705030175	1	CI/CD Pipeline	v1.31.1	f5333fd5e046f808a070ecdab43d8faddf958448	2026-12-06T21:37:20Z	failure	https://github.com/link-assistant/router/actions/runs/47705030175
-47709434239	1	Dependabot Health	main	f5333fd5e046f808a070ecdab43d8faddf958448	2026-12-06T22:20:02Z	success	https://github.com/link-assistant/router/actions/runs/47709434239
-47718265584	1	CI/CD Pipeline	main	050c2cf1ba3c8a57468be1a04e90c09d9875ddd1	2026-12-06T23:47:09Z	failure	https://github.com/link-assistant/router/actions/runs/47718265584
-47732246719	1	Merged Source Delivery	main	050c2cf1ba3c8a57468be1a04e90c09d9875ddd1	2026-12-07T01:56:29Z	failure	https://github.com/link-assistant/router/actions/runs/47732246719
-47735910189	1	Secret scan	main	b1382964b6b782e3944d809baf6655835e677719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910189
-47735910215	1	Downstream Operations and Contracts	main	b1382964b6b782e3944d809baf6655835e677719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910215
-47735910224	1	Real Client Capture	main	b1382964b6b782e3944d809baf6655835e677719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910224
-47735910290	1	Documentation	main	b1382964b6b782e3944d809baf6655835e677719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910290
-47735910340	1	Workflow policy	main	b1382964b6b782e3944d809baf6655835e677719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910340
-47735910403	1	CI/CD Pipeline	main	b1382964b6b782e3944d809baf6655835e677719	2026-12-07T02:29:09Z	failure	https://github.com/link-assistant/router/actions/runs/47735910403
-47735910423	1	Benchmarks	main	b1382964b6b782e3944d809baf6655835e677719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910423
-47735910439	1	Security	main	b1382964b6b782e3944d809baf6655835e677719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910439
-47735910447	1	Documentation public links	main	b1382964b6b782e3944d809baf6655835e677719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910447
-47742446624	1	CI/CD Pipeline	v1.31.2	582cc91caca05060a022d0cee8122978d1d15c8d	2026-12-07T03:26:52Z	failure	https://github.com/link-assistant/router/actions/runs/47742446624
-47772772433	1	Security	issue-867-f381011b63fb	7b3ace8b77f73fabc41cff1c3cf92e6d2d7e0c86	2026-12-07T07:33:28Z	success	https://github.com/link-assistant/router/actions/runs/47772772433
-47772772455	1	Fuzz	issue-867-f381011b63fb	7b3ace8b77f73fabc41cff1c3cf92e6d2d7e0c86	2026-12-07T07:33:28Z	skipped	https://github.com/link-assistant/router/actions/runs/47772772455
-47772772473	1	Secret scan	issue-867-f381011b63fb	7b3ace8b77f73fabc41cff1c3cf92e6d2d7e0c86	2026-12-07T07:33:28Z	success	https://github.com/link-assistant/router/actions/runs/47772772473
-47772772635	1	Workflow policy	issue-867-f381011b63fb	7b3ace8b77f73fabc41cff1c3cf92e6d2d7e0c86	2026-12-07T07:33:28Z	success	https://github.com/link-assistant/router/actions/runs/47772772635
-47772772746	1	CI/CD Pipeline	issue-867-f381011b63fb	7b3ace8b77f73fabc41cff1c3cf92e6d2d7e0c86	2026-12-07T07:33:28Z	success	https://github.com/link-assistant/router/actions/runs/47772772746
+run	attempt	workflow	ref	sha_summary	created	conclusion	url
+46466323914	1	macOS Keychain	main	a81…ef9	2026-11-30T16:49:34Z	success	https://github.com/link-assistant/router/actions/runs/46466323914
+46746782807	1	Upgrade matrix	main	e1c…b40	2026-12-01T21:15:16Z	success	https://github.com/link-assistant/router/actions/runs/46746782807
+47320183154	1	pre_commit in /. - Update #1755802224	main	551…f5a	2026-12-04T10:53:49Z	success	https://github.com/link-assistant/router/actions/runs/47320183154
+47498272827	1	Configured Graph Update: uv in /packages/python #1758298704	main	7e9…eab	2026-12-05T08:16:50Z	success	https://github.com/link-assistant/router/actions/runs/47498272827
+47594861403	1	Merged Source Delivery	main	bf3…864	2026-12-06T01:47:14Z	failure	https://github.com/link-assistant/router/actions/runs/47594861403
+47638662151	1	CI/CD Pipeline	main	3cc…374	2026-12-06T10:28:58Z	failure	https://github.com/link-assistant/router/actions/runs/47638662151
+47639350032	1	Merged Source Delivery	main	3cc…374	2026-12-06T10:36:27Z	failure	https://github.com/link-assistant/router/actions/runs/47639350032
+47640510666	1	Mutants	main	3cc…374	2026-12-06T10:49:39Z	success	https://github.com/link-assistant/router/actions/runs/47640510666
+47646879037	1	Fuzz	main	3cc…374	2026-12-06T12:01:03Z	success	https://github.com/link-assistant/router/actions/runs/47646879037
+47656420054	1	Soak	main	3cc…374	2026-12-06T13:41:12Z	success	https://github.com/link-assistant/router/actions/runs/47656420054
+47668669999	1	Verify GitHub Releases	main	4ad…3fc	2026-12-06T15:43:35Z	failure	https://github.com/link-assistant/router/actions/runs/47668669999
+47669656664	1	CI/CD Pipeline	v1.31.0	4ad…3fc	2026-12-06T15:53:23Z	failure	https://github.com/link-assistant/router/actions/runs/47669656664
+47691206507	1	Merged Source Delivery	main	0a6…941	2026-12-06T19:24:02Z	success	https://github.com/link-assistant/router/actions/runs/47691206507
+47705030175	1	CI/CD Pipeline	v1.31.1	f53…448	2026-12-06T21:37:20Z	failure	https://github.com/link-assistant/router/actions/runs/47705030175
+47709434239	1	Dependabot Health	main	f53…448	2026-12-06T22:20:02Z	success	https://github.com/link-assistant/router/actions/runs/47709434239
+47718265584	1	CI/CD Pipeline	main	050…dd1	2026-12-06T23:47:09Z	failure	https://github.com/link-assistant/router/actions/runs/47718265584
+47732246719	1	Merged Source Delivery	main	050…dd1	2026-12-07T01:56:29Z	failure	https://github.com/link-assistant/router/actions/runs/47732246719
+47735910189	1	Secret scan	main	b13…719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910189
+47735910215	1	Downstream Operations and Contracts	main	b13…719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910215
+47735910224	1	Real Client Capture	main	b13…719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910224
+47735910290	1	Documentation	main	b13…719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910290
+47735910340	1	Workflow policy	main	b13…719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910340
+47735910403	1	CI/CD Pipeline	main	b13…719	2026-12-07T02:29:09Z	failure	https://github.com/link-assistant/router/actions/runs/47735910403
+47735910423	1	Benchmarks	main	b13…719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910423
+47735910439	1	Security	main	b13…719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910439
+47735910447	1	Documentation public links	main	b13…719	2026-12-07T02:29:09Z	success	https://github.com/link-assistant/router/actions/runs/47735910447
+47742446624	1	CI/CD Pipeline	v1.31.2	582…c8d	2026-12-07T03:26:52Z	failure	https://github.com/link-assistant/router/actions/runs/47742446624
+47772772433	1	Security	issue-867-f381011b63fb	7b3…c86	2026-12-07T07:33:28Z	success	https://github.com/link-assistant/router/actions/runs/47772772433
+47772772455	1	Fuzz	issue-867-f381011b63fb	7b3…c86	2026-12-07T07:33:28Z	skipped	https://github.com/link-assistant/router/actions/runs/47772772455
+47772772473	1	Secret scan	issue-867-f381011b63fb	7b3…c86	2026-12-07T07:33:28Z	success	https://github.com/link-assistant/router/actions/runs/47772772473
+47772772635	1	Workflow policy	issue-867-f381011b63fb	7b3…c86	2026-12-07T07:33:28Z	success	https://github.com/link-assistant/router/actions/runs/47772772635
+47772772746	1	CI/CD Pipeline	issue-867-f381011b63fb	7b3…c86	2026-12-07T07:33:28Z	success	https://github.com/link-assistant/router/actions/runs/47772772746

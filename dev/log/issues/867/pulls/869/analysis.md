@@ -2,7 +2,7 @@
 
 ## Sequence of events
 
-All times are UTC. The [run receipts](github/run-receipts.tsv) preserve exact SHAs and attempt numbers. Parent workflows, tagged children, and observers each have a separate receipt.
+All times are UTC. The [run receipts](github/run-receipts.tsv) preserve run IDs and attempt numbers. The linked runs identify the exact SHAs. Parent workflows, tagged children, and observers each have a separate receipt.
 
 | Time | Event and evidence |
 | --- | --- |
@@ -18,6 +18,8 @@ All times are UTC. The [run receipts](github/run-receipts.tsv) preserve exact SH
 | Dec 7, 08:33 | The read-only dispatch on `3e8a68964` verifies all 220 version tags have release pages (line 5606) and checks the current stable release `v1.30.0`. Lines 4380–4400 show both registry references and full asset verification, and lines 4446–4447 show the exact npm and PyPI bytes. The same step checks the non-yanked crate. [Read-only verifier](https://github.com/link-assistant/router/actions/runs/47778672075) |
 | Dec 7, 09:42 | Dependency Audit reports two advisories published on December 6 against `serde_json` 1.0.154 in seven locks inherited from `main`. The workspace failure appears at lines 1123–1137 of job 146532330549. [Audit job](https://github.com/link-assistant/router/actions/runs/47781830300/job/146532330549) |
 | Dec 7, 09:49 | Lint and Format Check reaches the release workflow auditor after the focused Rust-script tests pass. The auditor rejects finalization at line 2677 because it still requires the removed inline `gh release view` predicate. [Lint job](https://github.com/link-assistant/router/actions/runs/47781830300/job/146532330584) |
+| Dec 7, 13:30 | The repaired PR source passes the full release pipeline, including Windows and all 55 pool integration tests, the optimized package build, coverage, and final reporting. The independent stable release verifier, Security, workflow policy, Secret scan, and the bounded fuzz dispatch also pass. [Pipeline](https://github.com/link-assistant/router/actions/runs/47799339514) · [Stable release verifier](https://github.com/link-assistant/router/actions/runs/47799355554) · [Bounded fuzz](https://github.com/link-assistant/router/actions/runs/47799361050) |
+| Dec 7, 14:14–14:17 | Session automation briefly marks the PR ready and then returns it to draft. The ready event starts three workflows on the same source revision. The session reports that credential sanitization blocked publishing its complete console log. The repository's issue evidence retains the redacted excerpts and public run links. [Session log status](https://github.com/link-assistant/router/pull/869#issuecomment-7484764513) · [Restart record](https://github.com/link-assistant/router/pull/869#issuecomment-7484836457) |
 
 ## Root causes and selected changes
 
