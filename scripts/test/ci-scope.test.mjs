@@ -496,8 +496,11 @@ test('changes to directly used verification tools select their consumers', () =>
 test('registry helpers and every retained template input select their policy regressions', () => {
   for (const path of [
     'scripts/dockerhub-auth.mjs',
+    'scripts/check-crate-distribution.mjs',
     'scripts/registry-access.mjs',
     'experiments/issue-848/dockerhub-auth.test.mjs',
+    'experiments/issue-865/dockerhub-mirror.test.mjs',
+    'experiments/issue-865/release-recovery.test.mjs',
     'experiments/issue-848/template-sources/python/scripts/pypi-auth.mjs',
     'experiments/issue-848/template-sources/cpp/scripts/nuget_credential.py',
     'docs/ci-cd/template-drafts/js/after/scripts/registry-access.mjs.gz',

@@ -637,21 +637,26 @@ fn release_workflow_publishes_crates_io_with_oidc_trusted_publishing() {
         .expect("release workflow should define finalize-release")
         .1;
     let job = job
-        .split_once("\n  # === MANUAL CHANGELOG PR")
+        .split_once("\n  publish-dockerhub:\n")
         .map_or(job, |(job, _)| job);
     assert!(
         job.contains("      id-token: write\n"),
         "crate publishing needs id-token: write"
     );
+    let probe = job
+        .find("scripts/check-crate-distribution.mjs probe")
+        .expect("exact crate archive must be checked before authentication");
     let auth = job
         .find("uses: rust-lang/crates-io-auth-action@")
         .expect("crate publishing must use rust-lang/crates-io-auth-action");
     let publish = job
         .find("rust-script scripts/publish-crate.rs")
         .expect("publish step");
-    assert!(auth < publish, "authenticate before publishing");
+    assert!(probe < auth && auth < publish);
     assert!(job.contains("id: crates-io-auth"));
-    assert!(job.contains("if: vars.CRATES_IO_TOKEN_FALLBACK != 'true'"));
+    assert!(job.contains(
+        "if: steps.crate-distribution.outputs.present != 'true' && vars.CRATES_IO_TOKEN_FALLBACK != 'true'"
+    ));
     assert!(!job.contains("continue-on-error"));
 }
 
