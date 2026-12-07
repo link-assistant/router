@@ -3,7 +3,7 @@
 //! Read-only: never dispatches a release or mutates a tag/artifact.
 //! ```cargo
 //! [dependencies]
-//! serde_json = "1.0.154"
+//! serde_json = "1.0.157"
 //! tempfile = "3.27.0"
 //! tracing = "0.1.44"
 //! [target.'cfg(unix)'.dependencies]
