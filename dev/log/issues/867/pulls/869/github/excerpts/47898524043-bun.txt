@@ -1,0 +1,19 @@
+Linux-only CI candidate af39184366e7f6d028ea6ed981adb006f0368a43
+Run 47898524043, job 146923939044, December 7, 2026 UTC
+https://github.com/link-assistant/router/actions/runs/47898524043/job/146923939044
+
+Selected failing job lines (timestamps and original line numbers retained):
+410  20:53:28.8662543Z (fail) a server application reaches an OpenAI-compatible provider on the OpenAI mount only [5000.07ms]
+411  20:53:28.8663589Z this test timed out after 5000ms, before its done callback was called. If a done callback was not intended, remove the last parameter from the test callback function
+412  20:53:29.5791393Z (pass) a provider may list openai-chat in supported_clients but not an unknown name [715.13ms]
+1006 20:54:25.0761933Z 450 pass
+1007 20:54:25.0762096Z 1 fail
+1008 20:54:25.0762310Z Ran 451 tests across 53 files. [68.17s]
+1009 20:54:25.0930002Z Process completed with exit code 1.
+
+Same test passed in two other Bun jobs on the identical source SHA:
+47898515807 / 146912047816, line 991, 19:58:18.5560158Z, 50.84ms
+47902372477 / 146921701931, line 408, 20:50:01.4588995Z, 95.36ms
+
+It also passed on the merge of PR #870 (identical source tree):
+47902636595 / 146919383421, line 405, 20:49:02.1641283Z, 66.78ms

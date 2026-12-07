@@ -25,17 +25,39 @@ test('openai-chat is a bindable client kind with a dollar budget', async () => {
 });
 
 test('a server application reaches an OpenAI-compatible provider on the OpenAI mount only', async t => {
+  const traceEnabled = process.env.ROUTER_OPENAI_CHAT_TEST_TRACE === '1' || process.env.RUNNER_DEBUG === '1';
+  const started = performance.now();
+  const trace = stage => {
+    if (traceEnabled) console.error(`[openai-chat test +${Math.round(performance.now() - started)}ms] ${stage}`);
+  };
+  trace('creating temporary fixture');
   const dir = await realpath(await mkdtemp(join(tmpdir(), 'router-openai-chat-')));
-  t.after(() => rm(dir, { recursive: true, force: true }));
+  t.after(async () => {
+    trace('removing temporary fixture');
+    await rm(dir, { recursive: true, force: true });
+    trace('temporary fixture removed');
+  });
   let calls = 0;
   const upstream = createServer(async (request, response) => {
     calls++;
+    trace('fixture accepted upstream request');
     for await (const _ of request);
+    trace('fixture read upstream request body');
     response.writeHead(200, { 'content-type': 'application/json' });
     response.end(JSON.stringify({ id: 'chatcmpl-1', object: 'chat.completion', model: 'gpt-oss-120b', choices: [{ index: 0, message: { role: 'assistant', content: 'scored' }, finish_reason: 'stop' }], usage: { prompt_tokens: 3, completion_tokens: 1, total_tokens: 4 } }));
+    trace('fixture ended upstream response');
   });
+  trace('opening fixture listener');
   await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise(resolve => { upstream.close(resolve); upstream.closeAllConnections(); }));
+  trace('fixture listener ready');
+  t.after(() => new Promise(resolve => {
+    trace('closing fixture listener');
+    upstream.close(() => {
+      trace('fixture listener closed');
+      resolve();
+    });
+    upstream.closeAllConnections();
+  }));
   const config = {
     token_secret: secret, token_admin_key: 'openai-chat-operator', storage_policy: 'memory', data_dir: dir,
     providers: [{ name: 'neuraldeep', kind: 'openai-compatible', base_url: `http://127.0.0.1:${upstream.address().port}/v1`, api_key: 'upstream-key', models: ['gpt-oss-120b'], supported_clients: ['openai-chat'], cost_multiplier: 0.8 }],
@@ -43,8 +65,21 @@ test('a server application reaches an OpenAI-compatible provider on the OpenAI m
     // A budgeted token only reaches a model with a known price (issue #835).
     pricing: { model: [{ name: 'gpt-oss-120b', 'input-per-mtok': 1, 'output-per-mtok': 2 }] },
   };
-  const core = await createRouterCore({ config, env: {} }), router = createNativeRouter({ core, peer: '127.0.0.1' });
-  const call = (path, body, token, method = 'POST') => router.fetch(new Request(`http://router${path}`, { method, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'user-agent': 'python-httpx/0.28.1' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }));
+  trace('creating router core');
+  const core = await createRouterCore({ config, env: {} });
+  const router = createNativeRouter({ core, peer: '127.0.0.1' });
+  const call = (path, body, token, method = 'POST') => {
+    trace(`router received ${method} ${path}`);
+    const response = router.fetch(new Request(`http://router${path}`, {
+      method,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'user-agent': 'python-httpx/0.28.1' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    }));
+    return traceEnabled ? response.then(result => {
+      trace(`router returned ${result.status} for ${method} ${path}`);
+      return result;
+    }) : response;
+  };
 
   let response = await call('/api/management/tokens/client', {
     client_kind: 'openai-chat', ttl_hours: 1, budget_usd: 2.5, budget_reset: 'daily', budget_basis: 'actual',
@@ -91,6 +126,7 @@ test('a server application reaches an OpenAI-compatible provider on the OpenAI m
   response = await call('/api/services/openai/v1/images/generations', { model: 'gpt-oss-120b', prompt: 'a resume' }, issued.token);
   assert.equal(response.status, 403);
   assert.equal(calls, 1, 'a refused request must not reach the provider');
+  trace('test assertions completed');
 });
 
 test('a provider may list openai-chat in supported_clients but not an unknown name', async t => {
