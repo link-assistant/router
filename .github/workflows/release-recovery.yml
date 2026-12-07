@@ -2,7 +2,8 @@ name: Reconcile Release Publication
 
 on:
   workflow_call:
-  workflow_run:
+  # The controller checks out its own default-branch SHA and validates the exact run and tag.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [CI/CD Pipeline]
     types: [completed]
 
@@ -10,7 +11,6 @@ permissions: {}
 
 jobs:
   reconcile:
-    # The privileged controller checks out only its own default-branch SHA.
     # A triggering run supplies an identifier, never code, inputs or artifacts.
     if: github.repository == 'link-assistant/router' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.head_branch, 'v') && github.event.workflow_run.conclusion != 'success'))
     runs-on: ubuntu-24.04
