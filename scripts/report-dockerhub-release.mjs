@@ -1,6 +1,6 @@
 import { appendFileSync } from 'node:fs';
 import { githubRecoveryApi, reportReleaseLine } from './release-recovery-api.mjs';
-import { confirmExactRelease } from './read-exact-release.mjs';
+import { waitForPublishedRelease } from './confirm-tagged-release.mjs';
 import { readLatestStableRelease, stableVersionTag } from './select-stable-release.mjs';
 
 const title = 'Docker Hub release mirror recovery';
@@ -16,8 +16,9 @@ if (!stableVersionTag.test(tag) || !/^[0-9a-f]{40}$/.test(sha)) {
 
 if (command === 'verify') {
   await requireTag(tag, sha);
-  const release = await confirmExactRelease(repository, tag);
-  if (release.prerelease !== false) throw new Error(`${tag} is awaiting core stable promotion`);
+  await waitForPublishedRelease({
+    repository, tag, stable: true, api: process.env.GITHUB_API_URL, token: process.env.GH_TOKEN,
+  });
   const latest = readLatestStableRelease(repository) === version;
   appendFileSync(output, `latest=${latest}\n`);
 } else if (command === 'failed' || command === 'pending') {

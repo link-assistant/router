@@ -169,8 +169,8 @@ def missing_python_distributions(version, assets, load=metadata, download=fetch,
         item = urls.get(asset.name)
         if item is None:
             continue
-        if item.get("yanked"):
-            raise ValueError("PyPI exact-version distribution is yanked")
+        if item.get("yanked") is not False:
+            raise ValueError("PyPI exact-version distribution is yanked or has no yank status")
         expected = asset.read_bytes()
         if hashlib.sha256(expected).hexdigest() != item["digests"]["sha256"] or download(item["url"]) != expected:
             raise ValueError(f"PyPI distribution differs from the attested asset: {asset.name}")
@@ -245,11 +245,14 @@ def main():
     parser.add_argument("kind", choices=["npm", "python"])
     parser.add_argument("--version", required=True)
     parser.add_argument("--assets", type=Path, required=True)
-    parser.add_argument("--probe", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--probe", action="store_true")
+    mode.add_argument("--verify-existing", action="store_true",
+                      help="compare public registry bytes to the named GitHub assets without installing")
+    mode.add_argument("--publish-preflight", action="store_true",
+                      help="npm only: fail with bootstrap instructions when the package does not exist")
     parser.add_argument("--stage-missing", type=Path,
                         help="Python probe only: copy missing attested distributions to a new upload directory")
-    parser.add_argument("--publish-preflight", action="store_true",
-                        help="npm only: fail with bootstrap instructions when the package does not exist")
     args = parser.parse_args()
     if args.stage_missing and (args.kind != "python" or not args.probe or args.publish_preflight):
         parser.error("--stage-missing requires a Python distribution probe")
@@ -269,10 +272,17 @@ def main():
         print("Package exists; npm publishes through the trusted publisher (OIDC).")
         return
     if args.kind == "npm":
-        load = metadata if args.probe else lambda url: wait_for_npm_metadata(url, packument_url=NPM_PACKAGE_URL)
+        load = (metadata if args.probe or args.verify_existing
+                else lambda url: wait_for_npm_metadata(url, packument_url=NPM_PACKAGE_URL))
         exists = npm_identity(args.version, args.assets / f"link-assistant-router-{args.version}.tgz", load=load)
     else:
-        assets = python_distribution_assets(args.assets, args.version)
+        if args.verify_existing:
+            assets = [
+                args.assets / f"link_assistant_router-{args.version}-py3-none-any.whl",
+                args.assets / f"link_assistant_router-{args.version}.tar.gz",
+            ]
+        else:
+            assets = python_distribution_assets(args.assets, args.version)
         if args.stage_missing:
             missing = missing_python_distributions(args.version, assets, allow_partial=True)
             if missing:
@@ -282,12 +292,14 @@ def main():
             exists = not missing
         else:
             expected = {asset.name for asset in assets}
-            load = metadata if args.probe else lambda url: wait_for_pypi_metadata(url, expected)
+            load = metadata if args.probe or args.verify_existing else lambda url: wait_for_pypi_metadata(url, expected)
             exists = python_identity(args.version, assets, load=load)
     if args.probe:
         print("present=true" if exists else "present=false")
     elif not exists:
         raise ValueError("exact version is absent from its registry after publication")
+    elif args.verify_existing:
+        print(f"Verified public exact-version {args.kind} registry bytes")
     else:
         with tempfile.TemporaryDirectory(prefix="router-registry-install-") as temporary:
             install(args.kind, args.version, Path(temporary))

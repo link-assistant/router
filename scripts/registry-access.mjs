@@ -55,6 +55,34 @@ export async function registryPayload(url, options, operation, request = registr
 
 const bearer = token => ({ Authorization: `Bearer ${token}` });
 
+async function imageToken({ image, auth, service }, scope, headers, request) {
+  const url = new URL(auth);
+  url.search = new URLSearchParams({ service, scope: `repository:${image}:${scope}` });
+  const data = await registryPayload(url, { headers }, 'Registry token exchange', request);
+  return requireToken(data.token || data.access_token, 'Registry token exchange');
+}
+
+export async function confirmImageTagAbsent(reference, request = registryRequest) {
+  const match = /^(?:(ghcr\.io|docker\.io)\/)?([a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*):((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/.exec(reference);
+  if (!match) throw new Error('Expected an exact GHCR or Docker Hub release image reference');
+  const [, host, image, version] = match;
+  const ghcr = host === 'ghcr.io';
+  const registry = ghcr ? 'https://ghcr.io' : 'https://registry-1.docker.io';
+  const auth = ghcr ? 'https://ghcr.io/token' : 'https://auth.docker.io/token';
+  const service = ghcr ? 'ghcr.io' : 'registry.docker.io';
+  const token = await imageToken({ image, auth, service }, 'pull', {}, request);
+  const response = await request(`${registry}/v2/${image}/manifests/${version}`, {
+    headers: { ...bearer(token), Accept: dockerMediaTypes },
+  });
+  if (response.status !== 404) {
+    throw new Error(`The registry returned HTTP ${response.status} for ${reference}. A version write requires confirmed absence.`);
+  }
+  const { errors } = await response.json();
+  if (!Array.isArray(errors) || !errors.length || errors.some(error => error?.code !== 'MANIFEST_UNKNOWN')) {
+    throw new Error(`The registry did not confirm the manifest was absent for ${reference}`);
+  }
+}
+
 export async function githubIdentity(env, audience, request = registryRequest) {
   const { ACTIONS_ID_TOKEN_REQUEST_URL: endpoint, ACTIONS_ID_TOKEN_REQUEST_TOKEN: token } = env;
   if (!endpoint || !token) throw new ProbeFailure('denied', 'GitHub runner lacks id-token: write');
@@ -78,15 +106,9 @@ export async function githubIdentity(env, audience, request = registryRequest) {
 }
 
 export async function imageProbe({ image, registry, auth, service, username, password, publicPull = false }, request = registryRequest) {
-  const payload = (url, options, operation) => registryPayload(url, options, operation, request);
   if (!image || !username || !password) throw new ProbeFailure('denied', 'Registry credentials or image name are missing');
   const basic = `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`;
-  const grant = async (scope, headers) => {
-    const url = new URL(auth);
-    url.search = new URLSearchParams({ service, scope: `repository:${image}:${scope}` });
-    const data = await payload(url, { headers }, 'Registry token exchange');
-    return requireToken(data.token || data.access_token, 'Registry token exchange');
-  };
+  const grant = (scope, headers) => imageToken({ image, auth, service }, scope, headers, request);
   const endpoint = `${registry}/v2/${image}`;
   if (publicPull) {
     const token = await grant('pull', {});

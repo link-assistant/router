@@ -60,6 +60,9 @@ class Distributions(unittest.TestCase):
             self.assertTrue(registry.python_identity('1.18.2', assets, lambda _: record, lambda name: (Path(root)/name).read_bytes()))
             with self.assertRaisesRegex(ValueError, 'differs'):
                 registry.python_identity('1.18.2', assets, lambda _: record, lambda _: b'rebuilt')
+            del record['urls'][0]['yanked']
+            with self.assertRaisesRegex(ValueError, 'no yank status'):
+                registry.python_identity('1.18.2', assets, lambda _: record)
             record['urls'][0]['yanked'] = True
             with self.assertRaisesRegex(ValueError, 'yanked'):
                 registry.python_identity('1.18.2', assets, lambda _: record)
@@ -83,6 +86,10 @@ class Distributions(unittest.TestCase):
                 {'filename': a.name, 'url': a.name, 'digests': {'sha256': hashlib.sha256(a.read_bytes()).hexdigest()}, 'yanked': False}
                 for a in assets]}
             self.assertTrue(registry.python_identity(version, assets, lambda _: record, lambda name: (dist/name).read_bytes()))
+            record['urls'].append(record['urls'][0].copy())
+            with self.assertRaisesRegex(ValueError, 'set differs'):
+                registry.python_identity(version, assets, lambda _: record)
+            record['urls'].pop()
             # The exact-set check against PyPI still fails closed on an unexpected third distribution.
             record['urls'].append({**record['urls'][0], 'filename': f'link_assistant_router-{version}-cp312-abi3-manylinux_2_28_x86_64.whl'})
             with self.assertRaisesRegex(ValueError, 'set differs'):

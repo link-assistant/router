@@ -3,11 +3,11 @@
 //!
 //! Usage: rust-script scripts/check-github-releases.rs --repository <owner/repo>
 //!   [--default-branch <branch>] [--release-version <version>] [--historical-orphans error|warn]
-//!   [--pending-release-tag <tag>]
+//!   [--release-state published|stable] [--pending-release-tag <tag>]
 //!
 //! `--release-version` scopes the hard failure to the version being released right now:
-//! its tag *must* have a release, confirmed through the exact-tag endpoint.
-//! Orphan tags left behind by earlier runs are unrelated to
+//! its tag *must* have a published release confirmed by an exact-tag lookup; finalization
+//! also requires it to be stable. Orphan tags left behind by earlier runs are unrelated to
 //! the current publication, so `--historical-orphans warn` reports them without failing the
 //! run — the scheduled reconciliation workflow keeps enforcing them as an error.
 //! The scheduled workflow can pass `--pending-release-tag` after confirming an active
@@ -39,6 +39,7 @@ fn command_output(command: &str, args: &[&str]) -> Result<String, String> {
         ));
     }
 
+    eprint!("{}", String::from_utf8_lossy(&output.stderr));
     String::from_utf8(output.stdout)
         .map_err(|error| format!("{command} returned non-UTF-8 output: {error}"))
 }
@@ -51,14 +52,13 @@ fn missing_releases(tags: &str, releases: &str) -> Vec<String> {
         .collect()
 }
 
-/// Point to the gated publication results and preserve the original tag.
+/// Direct release maintainers to the gated workflow that produces the assets.
 fn remediation(repository: &str) -> String {
     format!(
         "Review the failed publication for each listed tag at\n  \
          https://github.com/{repository}/actions/workflows/release.yml\n\
-         Automated recovery retries eligible tagged publications. Review its summary for \
-         the failed prerequisite and registry or asset status.\n\
-         Preserve the immutable tag and record any required source fix for a replacement release."
+         Automatic reconciliation verifies the existing tag and retries eligible publication at\n  \
+         https://github.com/{repository}/actions/workflows/release-recovery.yml"
     )
 }
 
@@ -97,6 +97,7 @@ fn check(
     repository: &str,
     default_branch: &str,
     release_tag: Option<&str>,
+    release_state: &str,
     fail_on_historical: bool,
     pending_release_tag: Option<&str>,
 ) -> Result<(), String> {
@@ -115,12 +116,17 @@ fn check(
     if tags.trim().is_empty() {
         return Err(format!("no version tags found on {merged_ref}"));
     }
-
-    let mut list_args = vec!["scripts/list-published-release-tags.mjs", repository];
+    let mut args = vec!["scripts/list-published-release-tags.mjs", repository];
+    let merged_tags = tags.lines().filter(|tag| is_numeric_version_tag(tag)).collect::<Vec<_>>().join(",");
     if let Some(tag) = release_tag {
-        list_args.push(tag);
+        if !tags.lines().any(|merged_tag| merged_tag == tag) {
+            return Err(format!("release tag {tag} is not merged into {merged_ref}"));
+        }
+        args.extend([tag, release_state]);
+    } else {
+        args.extend(["--merged-tags", &merged_tags]);
     }
-    let releases = command_output("node", &list_args)?;
+    let releases = command_output("node", &args)?;
     let mut missing = missing_releases(&tags, &releases);
     let pending = match pending_release_tag {
         Some(tag) => allow_pending_release(&tags, &mut missing, tag)?,
@@ -173,6 +179,14 @@ fn main() {
     let release_tag = get_arg("release-version")
         .filter(|value| !value.is_empty())
         .map(|version| format!("v{}", version.trim_start_matches('v')));
+    let release_state = get_arg("release-state");
+    if release_state
+        .as_deref()
+        .is_some_and(|state| release_tag.is_none() || !matches!(state, "published" | "stable"))
+    {
+        eprintln!("Error: --release-state published|stable requires --release-version");
+        exit(2);
+    }
     let fail_on_historical = match get_arg("historical-orphans").as_deref() {
         None | Some("error") => true,
         Some("warn") => false,
@@ -195,6 +209,7 @@ fn main() {
         &repository,
         &default_branch,
         release_tag.as_deref(),
+        release_state.as_deref().unwrap_or("published"),
         fail_on_historical,
         pending_release_tag.as_deref(),
     ) {
@@ -239,13 +254,13 @@ mod tests {
     }
 
     #[test]
-    fn remediation_reports_automatic_recovery_and_preserves_immutable_tags() {
+    fn remediation_requires_gated_delivery_or_maintainer_review() {
         let message = remediation("owner/project");
 
         assert!(message.contains("https://github.com/owner/project/actions/workflows/release.yml"));
-        assert!(message.contains("Automated recovery retries eligible tagged publications"));
-        assert!(message.contains("failed prerequisite and registry or asset status"));
-        assert!(message.contains("Preserve the immutable tag"));
+        assert!(message.contains("publication workflow for that exact tag"));
+        assert!(message.contains("Verify the assets and registry delivery"));
+        assert!(message.contains("release maintainer to review and remove the tag"));
     }
 
     #[test]

@@ -62,7 +62,7 @@ jobs:
             scripts/mirror-dockerhub-release.sh
             scripts/report-dockerhub-release.mjs
             scripts/release-recovery-api.mjs
-            scripts/read-exact-release.mjs
+            scripts/confirm-tagged-release.mjs
             scripts/select-stable-release.mjs
           sparse-checkout-cone-mode: false
       - name: Require stable publication and resolve the immutable tag

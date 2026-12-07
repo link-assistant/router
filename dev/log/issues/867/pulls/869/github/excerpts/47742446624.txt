@@ -1,0 +1,7 @@
+599	Stage GitHub prerelease for tagged publication	UNKNOWN STEP	2026-12-07T04:03:30.8221687Z  * [new tag]             v1.31.2                 -> v1.31.2
+747	Stage GitHub prerelease for tagged publication	UNKNOWN STEP	2026-12-07T04:03:41.5680993Z HEAD is now at 582cc91ca chore: release v1.31.2
+1279	Stage GitHub prerelease for tagged publication	UNKNOWN STEP	2026-12-07T04:03:51.8908427Z HEAD is now at 582cc91c chore: release v1.31.2
+1477	Stage GitHub prerelease for tagged publication	UNKNOWN STEP	2026-12-07T04:04:38.9905933Z Creating GitHub release for v1.31.2...
+1478	Stage GitHub prerelease for tagged publication	UNKNOWN STEP	2026-12-07T04:04:39.9865759Z Created GitHub release: v1.31.2
+1502	Stage GitHub prerelease for tagged publication	UNKNOWN STEP	2026-12-07T04:04:44.5440459Z Error: the version being released has no GitHub Release:
+1503	Stage GitHub prerelease for tagged publication	UNKNOWN STEP	2026-12-07T04:04:44.5441078Z v1.31.2

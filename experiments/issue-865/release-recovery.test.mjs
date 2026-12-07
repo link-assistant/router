@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkCrateDistribution } from '../../scripts/check-crate-distribution.mjs';
-import { confirmTaggedRelease } from '../../scripts/confirm-tagged-release.mjs';
-import { reconciledReleaseTags } from '../../scripts/list-published-release-tags.mjs';
-import { confirmExactRelease } from '../../scripts/read-exact-release.mjs';
+import { confirmTaggedRelease, waitForPublishedRelease } from '../../scripts/confirm-tagged-release.mjs';
+import { readPublishedReleaseTags } from '../../scripts/list-published-release-tags.mjs';
 import { reconcilePublications } from '../../scripts/reconcile-release-publication.mjs';
 import { affectedSerdeRelease, defects, hasPatchedSerdeJson, installerFix } from '../../scripts/release-recovery-state.mjs';
 
@@ -20,8 +19,8 @@ test('release staging waits on the exact endpoint while two release-list reads o
   let inventories = 0;
   const list = () => [[previous, ...(++inventories > 2 ? [staged] : [])]];
   const options = {
-    list,
-    confirm: (repo, current) => confirmExactRelease(repo, current, {
+    repository, tag, readPages: list,
+    verifyCurrent: inputs => waitForPublishedRelease({ ...inputs,
       request: async url => {
         calls.push(url);
         return reads++ < 2 ? new Response(null, { status: 404 }) : Response.json(staged);
@@ -29,23 +28,23 @@ test('release staging waits on the exact endpoint while two release-list reads o
       wait: async delay => calls.push(delay),
     }),
   };
-  assert.deepEqual(await reconciledReleaseTags(repository, tag, options), ['v1.30.0', tag]);
-  assert.deepEqual(await reconciledReleaseTags(repository, tag, options), ['v1.30.0', tag]);
-  assert.deepEqual(await reconciledReleaseTags(repository, undefined, { list }), ['v1.30.0', tag]);
+  assert.deepEqual(await readPublishedReleaseTags(options), ['v1.30.0', tag]);
+  assert.deepEqual(await readPublishedReleaseTags(options), ['v1.30.0', tag]);
+  assert.deepEqual(await readPublishedReleaseTags({ repository, readPages: list }), ['v1.30.0', tag]);
   const endpoint = `https://api.github.com/repos/${repository}/releases/tags/${tag}`;
   assert.deepEqual(calls, [endpoint, 1000, endpoint, 2000, endpoint, endpoint]);
 });
 
 test('a permanently missing current release cannot pass even if the historical list includes its tag', async () => {
   const waits = [];
-  await assert.rejects(reconciledReleaseTags(repository, tag, {
-    list: () => [[staged]],
-    confirm: (repo, current) => confirmExactRelease(repo, current, {
+  await assert.rejects(readPublishedReleaseTags({
+    repository, tag, readPages: () => [[staged]],
+    verifyCurrent: inputs => waitForPublishedRelease({ ...inputs,
       request: async () => new Response(null, { status: 404 }),
       wait: async delay => waits.push(delay),
     }),
-  }), /no confirmed published GitHub Release/);
-  assert.deepEqual(waits, [1000, 2000, 4000, 8000, 15000]);
+  }), /returned HTTP 404 after 5 exact-tag reads/);
+  assert.deepEqual(waits, [1000, 2000, 4000, 8000]);
 });
 
 const run = {

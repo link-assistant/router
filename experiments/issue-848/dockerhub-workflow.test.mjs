@@ -27,7 +27,7 @@ test('core publication is independent and only stable releases reach the Docker 
 test('the independent mirror proves credentials, keeps the token fallback, and absorbs each failure', { timeout: 5000 }, () => {
   assert.match(mirror, /id-token: write/);
   for (const file of ['scripts/dockerhub-auth.mjs', 'scripts/registry-access.mjs',
-    'scripts/report-dockerhub-release.mjs', 'scripts/read-exact-release.mjs']) assert.ok(mirror.includes(file));
+    'scripts/report-dockerhub-release.mjs', 'scripts/confirm-tagged-release.mjs']) assert.ok(mirror.includes(file));
   assert.match(mirror, /DOCKERHUB_TOKEN: \$\{\{ secrets.DOCKERHUB_TOKEN \}\}/);
   assert.match(mirror, /DOCKERHUB_OIDC_CONNECTIONID: \$\{\{ vars.DOCKERHUB_OIDC_CONNECTIONID \}\}/);
   assert.match(mirror, /username: \$\{\{ steps.dockerhub-auth.outputs.username \}\}/);

@@ -22,7 +22,12 @@ mod translation_core {
 }
 #[path = "release-status.rs"]
 mod release_status;
+#[path = "release-asset-names.rs"]
+mod release_asset_names;
+#[path = "release-image-index.rs"]
+mod release_image_index;
 
+use release_asset_names::required_release_assets;
 use serde_json::{Value, json};
 use std::process::Command;
 use std::time::Duration;
@@ -47,7 +52,6 @@ fn command(program: &str, args: &[&str]) -> Result<String, String> {
 
 const REGISTRY_USER_AGENT: &str =
     "link-assistant-router-delivery-check (+https://github.com/link-assistant/router)";
-
 fn registry_curl_args(url: &str) -> [&str; 8] {
     [
         "-fsSL",
@@ -147,32 +151,13 @@ fn blocked_by_lifecycle_configuration(runs: &[Value]) -> bool {
         .any(|step| step == "Require macOS lifecycle credentials before release")
 }
 
-fn required_assets(version: &str) -> Vec<String> {
-    ["linux-amd64", "linux-arm64", "darwin-amd64", "darwin-arm64"]
-        .into_iter()
-        .flat_map(|platform| {
-            ["tar.gz", "cdx.json", "sha256"]
-                .into_iter()
-                .map(move |extension| {
-                    format!("link-assistant-router-{version}-{platform}.{extension}")
-                })
-        })
-        .chain([
-            format!("link-assistant-router-{version}.tgz"),
-            format!("link_assistant_router-{version}-py3-none-any.whl"),
-            format!("link_assistant_router-{version}.tar.gz"),
-            format!("router-contracts-{version}.tar.gz"),
-            format!("router-integrations-{version}.sha256"),
-        ])
-        .collect()
-}
-
 fn complete_assets(assets: &[Value], version: &str) -> Result<(), String> {
     let names: std::collections::BTreeSet<_> = assets
         .iter()
+        .filter(|asset| asset["state"] == "uploaded")
         .filter_map(|asset| asset["name"].as_str())
         .collect();
-    for name in required_assets(version) {
+    for name in required_release_assets(version) {
         if !names.contains(name.as_str()) {
             return Err(format!("required platform artifact missing: {name}"));
         }
@@ -182,7 +167,7 @@ fn complete_assets(assets: &[Value], version: &str) -> Result<(), String> {
 
 fn validate_downloads(directory: &std::path::Path, version: &str) -> Result<Value, String> {
     let mut digests = serde_json::Map::new();
-    for name in required_assets(version) {
+    for name in required_release_assets(version) {
         let path = directory.join(&name);
         let path = path.to_str().ok_or("non UTF-8 asset path")?;
         let digest = command("sha256sum", &[path])?
@@ -277,22 +262,36 @@ fn validate_registry_metadata(
     npm_digest: &str,
     digests: &Value,
 ) -> Result<(), String> {
-    if npm["version"] != version || npm["dist"]["shasum"] != npm_digest {
+    if npm["name"] != "@link-assistant/router"
+        || npm["version"] != version
+        || npm["dist"]["shasum"] != npm_digest
+    {
         return Err(
             "npm distribution version or checksum differs from verified release asset".into(),
         );
     }
-    if python["info"]["version"] != version {
-        return Err("PyPI version differs from verified release identity".into());
+    if python["info"]["version"] != version
+        || !python["info"]["name"]
+            .as_str()
+            .is_some_and(|name| name.replace('_', "-").eq_ignore_ascii_case("link-assistant-router"))
+    {
+        return Err("PyPI package or version differs from verified release identity".into());
     }
+    let files = python["urls"]
+        .as_array()
+        .filter(|files| files.len() == 2)
+        .ok_or("PyPI must contain exactly the expected wheel and source distribution")?;
     for name in [
         format!("link_assistant_router-{version}-py3-none-any.whl"),
         format!("link_assistant_router-{version}.tar.gz"),
     ] {
-        let file = python["urls"]
-            .as_array()
-            .and_then(|files| files.iter().find(|file| file["filename"] == name))
+        let file = files
+            .iter()
+            .find(|file| file["filename"] == name)
             .ok_or_else(|| format!("PyPI distribution missing: {name}"))?;
+        if file["yanked"] != false {
+            return Err(format!("PyPI distribution is yanked or has no yank status: {name}"));
+        }
         if file["digests"]["sha256"] != digests[&name] {
             return Err(format!(
                 "PyPI checksum differs from verified release asset: {name}"
@@ -337,10 +336,24 @@ fn verify_registries(
         digest.split_whitespace().next().ok_or("npm digest")?,
         digests,
     )?;
-    if crate_metadata?["version"]["num"] != version {
-        return Err("crate publication missing or wrong version".into());
+    let crate_metadata = crate_metadata?;
+    let published = &crate_metadata["version"];
+    if published["crate"] != "link-assistant-router"
+        || published["num"] != version
+        || published["yanked"] != false
+    {
+        return Err("crates.io did not return the exact public non-yanked crate version".into());
     }
     Ok(())
+}
+
+fn image_digest(image: &str) -> Result<String, String> {
+    let raw = command(
+        "docker",
+        &["buildx", "imagetools", "inspect", image, "--format", "{{json .Manifest}}"],
+    )
+    .map_err(|error| format!("{image}: {error}"))?;
+    release_image_index::manifest_digest(&raw).map_err(|error| format!("{image}: {error}"))
 }
 
 fn package_manifest_from_tree(tree: &str) -> Result<&'static str, String> {
@@ -394,14 +407,15 @@ fn inspect(repository: &str, source: &str, verify: bool) -> Result<Value, String
         &["api", &format!("repos/{repository}/releases/tags/{tag}")],
     )
     .ok()
-    .and_then(|text| serde_json::from_str::<Value>(&text).ok());
+    .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+    .filter(|release| release["tag_name"] == tag.as_str());
     let release_stable = release
         .as_ref()
         .is_some_and(release_status::is_stable_release);
     let mut artifacts_verified = false;
     let mut artifact_error = None;
     let mut asset_digests = None;
-    let mut image_digest = None;
+    let mut verified_image_digest = None;
     if verify && contains_source && release.is_some() {
         let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
         let dir = directory.path().to_str().ok_or("asset path is not UTF-8")?;
@@ -412,24 +426,21 @@ fn inspect(repository: &str, source: &str, verify: bool) -> Result<Value, String
         let outcome = complete_assets(assets, version).and_then(|()| {
             command("gh", &["release", "download", &tag, "--repo", repository, "--dir", dir])?;
             let image = format!("ghcr.io/{repository}:{version}");
-            let raw = command("docker", &["buildx", "imagetools", "inspect", &image, "--format", "{{json .Manifest}}"])?;
-            let manifest: Value = serde_json::from_str(&raw).map_err(|_| "immutable image manifest invalid")?;
-            let digest = manifest["digest"].as_str().ok_or("immutable image digest missing")?;
-            if !digest.starts_with("sha256:") || digest.len() != 71 { return Err("immutable image digest invalid".into()); }
+            let digest = image_digest(&image)?;
             // All provenance checks resolve this immutable digest, avoiding a
             // tag movement between the report and its verification.
             let immutable = format!("ghcr.io/{repository}@{digest}");
             let mut guard = Command::new("rust-script");
             guard.args(["scripts/check-release-provenance.rs", "--release-version", version,
                 "--expected-commit", revision.as_deref().expect("tag"), "--repository", repository,
-                "--image", &immutable, "--asset-dir", dir]);
+                "--image", &immutable, "--asset-dir", dir, "--require-complete-assets"]);
             let output = bounded_process::output(&mut guard, Duration::from_secs(900)).map_err(|error| error.to_string())?;
             if !output.status.success() { return Err("binary/checksum/attestation or image revision/version/platform verification failed".into()); }
             let digests = validate_downloads(directory.path(), version)?;
             verify_native_versions(directory.path(), version, revision.as_deref().expect("tag"))?;
             verify_registries(directory.path(), version, &digests)?;
             asset_digests = Some(digests);
-            image_digest = Some(digest.to_owned());
+            verified_image_digest = Some(digest);
             Ok(())
         });
         artifacts_verified = outcome.is_ok();
@@ -446,7 +457,7 @@ fn inspect(repository: &str, source: &str, verify: bool) -> Result<Value, String
         "Correct the macOS lifecycle configuration in Settings > Secrets and variables > Actions so automatic recovery can proceed. See the failed release job for the missing names.",
     );
     Ok(
-        json!({"schema":"link-assistant-router/delivery/v1","source_revision":source,"version":version,"release_revision":revision,"release_contains_source":contains_source,"release_stable":release_stable,"workflow_state":workflow["state"],"runs":runs,"state":delivery,"reason":reason,"artifacts_verified":artifacts_verified,"artifact_error":artifact_error,"asset_digests":asset_digests,"image_digest":image_digest,"recovery":format!("https://github.com/{repository}/actions/workflows/release-recovery.yml"),"recovery_prerequisite":recovery_prerequisite,"mutation_performed":false}),
+        json!({"schema":"link-assistant-router/delivery/v1","source_revision":source,"version":version,"release_revision":revision,"release_contains_source":contains_source,"release_stable":release_stable,"workflow_state":workflow["state"],"runs":runs,"state":delivery,"reason":reason,"artifacts_verified":artifacts_verified,"artifact_error":artifact_error,"asset_digests":asset_digests,"image_digest":verified_image_digest,"recovery":format!("https://github.com/{repository}/actions/workflows/release-recovery.yml"),"recovery_prerequisite":recovery_prerequisite,"mutation_performed":false}),
     )
 }
 
@@ -536,26 +547,35 @@ mod tests {
     #[test]
     fn every_platform_binary_and_checksum_is_required() {
         assert!(complete_assets(&[], "1.2.3").is_err());
-        let mut assets: Vec<_> = required_assets("1.2.3")
+        let mut assets: Vec<_> = required_release_assets("1.2.3")
             .into_iter()
-            .map(|name| json!({"name":name}))
+            .map(|name| json!({"name":name, "state":"uploaded"}))
             .collect();
         assert!(complete_assets(&assets, "1.2.3").is_ok());
+        assets[0]["state"] = json!("new");
+        assert!(complete_assets(&assets, "1.2.3").is_err());
+        assets[0]["state"] = json!("uploaded");
         assets.pop();
         assert!(complete_assets(&assets, "1.2.3").is_err());
     }
     #[test]
     fn registries_must_contain_the_exact_verified_distributions() {
-        let npm = json!({"version":"1.2.3", "dist":{"shasum":"npm-sha1"}});
-        let python = json!({"info":{"version":"1.2.3"}, "urls":[
-            {"filename":"link_assistant_router-1.2.3-py3-none-any.whl", "digests":{"sha256":"wheel-sha"}},
-            {"filename":"link_assistant_router-1.2.3.tar.gz", "digests":{"sha256":"sdist-sha"}}]});
+        let npm = json!({"name":"@link-assistant/router", "version":"1.2.3", "dist":{"shasum":"npm-sha1"}});
+        let python = json!({"info":{"name":"link-assistant-router", "version":"1.2.3"}, "urls":[
+            {"filename":"link_assistant_router-1.2.3-py3-none-any.whl", "yanked":false, "digests":{"sha256":"wheel-sha"}},
+            {"filename":"link_assistant_router-1.2.3.tar.gz", "yanked":false, "digests":{"sha256":"sdist-sha"}}]});
         let digests = json!({"link_assistant_router-1.2.3-py3-none-any.whl":"wheel-sha", "link_assistant_router-1.2.3.tar.gz":"sdist-sha"});
         assert!(validate_registry_metadata(&npm, &python, "1.2.3", "npm-sha1", &digests).is_ok());
         assert!(validate_registry_metadata(&npm, &python, "1.2.3", "other-sha", &digests).is_err());
         let mut missing = python.clone();
         missing["urls"].as_array_mut().unwrap().pop();
         assert!(validate_registry_metadata(&npm, &missing, "1.2.3", "npm-sha1", &digests).is_err());
+        let mut yanked = python.clone();
+        yanked["urls"][0]["yanked"] = json!(true);
+        assert!(validate_registry_metadata(&npm, &yanked, "1.2.3", "npm-sha1", &digests).is_err());
+        let mut extra = python.clone();
+        extra["urls"].as_array_mut().unwrap().push(json!({"filename":"other.zip"}));
+        assert!(validate_registry_metadata(&npm, &extra, "1.2.3", "npm-sha1", &digests).is_err());
         let mut wrong = python;
         wrong["urls"][0]["digests"]["sha256"] = json!("other-wheel");
         assert!(validate_registry_metadata(&npm, &wrong, "1.2.3", "npm-sha1", &digests).is_err());

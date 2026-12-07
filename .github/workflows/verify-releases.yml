@@ -54,7 +54,7 @@ jobs:
         run: bash scripts/install-ci-cargo-tool.sh rust-script
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        if: ${{ !cancelled() && github.ref_name == github.event.repository.default_branch }}
+        if: ${{ !cancelled() }}
         with:
           node-version: '26.13.1'
           package-manager-cache: false
@@ -92,7 +92,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -107,12 +106,10 @@ jobs:
       - name: Install rust-script
         run: bash scripts/install-ci-cargo-tool.sh rust-script
 
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          node-version: '26.13.1'
+          package-manager-cache: false
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -127,9 +124,10 @@ jobs:
         id: latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/select-stable-release.mjs
+        run: node scripts/select-stable-release.mjs --refresh-tagged-releases
 
       - name: Download the published release assets
+        id: download
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_REPOSITORY: ${{ github.repository }}
@@ -169,7 +167,26 @@ jobs:
             --release-version "${RELEASE_VERSION}" \
             --repository "${{ github.repository }}" \
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
-            --asset-dir published
+            --asset-dir published --require-complete-assets
+
+      - name: Verify public package identities
+        if: ${{ !cancelled() && steps.download.outcome == 'success' }}
+        env:
+          RELEASE_VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          status=0
+          for registry in npm python; do
+            if ! python3 scripts/registry-distributions.py "$registry" --version "$RELEASE_VERSION" --assets published --verify-existing; then
+              status=1
+            fi
+          done
+          if ! node --input-type=module -e '
+            import { verifyPublicCrate } from "./scripts/confirm-tagged-release.mjs";
+            await verifyPublicCrate(process.env.RELEASE_VERSION);
+          '; then
+            status=1
+          fi
+          exit "$status"
 
   reconcile-publication:
     name: Reconcile unfinished releases

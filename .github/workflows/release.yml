@@ -48,11 +48,10 @@ on:
         type: string
 
 concurrency:
-  # A new PR merge SHA can start checks while older candidates finish. Main and
-  # tag runs keep their existing per-ref queue for release writes.
-  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'pull_request' && format('-{0}', github.sha) || '' }}
-  cancel-in-progress: false
-  queue: max
+  # Supersede PR candidates while retaining the per-ref queue for release writes.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}
 
 permissions:
   contents: read
@@ -700,6 +699,8 @@ jobs:
       - name: Run Windows integration tests with bounded targets
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          ROUTER_POOL_FAILOVER_TRACE: ${{ runner.debug || '0' }}
         run: |
           $ErrorActionPreference = 'Stop'
           $testFiles = Get-ChildItem rust/tests -File -Filter '*_test.rs' | Sort-Object Name
@@ -1334,6 +1335,8 @@ jobs:
             scripts/extract-artifacts.py
             scripts/release-channels.mjs
             scripts/select-stable-release.mjs
+            scripts/registry-access.mjs
+            scripts/check-image-tag-absence.mjs
             scripts/install-ci-cargo-tool.sh
             scripts/ci/cargo-tools/releases.tsv
             scripts/ci/cargo-tools/rust-script/Cargo.lock
@@ -1389,11 +1392,11 @@ jobs:
                 docker buildx imagetools create -t "${registry}:latest" "${registry}@${digest}"
               fi
             else
-              # A network/auth failure cannot authorize replacing a version.
-              grep -Eqi 'manifest unknown|not found' /tmp/manifest-error.log || {
+              # Only the exact registry manifest can establish version absence.
+              if ! node .router-ci-tools/scripts/check-image-tag-absence.mjs "$reference"; then
                 cat /tmp/manifest-error.log >&2
                 return 1
-              }
+              fi
               tags=(-t "$reference")
               if [ "$PROMOTE_LATEST" = true ]; then tags+=(-t "${registry}:latest"); fi
               docker buildx imagetools create "${tags[@]}" "$@"
@@ -1429,6 +1432,7 @@ jobs:
             --release-version "${RELEASE_VERSION}" \
             --expected-commit "${RELEASE_COMMIT}" \
             --repository "${{ github.repository }}" \
+            --match-image-indexes \
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
             --image "ghcr.io/${{ github.repository }}:latest"
 
@@ -1713,8 +1717,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: rust-script scripts/create-github-release.rs --release-version "${RELEASE_VERSION}" --repository "${{ github.repository }}" --crates-io-url "https://crates.io/crates/link-assistant-router" --docker-hub-url "https://hub.docker.com/r/konard/link-assistant-router" --prerelease true
 
-      # Verify the newly created prerelease before packaging. Earlier orphan tags
-      # still warn here and fail the scheduled reconciliation workflow.
+      # Verify the exact prerelease before packaging. The collection can lag
+      # creation. Earlier orphan tags still warn here and fail scheduled reconciliation.
       - name: Verify GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -2096,8 +2100,9 @@ jobs:
             --release-version "${RELEASE_VERSION}" \
             --expected-commit "${RELEASE_COMMIT}" \
             --repository "${{ github.repository }}" \
+            --match-image-indexes \
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
-            --asset-dir published
+            --asset-dir published --require-complete-assets
 
   # === MACOS HOST CLI LIFECYCLE ===
   verify-macos-client-lifecycle:
@@ -2234,7 +2239,7 @@ jobs:
           (cd published && sha256sum -c -- *.sha256)
           rust-script scripts/check-release-provenance.rs \
             --release-version "$RELEASE_VERSION" --expected-commit "$RELEASE_COMMIT" \
-            --repository "${{ github.repository }}" --asset-dir published \
+            --repository "${{ github.repository }}" --asset-dir published --require-complete-assets \
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}"
 
   # === STABLE PUBLICATION ===
@@ -2371,10 +2376,13 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: .router-ci-tools
+          fetch-depth: 0
           persist-credentials: false
           sparse-checkout: |
             scripts/check-crate-distribution.mjs
+            scripts/check-github-releases.rs
             scripts/confirm-tagged-release.mjs
+            scripts/list-published-release-tags.mjs
             scripts/release-channels.mjs
             scripts/release-recovery-probes.mjs
             scripts/release-recovery-state.mjs
@@ -2449,19 +2457,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release edit "v${RELEASE_VERSION}" --repo "${{ github.repository }}" --prerelease=false --latest=false
-      - name: Require the exact release to be stable
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          release="$(gh release view "v${RELEASE_VERSION}" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease)"
-          if ! jq -e --arg tag "v${RELEASE_VERSION}" '.tagName == $tag and .isDraft == false and .isPrerelease == false' <<< "$release" >/dev/null; then
-            echo "::error::GitHub did not report a stable release for v${RELEASE_VERSION} after promotion."
-            exit 1
-          fi
       - name: Verify GitHub Releases
+        working-directory: .router-ci-tools
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${RELEASE_VERSION}" --historical-orphans warn
+        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${RELEASE_VERSION}" --historical-orphans warn --release-state stable
 
   publish-dockerhub:
     name: Mirror stable release to Docker Hub

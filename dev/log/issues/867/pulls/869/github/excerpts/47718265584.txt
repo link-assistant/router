@@ -1,0 +1,6 @@
+48331	Test (windows-latest)	UNKNOWN STEP	2026-12-07T01:20:46.0403413Z test account_policies::an_initial_policy_cooldown_wait_consumes_the_retry_round ... FAILED
+48386	Test (windows-latest)	UNKNOWN STEP	2026-12-07T01:20:55.9233999Z ---- account_policies::an_initial_policy_cooldown_wait_consumes_the_retry_round stdout ----
+48388	Test (windows-latest)	UNKNOWN STEP	2026-12-07T01:20:55.9234840Z thread 'account_policies::an_initial_policy_cooldown_wait_consumes_the_retry_round' (10072) panicked at rust\tests\pool_failover\account_policies.rs:226:14:
+48389	Test (windows-latest)	UNKNOWN STEP	2026-12-07T01:20:55.9235639Z called `Result::unwrap()` on an `Err` value: Elapsed(())
+48394	Test (windows-latest)	UNKNOWN STEP	2026-12-07T01:20:55.9236915Z     account_policies::an_initial_policy_cooldown_wait_consumes_the_retry_round
+48396	Test (windows-latest)	UNKNOWN STEP	2026-12-07T01:20:55.9238429Z test result: FAILED. 54 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.26s

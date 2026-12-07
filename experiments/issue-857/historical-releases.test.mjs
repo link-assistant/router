@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { inspectHistoricalReleases, observeReleaseInventory, tagPublishesNativeAssets } from '../../scripts/check-historical-releases.mjs';
+import { expectedReleaseAssets, inspectHistoricalReleases, observeReleaseInventory } from '../../scripts/check-historical-releases.mjs';
 
 const release = (tag_name, { draft = false, prerelease = false, assets = [] } = {}) => ({
   tag_name, draft, prerelease, assets,
 });
-const legacyTag = () => false;
+const legacyTag = () => [];
 
 test('all superseded stable-version staging releases are visible across API pages', () => {
   const pages = [[
@@ -26,7 +26,7 @@ test('all superseded stable-version staging releases are visible across API page
       { tag: 'v1.9.0', draft: false, assetCount: 0 },
       { tag: 'v1.1.0', draft: true, assetCount: 0 },
     ],
-    missingNativeAssets: [],
+    incompleteAssets: [],
   });
 });
 
@@ -34,34 +34,58 @@ test('historical recovery requires uploaded assets when the immutable tag has a 
   const tags = ['v0.1.0', 'v1.28.1', 'v1.30.0'];
   const latest = release('v1.30.0');
   const legacy = release('v0.1.0');
-  const publishesNativeAssets = tag => tag === 'v1.28.1' || tag === latest.tag_name;
-  const inspect = oldRelease => inspectHistoricalReleases([[latest, oldRelease, legacy]], tags, publishesNativeAssets);
+  const expected = ['router.tar.gz', 'router.sha256'];
+  const requiredAssets = tag => tag === 'v1.28.1' ? expected : [];
+  const inspect = oldRelease => inspectHistoricalReleases([[latest, oldRelease, legacy]], tags, requiredAssets);
   assert.equal(inspect(release('v1.28.1', { prerelease: true })).pending.length, 1);
-  assert.deepEqual(inspect(release('v1.28.1')), { pending: [], missingNativeAssets: ['v1.28.1'] });
-  assert.deepEqual(inspect(release('v1.28.1', { assets: [{ name: 'router.tar.gz' }] })), {
-    pending: [], missingNativeAssets: [],
+  assert.deepEqual(inspect(release('v1.28.1')), {
+    pending: [], incompleteAssets: [{ tag: 'v1.28.1', missing: expected }],
+  });
+  const uploaded = { name: 'router.tar.gz', state: 'uploaded' };
+  assert.deepEqual(inspect(release('v1.28.1', { assets: [uploaded, { name: 'router.sha256', state: 'new' }] })), {
+    pending: [], incompleteAssets: [{ tag: 'v1.28.1', missing: ['router.sha256'] }],
+  });
+  assert.deepEqual(inspect(release('v1.28.1', { assets: [uploaded, { name: 'router.sha256', state: 'uploaded' }] })), {
+    pending: [], incompleteAssets: [],
   });
   assert.throws(() => inspectHistoricalReleases([[latest, latest]], tags, legacyTag), /duplicate/);
   assert.throws(() => inspectHistoricalReleases([[latest]], [], legacyTag), /match the merged tags/);
 });
 
-test('native publication is identified in the checked tag and a missing workflow supports legacy releases', () => {
+test('release assets match the architecture and integrations declared by the immutable tag', () => {
   const workflow = '.github/workflows/release.yml';
-  const run = (command, args) => {
+  const fixture = jobs => (command, args) => {
     assert.equal(command, 'git');
     if (args[0] === 'ls-tree') {
       assert.deepEqual(args.slice(1), ['--name-only', 'v0.72.0', '--', workflow]);
       return workflow + '\n';
     }
     assert.deepEqual(args, ['show', `v0.72.0:${workflow}`]);
-    return 'jobs:\r\n  create-github-release:\r\n  publish-release-artifacts:\r\n    steps: []\r\n';
+    return ['jobs:', '  publish-release-artifacts:', '    strategy:', '      matrix:', '        include:', ...jobs, ''].join('\r\n');
   };
-  assert.equal(tagPublishesNativeAssets('v0.72.0', run), true);
-  assert.equal(tagPublishesNativeAssets('v0.1.0', (_command, args) => {
+  const linux = fixture(['          - arch: amd64', '            runner: ubuntu-24.04']);
+  assert.deepEqual(expectedReleaseAssets('v0.72.0', linux), [
+    'link-assistant-router-0.72.0-linux-amd64.tar.gz',
+    'link-assistant-router-0.72.0-amd64.cdx.json',
+    'link-assistant-router-0.72.0-amd64.sha256',
+  ]);
+  const macos = fixture(['          - os: darwin', '            arch: arm64', '  publish-integration-artifacts:']);
+  assert.deepEqual(expectedReleaseAssets('v0.72.0', macos), [
+    'link-assistant-router-0.72.0-darwin-arm64.tar.gz',
+    'link-assistant-router-0.72.0-darwin-arm64.cdx.json',
+    'link-assistant-router-0.72.0-darwin-arm64.sha256',
+    'link-assistant-router-0.72.0.tgz',
+    'link_assistant_router-0.72.0-py3-none-any.whl',
+    'link_assistant_router-0.72.0.tar.gz',
+    'router-contracts-0.72.0.tar.gz',
+    'router-integrations-0.72.0.sha256',
+  ]);
+  assert.deepEqual(expectedReleaseAssets('v0.1.0', (_command, args) => {
     assert.deepEqual(args, ['ls-tree', '--name-only', 'v0.1.0', '--', workflow]);
     return '';
-  }), false);
-  assert.throws(() => tagPublishesNativeAssets('v0.72.0', () => { throw new Error('inaccessible tag'); }), /inaccessible tag/);
+  }), []);
+  assert.throws(() => expectedReleaseAssets('v0.72.0', fixture([])), /native release matrix/);
+  assert.throws(() => expectedReleaseAssets('v0.72.0', () => { throw new Error('inaccessible tag'); }), /inaccessible tag/);
 });
 
 const now = Date.parse('2026-12-06T15:50:15Z');
@@ -87,7 +111,7 @@ function observe(overrides = {}) {
       return [active];
     },
     activeCreation: () => undefined,
-    publishesNativeAssets: legacyTag,
+    requiredAssets: legacyTag,
     ...overrides,
   });
 }
@@ -141,15 +165,15 @@ test('pending publication preserves other current and historical findings until 
     release('v1.30.1', { prerelease: true }), release('v1.31.0', { prerelease: true }),
   ]];
   const tags = pages[0].map(row => row.tag_name);
-  const result = observe({ pages, tags, publishesNativeAssets: () => true });
+  const result = observe({ pages, tags, requiredAssets: () => ['router.tar.gz'] });
   assert.equal(result.publication.tag, 'v1.31.0');
   assert.deepEqual(result.outstanding, [{ tag: 'v1.30.1', state: 'prerelease' }]);
   assert.deepEqual(result.pending, [{ tag: 'v1.25.0', draft: false, assetCount: 0 }]);
-  assert.deepEqual(result.missingNativeAssets, ['v1.22.0']);
+  assert.deepEqual(result.incompleteAssets, [{ tag: 'v1.22.0', missing: ['router.tar.gz'] }]);
 
   const complete = observe({
     pages: [[release('v1.30.0'), release('v1.31.0')]],
     taggedRuns: () => assert.fail('stable promotion requires no active-run allowance'),
   });
-  assert.deepEqual(complete, { outstanding: [], publication: undefined, pending: [], missingNativeAssets: [] });
+  assert.deepEqual(complete, { outstanding: [], publication: undefined, pending: [], incompleteAssets: [] });
 });

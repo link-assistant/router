@@ -81,6 +81,17 @@ corrected patch from main. Recovery uses the reviewed fix and changelog
 fragment. Once the successor's core release is verified, the old prereleases
 show a link to it. Their tags and assets remain available. [Failed macOS packaging job](https://github.com/link-assistant/router/actions/runs/47669656664/job/146168165387)
 
+For `v1.31.2`, GitHub accepted the prerelease creation, but the list endpoint
+omitted the tag in the subsequent check. The tagged workflow then skipped
+packaging. New tagged runs verify the GitHub page by exact tag, with a bounded
+wait for visibility. Stable finalization also checks the exact prerelease flag.
+The historical audit supplements the paginated list with exact reads for
+omitted and staged releases, then checks each stable release against the
+assets promised by its tag's workflow. To log the exact-tag attempts after
+publishing, enable GitHub runner debug logging or set
+`ROUTER_RELEASE_TRACE=1` when running the check outside Actions.
+[Failed tagged publication](https://github.com/link-assistant/router/actions/runs/47742446624)
+
 Recovery also selects a corrected patch if an older tag's immutable workflow
 fails at a Docker Hub authentication step required for core publication.
 
@@ -89,6 +100,14 @@ stable promotion and copies the existing multi-platform GHCR image. If the
 mirror fails, its tracking issue links the exact run and shows the prerequisite.
 Scheduled reconciliation retries the mirror without rebuilding or republishing
 the core release.
+
+## Checks Were Cancelled After a Pull Request Update
+
+Each PR workflow keeps its checks for the newest event on that PR. When you
+push a new commit, GitHub cancels earlier checks in the same workflow and runs
+the checks for the new head. The four active JavaScript stages must pass for
+that head's merge commit before Rust starts. Main, tag, and scheduled releases
+keep their publication queues. [GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
 
 ## Crates.io Publishing Fails
 

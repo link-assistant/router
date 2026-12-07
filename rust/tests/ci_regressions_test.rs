@@ -125,16 +125,26 @@ fn artifact_download_avoids_the_known_node_buffer_warning() {
     }
 }
 
-/// A new push must not cancel a run that may already be writing a release.
-///
-/// Every run completes its Rust stage, because the push gate waits for all of
-/// them before it pushes.
+/// PR validation can be superseded. Main, tag, and channel writers keep queued runs.
 #[test]
 fn release_writers_are_not_cancelled_by_a_new_run() {
     let workflow = read_lf(".github/workflows/release.yml");
-    assert!(workflow.contains("cancel-in-progress: false"));
-    assert!(!workflow.contains("cancel-in-progress: true"));
-    assert!(!workflow.contains("cancel-in-progress: ${{"));
+    let (_, after_concurrency) = workflow.split_once("\nconcurrency:\n").unwrap();
+    let header = after_concurrency.split_once("\npermissions:").unwrap().0;
+    assert!(header.contains("group: ${{ github.workflow }}-${{ github.ref }}\n"));
+    assert!(header.contains("cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n"));
+    assert!(
+        header.contains("queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}")
+    );
+    for group in [
+        "release-docker-channels",
+        "release-npm-channel",
+        "release-github-channel",
+    ] {
+        assert!(workflow.contains(&format!(
+            "group: {group}\n      cancel-in-progress: false\n      queue: max"
+        )));
+    }
 }
 
 #[test]

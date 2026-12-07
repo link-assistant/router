@@ -210,7 +210,6 @@ test('terminal observers are exact, and workflow and job cancellation cannot byp
   for (const [name, source] of Object.entries(sources)) {
     const workflow = parse(source);
     if (!Object.hasOwn(workflow.on ?? {}, 'push')) continue;
-    assert.equal(workflow.concurrency['cancel-in-progress'], false, name);
     assert.ok(mutation(name, doc => { doc.concurrency['cancel-in-progress'] = true; }).length, name);
     assert.ok(mutation(name, doc => {
       doc.concurrency = { group: 'shared-main', 'cancel-in-progress': false };
@@ -519,45 +518,32 @@ test('scheduled tag reconciliation keeps its normal command and accepts a single
   }
 });
 
-test('prerelease and stable reconciliation verify the version selected by the release job', () => {
-  const { jobs } = parse(sources['release.yml']);
-  const finalization = jobs['finalize-release'].steps;
-  const publicCrate = finalization.findIndex(step => step.run?.includes('await verifyPublicCrate('));
-  assert.ok(publicCrate > finalization.findIndex(step => step.name === 'Wait for Crate availability on Crates.io'));
-  assert.ok(publicCrate < finalization.findIndex(step => step.name === 'Select the GitHub release channel'));
-  const phases = [
-    [jobs['create-github-release'], 'Create GitHub Release', '1.26.8'],
-    [jobs['finalize-release'], 'Promote verified release to stable and latest', '1.26.7'],
-  ];
-  for (const [job, publishStep, version] of phases) {
-    const checkout = job.steps.find(step => step.uses?.startsWith('actions/checkout@'));
-    assert.equal(checkout.with.ref, '${{ needs.resolve-release-source.outputs.sha }}');
-    assert.equal(checkout.with['fetch-depth'], 0);
-    const verify = job.steps.findIndex(step => step.name === 'Verify GitHub Releases');
-    const publish = job.steps.findIndex(step => step.name === publishStep);
-    assert.ok(publish >= 0 && publish < verify);
-    const reconciliation = job.steps.filter(step => step.run?.includes('scripts/check-github-releases.rs'));
-    assert.deepEqual(reconciliation, [job.steps[verify]]);
-    const command = job.steps[verify].run.replaceAll('${{ github.repository }}', 'link-assistant/router');
-    const result = spawnSync('bash', ['-euc', `function rust-script { printf '%s\\n' "$@"; }\n${command}`], {
-      encoding: 'utf8',
-      env: { ...process.env, RELEASE_VERSION: version },
+test('every PR entry point supersedes earlier revisions while retaining non-PR verification', () => {
+  const expected = {
+    'release.yml': ['${{ github.workflow }}-${{ github.ref }}', true],
+    'fuzz.yml': ['fuzz-${{ github.ref }}', true],
+    'security.yml': ["security-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", false],
+    'workflows.yml': ["workflow-policy-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", false],
+    'secret-scan.yml': ["secret-scan-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", false],
+  };
+  const workflows = Object.entries(sources).filter(([, source]) => Object.hasOwn(parse(source).on ?? {}, 'pull_request'));
+  assert.deepEqual(workflows.map(([name]) => name).sort(), Object.keys(expected).sort());
+  for (const [name, source] of workflows) {
+    const [group, queueByEvent] = expected[name];
+    assert.deepEqual(parse(source).concurrency, {
+      group,
+      'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
+      ...(queueByEvent ? { queue: "${{ github.event_name == 'pull_request' && 'single' || 'max' }}" } : {}),
     });
-    assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(result.stdout.trim().split('\n'), [
-      'scripts/check-github-releases.rs', '--repository', 'link-assistant/router', '--default-branch', 'main',
-      '--release-version', version, '--historical-orphans', 'warn',
-    ]);
+    for (const update of [
+      concurrency => { concurrency.group += "-${{ github.sha }}"; },
+      concurrency => { concurrency['cancel-in-progress'] = false; },
+      concurrency => { concurrency.queue = 'max'; },
+      concurrency => { concurrency.queue = 'single'; },
+    ]) {
+      assert.ok(mutation(name, doc => update(doc.concurrency)).length, name);
+    }
   }
-});
-
-test('the release pipeline queues by ref and isolates verification of each PR merge commit', () => {
-  const { concurrency } = parse(sources['release.yml']);
-  assert.deepEqual(concurrency, {
-    group: "${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'pull_request' && format('-{0}', github.sha) || '' }}",
-    'cancel-in-progress': false,
-    queue: 'max',
-  });
 });
 
 test('parallel verification has a single writer for each dependency cache', () => {

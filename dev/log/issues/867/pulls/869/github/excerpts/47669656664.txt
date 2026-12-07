@@ -1,0 +1,12 @@
+2241 Publish attested binaries (darwin-arm64)	UNKNOWN STEP	2026-12-06T17:46:08.4143930Z ^[[1m^[[91merror^[[0m: no such command: `cyclonedx`
+2242 Publish attested binaries (darwin-arm64)	UNKNOWN STEP	2026-12-06T17:46:08.4261770Z
+2243 Publish attested binaries (darwin-arm64)	UNKNOWN STEP	2026-12-06T17:46:08.4396800Z help: view all installed commands with `cargo --list`
+2244 Publish attested binaries (darwin-arm64)	UNKNOWN STEP	2026-12-06T17:46:08.4579030Z help: find a package to install `cyclonedx` with `cargo search cargo-cyclonedx`
+2245 Publish attested binaries (darwin-arm64)	UNKNOWN STEP	2026-12-06T17:46:08.4726130Z ##[error]Process completed with exit code 101.
+2246 Publish attested binaries (darwin-arm64)	UNKNOWN STEP	2026-12-06T17:46:08.5079210Z Post job cleanup.
+4536 Publish attested binaries (darwin-amd64)	UNKNOWN STEP	2026-12-06T17:34:03.7258710Z ^[[1m^[[91merror^[[0m: no such command: `cyclonedx`
+4537 Publish attested binaries (darwin-amd64)	UNKNOWN STEP	2026-12-06T17:34:03.7261480Z
+4538 Publish attested binaries (darwin-amd64)	UNKNOWN STEP	2026-12-06T17:34:03.7262530Z help: view all installed commands with `cargo --list`
+4539 Publish attested binaries (darwin-amd64)	UNKNOWN STEP	2026-12-06T17:34:03.7264030Z help: find a package to install `cyclonedx` with `cargo search cargo-cyclonedx`
+4540 Publish attested binaries (darwin-amd64)	UNKNOWN STEP	2026-12-06T17:34:03.7335710Z ##[error]Process completed with exit code 101.
+4541 Publish attested binaries (darwin-amd64)	UNKNOWN STEP	2026-12-06T17:34:03.7600980Z Post job cleanup.

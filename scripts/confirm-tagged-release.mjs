@@ -2,7 +2,7 @@
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { stableVersionTag } from './select-stable-release.mjs';
+import { hasReleaseIdentity, readExactRelease, readReleaseJson, RetryableReleaseRead, stableVersionTag } from './select-stable-release.mjs';
 
 const finalJob = 'Publish complete stable release';
 const mirrorJob = 'Mirror stable release to Docker Hub / mirror';
@@ -12,24 +12,37 @@ const intervalMs = 30_000;
 // Leave time to report an actionable deadline before GitHub stops the job.
 const waitMs = 265 * 60_000;
 
-class RetryableRead extends Error {}
+// A release write can be acknowledged before all GitHub reads converge.
+// Check the selected tag directly, without depending on the release collection.
+export async function waitForPublishedRelease({
+  repository, tag, stable = false, api = 'https://api.github.com', token, trace = false,
+  request = fetch, wait = sleep, report = console.error,
+}) {
+  await waitForReleaseState({
+    tag, stable, trace, wait, report,
+    read: () => readExactRelease({ repository, tag, api, token, request, missing: 'retry' }),
+  });
+}
 
-async function readJson(url, label, headers, waitForRun = false) {
-  let response;
-  try {
-    response = await fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(15_000) });
-  } catch {
-    throw new RetryableRead(`${label} is temporarily unreachable`);
-  }
-  if ((waitForRun && response.status === 404) || response.status === 429 || response.status >= 500 ||
-      (response.status === 403 && (response.headers.has('retry-after') || response.headers.get('x-ratelimit-remaining') === '0'))) {
-    throw new RetryableRead(`${label} returned HTTP ${response.status}`);
-  }
-  if (!response.ok) throw new Error(`${label} returned HTTP ${response.status}`);
-  try {
-    return await response.json();
-  } catch {
-    throw new RetryableRead(`${label} returned incomplete JSON`);
+async function waitForReleaseState({ tag, stable, read, wait, trace = false, report = console.error }) {
+  const label = `GitHub release ${tag}`;
+  const delays = [1_000, 2_000, 4_000, 8_000];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const release = await read();
+      if (!hasReleaseIdentity(release, tag)) {
+        throw new Error(`${label} returned invalid exact-tag metadata`);
+      }
+      if (release.draft) throw new Error(`${label} is still a draft`);
+      if (stable && release.prerelease) throw new RetryableReleaseRead(`${label} is still a prerelease`);
+      if (trace) report(`${label} verified as ${release.prerelease ? 'a prerelease' : 'stable'} on read ${attempt + 1}.`);
+      return;
+    } catch (error) {
+      if (!(error instanceof RetryableReleaseRead)) throw error;
+      if (attempt === delays.length) throw new Error(`${error.message} after ${attempt + 1} exact-tag reads`);
+      if (trace) report(`${error.message} on read ${attempt + 1}. Retrying in ${delays[attempt]} ms.`);
+      await wait(delays[attempt]);
+    }
   }
 }
 
@@ -49,13 +62,13 @@ async function readPublicCrate(version) {
   const headers = { 'User-Agent': 'link-assistant/router release verification' };
   for (const delay of [1_000, 2_000]) {
     try {
-      return await readJson(url, `crates.io ${crateName} ${version}`, headers);
+      return await readReleaseJson(url, `crates.io ${crateName} ${version}`, headers, { missing: 'retry' });
     } catch (error) {
-      if (!(error instanceof RetryableRead)) throw error;
+      if (!(error instanceof RetryableReleaseRead)) throw error;
       await sleep(delay);
     }
   }
-  return readJson(url, `crates.io ${crateName} ${version}`, headers);
+  return readReleaseJson(url, `crates.io ${crateName} ${version}`, headers, { missing: 'retry' });
 }
 
 export async function verifyPublicCrate(version, readCrate = readPublicCrate) {
@@ -67,7 +80,7 @@ export async function verifyPublicCrate(version, readCrate = readPublicCrate) {
 }
 
 export async function confirmTaggedRelease({
-  repository, runId, version, sha, readGitHub, readCrate,
+  repository, runId, version, sha, readGitHub, readCrate, trace = false,
   now = Date.now, wait = sleep, report = console.log, waitForRecovery = false,
 }) {
   const tag = `v${version}`;
@@ -122,10 +135,10 @@ export async function confirmTaggedRelease({
             (job.status === 'completed' && ['success', 'skipped'].includes(job.conclusion)));
         if (completed || coreComplete) {
           if (!stable) throw new Error(`Tagged publishing for ${tag} has no successful stable finalization job`);
-          const release = await readGitHub(`repos/${repository}/releases/tags/${tag}`);
-          if (release?.tag_name !== tag || release.draft !== false || release.prerelease !== false) {
-            throw new Error(`GitHub has no stable release for ${tag}`);
-          }
+          await waitForReleaseState({
+            tag, stable: true, wait, trace, report,
+            read: () => readGitHub(`repos/${repository}/releases/tags/${tag}`, true),
+          });
           await verifyPublicCrate(version, readCrate);
           return;
         }
@@ -136,7 +149,7 @@ export async function confirmTaggedRelease({
         report(`Tagged publishing for ${tag} is ${lastStatus}.`);
       }
     } catch (error) {
-      if (!(error instanceof RetryableRead) || ++readErrors >= 5) throw error;
+      if (!(error instanceof RetryableReleaseRead) || ++readErrors >= 5) throw error;
       report(`Receipt check will retry: ${error.message}`);
     }
     await wait(Math.min(intervalMs, Math.max(0, deadline - now())));
@@ -156,9 +169,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     report(`[Tagged publishing run for v${version}](${link})`);
     await confirmTaggedRelease({
       repository, runId, version, sha, report, waitForRecovery: true,
-      readGitHub: (endpoint, waitForRun) => readJson(`${api}/${endpoint}`, 'GitHub publishing evidence', {
+      trace: process.env.RUNNER_DEBUG === '1' || process.env.ROUTER_RELEASE_TRACE === '1',
+      readGitHub: (endpoint, waitForVisibility) => readReleaseJson(`${api}/${endpoint}`, 'GitHub publishing evidence', {
         Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`,
-      }, waitForRun),
+      }, { missing: waitForVisibility ? 'retry' : undefined }),
     });
     report(`Verified GitHub stable release and crates.io availability for v${version}.`);
   } catch (error) {
