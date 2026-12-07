@@ -248,6 +248,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.31.2] - 2026-12-07
+
+### Fixed
+- Make releases fail when tagged publication is incomplete and require the exact stable GitHub release and public crates.io version before reporting success.
+
+### Fixed
+- Install pinned release tools under macOS system Bash so both macOS bundles can be packaged with their CycloneDX reports.
+
+### Fixed
+- Scheduled GitHub release verification reports a confirmed active publication as pending and flags stalled or failed releases, including incomplete prereleases.
+
 ## [1.31.1] - 2026-12-06
 
 ### Fixed
