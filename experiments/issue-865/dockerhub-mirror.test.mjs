@@ -26,7 +26,9 @@ test('a Docker Hub copy failure follows stable promotion and reports failed inde
   assert.ok(jobs['publish-dockerhub'].needs.includes('finalize-release'));
   assert.match(jobs['publish-dockerhub'].if, /needs\.finalize-release\.result == 'success'/);
 
-  const steps = workflow('release-dockerhub.yml').jobs.mirror.steps;
+  const mirrorJob = workflow('release-dockerhub.yml').jobs.mirror;
+  assert.equal(mirrorJob['continue-on-error'], true);
+  const { steps } = mirrorJob;
   const copy = steps.find(step => step.id === 'copy');
   const report = steps.find(step => step.id === 'report');
   assert.equal(copy['continue-on-error'], true);

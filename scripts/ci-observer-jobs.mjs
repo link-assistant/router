@@ -22,6 +22,7 @@ export function auditReleaseHelper(name, workflow) {
       !isDeepStrictEqual(workflow.permissions, {}) ||
       !isDeepStrictEqual(Object.keys(workflow.on ?? {}).sort(), ['workflow_call', mirror ? 'workflow_dispatch' : 'workflow_run']) ||
       job['runs-on'] !== 'ubuntu-24.04' || job['timeout-minutes'] !== (mirror ? 20 : 10) ||
+      job['continue-on-error'] !== (mirror ? true : undefined) ||
       !isDeepStrictEqual(job.concurrency, {
         group: mirror ? 'release-dockerhub-channel' : 'release-recovery-controller',
         'cancel-in-progress': false, queue: 'max',
