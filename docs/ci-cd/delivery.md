@@ -12,14 +12,14 @@ rust-script scripts/check-delivery.rs --source-sha MERGED_SHA --verify-artifacts
 `target/verification/delivery.json` distinguishes `merged`,
 `validated-candidate`, `partial-publication` and `delivered`, and includes run
 timestamps, SHAs, required job receipts, failing step names, release identity,
-source ancestry, asset digests, immutable image digest and an explicit recovery
-command. A validated candidate requires the same source SHA on the release
-run and its required jobs. A successful scheduled or skipped release job does
-not establish candidate validation. Omitting
+source ancestry, asset digests, immutable image digest and the automatic
+recovery workflow link. A validated candidate requires the same source SHA on
+the release run and its required jobs. A successful scheduled or skipped release
+job does not establish candidate validation. Omitting
 `--verify-artifacts` cannot yield delivered. The scheduled/manual
-`Merged Source Delivery` workflow saves this report without publishing. On the
-hourly schedule, a matching active release run less than three hours old is
-reported as pending. After an automated version bump, the schedule can use
+`Merged Source Delivery` workflow saves this report and runs a separate
+reconciliation job. On the hourly schedule, a matching active release run less
+than three hours old is reported as pending. After an automated version bump, the schedule can use
 the parent run's successful version-bump step until tagged publication
 starts. The summary links the active run, and the next schedule checks again.
 Only failed and verified observations update the tracking issue. Completed
@@ -36,22 +36,20 @@ partial publication. A green PR with zero exact-SHA main runs remains merged.
 The [all-registry investigation](registry-verification-investigation.md)
 records which version checks run during publication and scheduled delivery.
 
-An authorized operator can review the report and dispatch recovery:
-
-```sh
-gh workflow run release.yml --repo link-assistant/router --ref main -f release_mode=recover
-```
+The reconciliation job checks the exact tag and starts bounded recovery for
+the newest eligible incomplete release. Its summary and [tracking issue](https://github.com/link-assistant/router/issues/865)
+record the missing outputs, failed prerequisite, and recovery run.
 
 When the macOS lifecycle credential step fails, configure the missing Actions
-secrets named in the run before dispatching recovery. The lifecycle gate uses
-`ROUTER_SSH_TARGET`, `ROUTER_SSH_KEY`, `ROUTER_SSH_KNOWN_HOSTS`,
+secrets named in the run so automatic recovery can proceed. The lifecycle gate
+uses `ROUTER_SSH_TARGET`, `ROUTER_SSH_KEY`, `ROUTER_SSH_KNOWN_HOSTS`,
 `ROUTER_REMOTE_ADDRESS` and `ROUTER_HOST_CLI_TOKEN`. The report records the
 failed step and its run URL without reading secret values.
 
-Recovery runs main validation, reuses an existing HEAD version/tag and adds
-missing GitHub asset names. Existing asset bytes are retained. Existing
-versioned runtime manifests must pass provenance before `latest` is moved to
-their immutable digest. Unknown registry inspection errors fail instead of
+Recovery restarts failed tagged jobs or reuses verified artifacts for a
+registry retry. It adds missing GitHub assets and retains existing attested
+bytes. Existing versioned runtime manifests must pass provenance before `latest`
+is moved to their immutable digest. Unknown registry inspection errors fail instead of
 overwriting. A changed HEAD without an unconsumed release fragment is refused.
 Conflicting partial artifact bytes require a reviewed resolution; recovery
 does not silently overwrite them. Keep the existing changelog-driven version
@@ -67,11 +65,9 @@ verification on `main` requires stable publication.
 
 The verifier lists older stable-version tags when their release is still staged
 or their asset list is empty despite a native publication job at the immutable
-tag. An authorized publisher can review each
-tag's audit, registry credentials and existing distribution before dispatching
-tagged `publish` for eligible versions. Some older tags require a separate
-maintainer recovery decision because their workflows predate that mode.
-Preserve newer stable channels and record any decision to abandon a version.
+tag. Reconciliation checks the tag identity, prerequisite receipts and
+existing distribution before dispatching recovery. Known immutable defects
+use a corrected patch from main and link the old tag to the verified release.
 
 GitHub documents suppression of most events created with `GITHUB_TOKEN` and
 dispatch exceptions. This is one hypothesis for missing automatic handoff,

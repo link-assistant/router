@@ -118,7 +118,7 @@ fn state(
     }) {
         return (
             "merged",
-            "delivery validation is still running; see the exact main run before starting recovery",
+            "delivery validation is still running; see the exact main run",
         );
     }
     if runs
@@ -443,10 +443,10 @@ fn inspect(repository: &str, source: &str, verify: bool) -> Result<Value, String
         artifacts_verified,
     );
     let recovery_prerequisite = blocked_by_lifecycle_configuration(&runs).then_some(
-        "Configure the required macOS lifecycle secrets in Settings > Secrets and variables > Actions before starting release recovery. See the failed release job for the missing names.",
+        "Correct the macOS lifecycle configuration in Settings > Secrets and variables > Actions so automatic recovery can proceed. See the failed release job for the missing names.",
     );
     Ok(
-        json!({"schema":"link-assistant-router/delivery/v1","source_revision":source,"version":version,"release_revision":revision,"release_contains_source":contains_source,"release_stable":release_stable,"workflow_state":workflow["state"],"runs":runs,"state":delivery,"reason":reason,"artifacts_verified":artifacts_verified,"artifact_error":artifact_error,"asset_digests":asset_digests,"image_digest":image_digest,"recovery":format!("gh workflow run release.yml --repo {repository} --ref main -f release_mode=recover -f bump_type=patch"),"recovery_prerequisite":recovery_prerequisite,"mutation_performed":false}),
+        json!({"schema":"link-assistant-router/delivery/v1","source_revision":source,"version":version,"release_revision":revision,"release_contains_source":contains_source,"release_stable":release_stable,"workflow_state":workflow["state"],"runs":runs,"state":delivery,"reason":reason,"artifacts_verified":artifacts_verified,"artifact_error":artifact_error,"asset_digests":asset_digests,"image_digest":image_digest,"recovery":format!("https://github.com/{repository}/actions/workflows/release-recovery.yml"),"recovery_prerequisite":recovery_prerequisite,"mutation_performed":false}),
     )
 }
 

@@ -60,7 +60,7 @@ jobs:
             exit "$status"
           fi
           node scripts/observe-scheduled-delivery.mjs "$status"
-      - name: Save delivery state and explicit recovery command
+      - name: Save delivery state and automatic recovery workflow
         if: always()
         run: |
           if [ -f target/verification/delivery.json ]; then
