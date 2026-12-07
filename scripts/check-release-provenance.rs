@@ -16,8 +16,8 @@
 //!     --release-version 0.77.0 \
 //!     [--expected-commit <sha>] \
 //!     [--repository owner/name] \
-//!     [--image ghcr.io/owner/name:0.77.0]... \
-//!     [--asset-dir dist]
+//!     [--image ghcr.io/owner/name:0.77.0]... [--match-image-indexes] \
+//!     [--asset-dir dist] [--require-complete-assets]
 //!
 //! ```cargo
 //! [dependencies]
@@ -31,6 +31,11 @@ use std::fs;
 use std::path::Path;
 use std::process::{self, Command};
 
+#[path = "release-asset-names.rs"]
+mod release_asset_names;
+#[path = "release-image-index.rs"]
+mod release_image_index;
+
 const REQUIRED_PLATFORMS: [&str; 2] = ["linux/amd64", "linux/arm64"];
 const REVISION_LABEL: &str = "org.opencontainers.image.revision";
 const VERSION_LABEL: &str = "org.opencontainers.image.version";
@@ -41,7 +46,9 @@ struct Options {
     expected_commit: Option<String>,
     repository: Option<String>,
     images: Vec<String>,
+    match_image_indexes: bool,
     asset_dirs: Vec<String>,
+    require_complete_assets: bool,
     /// Checksum-only mode for offline reproduction; publication guards never set it.
     skip_attestations: bool,
 }
@@ -63,6 +70,16 @@ fn parse_arguments(arguments: &[String]) -> Result<Options, String> {
             "--repository" => options.repository = Some(value()?),
             "--image" => options.images.push(value()?),
             "--asset-dir" => options.asset_dirs.push(value()?),
+            "--match-image-indexes" => {
+                options.match_image_indexes = true;
+                index += 1;
+                continue;
+            }
+            "--require-complete-assets" => {
+                options.require_complete_assets = true;
+                index += 1;
+                continue;
+            }
             "--skip-attestations" => {
                 options.skip_attestations = true;
                 index += 1;
@@ -75,6 +92,12 @@ fn parse_arguments(arguments: &[String]) -> Result<Options, String> {
 
     if options.release_version.is_empty() {
         return Err("--release-version is required".to_string());
+    }
+    if options.require_complete_assets && options.asset_dirs.is_empty() {
+        return Err("--require-complete-assets requires --asset-dir".to_string());
+    }
+    if options.match_image_indexes && options.images.len() < 2 {
+        return Err("--match-image-indexes requires at least two images".to_string());
     }
     if let Some(commit) = &options.expected_commit {
         if !is_commit_sha(commit) {
@@ -296,6 +319,38 @@ fn inspect_image_config(image: &str) -> Result<String, String> {
     )
 }
 
+fn immutable_image_reference(image: &str, digest: &str) -> Result<String, String> {
+    let repository = image
+        .split_once('@')
+        .map(|(repository, _)| repository)
+        .or_else(|| image.rsplit_once(':').map(|(repository, _)| repository))
+        .filter(|repository| repository.contains('/'))
+        .ok_or_else(|| format!("Expected a qualified image reference with a tag or digest: {image}"))?;
+    Ok(format!("{repository}@{digest}"))
+}
+
+fn read_image_digest(image: &str) -> Result<String, String> {
+    let raw = run(
+        Command::new("docker").args([
+            "buildx", "imagetools", "inspect", image, "--format", "{{json .Manifest}}",
+        ]),
+        &format!("docker buildx imagetools inspect {image}"),
+    )?;
+    release_image_index::manifest_digest(&raw).map_err(|error| format!("{image}: {error}"))
+}
+
+fn image_index_mismatches(indexes: &[(&str, String)]) -> Vec<String> {
+    let Some(((first_image, first_digest), rest)) = indexes.split_first() else {
+        return Vec::new();
+    };
+    rest.iter()
+        .filter(|(_, digest)| digest != first_digest)
+        .map(|(image, digest)| {
+            format!("Container index digest differs between {first_image} ({first_digest}) and {image} ({digest})")
+        })
+        .collect()
+}
+
 fn attestation_json(
     artifact: &Path,
     repository: &str,
@@ -330,6 +385,17 @@ fn sorted_dir_entries(directory: &str) -> Result<Vec<std::path::PathBuf>, String
     Ok(entries)
 }
 
+fn missing_complete_assets(version: &str, paths: &[std::path::PathBuf]) -> Vec<String> {
+    let names: BTreeSet<_> = paths
+        .iter()
+        .filter_map(|path| path.file_name().and_then(|name| name.to_str()))
+        .collect();
+    release_asset_names::required_release_assets(version)
+        .into_iter()
+        .filter(|name| !names.contains(name.as_str()))
+        .collect()
+}
+
 fn main() {
     let arguments: Vec<String> = env::args().skip(1).collect();
     let options = match parse_arguments(&arguments) {
@@ -339,7 +405,8 @@ fn main() {
             eprintln!(
                 "Usage: check-release-provenance.rs --release-version <version> \
                  [--expected-commit <sha>] [--repository <owner/name>] \
-                 [--image <reference>]... [--asset-dir <directory>]"
+                 [--image <reference>]... [--match-image-indexes] \
+                 [--asset-dir <directory>] [--require-complete-assets]"
             );
             process::exit(2);
         }
@@ -375,14 +442,31 @@ fn main() {
         options.release_version
     );
 
+    let mut image_indexes = Vec::new();
     for image in &options.images {
-        match inspect_image_config(image).and_then(|raw| {
+        let reference = if options.match_image_indexes {
+            match read_image_digest(image).and_then(|digest| {
+                let reference = immutable_image_reference(image, &digest)?;
+                image_indexes.push((image.as_str(), digest));
+                Ok(reference)
+            }) {
+                Ok(reference) => reference,
+                Err(error) => {
+                    failures.push(error);
+                    continue;
+                }
+            }
+        } else {
+            image.clone()
+        };
+        match inspect_image_config(&reference).and_then(|raw| {
             verify_image_labels(image, &raw, &expected_commit, &options.release_version)
         }) {
             Ok(platforms) => println!("Verified {image} ({})", platforms.join(", ")),
             Err(error) => failures.push(error),
         }
     }
+    failures.extend(image_index_mismatches(&image_indexes));
 
     for directory in &options.asset_dirs {
         let entries = match sorted_dir_entries(directory) {
@@ -392,6 +476,12 @@ fn main() {
                 continue;
             }
         };
+
+        if options.require_complete_assets {
+            for name in missing_complete_assets(&options.release_version, &entries) {
+                failures.push(format!("{directory} is missing the required release asset {name}"));
+            }
+        }
 
         for path in &entries {
             let file_name = path
@@ -631,8 +721,10 @@ mod tests {
             "ghcr.io/link-assistant/router:0.77.0",
             "--image",
             "konard/link-assistant-router:0.77.0",
+            "--match-image-indexes",
             "--asset-dir",
             "dist",
+            "--require-complete-assets",
         ]
         .iter()
         .map(|value| value.to_string())
@@ -641,6 +733,49 @@ mod tests {
         assert_eq!(options.images.len(), 2);
         assert_eq!(options.asset_dirs, vec!["dist".to_string()]);
         assert_eq!(options.expected_commit.as_deref(), Some(TAG_COMMIT));
+        assert!(options.require_complete_assets);
+        assert!(options.match_image_indexes);
+    }
+
+    #[test]
+    fn image_verification_pins_the_index_from_the_selected_registry() {
+        let digest = format!("sha256:{}", "a".repeat(64));
+        let raw = format!(r#"{{"digest":"{digest}"}}"#);
+        assert_eq!(release_image_index::manifest_digest(&raw), Ok(digest.clone()));
+        assert!(release_image_index::manifest_digest(r#"{"digest":"sha256:abc"}"#).is_err());
+        let tagged = "ghcr.io/link-assistant/router:1.31.2";
+        let expected = format!("ghcr.io/link-assistant/router@{digest}");
+        assert_eq!(immutable_image_reference(tagged, &digest), Ok(expected.clone()));
+        assert_eq!(immutable_image_reference(&expected, &digest), Ok(expected));
+    }
+
+    #[test]
+    fn equal_labels_do_not_make_different_mirror_indexes_interchangeable() {
+        let ghcr = "ghcr.io/link-assistant/router:1.31.2";
+        let docker_hub = "docker.io/konard/link-assistant-router:1.31.2";
+        let digest = format!("sha256:{}", "a".repeat(64));
+        let mut indexes = [(ghcr, digest.clone()), (docker_hub, digest)];
+        assert!(image_index_mismatches(&indexes).is_empty());
+        indexes[1].1 = format!("sha256:{}", "b".repeat(64));
+        let failures = image_index_mismatches(&indexes);
+        assert_eq!(failures.len(), 1);
+        assert!(failures[0].contains(ghcr));
+        assert!(failures[0].contains(docker_hub));
+    }
+
+    #[test]
+    fn a_partial_download_cannot_verify_a_complete_release() {
+        let version = "1.31.2";
+        let mut paths: Vec<_> = release_asset_names::required_release_assets(version)
+            .into_iter()
+            .map(|name| Path::new("published").join(name))
+            .collect();
+        assert!(missing_complete_assets(version, &paths).is_empty());
+        let missing = paths.pop().unwrap();
+        assert_eq!(
+            missing_complete_assets(version, &paths),
+            [missing.file_name().unwrap().to_str().unwrap().to_string()]
+        );
     }
 
     #[test]

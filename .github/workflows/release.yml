@@ -1469,6 +1469,7 @@ jobs:
             --release-version "${RELEASE_VERSION}" \
             --expected-commit "${RELEASE_COMMIT}" \
             --repository "${{ github.repository }}" \
+            --match-image-indexes \
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
             --image "${{ env.DOCKERHUB_IMAGE }}:${RELEASE_VERSION}"
 
@@ -1479,6 +1480,7 @@ jobs:
             --release-version "${RELEASE_VERSION}" \
             --expected-commit "${RELEASE_COMMIT}" \
             --repository "${{ github.repository }}" \
+            --match-image-indexes \
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
             --image "ghcr.io/${{ github.repository }}:latest" \
             --image "${{ env.DOCKERHUB_IMAGE }}:${RELEASE_VERSION}" \
@@ -2112,9 +2114,10 @@ jobs:
             --release-version "${RELEASE_VERSION}" \
             --expected-commit "${RELEASE_COMMIT}" \
             --repository "${{ github.repository }}" \
+            --match-image-indexes \
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
             --image "${{ env.DOCKERHUB_IMAGE }}:${RELEASE_VERSION}" \
-            --asset-dir published
+            --asset-dir published --require-complete-assets
 
   # === MACOS HOST CLI LIFECYCLE ===
   verify-macos-client-lifecycle:
@@ -2251,7 +2254,8 @@ jobs:
           (cd published && sha256sum -c -- *.sha256)
           rust-script scripts/check-release-provenance.rs \
             --release-version "$RELEASE_VERSION" --expected-commit "$RELEASE_COMMIT" \
-            --repository "${{ github.repository }}" --asset-dir published \
+            --repository "${{ github.repository }}" --asset-dir published --require-complete-assets \
+            --match-image-indexes \
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
             --image "${{ env.DOCKERHUB_IMAGE }}:${RELEASE_VERSION}"
 

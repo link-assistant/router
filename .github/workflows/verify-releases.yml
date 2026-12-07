@@ -168,9 +168,10 @@ jobs:
           rust-script scripts/check-release-provenance.rs \
             --release-version "${RELEASE_VERSION}" \
             --repository "${{ github.repository }}" \
+            --match-image-indexes \
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
             --image "docker.io/konard/link-assistant-router:${RELEASE_VERSION}" \
-            --asset-dir published
+            --asset-dir published --require-complete-assets
 
       - name: Verify public package identities
         if: ${{ !cancelled() && steps.download.outcome == 'success' }}

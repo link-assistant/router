@@ -22,8 +22,12 @@ mod translation_core {
 }
 #[path = "release-status.rs"]
 mod release_status;
+#[path = "release-asset-names.rs"]
+mod release_asset_names;
+#[path = "release-image-index.rs"]
+mod release_image_index;
 
-use release_status::required_release_assets;
+use release_asset_names::required_release_assets;
 use serde_json::{Value, json};
 use std::process::Command;
 use std::time::Duration;
@@ -350,17 +354,7 @@ fn image_digest(image: &str) -> Result<String, String> {
         &["buildx", "imagetools", "inspect", image, "--format", "{{json .Manifest}}"],
     )
     .map_err(|error| format!("{image}: {error}"))?;
-    let manifest: Value =
-        serde_json::from_str(&raw).map_err(|_| format!("{image}: invalid image manifest"))?;
-    manifest["digest"]
-        .as_str()
-        .filter(|digest| {
-            digest.strip_prefix("sha256:").is_some_and(|hex| {
-                hex.len() == 64 && hex.bytes().all(|byte| byte.is_ascii_hexdigit())
-            })
-        })
-        .map(str::to_owned)
-        .ok_or_else(|| format!("{image}: invalid or missing image digest"))
+    release_image_index::manifest_digest(&raw).map_err(|error| format!("{image}: {error}"))
 }
 
 fn package_manifest_from_tree(tree: &str) -> Result<&'static str, String> {

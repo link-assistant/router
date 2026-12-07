@@ -45,6 +45,8 @@ use std::time::Duration;
 
 #[path = "release-status.rs"]
 mod release_status;
+#[path = "release-asset-names.rs"]
+mod release_asset_names;
 
 /// A recovery of an existing release commit keeps the same version identity.
 fn recovery_skip_bump(has_fragments: bool, tagged_head: bool) -> Result<bool, &'static str> {
@@ -315,7 +317,7 @@ fn github_release_published(record: Option<Value>, tag: &str) -> Result<bool, St
     }
     let version = tag.strip_prefix('v').ok_or("Expected a tag starting with v")?;
     let assets = record["assets"].as_array().ok_or("GitHub omitted release assets")?;
-    Ok(release_status::required_release_assets(version).iter().all(|name| {
+    Ok(release_asset_names::required_release_assets(version).iter().all(|name| {
         assets.iter().any(|asset| asset["name"] == name.as_str() && asset["state"] == "uploaded")
     }))
 }
@@ -456,7 +458,7 @@ mod recovery_tests {
 
     #[test]
     fn only_the_requested_public_stable_release_is_already_published() {
-        let assets: Vec<_> = release_status::required_release_assets("1.2.3").iter()
+        let assets: Vec<_> = release_asset_names::required_release_assets("1.2.3").iter()
             .map(|name| json!({"name": name, "state": "uploaded"}))
             .collect();
         let stable = json!({"tag_name": "v1.2.3", "draft": false, "prerelease": false, "assets": assets});

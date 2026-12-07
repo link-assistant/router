@@ -13,6 +13,121 @@ const require = createRequire(new URL('../ci/package.json', import.meta.url));
 const { parse } = require('yaml');
 const release = parse(fs.readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8'));
 
+const verifyReleases = parse(fs.readFileSync(new URL('../../.github/workflows/verify-releases.yml', import.meta.url), 'utf8'));
+
+test('release verification explains when missing assets require a retry or a new release', () => {
+  const { jobs } = verifyReleases;
+  const { run } = jobs['verify-release-provenance'].steps.find(step => step.name === 'Download the published release assets');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-assets-'));
+  const mock = `gh() {
+    case "$1 $2" in
+      'release view') printf '%s\\n' "$MOCK_ASSET_COUNT" ;;
+      'release download') printf '%s\\n' "$*" ;;
+      *) return 42 ;;
+    esac
+  }`;
+  const verify = count => spawnSync('bash', ['-e', '-o', 'pipefail', '-c', `${mock}\n${run}`], {
+    cwd: directory,
+    encoding: 'utf8',
+    env: { ...process.env, RELEASE_REPOSITORY: 'link-assistant/router', RELEASE_VERSION: '1.2.3', MOCK_ASSET_COUNT: count },
+  });
+  try {
+    const missing = verify('0');
+    assert.equal(missing.status, 1, missing.stderr);
+    assert.match(missing.stdout, /Release v1\.2\.3 has no uploaded assets/);
+    assert.match(missing.stdout, /If the tagged audit passes, confirm npm and PyPI trusted publishing and Docker Hub and GHCR access/);
+    assert.match(missing.stdout, /gh workflow run release\.yml --repo link-assistant\/router --ref v1\.2\.3 -f release_mode=publish/);
+    assert.match(missing.stdout, /If the immutable tag fails its audit, fix the dependency on main and publish a new audited version/);
+    assert.match(missing.stdout, /rerun Verify GitHub Releases on main/);
+    assert.ok(!fs.existsSync(path.join(directory, 'published')));
+
+    const available = verify('2');
+    assert.equal(available.status, 0, available.stderr);
+    assert.equal(available.stdout.trim(), 'release download v1.2.3 --repo link-assistant/router --dir published --clobber');
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('scheduled tag reconciliation keeps its normal command and accepts a single pending tag from the inventory', { timeout: 5000 }, () => {
+  const { jobs } = verifyReleases;
+  const job = jobs['verify-github-releases'];
+  const inventory = job.steps.find(step => step.id === 'inventory');
+  const reconcile = job.steps.find(step => step.name === 'Verify GitHub Releases');
+  const confirm = job.steps.find(step => step.name === 'Confirm verified GitHub releases');
+  assert.ok(job.steps.indexOf(inventory) < job.steps.indexOf(reconcile));
+  assert.ok(job.steps.indexOf(reconcile) < job.steps.indexOf(confirm));
+  assert.equal(reconcile.env.PENDING_TAG, '${{ steps.inventory.outputs.pending_tag }}');
+  assert.equal(confirm.if, "steps.inventory.outputs.observation == 'verified'");
+  const command = reconcile.run.replaceAll('${{ github.repository }}', 'link-assistant/router');
+  for (const [pendingTag, extra] of [['', []], ['v1.31.0', ['--pending-release-tag', 'v1.31.0']]]) {
+    const result = spawnSync('bash', ['-euc', `function rust-script { printf '%s\\n' "$@"; }\n${command}`], {
+      encoding: 'utf8',
+      env: { ...process.env, PENDING_TAG: pendingTag },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.stdout.trim().split('\n'), [
+      'scripts/check-github-releases.rs', '--repository', 'link-assistant/router', '--default-branch', 'main', ...extra,
+    ]);
+  }
+});
+
+test('scheduled release provenance checks both public images and all exact package identities', () => {
+  const { jobs } = verifyReleases;
+  const { steps } = jobs['verify-release-provenance'];
+  assert.ok(!steps.some(step => step.uses?.startsWith('docker/login-action@')));
+  const provenance = steps.find(step => step.name === 'Verify the latest release matches its tag commit');
+  assert.match(provenance.run, /--image "ghcr\.io\//);
+  assert.match(provenance.run, /--image "docker\.io\/konard\/link-assistant-router:/);
+  assert.match(provenance.run, /--match-image-indexes/);
+  assert.match(provenance.run, /--asset-dir published --require-complete-assets/);
+  const packages = steps.find(step => step.name === 'Verify public package identities');
+  assert.equal(packages.if, "${{ !cancelled() && steps.download.outcome == 'success' }}");
+  assert.match(packages.run, /for registry in npm python/);
+  assert.match(packages.run, /--verify-existing/);
+  assert.match(packages.run, /await verifyPublicCrate\(process\.env\.RELEASE_VERSION\)/);
+  assert.match(packages.run, /exit "\$status"/);
+});
+
+test('prerelease and stable reconciliation verify the version selected by the release job', () => {
+  const { jobs } = release;
+  const finalization = jobs['finalize-release'].steps;
+  const publicCrate = finalization.findIndex(step => step.run?.includes('await verifyPublicCrate('));
+  assert.ok(publicCrate > finalization.findIndex(step => step.name === 'Wait for Crate availability on Crates.io'));
+  assert.ok(publicCrate < finalization.findIndex(step => step.name === 'Select the GitHub release channel'));
+  const toolsCheckout = finalization.find(step => step.with?.path === '.router-ci-tools');
+  assert.equal(toolsCheckout.with.ref, '${{ github.sha }}');
+  assert.equal(toolsCheckout.with['fetch-depth'], 0);
+  for (const script of ['check-github-releases.rs', 'list-published-release-tags.mjs', 'confirm-tagged-release.mjs', 'select-stable-release.mjs']) {
+    assert.ok(toolsCheckout.with['sparse-checkout'].split('\n').includes(`scripts/${script}`));
+  }
+  assert.equal(finalization.find(step => step.name === 'Verify GitHub Releases')['working-directory'], '.router-ci-tools');
+  const phases = [
+    [jobs['create-github-release'], 'Create GitHub Release', '1.26.8', []],
+    [jobs['finalize-release'], 'Promote verified release to stable and latest', '1.26.7', ['--release-state', 'stable']],
+  ];
+  for (const [job, publishStep, version, extra] of phases) {
+    const checkout = job.steps.find(step => step.uses?.startsWith('actions/checkout@'));
+    assert.equal(checkout.with.ref, '${{ needs.resolve-release-source.outputs.sha }}');
+    assert.equal(checkout.with['fetch-depth'], 0);
+    const verify = job.steps.findIndex(step => step.name === 'Verify GitHub Releases');
+    const publish = job.steps.findIndex(step => step.name === publishStep);
+    assert.ok(publish >= 0 && publish < verify);
+    const reconciliation = job.steps.filter(step => step.run?.includes('scripts/check-github-releases.rs'));
+    assert.deepEqual(reconciliation, [job.steps[verify]]);
+    const command = job.steps[verify].run.replaceAll('${{ github.repository }}', 'link-assistant/router');
+    const result = spawnSync('bash', ['-euc', `function rust-script { printf '%s\\n' "$@"; }\n${command}`], {
+      encoding: 'utf8',
+      env: { ...process.env, RELEASE_VERSION: version },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.stdout.trim().split('\n'), [
+      'scripts/check-github-releases.rs', '--repository', 'link-assistant/router', '--default-branch', 'main',
+      '--release-version', version, '--historical-orphans', 'warn', ...extra,
+    ]);
+  }
+});
+
 test('release summary reports an abandoned matrix prerequisite and preserves normal pull request reporting', { timeout: 20_000 }, () => {
   const command = release.jobs['pipeline-summary'].steps[0].run;
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-summary-'));
