@@ -187,6 +187,14 @@ export async function reconcilePublications({
       }
     }
     return async () => {
+      // One patch from main can supersede several tags. Let it finish before
+      // consuming another changelog fragment or reserving another attempt.
+      const previousPatch = receipts.findLast(record => record.mode === 'patch');
+      if (previousPatch && await isPending(previousPatch)) {
+        const link = previousPatch.id ? ` in [run ${previousPatch.id}](${runLink(previousPatch.id)})` : '';
+        report(`Patch recovery for ${tag} is already pending for ${previousPatch.tag}${link}.`);
+        return;
+      }
       const fragments = git(['ls-tree', '--name-only', 'origin/main:changelog.d']);
       if (!isFixed('origin/main') || !fragments.split('\n').some(name => /^\d{8}_\d{6}_.+\.md$/.test(name))) {
         throw new Error(`${tag} at ${sha}: ${description}. The fix and a patch changelog fragment must be present on main.${taggedRun ? ` Source run ${runLink(taggedRun.id)}.` : ''}`);

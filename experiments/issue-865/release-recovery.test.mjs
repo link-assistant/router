@@ -230,6 +230,24 @@ test('an immutable installer defect selects the next patch and a verified succes
   assert.match(replacement.actions[0].body.body, /Superseded by \[v1\.31\.2\]/);
 });
 
+test('a pending patch covers other interrupted tags even after its changelog fragment is consumed', async () => {
+  const old = { ...staged, tag_name: 'v1.31.1' };
+  const pending = {
+    tag: 'v1.31.2', sha, mode: 'patch', started: 1_000_000, id: 70,
+  };
+  for (const mainFragments of ['20261207_000000_fixed.md', 'README.md']) {
+    const harness = fixture({ releases: [old], mainFragments });
+    harness.receipts.push({
+      user: { login: 'github-actions[bot]' },
+      body: `<!-- router-publication ${JSON.stringify(pending)} -->`,
+    });
+    await harness.reconcile();
+    assert.deepEqual(harness.actions, []);
+    assert.equal(harness.receipts.length, 1);
+    assert.match(harness.summaries.join('\n'), /v1\.31\.1.*v1\.31\.2.*runs\/70/);
+  }
+});
+
 test('a Docker Hub failure inside a legacy core job selects the fixed patch workflow', async () => {
   const dockerJob = {
     ...job('Publish Docker images', 'failure'),
