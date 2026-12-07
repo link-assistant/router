@@ -7,8 +7,9 @@ Issue [#867](https://github.com/link-assistant/router/issues/867) was opened on 
 - [GitHub run identities](github/run-receipts.tsv), [archive digests](github/log-archive-receipts.tsv), [failure excerpts](github/excerpts/), and [release inventory](github/release-inventory-summary.tsv)
 - [Exact merged-source delivery artifact](github/failing-delivery-state.json)
 - [Exact public registry observations](github/public-registry-observations.tsv)
+- [Maintainer follow-up on cancelling superseded PR runs](github/maintainer-feedback-7476128329.json)
 
-The local case folder contains all 32 downloaded GitHub attempt ZIPs, the failed-log exports, the REST job inventories, and the original template archives and recursive trees. Raw archives and live receipts are ignored by Git to keep binaries, repeated job output, and post-publication receipts out of the source commit. The tracked excerpts retain their original line numbers. Archive receipts include run ID, attempt, size, and SHA-256. GitHub regenerates log ZIPs at download time, so regenerated archive bytes can differ from the captured archive. The archived runs establish historical facts only. PR verification needs separate receipts for the final head.
+The local case folder contains 32 historical GitHub attempt ZIPs, subsequent branch verification archives, failed-log exports, REST job inventories, the maintainer's screenshot, and the original template archives and recursive trees. Raw archives and live receipts are ignored by Git to keep binaries, repeated job output, and post-publication receipts out of the source commit. The tracked excerpts retain their original line numbers. Archive receipts include run ID, attempt, size, and SHA-256. GitHub regenerates log ZIPs at download time, so regenerated archive bytes can differ from the captured archive. The archived runs establish historical facts. PR verification needs separate receipts for the final head.
 
 To retrieve an original run attempt again from GitHub:
 

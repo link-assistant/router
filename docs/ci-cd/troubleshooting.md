@@ -102,6 +102,14 @@ If the tagged run already passed provenance and macOS verification, use the
 [registry-only retry](registry-publishers.md#retry-an-existing-release) with its
 run ID. Both recovery modes preserve the tagged source.
 
+## Checks Were Cancelled After a Pull Request Update
+
+Each PR workflow keeps its checks for the newest event on that PR. When you
+push a new commit, GitHub cancels earlier checks in the same workflow and runs
+the checks for the new head. The four active JavaScript stages must pass for
+that head's merge commit before Rust starts. Main, tag, and scheduled releases
+keep their publication queues. [GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+
 ## Crates.io Publishing Fails
 
 ### Symptom
