@@ -12,13 +12,16 @@ const mockCredentials = {
   GITHUB_REPOSITORY: 'link-assistant/router',
   GH_TOKEN: 'gh-password',
 };
+const coreRegistryHosts = ['actions.example', 'crates.io', 'ghcr.io', 'registry.npmjs.org', 'upload.pypi.org'];
 
 function fixture(overrides = () => undefined) {
   const calls = [];
+  const hostnames = new Set();
   const fetch = async (target, options) => {
     const url = new URL(target);
     assert.equal(options.redirect, 'error');
     calls.push(`${options.method ?? 'GET'} ${url.host}${url.pathname}`);
+    hostnames.add(url.hostname);
     const overridden = overrides(url, options);
     if (overridden) return overridden;
     if (url.hostname === 'actions.example') {
@@ -69,11 +72,11 @@ function fixture(overrides = () => undefined) {
     assert.equal(url.searchParams.get('_state'), 'one');
     return new Response(null, { status: 204 });
   };
-  return { fetch, calls };
+  return { fetch, calls, hostnames };
 }
 
 test('publish preflight proves the package exchanges and cancels the empty GHCR write', async () => {
-  const { fetch, calls } = fixture();
+  const { fetch, calls, hostnames } = fixture();
   const results = await validateRegistryCredentials(mockCredentials, fetch);
   assert.deepEqual(results.map(result => result.verdict), Array(4).fill('verified'), JSON.stringify(results));
   for (const { detail } of results.slice(3)) {
@@ -81,7 +84,7 @@ test('publish preflight proves the package exchanges and cancels the empty GHCR 
   }
   assert.ok(calls.includes('POST ghcr.io/v2/link-assistant/router/blobs/uploads/'));
   assert.ok(calls.includes('DELETE ghcr.io/v2/link-assistant/router/blobs/uploads/empty-upload'));
-  assert.ok(calls.every(call => !call.includes('docker.io')));
+  assert.deepEqual([...hostnames].sort(), coreRegistryHosts);
 });
 
 test('preflight distinguishes denials, unavailable endpoints, and the npm bootstrap path', async () => {
@@ -140,7 +143,7 @@ test('registry cleanup differences do not block a verified write to the exact re
     '/v2/link-assistant/router/blobs/uploads/',
     '/v2/link-assistant/router/manifests/latest',
   ]) {
-    const { fetch, calls } = fixture((url, options) => {
+    const { fetch, calls, hostnames } = fixture((url, options) => {
       if (url.hostname === 'ghcr.io' && options.method === 'POST') {
         return new Response(null, { status: 202, headers: { Location: `${location}?sensitive=value` } });
       }
@@ -150,7 +153,7 @@ test('registry cleanup differences do not block a verified write to the exact re
     assert.deepEqual(results.map(({ verdict }) => verdict), Array(4).fill('verified'));
     assert.match(ghcr.detail, /accepted an empty upload for the current image\. Cleanup skipped because the URL was outside the current image upload path/);
     assert.doesNotMatch(JSON.stringify(results), /sensitive|repository:|another\/image/);
-    assert.ok(calls.every(call => !call.includes('docker.io')));
+    assert.deepEqual([...hostnames].sort(), coreRegistryHosts);
     assert.ok(calls.every(call => !call.startsWith('DELETE ghcr.io')));
   }
 });
