@@ -93,7 +93,7 @@ jobs:
         continue-on-error: true
         env:
           PROMOTE_LATEST: ${{ steps.stable.outputs.latest }}
-        run: bash scripts/mirror-dockerhub-release.sh
+        run: timeout --kill-after=15s 12m bash scripts/mirror-dockerhub-release.sh
       - name: Report the separate Docker Hub result
         id: report
         if: ${{ !cancelled() }}
@@ -101,7 +101,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           COPY_RESULT: ${{ steps.copy.outcome }}
-          STABLE_RESULT: ${{ steps.stable.outcome }}
           AUTH_RESULT: ${{ steps.dockerhub-auth.outcome }}
           LOGIN_RESULT: ${{ steps.login.outcome }}
         run: |

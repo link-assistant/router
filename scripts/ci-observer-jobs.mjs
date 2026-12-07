@@ -46,7 +46,7 @@ export function auditReleaseHelper(name, workflow) {
   }
   return isDeepStrictEqual(scripts.slice(0, -1), [
     'node scripts/report-dockerhub-release.mjs verify', 'node scripts/dockerhub-auth.mjs',
-    'bash scripts/mirror-dockerhub-release.sh',
+    'timeout --kill-after=15s 12m bash scripts/mirror-dockerhub-release.sh',
   ]) && job.steps.every(step => step['continue-on-error'] === true) &&
     scripts.at(-1)?.includes('node scripts/report-dockerhub-release.mjs "$status"') &&
     !/\b(?:cargo|rustc|rust-script|clippy-driver|curl|wget)\b/.test(scripts.at(-1));

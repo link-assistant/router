@@ -120,7 +120,7 @@ function main(env) {
           `- [${tag}](${releaseUrl(tag)}) (${state})` +
           (run ? ` — ${runLink(run)} (${run.conclusion ?? run.status})` : ' — no tagged publication run found')),
         '',
-        'Review the exact tagged run. Retry only after resolving a retryable failure. If its immutable source, lockfiles, or workflow need a fix, publish a corrected version from main.',
+        'The release reconciler retries eligible tagged runs and reports the first prerequisite that needs attention if recovery runs out of attempts.',
         '',
       ] : []),
       ...(pending.length ? [
@@ -137,15 +137,14 @@ function main(env) {
         '',
       ] : []),
       ...(pending.length || missingNativeAssets.length ? [
-        'A release maintainer must review each immutable tag and its publication receipts.',
-        'For eligible versions, run the tagged release workflow in publish mode after the tag audit and registry preflight pass.',
-        'Protect newer default channels during recovery. For abandoned versions, record a maintainer decision before changing any tag or release.',
+        'The release reconciler checks the exact tag and publication receipts before recovering eligible versions.',
+        'Known immutable source defects require a fix and a patch changelog fragment on main.',
       ] : []),
     ].join('\n');
     console.log(report);
     if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, report + '\n');
     if (actionable) {
-      console.error('::error::Incomplete GitHub release publication. Review the affected tags and maintainer actions in the summary.');
+      console.error('::error::Incomplete GitHub release publication. Review the affected tags and automatic recovery results.');
       process.exitCode = 1;
     }
   } else {

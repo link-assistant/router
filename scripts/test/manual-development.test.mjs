@@ -56,7 +56,7 @@ test('actual manual workflow is SHA-pinned, fail-closed, and preserves the compl
   const before = { ...sources };
   delete before[MANUAL_WORKFLOW];
   for (const [name, source] of Object.entries(before)) {
-    if (['javascript-first.yml', SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW].includes(name)) continue;
+    if (['javascript-first.yml', SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW, 'release-dockerhub.yml', 'release-recovery.yml'].includes(name)) continue;
     const doc = parse(source);
     for (const [id, job] of Object.entries(doc.jobs)) {
       if (job.uses === `./.github/workflows/${MANUAL_WORKFLOW}`) {
@@ -70,6 +70,15 @@ test('actual manual workflow is SHA-pinned, fail-closed, and preserves the compl
   }
   assert.deepEqual(auditWorkflows(before), []);
   assert.ok(auditManualDevelopment(before).length > 0);
+});
+
+test('release helpers must preserve their branch and checkout guards', () => {
+  assert.ok(mutation('release-recovery.yml', doc => {
+    doc.jobs.reconcile.if = '${{ true }}';
+  }).length);
+  assert.ok(mutation('release-dockerhub.yml', doc => {
+    doc.jobs.mirror.steps.find(step => step.uses?.startsWith('actions/checkout@')).with.ref = 'main';
+  }).length);
 });
 
 test('manual lane refuses missing, skipped, ignored, reordered or substituted checks', { timeout: 30_000 }, () => {

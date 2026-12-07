@@ -74,11 +74,13 @@ test('requested publication requires finalization or a successful tagged receipt
             'dispatch-tagged-release': { result: selected ? 'success' : 'skipped' },
             'confirm-tagged-release': { result: confirmation },
             'finalize-release': { result: finalization },
+            'publish-dockerhub': { result: 'failure', outputs: { status: 'failed' } },
           }),
         },
       });
       assert.equal(run.status, status, `${event}:${mode}: ${run.stdout}${run.stderr}`);
       const text = fs.readFileSync(summary, 'utf8');
+      assert.equal(text.includes('Docker Hub mirror: failed'), finalization === 'success');
       if (status === 1) assert.match(text, /Publication incomplete .*registry preflight/);
       else if ([confirmation, finalization].includes('success')) assert.match(text, /Stable publication verified/);
     }

@@ -11,6 +11,8 @@ const ledger = 'issues/865/comments';
 const dockerImage = 'konard/link-assistant-router';
 const runningGraceMs = 20 * 60_000;
 
+class RecoveryExhausted extends Error {}
+
 function parseAttempt(comment) {
   if (comment.user?.login !== 'github-actions[bot]') return null;
   const marker = /^<!-- router-publication (\{[^\n]+\}) -->/m.exec(comment.body ?? '');
@@ -99,7 +101,7 @@ export async function reconcilePublications({
       if (mode !== 'docker' && !receipts.some(record => record.mode === 'terminal' && record.tag === tag && record.sha === sha)) {
         await post(`<!-- router-publication ${JSON.stringify({ tag, sha, mode: 'terminal' })} -->\n${message}`);
       }
-      throw new Error(message);
+      throw new RecoveryExhausted(message);
     }
 
     await requireTag(tag, sha);
@@ -119,6 +121,7 @@ export async function reconcilePublications({
   const stable = candidates.find(release => release.prerelease === false);
   let coreAction;
   const mirrors = [];
+  const failures = [];
   let pendingCandidate;
   for (const listRow of candidates) {
     const tag = listRow.tag_name;
@@ -166,7 +169,15 @@ export async function reconcilePublications({
       continue;
     }
 
-    const candidate = await inspectCore(repository, release, version);
+    if ((coreAction || pendingCandidate) && release.prerelease !== false) continue;
+    let candidate;
+    try {
+      candidate = await inspectCore(repository, release, version);
+    } catch (error) {
+      if (!coreAction && !pendingCandidate) throw error;
+      failures.push(`${tag} at ${sha}: ${error.message}`);
+      continue;
+    }
     if (candidate.missing.length && !coreAction && !pendingCandidate) {
       const runs = await getTaggedRuns(tag, sha);
       const taggedRun = runs[0];
@@ -174,7 +185,7 @@ export async function reconcilePublications({
       const jobs = taggedRun?.status === 'completed'
         ? sourceJobs(await pages(`actions/runs/${taggedRun.id}/jobs?filter=latest`, 'jobs'), taggedRun) : [];
       const active = await Promise.all(recordsFor(tag, sha).slice(-1).map(isPending));
-      const mode = recoveryMode({ candidate, jobs, taggedRun, hasRegistryRun: active.includes(true) });
+      const mode = recoveryMode({ candidate, jobs, taggedRun, hasRegistryRun: active.includes(true), now: now() });
       const firstFailed = jobs.find(job => job.conclusion === 'failure' && job.name !== 'Report pipeline outcome and prerequisites');
       const step = firstFailed?.steps?.find(item => item.conclusion === 'failure');
       const failedPrerequisite = firstFailed ? `; first failed prerequisite: ${firstFailed.name}${step ? ` / ${step.name}` : ''}` : '';
@@ -182,6 +193,15 @@ export async function reconcilePublications({
       if (mode === 'pending') {
         pendingCandidate = tag;
         report(`Recovery for ${tag} is pending. ${description}.`);
+        continue;
+      }
+      if (mode === 'exhausted' || recordsFor(tag, sha).length >= maximumAttempts) {
+        try {
+          await tryRecovery(tag, sha, 'exhausted', description, taggedRun);
+        } catch (error) {
+          if (!(error instanceof RecoveryExhausted)) throw error;
+          failures.push(error.message);
+        }
         continue;
       }
       coreAction = () => tryRecovery(tag, sha, mode, description, taggedRun, async () => {
@@ -205,7 +225,8 @@ export async function reconcilePublications({
 
   try {
     if (coreAction) await coreAction();
-    else if (!pendingCandidate) report('No eligible incomplete core release requires recovery.');
+    else if (!pendingCandidate && !failures.length) report('No eligible incomplete core release requires recovery.');
+    if (failures.length) throw new Error(failures.join('\n'));
   } finally {
     for (const { tag, sha, version, ghcr } of mirrors) {
       try {
@@ -215,6 +236,7 @@ export async function reconcilePublications({
           () => dispatch('release-dockerhub.yml', 'main', { version, sha }));
       } catch (error) {
         report(`Docker Hub mirror failed/pending independently: ${error.message}`);
+        if (error instanceof RecoveryExhausted) continue;
       }
       break;
     }

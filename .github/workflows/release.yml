@@ -2533,8 +2533,8 @@ jobs:
 
   reconcile-publication:
     name: Reconcile unfinished releases
-    needs: [javascript, auto-release]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (!cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.auto-release.result == 'success' && needs.auto-release.outputs.should-release != 'true'))
+    needs: [javascript, auto-release, confirm-tagged-release]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'))
     uses: ./.github/workflows/release-recovery.yml # zizmor: ignore[self-repository]
     permissions:
       actions: write
@@ -2586,7 +2586,9 @@ jobs:
             echo '### Pipeline job outcomes'
             echo
             jq --raw-output 'del(."publish-dockerhub") | to_entries[] | "- \(.key): \(.value.result)"' <<< "$CHECK_RESULTS"
-            jq --raw-output '"- Docker Hub mirror: \(."publish-dockerhub".outputs.status // "pending")"' <<< "$CHECK_RESULTS"
+            if [[ "$(jq -r '."finalize-release".result' <<< "$CHECK_RESULTS")" == success ]]; then
+              jq --raw-output '"- Docker Hub mirror: \(."publish-dockerhub".outputs.status // "pending")"' <<< "$CHECK_RESULTS"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
           expected=
           case "$GITHUB_EVENT_NAME:$RELEASE_MODE" in

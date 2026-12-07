@@ -35,14 +35,16 @@ export function publicationCandidates(releases, mergedTags, exactTag) {
     .sort((left, right) => compareVersionTags(right.tag_name, left.tag_name));
 }
 
-export function recoveryMode({ candidate, jobs = [], taggedRun, hasRegistryRun }) {
-  if (candidate.knownDefect) return 'patch';
+export function recoveryMode({ candidate, jobs = [], taggedRun, hasRegistryRun, now = Date.now() }) {
   if (!candidate.missing.length) return 'complete';
   if (taggedRun && taggedRun.status !== 'completed') return 'pending';
   if (hasRegistryRun) return 'pending';
   const recorded = name => jobs.some(job => job.name === name && job.status === 'completed' && job.conclusion === 'success');
   if (taggedRun && retryableRunResults.has(taggedRun.conclusion) && !recorded(finalJob)) {
-    return taggedRun.run_attempt <= maximumAttempts ? 'rerun' : 'exhausted';
+    if (taggedRun.run_attempt > maximumAttempts) return 'exhausted';
+    // GitHub only keeps a run eligible for rerun for 30 days.
+    const age = now - Date.parse(taggedRun.created_at);
+    if (!Number.isFinite(age) || age < 30 * 24 * 60 * 60_000) return 'rerun';
   }
   if (candidate.assetsComplete && candidate.ghcr && taggedRun &&
       recorded('Verify published release provenance') && recorded('Verify macOS client lifecycle')) {
