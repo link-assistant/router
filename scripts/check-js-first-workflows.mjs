@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { parityCheckBudgets } from './parity-check-budgets.mjs';
 import { isCiObserverJob } from './ci-observer-jobs.mjs';
 import { auditPrConcurrency, auditPrScope, auditScopeWorkflow, auditScopedGate, auditSecretScan, GROUPED_PR_INPUT, isPrProfileJob, SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW, usesScope } from './ci-scope-policy.mjs';
-import { groupedPullRequests, scopedWorkflows } from './ci-scope.mjs';
+import { retainedKeychainWorkflow, scopedWorkflows, usesGroupedPullRequestScope } from './ci-scope.mjs';
 import {DRAFT_SUPPLEMENTS,DRAFT_SUPPLEMENT_CONDITION,DRAFT_SUPPLEMENT_PR_TYPES,readFixedNineDraftWorkflowSources} from './fixed-nine-draft-policy.mjs';
 const require = createRequire(new URL('./ci/package.json', import.meta.url));
 const { parseDocument } = require('yaml');
@@ -37,10 +37,10 @@ export function reviewedSupplementTrigger(name, workflow, reviewed, scoped) {
     expected.workflow_dispatch.inputs.base = {
       description: 'Commit, branch or tag to compare against (defaults to the first parent)',
     };
-  } else if (scoped && Object.hasOwn(groupedPullRequests, name)) {
+  } else if (scoped && usesGroupedPullRequestScope(name)) {
     delete expected.pull_request;
     expected.workflow_call = GROUPED_PR_INPUT;
-    if (name === 'macos-keychain.yml') {
+    if (name === retainedKeychainWorkflow) {
       delete expected.schedule;
       delete expected.workflow_dispatch;
     }
@@ -62,7 +62,7 @@ export function reviewedSupplementTrigger(name, workflow, reviewed, scoped) {
 
 function auditDraftSupplement(name,workflow,errors,scoped){
  const reviewed=reviewedDraftSupplementals.get(name),trigger=workflow.on?.pull_request;
- const separate = scoped && (Object.hasOwn(groupedPullRequests, name) || name === 'benchmarks.yml');
+ const separate = scoped && (usesGroupedPullRequestScope(name) || name === 'benchmarks.yml');
  if((!separate && !exact(trigger?.types,DRAFT_SUPPLEMENT_PR_TYPES))||!reviewedSupplementTrigger(name,workflow,reviewed,scoped))errors.push(`${name}: fixed-nine reviewed PR activities/paths and other triggers differ`);
  const javascript = { ...workflow.jobs?.javascript };
  if (scoped) {
@@ -120,7 +120,7 @@ function groupedJobGuarded(name, id, job) {
   const prerequisites = groupedPrerequisites[name]?.[id] ?? [];
   const conditions = prerequisites.map(success);
   if (name === 'bindings.yml' && id === 'semver') conditions.push("github.event_name == 'pull_request'");
-  if (name === 'macos-keychain.yml' && id === 'keychain') conditions.push('false');
+  if (name === retainedKeychainWorkflow && id === 'keychain') conditions.push('false');
   const required = `!cancelled() && ${success('javascript')}`;
   const expected = conditions.length ? `${required} && (${conditions.join(' && ')})` : required;
   const condition = String(job.if ?? '').trim().replace(/^\$\{\{\s*|\s*\}\}$/g, '');
@@ -283,7 +283,7 @@ export function auditWorkflows(sources) {
     const js = workflow.jobs.javascript;
     const draftSupplement=draftSupplementNames.has(name);
     const scoped = scopeEnabled && scopedWorkflows.includes(name);
-    const grouped = scoped && Object.hasOwn(groupedPullRequests, name);
+    const grouped = scoped && usesGroupedPullRequestScope(name);
     const standaloneBenchmark = scoped && name === 'benchmarks.yml';
     if (scoped && !auditPrScope(name, workflow)) errors.push(`${name}: exact shared PR scope entry points required`);
     if (scoped && (!usesScope(name, workflow.jobs) || ['pull_request', 'push', 'merge_group'].some(event => {
@@ -296,6 +296,7 @@ export function auditWorkflows(sources) {
     if (!js || js.uses !== './.github/workflows/javascript-first.yml' || js.with?.sha !== '${{ github.sha }}' || !gateCondition || js['continue-on-error'] || js.strategy) errors.push(`${name}/javascript: ${scoped ? 'exact scope-selected' : draftSupplement ? 'exact fixed-nine draft-selected' : 'unconditional'} same-SHA reusable gate missing`);
     for (const [id, job] of Object.entries(workflow.jobs)) {
       if (scopeEnabled && job.uses === './.github/workflows/benchmarks.yml') errors.push(`${name}/${id}: benchmarks must run independently on main`);
+      if (scopeEnabled && job.uses === `./.github/workflows/${retainedKeychainWorkflow}`) errors.push(`${name}/${id}: retained macOS Keychain workflow must have no CI caller`);
       if (id === 'javascript' || scoped && id === 'scope' && usesScope(name, workflow.jobs) ||
           scoped && isPrProfileJob(name, id, job) || isCiObserverJob(name, id, job)) continue;
       if (Object.hasOwn(job, 'continue-on-error') && job['continue-on-error'] !== false) errors.push(`${name}/${id}: gated verification must not ignore failures`);

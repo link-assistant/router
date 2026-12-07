@@ -1,13 +1,12 @@
 import { isDeepStrictEqual } from 'node:util';
 import { DRAFT_SUPPLEMENTS, DRAFT_SUPPLEMENT_CONDITION } from './fixed-nine-draft-policy.mjs';
-import { groupedPullRequests, prScopeGroup, prScopeOwner, scopedWorkflows } from './ci-scope.mjs';
+import { groupedPullRequests, prScopeGroup, prScopeOwner, scopedWorkflows, usesGroupedPullRequestScope } from './ci-scope.mjs';
 
 export const SCOPE_WORKFLOW = 'ci-scope.yml';
 export const SECRET_SCAN_WORKFLOW = 'secret-scan.yml';
 const selected = "needs.scope.result == 'success' && needs.scope.outputs.selected == 'true'";
 const draftCondition = DRAFT_SUPPLEMENT_CONDITION.slice(4, -3);
 const permissions = { actions: 'read', contents: 'read' };
-const grouped = name => Object.hasOwn(groupedPullRequests, name);
 const defaultActivities = new Set(['dependabot-health.yml', 'documentation.yml', 'links.yml']);
 const prEvent = "github.event_name == 'pull_request'";
 const benchmarks = 'benchmarks.yml';
@@ -43,7 +42,7 @@ function prJob(name) {
   return {
     name: groupedPullRequests[name],
     needs: ['scope'],
-    if: `\${{ ${name === 'macos-keychain.yml' ? 'false' : conditions.join(' && ')} }}`,
+    if: `\${{ ${conditions.join(' && ')} }}`,
     uses: `./.github/workflows/${name}`,
     with: { 'pr-selected': true },
     permissions: { ...permissions, ...(name === 'dependabot-health.yml' ? { 'pull-requests': 'read' } : {}) },
@@ -62,7 +61,7 @@ export function auditPrScope(name, workflow) {
     return isDeepStrictEqual(workflow.on?.pull_request, activities) &&
       Object.entries(prJobs).every(([id, job]) => isDeepStrictEqual(workflow.jobs?.[id], job));
   }
-  if (grouped(name)) {
+  if (usesGroupedPullRequestScope(name)) {
     return !Object.hasOwn(workflow.on ?? {}, 'pull_request') &&
       isDeepStrictEqual(workflow.on?.workflow_call, GROUPED_PR_INPUT);
   }
@@ -70,7 +69,7 @@ export function auditPrScope(name, workflow) {
 }
 
 export function prEvidenceScope(name, id) {
-  if (grouped(name) && id === 'javascript') {
+  if (usesGroupedPullRequestScope(name) && id === 'javascript') {
     return `\${{ ${prEvent} && '${name}' || '' }}`;
   }
 }
@@ -78,7 +77,7 @@ export function prEvidenceScope(name, id) {
 export function scopeCaller(name, draft = DRAFT_SUPPLEMENTS.includes(name)) {
   return {
     ...(name === benchmarks ? { if: "${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}" } :
-      grouped(name) ? { if: "${{ github.event_name != 'pull_request' }}" } :
+      usesGroupedPullRequestScope(name) ? { if: "${{ github.event_name != 'pull_request' }}" } :
       draft ? { if: DRAFT_SUPPLEMENT_CONDITION } : {}),
     uses: './.github/workflows/ci-scope.yml',
     with: { profile: name === prScopeOwner ? `\${{ ${prEvent} && '${prScopeGroup}' || '${name}' }}` : name },
@@ -147,7 +146,7 @@ export function usesScope(name, jobs) {
 
 export function auditScopedGate(name, job) {
   const draft = name !== benchmarks && DRAFT_SUPPLEMENTS.includes(name);
-  const condition = grouped(name) ?
+  const condition = usesGroupedPullRequestScope(name) ?
     `\${{ !cancelled() && ((${prEvent} && inputs.pr-selected && needs.scope.result == 'skipped') || (github.event_name != 'pull_request' && ${selected})) }}` :
     `\${{ ${draft ? `(${draftCondition}) && ` : ''}${selected} }}`;
   return isDeepStrictEqual(job?.needs, ['scope']) && job?.if === condition;

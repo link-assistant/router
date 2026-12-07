@@ -98,6 +98,7 @@ const matchers = {
 export const scopedWorkflows = Object.freeze(Object.keys(matchers));
 export const prScopeOwner = 'workflows.yml';
 export const prScopeGroup = 'pr-group';
+export const retainedKeychainWorkflow = 'macos-keychain.yml';
 // Keep Release, Security and Fuzz under their existing workflow identities.
 export const groupedPullRequests = Object.freeze({
   'bindings.yml': 'Downstream Operations and Contracts',
@@ -105,13 +106,14 @@ export const groupedPullRequests = Object.freeze({
   'docker-build.yml': 'Docker Runtime Build',
   'documentation.yml': 'Documentation',
   'links.yml': 'Documentation public links',
-  'macos-keychain.yml': 'macOS Keychain',
   'mutants.yml': 'Mutants',
   'nix.yml': 'Nix Packaging',
   'real-clients.yml': 'Real Client Capture',
   'soak.yml': 'Soak',
   'upgrade-matrix.yml': 'Upgrade matrix',
 });
+// The retained Keychain workflow still uses the grouped contract for its own gate.
+export const usesGroupedPullRequestScope = name => name === retainedKeychainWorkflow || Object.hasOwn(groupedPullRequests, name);
 const sourceProfiles = new Set([
   'release.yml', 'security.yml', 'bindings.yml', 'real-clients.yml',
   'benchmarks.yml', 'docker-build.yml', 'fuzz.yml', 'macos-keychain.yml',

@@ -169,6 +169,13 @@ test('scope jobs and history-only scanning are admitted only with their exact re
     ['workflows.yml', doc => { doc.jobs.required.steps[0].env.CHECK_RESULTS = '{}'; }],
     [SECRET_SCAN_WORKFLOW, doc => { doc.jobs.secrets.steps[1].run = 'true'; }],
   ]) assert.ok(mutation(file, change).length, file);
+  const errors = mutation('workflows.yml', doc => {
+    doc.jobs['pr-macos-keychain'] = {
+      ...doc.jobs['pr-bindings'],
+      uses: './.github/workflows/macos-keychain.yml',
+    };
+  });
+  assert.ok(errors.includes('workflows.yml/pr-macos-keychain: retained macOS Keychain workflow must have no CI caller'));
 });
 
 test('grouped jobs bypass implicit skip propagation and require every direct prerequisite to succeed', () => {

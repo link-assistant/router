@@ -80,17 +80,6 @@ jobs:
       actions: read
       contents: read
 
-  pr-macos-keychain:
-    name: macOS Keychain
-    needs: [scope]
-    if: ${{ false }}
-    uses: ./.github/workflows/macos-keychain.yml # zizmor: ignore[self-repository]
-    with:
-      pr-selected: true
-    permissions:
-      actions: read
-      contents: read
-
   pr-mutants:
     name: Mutants
     needs: [scope]
