@@ -1,0 +1,19 @@
+Run: https://github.com/link-assistant/router/actions/runs/47902722390
+Attempt: 1
+Event: push to main
+Source: 289f954456011724a4d6d162feb23417ed7aa979
+Created: 2026-12-07 19:44:25 UTC
+Cancelled: 2026-12-07 19:44:49 UTC
+
+The public run summary displays one annotation on CI/CD Pipeline:
+Canceling since a higher priority waiting request for CI/CD Pipeline-refs/heads/main exists
+
+The Actions jobs endpoint and check suite return zero jobs and zero check runs.
+The attempt log endpoint returned no ZIP. The annotation is from the run page.
+
+The previous main run, 47889955768, had already passed all four JavaScript
+stages and its gate summary was waiting for a runner. The same-workflow PR
+event on af3918436 appeared at 19:44:48 UTC as run 47902833569, then entered
+pending at 19:44:49 UTC. The public annotations do not name the competing
+request. They prove concurrency cancellation on the main group. The PR event
+and its timing identify a possible collision for investigation.

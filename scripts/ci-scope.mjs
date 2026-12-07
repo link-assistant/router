@@ -383,6 +383,10 @@ function main(env) {
       return JSON.parse(execFileSync('gh', args, { encoding: 'utf8', maxBuffer: checkoutLimit, stdio: ['ignore', 'pipe', 'pipe'] }));
     },
   };
+  if (env.CI_SCOPE_TRACE === '1') {
+    const pullRequestNumber = event.number ?? event.pull_request?.number ?? null;
+    console.log(`CI scope event ${JSON.stringify({ event: eventName, action: event.action, ref: input.ref, pullRequestNumber })}`);
+  }
   const decisions = env.CI_SCOPE === prScopeGroup ? selectPullRequestWork(input) :
     { [env.CI_SCOPE]: selectWork({ ...input, profile: env.CI_SCOPE }) };
   const receipts = Object.entries(decisions).map(([workflow, result]) => JSON.stringify({ workflow, event: eventName, sha, ...result })).join('\n');

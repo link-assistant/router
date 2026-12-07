@@ -107,9 +107,17 @@ run ID. Both recovery modes preserve the tagged source.
 
 Each PR workflow keeps its checks for the newest event on that PR. When you
 push a new commit, GitHub cancels earlier checks in the same workflow and runs
-the checks for the new head. The four active JavaScript stages must pass for
-that head's merge commit before Rust starts. Main, tag, and scheduled releases
-keep their publication queues. [GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+the checks for the new head. The group uses the PR number and a dedicated
+prefix. Events without a PR number keep a run-specific PR group. Main, tag and
+scheduled releases keep their publication queues. The four active JavaScript
+stages must pass for that head's merge commit before Rust starts.
+[GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+
+For an unexpected cancellation, check the run summary annotation first. A
+workflow cancelled before it starts has no scope job log. Set the repository
+Actions variable `ROUTER_CI_SCOPE_TRACE` to `1` to record the event, activity,
+ref and PR number in scope jobs that do start. Unset the variable after
+collecting evidence.
 
 ## Crates.io Publishing Fails
 

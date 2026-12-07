@@ -455,24 +455,26 @@ test('superseded default-branch candidates cannot publish a release tag', () => 
 });
 
 test('every PR entry point supersedes earlier revisions while retaining non-PR verification', () => {
+  const prGroup = "github.event_name == 'pull_request' && format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id)";
   const expected = {
-    'release.yml': ['${{ github.workflow }}-${{ github.ref }}', true],
-    'fuzz.yml': ['fuzz-${{ github.ref }}', true],
-    'security.yml': ["security-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", false],
-    'workflows.yml': ["workflow-policy-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", false],
-    'secret-scan.yml': ["secret-scan-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", false],
+    'release.yml': ['${{ github.workflow }}', 'github.ref'],
+    'fuzz.yml': ['fuzz', 'github.ref'],
+    'security.yml': ['security', 'github.run_id'],
+    'workflows.yml': ['workflow-policy', 'github.run_id'],
+    'secret-scan.yml': ['secret-scan', 'github.run_id'],
   };
   const workflows = Object.entries(sources).filter(([, source]) => Object.hasOwn(parse(source).on ?? {}, 'pull_request'));
   assert.deepEqual(workflows.map(([name]) => name).sort(), Object.keys(expected).sort());
   for (const [name, source] of workflows) {
-    const [group, queueByEvent] = expected[name];
+    const [prefix, nonPrGroup] = expected[name];
     assert.deepEqual(parse(source).concurrency, {
-      group,
+      group: `${prefix}-\${{ ${prGroup} || ${nonPrGroup} }}`,
       'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
-      ...(queueByEvent ? { queue: "${{ github.event_name == 'pull_request' && 'single' || 'max' }}" } : {}),
+      ...(nonPrGroup === 'github.ref' ? { queue: "${{ github.event_name == 'pull_request' && 'single' || 'max' }}" } : {}),
     });
     for (const update of [
       concurrency => { concurrency.group += "-${{ github.sha }}"; },
+      concurrency => { concurrency.group = `${prefix}-\${{ github.event_name == 'pull_request' && github.ref || ${nonPrGroup} }}`; },
       concurrency => { concurrency['cancel-in-progress'] = false; },
       concurrency => { concurrency.queue = 'max'; },
       concurrency => { concurrency.queue = 'single'; },
