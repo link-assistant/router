@@ -8,22 +8,65 @@ export const defects = Object.freeze({
   'v1.31.1': 'f5333fd5e046f808a070ecdab43d8faddf958448',
 });
 export const installerFix = '8f82dd70eafef68f8e085f0d6c3dabb2a16349d9';
-export const affectedSerdeRelease = '582cc91caca05060a022d0cee8122978d1d15c8d';
 const nativePlatforms = ['linux-amd64', 'linux-arm64', 'darwin-amd64', 'darwin-arm64'];
 
+function serdeJsonVersions(lock) {
+  return [...lock.matchAll(/^\[\[package\]\]\r?\nname = "serde_json"\r?\nversion = "([^"\n]+)"\r?$/gm)].map(([, version]) => `v${version}`);
+}
+
 export function hasPatchedSerdeJson(lock) {
-  const packages = [...lock.matchAll(/^\[\[package\]\]\nname = "serde_json"\nversion = "([^"\n]+)"$/gm)];
-  return packages.length > 0 && packages.every(([, version]) =>
-    stableVersionTag.test(`v${version}`) && compareVersionTags(`v${version}`, 'v1.0.157') >= 0);
+  const versions = serdeJsonVersions(lock);
+  return versions.length > 0 && versions.every(version =>
+    stableVersionTag.test(version) && compareVersionTags(version, 'v1.0.157') >= 0);
+}
+
+export function serdeJsonReleaseDefect(lock) {
+  const affected = serdeJsonVersions(lock).filter(version => stableVersionTag.test(version) &&
+    compareVersionTags(version, 'v1.0.29') >= 0 && compareVersionTags(version, 'v1.0.157') < 0);
+  if (!affected.length) return null;
+  const advisories = affected.some(version => compareVersionTags(version, 'v1.0.131') >= 0)
+    ? 'RUSTSEC-2026-0649 and RUSTSEC-2026-0650' : 'RUSTSEC-2026-0650';
+  return `Immutable serde_json pin ${[...new Set(affected)].map(version => version.slice(1)).join(', ')} fails ${advisories} (fixed in 1.0.157)`;
+}
+
+export function releaseCommitParent(description, version) {
+  const [parent, author, subject] = description.trimEnd().split('\n');
+  if (/^[0-9a-f]{40}$/.test(parent) && author === 'github-actions[bot]@users.noreply.github.com' &&
+      subject === `chore: release v${version}`) return parent;
+}
+
+export const publishesCrateAsset = source => source.includes('name: Package the exact crates.io source archive');
+
+function integrationAssets(version, includeCrate) {
+  return [`link-assistant-router-${version}.tgz`,
+    `link_assistant_router-${version}-py3-none-any.whl`, `link_assistant_router-${version}.tar.gz`,
+    `router-contracts-${version}.tar.gz`, `router-integrations-${version}.sha256`,
+    ...(includeCrate ? [`link-assistant-router-${version}.crate`] : [])];
+}
+
+export function declaredReleaseAssets(tag, workflow) {
+  const nativeJob = /^  publish-release-artifacts:[\t ]*\r?\n((?: +[^\n]*\n|\r?\n)*)/m.exec(workflow)?.[1];
+  if (!nativeJob) return [];
+  // The earlier matrix declared only an architecture. The archive had a
+  // Linux suffix while its checksum and SBOM had no operating-system suffix.
+  const matrix = [...nativeJob.matchAll(/^          - (?:os: (linux|darwin)\r?\n            )?arch: (amd64|arm64)\r?$/gm)];
+  if (!matrix.length) throw new Error(`Cannot determine the native release matrix for ${tag}`);
+  const version = tag.slice(1);
+  const prefix = `link-assistant-router-${version}`;
+  const assets = matrix.flatMap(([, os, arch]) => {
+    const platform = os ? `${os}-${arch}` : arch;
+    return [`${prefix}-${os ?? 'linux'}-${arch}.tar.gz`, `${prefix}-${platform}.cdx.json`, `${prefix}-${platform}.sha256`];
+  });
+  if (/^  publish-integration-artifacts:[\t ]*\r?$/m.test(workflow)) {
+    assets.push(...integrationAssets(version, publishesCrateAsset(workflow)));
+  }
+  return assets;
 }
 
 export function requiredReleaseAssets(version, includeCrate = false) {
   const native = nativePlatforms.flatMap(platform =>
     ['tar.gz', 'cdx.json', 'sha256'].map(ext => `link-assistant-router-${version}-${platform}.${ext}`));
-  return [...native, `link-assistant-router-${version}.tgz`,
-    `link_assistant_router-${version}-py3-none-any.whl`, `link_assistant_router-${version}.tar.gz`,
-    `router-contracts-${version}.tar.gz`, `router-integrations-${version}.sha256`,
-    ...(includeCrate ? [`link-assistant-router-${version}.crate`] : [])];
+  return [...native, ...integrationAssets(version, includeCrate)];
 }
 
 export function requiredAssetGroup(version, group) {
@@ -37,9 +80,13 @@ export function requiredAssetGroup(version, group) {
 }
 
 export function missingReleaseAssets(assets, version, includeCrate) {
+  return missingUploadedAssets(assets, requiredReleaseAssets(version, includeCrate));
+}
+
+export function missingUploadedAssets(assets, required) {
   if (!Array.isArray(assets)) throw new Error('GitHub omitted the release asset inventory');
   const complete = new Set(assets.filter(asset => asset.state === 'uploaded' && asset.size > 0).map(asset => asset.name));
-  return requiredReleaseAssets(version, includeCrate).filter(asset => !complete.has(asset));
+  return required.filter(asset => !complete.has(asset));
 }
 
 export function publicationCandidates(releases, mergedTags, exactTag) {

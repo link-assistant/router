@@ -95,6 +95,18 @@ publishing, enable GitHub runner debug logging or set
 
 Recovery also selects a corrected patch if an older tag's immutable workflow
 fails at a Docker Hub authentication step required for core publication.
+It also checks an incomplete tag's committed `serde_json` pin before replaying
+publication. Tags affected by RUSTSEC-2026-0649 or RUSTSEC-2026-0650 require a
+patched lock on main. Once a newer patched release passes verification, the
+controller marks affected prereleases as superseded and preserves their files.
+[RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649.html) · [RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650.html)
+
+If an older stable release is missing its original native assets, the audit
+still fails for those files. Reconciliation names the files and links the
+original version-creation run when its receipt is available. If the original
+bytes are unavailable and the immutable dependency lock fails the current
+audit, the corrected source can ship in a new patch. The old release's
+missing files remain visible in both the audit and recovery summary.
 
 Docker Hub has its own status in the release summary. The mirror runs after
 stable promotion and copies the existing multi-platform GHCR image. If the

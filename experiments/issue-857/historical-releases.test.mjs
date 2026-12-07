@@ -41,11 +41,14 @@ test('historical recovery requires uploaded assets when the immutable tag has a 
   assert.deepEqual(inspect(release('v1.28.1')), {
     pending: [], incompleteAssets: [{ tag: 'v1.28.1', missing: expected }],
   });
-  const uploaded = { name: 'router.tar.gz', state: 'uploaded' };
+  const uploaded = { name: 'router.tar.gz', state: 'uploaded', size: 3 };
   assert.deepEqual(inspect(release('v1.28.1', { assets: [uploaded, { name: 'router.sha256', state: 'new' }] })), {
     pending: [], incompleteAssets: [{ tag: 'v1.28.1', missing: ['router.sha256'] }],
   });
-  assert.deepEqual(inspect(release('v1.28.1', { assets: [uploaded, { name: 'router.sha256', state: 'uploaded' }] })), {
+  assert.deepEqual(inspect(release('v1.28.1', { assets: [uploaded, { name: 'router.sha256', state: 'uploaded', size: 0 }] })), {
+    pending: [], incompleteAssets: [{ tag: 'v1.28.1', missing: ['router.sha256'] }],
+  });
+  assert.deepEqual(inspect(release('v1.28.1', { assets: [uploaded, { name: 'router.sha256', state: 'uploaded', size: 3 }] })), {
     pending: [], incompleteAssets: [],
   });
   assert.throws(() => inspectHistoricalReleases([[latest, latest]], tags, legacyTag), /duplicate/);
@@ -79,6 +82,10 @@ test('release assets match the architecture and integrations declared by the imm
     'link_assistant_router-0.72.0.tar.gz',
     'router-contracts-0.72.0.tar.gz',
     'router-integrations-0.72.0.sha256',
+  ]);
+  const crate = fixture(['          - arch: amd64', '  publish-integration-artifacts:', '      - name: Package the exact crates.io source archive']);
+  assert.deepEqual(expectedReleaseAssets('v0.72.0', crate).filter(name => name.endsWith('.crate')), [
+    'link-assistant-router-0.72.0.crate',
   ]);
   assert.deepEqual(expectedReleaseAssets('v0.1.0', (_command, args) => {
     assert.deepEqual(args, ['ls-tree', '--name-only', 'v0.1.0', '--', workflow]);

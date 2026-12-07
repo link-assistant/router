@@ -4,7 +4,7 @@ import { checkCrateDistribution } from '../../scripts/check-crate-distribution.m
 import { confirmTaggedRelease, waitForPublishedRelease } from '../../scripts/confirm-tagged-release.mjs';
 import { readPublishedReleaseTags } from '../../scripts/list-published-release-tags.mjs';
 import { reconcilePublications } from '../../scripts/reconcile-release-publication.mjs';
-import { affectedSerdeRelease, defects, hasPatchedSerdeJson, installerFix } from '../../scripts/release-recovery-state.mjs';
+import { defects, hasPatchedSerdeJson, installerFix, serdeJsonReleaseDefect } from '../../scripts/release-recovery-state.mjs';
 
 const repository = 'link-assistant/router';
 const tag = 'v1.31.2';
@@ -12,6 +12,8 @@ const sha = 'a'.repeat(40);
 const workflow = '.github/workflows/release.yml';
 const staged = { tag_name: tag, draft: false, prerelease: true, id: 8, assets: [] };
 const previous = { tag_name: 'v1.30.0', draft: false, prerelease: false };
+const legacyDefinition = '  publish-release-artifacts:\n    strategy:\n      matrix:\n        include:\n          - arch: amd64\n';
+const lockedSerdeJson = version => `[[package]]\nname = "serde_json"\nversion = "${version}"\n`;
 
 test('release staging waits on the exact endpoint while two release-list reads omit the new tag', async () => {
   const calls = [];
@@ -56,24 +58,28 @@ const job = (name, conclusion) => ({ name, conclusion, status: 'completed', head
 const noAssets = { missing: ['GitHub assets', 'npm', 'stable GitHub promotion'], assetsComplete: false };
 
 function fixture({ releases = [staged], listed = releases, jobs = [], tagged = run, candidate = noAssets, requireTag, inspectCore, inspectDocker,
-  mainHasIndependentDocker = false, mainFragments = '20261207_000000_fixed.md', mainLock = '' } = {}) {
+  mainHasIndependentDocker = false, mainFragments = '20261207_000000_fixed.md', mainLock = '',
+  locks = {}, revisions = {}, workflows = {}, creation = {} } = {}) {
   const actions = [];
   const summaries = [];
   const receipts = [];
-  const git = ([command, ref, tree]) => {
+  const git = ([command, ref, tree, path]) => {
     if (command === 'tag') return releases.map(row => row.tag_name).join('\n');
     if (command === 'rev-parse') {
       const currentTag = ref.slice('refs/tags/'.length, -'^{commit}'.length);
-      return defects[currentTag] ?? (tagged?.head_branch === currentTag ? tagged.head_sha : sha);
+      return revisions[currentTag] ?? defects[currentTag] ?? (tagged?.head_branch === currentTag ? tagged.head_sha : sha);
     }
     if (command === 'ls-tree') {
       assert.equal(ref, '--name-only');
-      return tree === 'origin/main:changelog.d' ? mainFragments : workflow;
+      if (tree === 'origin/main:changelog.d') return mainFragments;
+      if (path === '--') return workflow;
     }
     if (command === 'show') {
-      if (ref.endsWith(':Cargo.lock')) return mainLock;
+      if (ref === '-s') return creation[path]?.description ?? '';
+      if (ref.endsWith(':Cargo.lock')) return ref.startsWith('origin/main:') ? mainLock : (locks[ref.split(':')[0]] ?? '');
       const base = '          - publish\n  publish-integration-artifacts:\n';
-      return mainHasIndependentDocker && ref.startsWith('origin/main:') ? base + '  publish-dockerhub:\n' : base;
+      if (mainHasIndependentDocker && ref.startsWith('origin/main:')) return base + '  publish-dockerhub:\n';
+      return workflows[ref.split(':')[0]] ?? base;
     }
     if (command === 'merge-base') return installerFix;
     assert.fail(`Unexpected git command ${command}`);
@@ -110,6 +116,8 @@ function fixture({ releases = [staged], listed = releases, jobs = [], tagged = r
         pages: async endpoint => {
           if (endpoint === 'releases') return listed;
           if (endpoint === 'issues/865/comments') return receipts;
+          const original = Object.values(creation).find(entry => endpoint.includes(`/runs/${entry.run.id}/jobs`) || endpoint.includes(`&head_sha=${entry.run.head_sha}`));
+          if (original) return endpoint.includes('/jobs') ? original.jobs : [original.run];
           if (endpoint.includes('/jobs')) return jobs;
           if (endpoint.includes('/runs?')) return tagged ? [tagged] : [];
           assert.fail(`Unexpected paginated call ${endpoint}`);
@@ -236,17 +244,17 @@ test('a Docker Hub failure inside a legacy core job selects the fixed patch work
 });
 
 test('a prerelease with the known vulnerable lock requires a patched successor even if failed jobs are replayable', async () => {
-  const affected = { ...run, head_sha: affectedSerdeRelease };
-  const locked = version => `[[package]]\nname = "serde_json"\nversion = "${version}"\n`;
-  const oldLock = locked('1.0.154');
-  const fixedLock = locked('1.0.157');
+  const affected = { ...run, head_sha: '582cc91caca05060a022d0cee8122978d1d15c8d' };
+  const oldLock = lockedSerdeJson('1.0.154');
+  const fixedLock = lockedSerdeJson('1.0.157');
   assert.equal(hasPatchedSerdeJson(fixedLock + oldLock), false);
+  const locks = { [affected.head_sha]: oldLock, [sha]: fixedLock };
 
-  const outdated = fixture({ tagged: affected, mainLock: oldLock });
+  const outdated = fixture({ tagged: affected, mainLock: oldLock, locks });
   await assert.rejects(outdated.reconcile('42'), /RUSTSEC-2026-0649.*fix and a patch changelog fragment.*runs\/42/);
   assert.deepEqual(outdated.actions, []);
 
-  const corrected = fixture({ tagged: affected, mainLock: fixedLock });
+  const corrected = fixture({ tagged: affected, mainLock: fixedLock, locks });
   await corrected.reconcile('42');
   assert.deepEqual(corrected.actions[0].body, {
     ref: 'main', return_run_details: true, inputs: { release_mode: 'recover', bump_type: 'patch', automatic_patch: 'true' },
@@ -254,13 +262,62 @@ test('a prerelease with the known vulnerable lock requires a patched successor e
 
   const successor = { ...staged, tag_name: 'v1.31.3', id: 9, prerelease: false };
   const replacement = fixture({
-    releases: [staged, successor], tagged: affected, mainLock: fixedLock,
+    releases: [staged, successor], tagged: affected, mainLock: fixedLock, locks,
     candidate: { missing: [], ghcr: [] }, inspectDocker: async () => false,
   });
   await replacement.reconcile();
   assert.equal(replacement.actions.length, 1);
   assert.equal(replacement.actions[0].endpoint, 'releases/8');
   assert.match(replacement.actions[0].body.body, /Superseded by \[v1\.31\.3\]/);
+});
+
+test('the immutable lock gate covers earlier prereleases and supersedes them without replaying legacy release jobs', async () => {
+  assert.equal(serdeJsonReleaseDefect(lockedSerdeJson('1.0.28')), null);
+  assert.match(serdeJsonReleaseDefect(lockedSerdeJson('1.0.29')), /0650/);
+  assert.doesNotMatch(serdeJsonReleaseDefect(lockedSerdeJson('1.0.130')), /0649/);
+  assert.match(serdeJsonReleaseDefect(lockedSerdeJson('1.0.131')), /0649.*0650/);
+  assert.equal(serdeJsonReleaseDefect(lockedSerdeJson('1.0.157')), null);
+  const old = { ...staged, tag_name: 'v1.16.1' };
+  const oldSha = 'c'.repeat(40);
+  const common = {
+    tagged: null, locks: { [oldSha]: lockedSerdeJson('1.0.151'), [sha]: lockedSerdeJson('1.0.157') },
+    revisions: { [old.tag_name]: oldSha }, workflows: { [oldSha]: legacyDefinition }, inspectDocker: async () => false,
+  };
+  const patch = fixture({ ...common, releases: [old], mainLock: lockedSerdeJson('1.0.157') });
+  await patch.reconcile();
+  assert.equal(patch.actions[0].body.inputs.automatic_patch, 'true');
+  assert.equal(patch.actions[0].body.ref, 'main');
+  const repaired = fixture({ ...common, releases: [old, previous], candidate: { missing: [], ghcr: [] } });
+  await repaired.reconcile();
+  assert.equal(repaired.actions.length, 1);
+  assert.equal(repaired.actions[0].endpoint, 'releases/8');
+  assert.match(repaired.actions[0].body.body, /Superseded by \[v1\.30\.0\]/);
+});
+
+test('a historical stable release with absent native assets reports its original run without changing the release or retrying old code', async () => {
+  const old = { ...staged, tag_name: 'v0.76.0', prerelease: false };
+  const parent = 'b'.repeat(40);
+  const original = { ...run, id: 71, event: 'push', head_branch: 'main', head_sha: parent };
+  const sourceJob = (name, conclusion, steps) => ({ ...job(name, conclusion), steps, head_sha: parent, run_id: original.id });
+  const creation = {
+    [sha]: { run: original, description: `${parent}\ngithub-actions[bot]@users.noreply.github.com\nchore: release v0.76.0`, jobs: [
+      sourceJob('Auto Release', 'success', [{ name: 'Collect changelog and bump version', conclusion: 'success' }]),
+      sourceJob('Publish Release Artifacts', 'failure', [{ name: 'Package binaries, checksums, and CycloneDX SBOM', conclusion: 'failure' }]),
+    ] },
+  };
+  const harness = fixture({ releases: [old], tagged: null, locks: { [sha]: lockedSerdeJson('1.0.151') },
+    workflows: { [sha]: legacyDefinition }, creation, inspectCore: () => assert.fail('legacy releases predate the modern registry checks') });
+  for (let i = 0; i < 2; i++) {
+    await assert.rejects(harness.reconcile(), /v0\.76\.0.*0\.76\.0-linux-amd64\.tar\.gz.*Package binaries, checksums, and CycloneDX SBOM.*runs\/71.*Upgrade the lock in a new patch/);
+  }
+  assert.equal(harness.actions.length, 0);
+  assert.equal(harness.receipts.length, 1);
+  const intact = { ...old, assets: ['linux-amd64.tar.gz', 'amd64.sha256', 'amd64.cdx.json'].map(suffix => ({
+    name: `link-assistant-router-0.76.0-${suffix}`, state: 'uploaded', size: 3,
+  })) };
+  const complete = fixture({ releases: [intact], tagged: null, workflows: { [sha]: legacyDefinition }, creation });
+  await complete.reconcile();
+  assert.deepEqual(complete.receipts, []);
 });
 
 test('an unavailable Docker Hub leaves the verified core untouched', async () => {

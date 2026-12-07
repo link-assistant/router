@@ -2,13 +2,13 @@ import { pathToFileURL } from 'node:url';
 import { githubRecoveryApi, reportReleaseLine } from './release-recovery-api.mjs';
 import { dockerMirrorMissing, inspectCorePublication, runGit } from './release-recovery-probes.mjs';
 import {
-  affectedSerdeRelease, defects, hasPatchedSerdeJson, installerFix, maximumAttempts, publicationCandidates, recoveryMode,
+  declaredReleaseAssets, defects, hasPatchedSerdeJson, installerFix, maximumAttempts, missingUploadedAssets,
+  publicationCandidates, publishesCrateAsset, recoveryMode, releaseCommitParent, serdeJsonReleaseDefect,
 } from './release-recovery-state.mjs';
 import { compareVersionTags, refreshReleasePages, stableVersionTag } from './select-stable-release.mjs';
 
 const workflow = '.github/workflows/release.yml';
 const dockerAuthSteps = new Set(['Resolve and prove Docker Hub publishing credentials', 'Log in to Docker Hub']);
-const checksCrate = source => source.includes('name: Package the exact crates.io source archive');
 const ledger = 'issues/865/comments';
 const dockerImage = 'konard/link-assistant-router';
 const runningGraceMs = 20 * 60_000;
@@ -23,6 +23,12 @@ function parseAttempt(comment) {
 
 function sourceJobs(rows, taggedRun) {
   return rows.filter(job => job.run_id === taggedRun.id && job.head_sha === taggedRun.head_sha);
+}
+
+function failedPrerequisite(jobs) {
+  const first = jobs.find(job => job.conclusion === 'failure' && job.name !== 'Report pipeline outcome and prerequisites');
+  const step = first?.steps?.find(item => item.conclusion === 'failure');
+  return first ? `; first failed prerequisite: ${first.name}${step ? ` / ${step.name}` : ''}` : '';
 }
 
 export async function reconcilePublications({
@@ -56,12 +62,43 @@ export async function reconcilePublications({
   const receipts = (await pages(ledger)).map(parseAttempt).filter(Boolean);
   const runId = run => run?.id ?? null;
   const post = (body, method = 'POST', endpoint = ledger) => api(endpoint, { method, body: { body } });
+  const releaseRuns = 'actions/workflows/release.yml/runs';
+  const matchesRun = (run, ref, sha) => run.head_branch === ref && run.head_sha === sha &&
+    run.path === workflow && run.repository?.full_name === repository;
+  const readLock = ref => git(['ls-tree', '--name-only', ref, '--', 'Cargo.lock']) ? git(['show', `${ref}:Cargo.lock`]) : '';
+  const coreState = new Map();
+  const inspect = ({ tag, release, version, definition }) => {
+    if (!coreState.has(tag)) coreState.set(tag, inspectCore(repository, release, version, { includeCrate: publishesCrateAsset(definition) }));
+    return coreState.get(tag);
+  };
 
   async function getTaggedRuns(tag, sha) {
-    const rows = await pages(`actions/workflows/release.yml/runs?event=workflow_dispatch&branch=${tag}&head_sha=${sha}`, 'workflow_runs');
-    return rows.filter(run => run.head_branch === tag && run.head_sha === sha && run.path === workflow &&
-      run.event === 'workflow_dispatch' && run.repository?.full_name === repository)
+    const rows = await pages(`${releaseRuns}?event=workflow_dispatch&branch=${tag}&head_sha=${sha}`, 'workflow_runs');
+    return rows.filter(run => matchesRun(run, tag, sha) && run.event === 'workflow_dispatch')
       .sort((left, right) => right.id - left.id);
+  }
+
+  async function getJobs(run) {
+    return sourceJobs(await pages(`actions/runs/${run.id}/jobs?filter=latest`, 'jobs'), run);
+  }
+
+  async function originalPublication({ version, sha }, taggedRun) {
+    if (taggedRun) return { run: taggedRun, jobs: await getJobs(taggedRun) };
+    // Older workflows published from the version-creation run on main.
+    // Its receipt can explain the interruption, but cannot authorize a replay.
+    const parent = releaseCommitParent(git(['show', '-s', '--format=%P%n%ae%n%s', sha]), version);
+    if (parent) {
+      const rows = await pages(`${releaseRuns}?branch=main&head_sha=${parent}`, 'workflow_runs');
+      const candidates = rows.filter(run => matchesRun(run, 'main', parent) && ['push', 'workflow_dispatch'].includes(run.event));
+      for (const run of candidates) {
+        const jobs = await getJobs(run);
+        if (jobs.some(job => job.steps?.some(step => step.conclusion === 'success' && (
+          job.name === 'Auto Release' && step.name === 'Collect changelog and bump version' ||
+          job.name === 'Instant Release' && step.name === 'Version and commit'
+        )))) return { run, jobs };
+      }
+    }
+    return { jobs: [] };
   }
 
   async function dispatch(file, ref, inputs) {
@@ -89,6 +126,12 @@ export async function reconcilePublications({
     return now() - record.started < runningGraceMs;
   }
 
+  async function reportTerminal(tag, sha, message) {
+    if (receipts.some(record => record.mode === 'terminal' && record.tag === tag && record.sha === sha)) return;
+    await requireTag(tag, sha);
+    await post(`<!-- router-publication ${JSON.stringify({ tag, sha, mode: 'terminal' })} -->\n${message}`);
+  }
+
   async function tryRecovery(tag, sha, mode, description, taggedRun, action) {
     const records = recordsFor(tag, sha, ['docker', 'patch'].includes(mode) ? mode : undefined);
     // A rerun carries Github's own attempt counter. Repeated discovery does
@@ -103,15 +146,14 @@ export async function reconcilePublications({
     if (used >= maximumAttempts || mode === 'exhausted') {
       const firstRun = runId(taggedRun) ?? previous?.id;
       const message = `${tag} at ${sha}: ${description}. Automatic attempts exhausted. ${firstRun ? `Run ${runLink(firstRun)}. ` : ''}Correct the named registry, artifact, or release workflow prerequisite. Source defects require the fix and a patch fragment on main.`;
-      if (mode !== 'docker' && !receipts.some(record => record.mode === 'terminal' && record.tag === tag && record.sha === sha)) {
-        await post(`<!-- router-publication ${JSON.stringify({ tag, sha, mode: 'terminal' })} -->\n${message}`);
-      }
+      if (mode !== 'docker') await reportTerminal(tag, sha, message);
       throw new RecoveryExhausted(message);
     }
 
     await requireTag(tag, sha);
     const record = { tag, sha, mode, started: now(), sourceAttempt: taggedRun?.run_attempt };
-    const message = `Recovery attempt ${used + 1}/${maximumAttempts} for [${tag}](${tagLink(tag)}) at \`${sha}\` — ${mode}. ${description}. [Selecting run](${ownLink})`;
+    const sourceLink = taggedRun ? ` [Interrupted run ${taggedRun.id}](${runLink(taggedRun.id)}).` : '';
+    const message = `Recovery attempt ${used + 1}/${maximumAttempts} for [${tag}](${tagLink(tag)}) at \`${sha}\` — ${mode}. ${description}.${sourceLink} [Selecting run](${ownLink})`;
     const body = () => `<!-- router-publication ${JSON.stringify(record)} -->\n${message}`;
     // Reserve durably before any publish/rerun mutation. An uncertain API
     // receipt consumes the attempt and gives any accepted dispatch time to appear.
@@ -131,9 +173,8 @@ export async function reconcilePublications({
       const successorSha = git(['rev-parse', `refs/tags/${successor.tag_name}^{commit}`]);
       const current = isFixed(successorSha) ? await readRelease(successor.tag_name) : null;
       if (current?.tag_name === successor.tag_name && current.draft === false && current.prerelease === false &&
-          (await inspectCore(repository, current, current.tag_name.slice(1), {
-            includeCrate: checksCrate(git(['show', `${successorSha}:${workflow}`])),
-          })).missing.length === 0) {
+          (await inspect({ tag: successor.tag_name, release: current, version: current.tag_name.slice(1),
+            definition: git(['show', `${successorSha}:${workflow}`]) })).missing.length === 0) {
         const marker = `<!-- router-superseded:${successor.tag_name} -->`;
         if (!String(release.body).includes(marker)) {
           await requireTag(successor.tag_name, successorSha);
@@ -161,24 +202,39 @@ export async function reconcilePublications({
     const sha = git(['rev-parse', `refs/tags/${tag}^{commit}`]);
     if (trigger && trigger.head_sha !== sha) throw new Error(`The triggering run audited ${trigger.head_sha}, but ${tag} resolves to ${sha}`);
     const scope = git(['ls-tree', '--name-only', sha, '--', workflow]);
-    if (!scope) return null;
-    const definition = git(['show', `${sha}:${workflow}`]);
-    if (!/^\s+- publish\s*$/m.test(definition) || !/^  publish-integration-artifacts:\s*$/m.test(definition)) return null;
+    const definition = scope ? git(['show', `${sha}:${workflow}`]) : '';
+    const taggedPublish = /^\s+- publish\s*$/m.test(definition) && /^  publish-integration-artifacts:\s*$/m.test(definition);
+    const legacyAssets = taggedPublish ? [] : declaredReleaseAssets(tag, definition);
+    if (!taggedPublish && !listRow.prerelease && !missingUploadedAssets(listRow.assets, legacyAssets).length) return null;
     const release = trigger && !Object.hasOwn(defects, tag) ? listRow : await readRelease(tag);
     if (release?.tag_name !== tag || release.draft !== false) return null;
     await requireTag(tag, sha);
-    return { tag, version, sha, definition, release };
+    return { tag, version, sha, definition, release, taggedPublish, legacyAssets };
   }
 
   const audited = new Map();
-  const coreState = new Map();
   const failures = [];
+  async function reportBlocked(current, missing, defect, taggedRun) {
+    const { run, jobs } = await originalPublication(current, taggedRun);
+    const { tag, sha } = current;
+    const source = run ? ` [Source run ${run.id}](${runLink(run.id)}).` : ' No verified original publication run found.';
+    const historicalAssets = !current.taggedPublish && current.release.prerelease === false
+      ? ' Restoring the historical files requires the original verifiable payloads.' : '';
+    const change = defect
+      ? `${defect}. Upgrade the lock in a new patch on main. The immutable tag cannot pass today's source audit.${historicalAssets}`
+      : 'The immutable workflow has no tagged publication mode. An assets-only recovery path must verify the exact tag and artifact provenance.';
+    const message = `${tag} at ${sha}: missing ${missing.join(', ')}${failedPrerequisite(jobs)}.${source} ${change}`;
+    await reportTerminal(tag, sha, message);
+    report(message);
+    failures.push(message);
+  }
+
   async function recoverCore() {
     for (const listRow of candidates) {
       const current = await auditRelease(listRow);
       audited.set(listRow.tag_name, current);
       if (!current) continue;
-      const { tag, version, sha, definition, release } = current;
+      const { tag, version, sha, definition, release, taggedPublish, legacyAssets } = current;
 
       if (Object.hasOwn(defects, tag)) {
         if (defects[tag] !== sha) throw new Error(`Known irrecoverable tag ${tag} moved from ${defects[tag]} to ${sha}`);
@@ -189,31 +245,44 @@ export async function reconcilePublications({
         return;
       }
 
-      if (release.prerelease && sha === affectedSerdeRelease) {
-        // The original run passed its audit before the serde_json advisories
-        // reached CI. Use a corrected patch even if failed jobs can be replayed.
+      const defect = release.prerelease ? serdeJsonReleaseDefect(readLock(sha)) : null;
+      if (defect) {
+        // A successful historical audit predates the advisories. A fresh
+        // replay or registry retry cannot publish this immutable source today.
+        const [taggedRun] = await getTaggedRuns(tag, sha);
+        if (trigger && taggedRun?.id !== trigger.id) continue;
+        const source = await originalPublication(current, taggedRun);
         const rows = trigger ? await listReleases() : releaseRows;
-        const patch = await replacementFor(release, sha, 'Immutable serde_json pin fails RUSTSEC-2026-0649 and RUSTSEC-2026-0650 (fixed in 1.0.157)',
-          ref => hasPatchedSerdeJson(git(['show', `${ref}:Cargo.lock`])), trigger, rows);
+        const description = `${defect}${failedPrerequisite(source.jobs)}`;
+        const patch = await replacementFor(release, sha, description, ref => hasPatchedSerdeJson(readLock(ref)), source.run, rows);
         if (!patch) continue;
         await patch();
         return;
       }
 
-      const candidate = await inspectCore(repository, release, version, { includeCrate: checksCrate(definition) });
-      coreState.set(tag, candidate);
+      if (!taggedPublish) {
+        const missing = missingUploadedAssets(release.assets, legacyAssets);
+        if (release.prerelease) missing.push('stable GitHub promotion');
+        if (!missing.length) continue;
+        const [taggedRun] = await getTaggedRuns(tag, sha);
+        await reportBlocked(current, missing, serdeJsonReleaseDefect(readLock(sha)), taggedRun);
+        continue;
+      }
+
+      const candidate = await inspect(current);
       if (!candidate.missing.length) continue;
       const runs = await getTaggedRuns(tag, sha);
       const taggedRun = runs[0];
       if (trigger && taggedRun?.id !== trigger.id) continue;
-      const jobs = taggedRun?.status === 'completed'
-        ? sourceJobs(await pages(`actions/runs/${taggedRun.id}/jobs?filter=latest`, 'jobs'), taggedRun) : [];
+      const stableDefect = !release.prerelease && serdeJsonReleaseDefect(readLock(sha));
+      if (stableDefect) {
+        await reportBlocked(current, candidate.missing, stableDefect, taggedRun);
+        continue;
+      }
+      const jobs = taggedRun?.status === 'completed' ? await getJobs(taggedRun) : [];
       const active = await Promise.all(recordsFor(tag, sha).slice(-1).map(isPending));
       const mode = recoveryMode({ candidate, jobs, taggedRun, hasRegistryRun: active.includes(true), now: now() });
-      const firstFailed = jobs.find(job => job.conclusion === 'failure' && job.name !== 'Report pipeline outcome and prerequisites');
-      const step = firstFailed?.steps?.find(item => item.conclusion === 'failure');
-      const failedPrerequisite = firstFailed ? `; first failed prerequisite: ${firstFailed.name}${step ? ` / ${step.name}` : ''}` : '';
-      const description = `Missing ${candidate.missing.join(', ')}${failedPrerequisite}`;
+      const description = `Missing ${candidate.missing.join(', ')}${failedPrerequisite(jobs)}`;
       if (mode === 'pending') {
         const pendingRun = recordsFor(tag, sha).at(-1)?.id ?? taggedRun?.id;
         report(`Recovery for ${tag} is already pending${pendingRun ? ` in [run ${pendingRun}](${runLink(pendingRun)})` : ''}. ${description}.`);
@@ -266,9 +335,9 @@ export async function reconcilePublications({
       const tag = listRow.tag_name;
       try {
         const current = audited.has(tag) ? audited.get(tag) : await auditRelease(listRow);
-        if (current?.release.prerelease !== false) continue;
-        const { sha, version, definition, release } = current;
-        const candidate = coreState.get(tag) ?? await inspectCore(repository, release, version, { includeCrate: checksCrate(definition) });
+        if (!current?.taggedPublish || current.release.prerelease !== false) continue;
+        const { sha, version } = current;
+        const candidate = await inspect(current);
         if (candidate.missing.length) continue;
         const { ghcr } = candidate;
         const latest = tag === stable[0].tag_name;
