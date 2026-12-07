@@ -454,8 +454,18 @@ fn release_workflows_pin_actions_tools_and_artifact_identity() {
         .split_once("\n  verify-macos-client-lifecycle:\n")
         .expect("retain the macOS client lifecycle job")
         .1;
-    assert!(lifecycle.lines().take(6).any(|line| line.ends_with("&& false)))")));
-    assert!(lifecycle.lines().take(6).any(|line| line.trim() == "runs-on: macos-26"));
+    assert!(
+        lifecycle
+            .lines()
+            .take(6)
+            .any(|line| line.ends_with("&& false)))"))
+    );
+    assert!(
+        lifecycle
+            .lines()
+            .take(6)
+            .any(|line| line.trim() == "runs-on: macos-26")
+    );
     assert!(
         release.contains("node scripts/check-release-macos-lifecycle.mjs dist/package"),
         "the macOS job must test the extracted release binaries"
