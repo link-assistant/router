@@ -49,9 +49,9 @@ test('Windows and macOS tests are retained with no CI trigger or matrix entry', 
     assert.ok(testJob.steps.some(step => step.if?.includes(`runner.os == '${platform}'`)));
   }
   assert.ok(testJob.steps.find(step => step.name === 'Run Windows integration tests with bounded targets'));
-  const receipt = testJob.steps.at(-1);
-  assert.equal(receipt.name, 'Record Linux-only CI test policy');
-  assert.equal(receipt.if, undefined);
+  const receipts = testJob.steps.filter(step => step.name === 'Record Linux-only CI test policy');
+  assert.equal(receipts.length, 1);
+  assert.equal(receipts[0].if, undefined);
   assert.deepEqual(workflows['bindings.yml'].jobs.bindings.strategy.matrix.os, ['ubuntu-24.04']);
   assert.deepEqual(workflows['soak.yml'].jobs.soak.strategy.matrix.os, ['ubuntu-24.04']);
 });

@@ -843,12 +843,12 @@ jobs:
         shell: bash
         run: node experiments/issue-852/verify-codeql-analysis-view.mjs
 
+      - name: Record Linux-only CI test policy
+        run: echo 'Native CI tests run on Linux. Windows and macOS test sources are retained.'
+
       - name: Report compiler cache statistics
         if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}
         run: node scripts/ci-sccache-stats.mjs
-
-      - name: Record Linux-only CI test policy
-        run: echo 'Native CI tests run on Linux. Windows and macOS test sources are retained.'
 
   # === COVERAGE ===
   # Instrument once on Linux.
