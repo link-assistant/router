@@ -195,8 +195,8 @@ test('tagged receipt rejects a dispatch-only success, a staged page and unavaila
     [({ jobs }) => { jobs[0].conclusion = 'skipped'; }, /no successful stable finalization/],
     [({ jobs }) => { jobs[0].run_id = 321; }, /no successful stable finalization/],
     [({ jobs }) => { jobs.push(jobs[0]); }, /no successful stable finalization/],
-    [({ page }) => { page.prerelease = true; }, /no stable release/],
-    [({ page }) => { page.draft = true; }, /no stable release/],
+    [({ page }) => { page.prerelease = true; }, /still a prerelease after 5 exact-tag reads/],
+    [({ page }) => { page.draft = true; }, /still a draft/],
     [evidence => { evidence.crate = {}; }, /no public, non-yanked/],
     [({ crate }) => { crate.version.crate = 'another-crate'; }, /no public, non-yanked/],
     [({ crate }) => { crate.version.num = '1.30.0'; }, /no public, non-yanked/],
@@ -204,9 +204,24 @@ test('tagged receipt rejects a dispatch-only success, a staged page and unavaila
   ];
   for (const [change, error] of cases) {
     const { inputs, evidence } = receiptFixture();
+    inputs.wait = async () => {};
     change(evidence);
     await assert.rejects(confirmTaggedRelease(inputs), error);
   }
+});
+
+test('a completed tagged receipt tolerates stale release metadata within the exact-read budget', async () => {
+  const { inputs, evidence, endpoints, calls } = receiptFixture();
+  evidence.page.prerelease = true;
+  const delays = [];
+  inputs.wait = async delay => {
+    delays.push(delay);
+    evidence.page.prerelease = false;
+  };
+  await confirmTaggedRelease(inputs);
+  assert.deepEqual(delays, [1_000]);
+  assert.equal(calls.filter(endpoint => endpoint === endpoints.page).length, 2);
+  assert.equal(calls.filter(endpoint => endpoint === endpoints.run).length, 1);
 });
 
 test('tagged receipt names failed prerequisites and bounds the wait', { timeout: 5_000 }, async () => {

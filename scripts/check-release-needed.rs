@@ -4,7 +4,7 @@
 //! This script checks:
 //! 1. If there are changelog fragments to process
 //! 2. If the current version has already been published to crates.io
-//! 3. If the matching Docker Hub image tag and GitHub release exist
+//! 3. If the corresponding public images, npm and PyPI packages, and GitHub assets exist
 //!
 //! IMPORTANT: This script checks external release artifacts, NOT git tags.
 //! This is critical because:
@@ -152,31 +152,53 @@ fn get_crate_name(cargo_toml_path: &str) -> Result<String, String> {
     }
 }
 
-fn registry_record(url: &str, token: Option<&str>) -> Result<Option<Value>, String> {
+fn registry_record(url: &str, headers: &[(&str, &str)]) -> Result<Option<Value>, String> {
     let agent = ureq::Agent::new_with_config(
         ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(30)))
             .max_redirects(0)
+            .http_status_as_error(false)
             .build(),
     );
-    let mut request = agent
-        .get(url)
-        .header("User-Agent", "link-assistant-router-release-check");
-    if let Some(token) = token.filter(|token| !token.is_empty()) {
-        request = request
-            .header("Accept", "application/vnd.github+json")
-            .header("Authorization", format!("Bearer {token}"));
-    }
-    let response = match request.call() {
-        Ok(response) if response.status() == 200 => response,
-        Ok(response) => return Err(format!("{url} returned HTTP {}", response.status())),
-        Err(ureq::Error::StatusCode(404)) => return Ok(None),
-        Err(ureq::Error::StatusCode(status)) => return Err(format!("{url} returned HTTP {status}")),
-        Err(_) => return Err(format!("{url} could not be read")),
+    let response = || {
+        let mut request = agent
+            .get(url)
+            .header("User-Agent", "link-assistant-router-release-check");
+        for &(name, value) in headers {
+            request = request.header(name, value);
+        }
+        request.call()
     };
-    serde_json::from_reader(response.into_body().into_reader())
-        .map(Some)
-        .map_err(|error| format!("{url} returned invalid JSON: {error}"))
+    for delay in [Some(1), Some(2), None] {
+        let diagnostic = match response() {
+            Ok(mut response) => match response.status().as_u16() {
+                200 => match response.body_mut().read_to_vec() {
+                    Ok(bytes) => {
+                        return serde_json::from_slice(&bytes)
+                            .map(Some)
+                            .map_err(|error| format!("{url} returned invalid JSON: {error}"));
+                    }
+                    Err(error) => format!("{url} returned an unreadable response: {error}"),
+                },
+                404 => return Ok(None),
+                status if matches!(status, 429 | 500..=599)
+                    || (status == 403
+                        && (response.headers().contains_key("retry-after")
+                            || response.headers().get("x-ratelimit-remaining").is_some_and(|value| value == "0"))) =>
+                {
+                    format!("{url} returned HTTP {status}")
+                }
+                status => return Err(format!("{url} returned HTTP {status}")),
+            },
+            Err(error) => format!("{url} could not be read: {error}"),
+        };
+        let Some(delay) = delay else {
+            return Err(diagnostic);
+        };
+        eprintln!("{diagnostic}. Retrying in {delay}s.");
+        std::thread::sleep(Duration::from_secs(delay));
+    }
+    unreachable!("the last registry attempt has no retry delay")
 }
 
 fn crate_published(record: Option<Value>, crate_name: &str, version: &str) -> Result<bool, String> {
@@ -192,7 +214,7 @@ fn crate_published(record: Option<Value>, crate_name: &str, version: &str) -> Re
 
 fn check_version_on_crates_io(crate_name: &str, version: &str) -> Result<bool, String> {
     let url = format!("https://crates.io/api/v1/crates/{crate_name}/{version}");
-    crate_published(registry_record(&url, None)?, crate_name, version)
+    crate_published(registry_record(&url, &[])?, crate_name, version)
 }
 
 fn split_docker_image(image: &str) -> Option<(&str, &str)> {
@@ -215,11 +237,70 @@ fn check_docker_hub_tag(image: &str, version: &str) -> Result<bool, String> {
         namespace, repository, version
     );
 
-    match registry_record(&url, None)? {
+    match registry_record(&url, &[])? {
         None => Ok(false),
         Some(record) if record["name"] == version => Ok(true),
         Some(_) => Err(format!("Docker Hub did not return the exact tag {image}:{version}")),
     }
+}
+
+fn check_ghcr_tag(repository: &str, version: &str) -> Result<bool, String> {
+    let url = format!("https://ghcr.io/token?service=ghcr.io&scope=repository:{repository}:pull");
+    let token = registry_record(&url, &[])?;
+    let token = token.as_ref()
+        .and_then(|record| record["token"].as_str().or_else(|| record["access_token"].as_str()))
+        .filter(|token| !token.is_empty())
+        .ok_or("GHCR did not grant anonymous access to the release image")?;
+    let authorization = format!("Bearer {token}");
+    let url = format!("https://ghcr.io/v2/{repository}/manifests/{version}");
+    let headers = [
+        ("Authorization", authorization.as_str()),
+        ("Accept", "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json"),
+    ];
+    match registry_record(&url, &headers)? {
+        None => Ok(false),
+        Some(record) if record["schemaVersion"] == 2
+            && record["manifests"].as_array().is_some_and(|manifests| !manifests.is_empty()) => Ok(true),
+        Some(_) => Err(format!("GHCR did not return an image index for {repository}:{version}")),
+    }
+}
+
+fn check_npm(version: &str) -> Result<bool, String> {
+    let url = format!("https://registry.npmjs.org/@link-assistant%2Frouter/{version}");
+    match registry_record(&url, &[])? {
+        None => Ok(false),
+        Some(record) if record["name"] == "@link-assistant/router" && record["version"] == version
+            && record["dist"]["integrity"].as_str().is_some_and(|digest| !digest.is_empty()) => Ok(true),
+        Some(_) => Err(format!("npm did not return exact distribution metadata for {version}")),
+    }
+}
+
+fn pypi_published(record: Option<Value>, version: &str) -> Result<bool, String> {
+    let Some(record) = record else { return Ok(false); };
+    let name_matches = record["info"]["name"].as_str()
+        .is_some_and(|name| name.replace('_', "-").eq_ignore_ascii_case("link-assistant-router"));
+    if !name_matches || record["info"]["version"] != version {
+        return Err(format!("PyPI did not return the exact package identity for {version}"));
+    }
+    let files = record["urls"].as_array().ok_or("PyPI omitted distribution metadata")?;
+    if files.iter().any(|file| !file["filename"].is_string() || file["yanked"] != false) {
+        return Err(format!("PyPI returned invalid or yanked distributions for {version}"));
+    }
+    let expected = [
+        format!("link_assistant_router-{version}-py3-none-any.whl"),
+        format!("link_assistant_router-{version}.tar.gz"),
+    ];
+    if files.len() > expected.len()
+        || files.iter().any(|file| !expected.iter().any(|name| file["filename"] == name.as_str()))
+        || files.len() == 2 && files[0]["filename"] == files[1]["filename"] {
+        return Err(format!("PyPI returned an unexpected distribution set for {version}"));
+    }
+    Ok(files.len() == 2)
+}
+
+fn check_pypi(version: &str) -> Result<bool, String> {
+    let url = format!("https://pypi.org/pypi/link-assistant-router/{version}/json");
+    pypi_published(registry_record(&url, &[])?, version)
 }
 
 fn github_release_published(record: Option<Value>, tag: &str) -> Result<bool, String> {
@@ -229,14 +310,26 @@ fn github_release_published(record: Option<Value>, tag: &str) -> Result<bool, St
     if record["tag_name"] != tag || !record["draft"].is_boolean() || !record["prerelease"].is_boolean() {
         return Err(format!("GitHub returned invalid exact-tag metadata for {tag}"));
     }
-    Ok(release_status::is_stable_release(&record))
+    if !release_status::is_stable_release(&record) {
+        return Ok(false);
+    }
+    let version = tag.strip_prefix('v').ok_or("Expected a tag starting with v")?;
+    let assets = record["assets"].as_array().ok_or("GitHub omitted release assets")?;
+    Ok(release_status::required_release_assets(version).iter().all(|name| {
+        assets.iter().any(|asset| asset["name"] == name.as_str() && asset["state"] == "uploaded")
+    }))
 }
 
 fn check_github_release(repository: &str, version: &str) -> Result<bool, String> {
     let tag = format!("v{version}");
     let url = format!("https://api.github.com/repos/{repository}/releases/tags/{tag}");
-    let token = env::var("GITHUB_TOKEN").ok();
-    github_release_published(registry_record(&url, token.as_deref())?, &tag)
+    let authorization = env::var("GITHUB_TOKEN").ok().filter(|token| !token.is_empty())
+        .map(|token| format!("Bearer {token}"));
+    let mut headers = vec![("Accept", "application/vnd.github+json")];
+    if let Some(authorization) = &authorization {
+        headers.push(("Authorization", authorization.as_str()));
+    }
+    github_release_published(registry_record(&url, &headers)?, &tag)
 }
 
 fn main() {
@@ -276,7 +369,7 @@ fn main() {
     }
 
     if !has_fragments {
-        // No fragments - check if current version is published on crates.io
+        // No fragments - check every artifact of the current release.
         let crate_name = match get_crate_name(&cargo_toml) {
             Ok(name) => name,
             Err(e) => {
@@ -293,35 +386,31 @@ fn main() {
             }
         };
 
-        let crate_published = check_version_on_crates_io(&crate_name, &current_version);
         let dockerhub_image = get_dockerhub_image();
-        let docker_published = check_docker_hub_tag(&dockerhub_image, &current_version);
-        let github_release_published = get_github_repository()
-            .ok_or_else(|| "GITHUB_REPOSITORY is required to verify release state".to_string())
-            .and_then(|repository| check_github_release(&repository, &current_version));
-        let checks = [crate_published, docker_published, github_release_published];
-        for error in checks.iter().filter_map(|check| check.as_ref().err()) {
-            eprintln!("Error: {error}");
+        let repository = get_github_repository().unwrap_or_else(|| {
+            eprintln!("Error: GITHUB_REPOSITORY is required to verify release state");
+            exit(1);
+        });
+        let checks = [
+            ("crates.io", check_version_on_crates_io(&crate_name, &current_version)),
+            ("Docker Hub", check_docker_hub_tag(&dockerhub_image, &current_version)),
+            ("GHCR", check_ghcr_tag(&repository.to_ascii_lowercase(), &current_version)),
+            ("GitHub release assets", check_github_release(&repository, &current_version)),
+            ("npm", check_npm(&current_version)),
+            ("PyPI", check_pypi(&current_version)),
+        ];
+        for (registry, check) in &checks {
+            match check {
+                Ok(published) => println!("{registry}: v{current_version} published: {published}"),
+                Err(error) => eprintln!("{registry}: {error}"),
+            }
         }
-        let [Ok(is_published), Ok(docker_published), Ok(github_release_published)] = checks else {
+        if checks.iter().any(|(_, check)| check.is_err()) {
             eprintln!("Release status is unknown. Refusing automatic publication until the checks succeed.");
             exit(1);
-        };
+        }
 
-        println!(
-            "Crate: {}, Version: {}, Published on crates.io: {}",
-            crate_name, current_version, is_published
-        );
-        println!(
-            "Docker image: {}, Tag published on Docker Hub: {}",
-            dockerhub_image, docker_published
-        );
-        println!(
-            "GitHub release v{} published: {}",
-            current_version, github_release_published
-        );
-
-        if is_published && docker_published && github_release_published {
+        if checks.iter().all(|(_, check)| matches!(check, Ok(true))) {
             println!(
                 "No changelog fragments and v{} is fully published",
                 current_version
@@ -367,12 +456,29 @@ mod recovery_tests {
 
     #[test]
     fn only_the_requested_public_stable_release_is_already_published() {
-        let stable = json!({"tag_name": "v1.2.3", "draft": false, "prerelease": false});
+        let assets: Vec<_> = release_status::required_release_assets("1.2.3").iter()
+            .map(|name| json!({"name": name, "state": "uploaded"}))
+            .collect();
+        let stable = json!({"tag_name": "v1.2.3", "draft": false, "prerelease": false, "assets": assets});
         let staged = json!({"tag_name": "v1.2.3", "draft": false, "prerelease": true});
         assert_eq!(github_release_published(Some(stable.clone()), "v1.2.3"), Ok(true));
         assert_eq!(github_release_published(Some(staged), "v1.2.3"), Ok(false));
         assert_eq!(github_release_published(None, "v1.2.3"), Ok(false));
         assert!(github_release_published(Some(stable), "v1.2.4").is_err());
         assert!(github_release_published(Some(json!({"tag_name": "v1.2.3"})), "v1.2.3").is_err());
+        let incomplete = json!({"tag_name": "v1.2.3", "draft": false, "prerelease": false, "assets": []});
+        assert_eq!(github_release_published(Some(incomplete), "v1.2.3"), Ok(false));
+    }
+
+    #[test]
+    fn incomplete_python_distributions_differ_from_invalid_metadata() {
+        let wheel = json!({"filename": "link_assistant_router-1.2.3-py3-none-any.whl", "yanked": false});
+        let source = json!({"filename": "link_assistant_router-1.2.3.tar.gz", "yanked": false});
+        let mut metadata = json!({"info": {"name": "link-assistant-router", "version": "1.2.3"}, "urls": [wheel]});
+        assert_eq!(pypi_published(Some(metadata.clone()), "1.2.3"), Ok(false));
+        metadata["urls"].as_array_mut().unwrap().push(source);
+        assert_eq!(pypi_published(Some(metadata.clone()), "1.2.3"), Ok(true));
+        metadata["urls"][0]["yanked"] = json!(true);
+        assert!(pypi_published(Some(metadata), "1.2.3").is_err());
     }
 }

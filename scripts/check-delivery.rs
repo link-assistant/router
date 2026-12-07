@@ -23,6 +23,7 @@ mod translation_core {
 #[path = "release-status.rs"]
 mod release_status;
 
+use release_status::required_release_assets;
 use serde_json::{Value, json};
 use std::process::Command;
 use std::time::Duration;
@@ -148,32 +149,12 @@ fn blocked_by_lifecycle_configuration(runs: &[Value]) -> bool {
         .any(|step| step == "Require macOS lifecycle credentials before release")
 }
 
-fn required_assets(version: &str) -> Vec<String> {
-    ["linux-amd64", "linux-arm64", "darwin-amd64", "darwin-arm64"]
-        .into_iter()
-        .flat_map(|platform| {
-            ["tar.gz", "cdx.json", "sha256"]
-                .into_iter()
-                .map(move |extension| {
-                    format!("link-assistant-router-{version}-{platform}.{extension}")
-                })
-        })
-        .chain([
-            format!("link-assistant-router-{version}.tgz"),
-            format!("link_assistant_router-{version}-py3-none-any.whl"),
-            format!("link_assistant_router-{version}.tar.gz"),
-            format!("router-contracts-{version}.tar.gz"),
-            format!("router-integrations-{version}.sha256"),
-        ])
-        .collect()
-}
-
 fn complete_assets(assets: &[Value], version: &str) -> Result<(), String> {
     let names: std::collections::BTreeSet<_> = assets
         .iter()
         .filter_map(|asset| asset["name"].as_str())
         .collect();
-    for name in required_assets(version) {
+    for name in required_release_assets(version) {
         if !names.contains(name.as_str()) {
             return Err(format!("required platform artifact missing: {name}"));
         }
@@ -183,7 +164,7 @@ fn complete_assets(assets: &[Value], version: &str) -> Result<(), String> {
 
 fn validate_downloads(directory: &std::path::Path, version: &str) -> Result<Value, String> {
     let mut digests = serde_json::Map::new();
-    for name in required_assets(version) {
+    for name in required_release_assets(version) {
         let path = directory.join(&name);
         let path = path.to_str().ok_or("non UTF-8 asset path")?;
         let digest = command("sha256sum", &[path])?
@@ -578,7 +559,7 @@ mod tests {
     #[test]
     fn every_platform_binary_and_checksum_is_required() {
         assert!(complete_assets(&[], "1.2.3").is_err());
-        let mut assets: Vec<_> = required_assets("1.2.3")
+        let mut assets: Vec<_> = required_release_assets("1.2.3")
             .into_iter()
             .map(|name| json!({"name":name}))
             .collect();

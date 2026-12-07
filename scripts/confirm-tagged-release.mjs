@@ -44,10 +44,15 @@ export async function waitForPublishedRelease({
   const label = `GitHub release ${tag}`;
   const headers = { Accept: 'application/vnd.github+json' };
   if (token) headers.Authorization = `Bearer ${token}`;
+  await waitForReleaseState({ tag, stable, trace, wait, report, read: () => readJson(url, label, headers, true, request) });
+}
+
+async function waitForReleaseState({ tag, stable, read, wait, trace = false, report = console.error }) {
+  const label = `GitHub release ${tag}`;
   const delays = [1_000, 2_000, 4_000, 8_000];
   for (let attempt = 0; ; attempt++) {
     try {
-      const release = await readJson(url, label, headers, true, request);
+      const release = await read();
       if (release?.tag_name !== tag || typeof release.draft !== 'boolean' || typeof release.prerelease !== 'boolean') {
         throw new Error(`${label} returned invalid exact-tag metadata`);
       }
@@ -80,13 +85,13 @@ async function readPublicCrate(version) {
   const headers = { 'User-Agent': 'link-assistant/router release verification' };
   for (const delay of [1_000, 2_000]) {
     try {
-      return await readJson(url, `crates.io ${crateName} ${version}`, headers);
+      return await readJson(url, `crates.io ${crateName} ${version}`, headers, true);
     } catch (error) {
       if (!(error instanceof RetryableRead)) throw error;
       await sleep(delay);
     }
   }
-  return readJson(url, `crates.io ${crateName} ${version}`, headers);
+  return readJson(url, `crates.io ${crateName} ${version}`, headers, true);
 }
 
 export async function verifyPublicCrate(version, readCrate = readPublicCrate) {
@@ -98,7 +103,7 @@ export async function verifyPublicCrate(version, readCrate = readPublicCrate) {
 }
 
 export async function confirmTaggedRelease({
-  repository, runId, version, sha, readGitHub, readCrate,
+  repository, runId, version, sha, readGitHub, readCrate, trace = false,
   now = Date.now, wait = sleep, report = console.log,
 }) {
   const tag = `v${version}`;
@@ -133,10 +138,10 @@ export async function confirmTaggedRelease({
         if (finalization.length !== 1 || finalization[0].status !== 'completed' || finalization[0].conclusion !== 'success') {
           throw new Error(`Tagged publishing for ${tag} has no successful stable finalization job`);
         }
-        const release = await readGitHub(`repos/${repository}/releases/tags/${tag}`, true);
-        if (release?.tag_name !== tag || release.draft !== false || release.prerelease !== false) {
-          throw new Error(`GitHub has no stable release for ${tag}`);
-        }
+        await waitForReleaseState({
+          tag, stable: true, wait, trace, report,
+          read: () => readGitHub(`repos/${repository}/releases/tags/${tag}`, true),
+        });
         await verifyPublicCrate(version, readCrate);
         return;
       }
@@ -166,6 +171,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     report(`[Tagged publishing run for v${version}](${link})`);
     await confirmTaggedRelease({
       repository, runId, version, sha, report,
+      trace: process.env.RUNNER_DEBUG === '1' || process.env.ROUTER_RELEASE_TRACE === '1',
       readGitHub: (endpoint, waitForVisibility) => readJson(`${api}/${endpoint}`, 'GitHub publishing evidence', {
         Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`,
       }, waitForVisibility),
