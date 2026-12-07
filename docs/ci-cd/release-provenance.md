@@ -74,6 +74,10 @@ were right, the paths were not. Checksums are now generated from inside `dist/`,
 are flat, the packaging job runs `sha256sum -c` immediately, and the post-publication guard
 re-runs it on the actually downloaded assets.
 
+If an interrupted upload leaves only a checksum missing, recovery verifies the
+attestations on the existing assets and generates the checksum from those bytes
+without rebuilding the package.
+
 ## Verifying a release yourself
 
 ```bash

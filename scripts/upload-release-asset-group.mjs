@@ -1,13 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, createReadStream, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, createReadStream, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { githubRecoveryApi } from './release-recovery-api.mjs';
+import { requiredAssetGroup } from './release-recovery-state.mjs';
 import { stableVersionTag } from './select-stable-release.mjs';
 
 const { RELEASE_VERSION: version, RELEASE_COMMIT: sha, GITHUB_REPOSITORY: repository } = process.env;
-const [mode, dir, checksum] = process.argv.slice(2);
+const [mode, dir, group] = process.argv.slice(2);
 const tag = `v${version}`;
 const { api, pages, requireTag } = githubRecoveryApi();
 if (!stableVersionTag.test(tag) || !/^[0-9a-f]{40}$/.test(sha) || !['dist', 'dist-integrations'].includes(dir)) {
@@ -19,8 +20,6 @@ if (release?.tag_name !== tag || release.draft !== false || !Number.isSafeIntege
   throw new Error(`The established release for ${tag} could not be resolved`);
 }
 const assets = await pages(`releases/${release.id}/assets`);
-const local = readdirSync(dir, { withFileTypes: true })
-  .filter(entry => entry.isFile() && /^[a-zA-Z0-9_.-]+$/.test(entry.name)).map(entry => entry.name).sort();
 const gh = args => execFileSync('gh', args, { stdio: 'inherit', timeout: 240_000 });
 const complete = asset => asset?.state === 'uploaded' && asset.size > 0;
 const recognizedIncomplete = asset => asset?.state === 'starter' || (asset?.state === 'uploaded' && asset.size === 0);
@@ -33,12 +32,15 @@ async function sha256(name) {
 }
 
 if (mode === 'prepare') {
-  if (!checksum || !local.includes(checksum) || !checksum.endsWith('.sha256')) {
-    throw new Error('Asset preparation requires the group checksum file');
+  if ((group === 'integrations') !== (dir === 'dist-integrations')) {
+    throw new Error('Asset group does not match the packaging directory');
   }
+  const expected = requiredAssetGroup(version, group).sort();
+  const checksum = expected.find(name => name.endsWith('.sha256'));
+  mkdirSync(dir, { recursive: true });
   const download = mkdtempSync(join(tmpdir(), 'router-release-assets-'));
   try {
-    for (const name of local.filter(name => complete(existing(name)))) {
+    for (const name of expected.filter(name => complete(existing(name)))) {
       gh(['release', 'download', tag, '--repo', repository, '--pattern', name, '--dir', download]);
       const retained = join(download, name);
       gh(['attestation', 'verify', retained, '--repo', repository, '--source-ref', `refs/tags/${tag}`, '--source-digest', sha]);
@@ -50,15 +52,17 @@ if (mode === 'prepare') {
   if (complete(existing(checksum))) {
     for (const line of readFileSync(join(dir, checksum), 'utf8').trimEnd().split('\n')) {
       const match = /^([0-9a-f]{64})  ([a-zA-Z0-9_.-]+)$/.exec(line);
-      if (!match || match[2] === checksum || !local.includes(match[2]) || await sha256(match[2]) !== match[1]) {
+      if (!match || match[2] === checksum || !expected.includes(match[2]) || await sha256(match[2]) !== match[1]) {
         throw new Error(`Cannot reproduce bytes described by the attested ${checksum}: ${line}`);
       }
     }
   } else {
-    const rows = await Promise.all(local.filter(name => name !== checksum).map(async name => `${await sha256(name)}  ${name}\n`));
+    const rows = await Promise.all(expected.filter(name => name !== checksum).map(async name => `${await sha256(name)}  ${name}\n`));
     writeFileSync(join(dir, checksum), rows.join(''));
   }
 } else if (mode === 'upload') {
+  const local = readdirSync(dir, { withFileTypes: true })
+    .filter(entry => entry.isFile() && /^[a-zA-Z0-9_.-]+$/.test(entry.name)).map(entry => entry.name).sort();
   for (const name of [...local.filter(file => !file.endsWith('.sha256')), ...local.filter(file => file.endsWith('.sha256'))]) {
     const asset = existing(name);
     if (complete(asset)) continue;
