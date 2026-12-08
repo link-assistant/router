@@ -1860,7 +1860,7 @@ dependencies = [
 
 [[package]]
 name = "link-assistant-router"
-version = "1.31.3"
+version = "1.31.4"
 dependencies = [
  "aes-gcm",
  "async-trait",

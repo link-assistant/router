@@ -250,6 +250,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.31.4] - 2026-12-08
+
+### Fixed
+
+- Verify release assets against the versioned GHCR image so the stable release can publish to npm, PyPI, crates.io, and GitHub before Docker Hub mirrors it.
+- Mark interrupted prereleases as superseded after a newer stable release passes the core publication checks, without replaying the old tagged workflows.
+
 ## [1.31.3] - 2026-12-08
 
 ### Fixed
