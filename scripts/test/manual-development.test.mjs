@@ -510,6 +510,8 @@ test('release verification explains when missing assets require a retry or a new
 test('scheduled tag reconciliation keeps its normal command and accepts a single pending tag from the inventory', { timeout: 5000 }, () => {
   const { jobs } = parse(sources['verify-releases.yml']);
   const job = jobs['verify-github-releases'];
+  assert.deepEqual(job.needs, ['javascript', 'reconcile-publication']);
+  assert.match(job.if, /needs\.javascript\.result == 'success' && \(!cancelled\(\)\)/);
   const inventory = job.steps.find(step => step.id === 'inventory');
   const reconcile = job.steps.find(step => step.name === 'Verify GitHub Releases');
   const confirm = job.steps.find(step => step.name === 'Confirm verified GitHub releases');

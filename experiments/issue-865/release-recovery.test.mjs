@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { checkCrateDistribution } from '../../scripts/check-crate-distribution.mjs';
 import { confirmTaggedRelease, waitForPublishedRelease } from '../../scripts/confirm-tagged-release.mjs';
 import { readPublishedReleaseTags } from '../../scripts/list-published-release-tags.mjs';
 import { reconcilePublications } from '../../scripts/reconcile-release-publication.mjs';
-import { defects, hasPatchedSerdeJson, installerFix, serdeJsonReleaseDefect } from '../../scripts/release-recovery-state.mjs';
+import { defects, hasImageIndexArgumentDefect, hasPatchedSerdeJson, installerFix, serdeJsonReleaseDefect } from '../../scripts/release-recovery-state.mjs';
 
 const repository = 'link-assistant/router';
 const tag = 'v1.31.2';
@@ -13,6 +14,7 @@ const workflow = '.github/workflows/release.yml';
 const staged = { tag_name: tag, draft: false, prerelease: true, id: 8, assets: [] };
 const previous = { tag_name: 'v1.30.0', draft: false, prerelease: false };
 const legacyDefinition = '  publish-release-artifacts:\n    strategy:\n      matrix:\n        include:\n          - arch: amd64\n';
+const taggedDefinition = '          - publish\n  publish-integration-artifacts:\n';
 const lockedSerdeJson = version => `[[package]]\nname = "serde_json"\nversion = "${version}"\n`;
 
 test('release staging waits on the exact endpoint while two release-list reads omit the new tag', async () => {
@@ -63,6 +65,7 @@ function fixture({ releases = [staged], listed = releases, jobs = [], tagged = r
   const actions = [];
   const summaries = [];
   const receipts = [];
+  const updatedBodies = new Map();
   const git = ([command, ref, tree, path]) => {
     if (command === 'tag') return releases.map(row => row.tag_name).join('\n');
     if (command === 'rev-parse') {
@@ -77,16 +80,18 @@ function fixture({ releases = [staged], listed = releases, jobs = [], tagged = r
     if (command === 'show') {
       if (ref === '-s') return creation[path]?.description ?? '';
       if (ref.endsWith(':Cargo.lock')) return ref.startsWith('origin/main:') ? mainLock : (locks[ref.split(':')[0]] ?? '');
-      const base = '          - publish\n  publish-integration-artifacts:\n';
-      if (mainHasIndependentDocker && ref.startsWith('origin/main:')) return base + '  publish-dockerhub:\n';
-      return workflows[ref.split(':')[0]] ?? base;
+      if (mainHasIndependentDocker && ref.startsWith('origin/main:')) return taggedDefinition + '  publish-dockerhub:\n';
+      return workflows[ref.split(':')[0]] ?? taggedDefinition;
     }
     if (command === 'merge-base') return installerFix;
     assert.fail(`Unexpected git command ${command}`);
   };
   const botComment = body => ({ user: { login: 'github-actions[bot]' }, body });
   const api = async (endpoint, { method = 'GET', body } = {}) => {
-    if (endpoint.startsWith('releases/tags/')) return releases.find(row => endpoint.endsWith(row.tag_name));
+    if (endpoint.startsWith('releases/tags/')) {
+      const release = releases.find(row => endpoint.endsWith(row.tag_name));
+      return updatedBodies.has(release?.id) ? { ...release, body: updatedBodies.get(release.id) } : release ?? null;
+    }
     if (endpoint === 'actions/runs/42') return tagged;
     if (endpoint === 'actions/runs/70') return { status: 'in_progress' };
     if (endpoint === 'issues/865/comments') {
@@ -101,6 +106,7 @@ function fixture({ releases = [staged], listed = releases, jobs = [], tagged = r
     }
     if (/^(actions\/|releases\/\d+)/.test(endpoint) && method !== 'GET') {
       actions.push({ endpoint, method, body });
+      if (endpoint.startsWith('releases/')) updatedBodies.set(Number(endpoint.split('/').at(-1)), body.body);
       return endpoint.endsWith('/dispatches') ? { workflow_run_id: 70 } : null;
     }
     assert.fail(`Unexpected API call ${method} ${endpoint}`);
@@ -230,6 +236,81 @@ test('an immutable installer defect selects the next patch and a verified succes
   assert.match(replacement.actions[0].body.body, /Superseded by \[v1\.31\.2\]/);
 });
 
+const provenanceCommand = 'rust-script scripts/check-release-provenance.rs';
+const brokenProvenance = ['  verify-release-provenance:', '    steps:', '      - run: |',
+  `          ${provenanceCommand} \\`, '            --match-image-indexes \\',
+  '            --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \\',
+  '            --asset-dir published --require-complete-assets', '',
+].join('\n');
+
+test('release provenance checks a single versioned image and retains the two-image comparison for latest', () => {
+  const current = readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8');
+  assert.equal(hasImageIndexArgumentDefect(current), false);
+  assert.equal(hasImageIndexArgumentDefect(brokenProvenance), true);
+  const [images, assets] = current.split('\n  verify-release-provenance:\n');
+  assert.match(images, /--match-image-indexes \\\n[^\n]*--image [^\n]*\n[^\n]*--image [^\n]*:latest/);
+  assert.match(assets, /--image "ghcr\.io\/\$\{\{ github\.repository \}\}:\$\{RELEASE_VERSION\}" \\\n\s*--asset-dir published --require-complete-assets/);
+  assert.equal(hasImageIndexArgumentDefect(`run: ${provenanceCommand} --image ghcr.io/router:v1 --asset-dir '--match-image-indexes'`), false);
+  assert.equal(hasImageIndexArgumentDefect(`run: ${provenanceCommand} --match-image-indexes --image first; echo --image second`), true);
+});
+
+test('v1.31.3 selects a corrected patch and never reruns an immutable bad provenance command', async () => {
+  const affectedTag = 'v1.31.3';
+  const affectedSha = 'd0d087c277c6376e4b07acf8479fbc5d639bd361';
+  const affected = { ...run, head_branch: affectedTag, head_sha: affectedSha };
+  const base = { releases: [{ ...staged, tag_name: affectedTag }], tagged: affected };
+  const broken = taggedDefinition + brokenProvenance;
+  const outdated = fixture({ ...base, workflows: { [affectedSha]: broken, 'origin/main': broken } });
+  await assert.rejects(outdated.reconcile('42'), /v1\.31\.3.*fewer than two images.*fix and a patch changelog fragment.*runs\/42/);
+  assert.deepEqual(outdated.actions, []);
+
+  const fixed = fixture({ ...base, workflows: { [affectedSha]: broken } });
+  await fixed.reconcile('42');
+  assert.deepEqual(fixed.actions, [{
+    endpoint: 'actions/workflows/release.yml/dispatches', method: 'POST',
+    body: { ref: 'main', return_run_details: true, inputs: { release_mode: 'recover', bump_type: 'patch', automatic_patch: 'true' } },
+  }]);
+});
+
+test('supersedes all older prereleases once and leaves their release notes, assets, and tags in place', async () => {
+  const older = ['v1.31.0', 'v1.31.1', 'v1.31.2', 'v1.31.3'].map((tag_name, index) => ({
+    ...staged, tag_name, id: 8 + index, body: `Original notes ${index}`,
+  }));
+  const newer = { ...staged, tag_name: 'v1.31.4', id: 12, prerelease: false };
+  const supersession = fixture({
+    releases: [...older, newer],
+    inspectCore: async (_repository, release) => {
+      assert.equal(release.tag_name, newer.tag_name);
+      return { missing: [], ghcr: [] };
+    },
+    inspectDocker: async () => false,
+  });
+  await supersession.reconcile();
+  await supersession.reconcile();
+  assert.deepEqual(supersession.actions.map(({ endpoint }) => endpoint), ['releases/11', 'releases/10', 'releases/9', 'releases/8']);
+  for (const [index, action] of supersession.actions.entries()) {
+    assert.equal(action.method, 'PATCH');
+    assert.deepEqual(Object.keys(action.body), ['body']);
+    assert.match(action.body.body, /^<!-- router-superseded:v1\.31\.4 -->\n/);
+    assert.ok(action.body.body.endsWith(`Original notes ${3 - index}`));
+  }
+});
+
+test('a late failed run cannot replay an older prerelease while its stable successor is being verified', async () => {
+  const successor = { ...staged, tag_name: 'v1.31.3', id: 9, prerelease: false };
+  const harness = fixture({
+    releases: [staged, successor],
+    inspectCore: async (_repository, release) => {
+      assert.equal(release.tag_name, successor.tag_name);
+      return { missing: ['crates.io'] };
+    },
+  });
+  await harness.reconcile('42');
+  assert.deepEqual(harness.actions, []);
+  assert.deepEqual(harness.receipts, []);
+  assert.ok(harness.summaries.some(line => line.includes('awaits complete publication of v1.31.3: crates.io')));
+});
+
 test('a pending patch covers other interrupted tags even after its changelog fragment is consumed', async () => {
   const old = { ...staged, tag_name: 'v1.31.1' };
   const pending = {
@@ -330,6 +411,14 @@ test('a historical stable release with absent native assets reports its original
   }
   assert.equal(harness.actions.length, 0);
   assert.equal(harness.receipts.length, 1);
+  const withNewerStable = fixture({
+    releases: [old, previous], tagged: null, revisions: { [previous.tag_name]: parent },
+    locks: { [sha]: lockedSerdeJson('1.0.151') }, workflows: { [sha]: legacyDefinition }, creation,
+    candidate: { missing: [], ghcr: [] }, inspectDocker: async () => false,
+  });
+  await withNewerStable.reconcile();
+  assert.deepEqual(withNewerStable.actions, []);
+  assert.match(withNewerStable.receipts[0].body, /Restoring the historical files requires the original verifiable payloads/);
   const intact = { ...old, assets: ['linux-amd64.tar.gz', 'amd64.sha256', 'amd64.cdx.json'].map(suffix => ({
     name: `link-assistant-router-0.76.0-${suffix}`, state: 'uploaded', size: 3,
   })) };

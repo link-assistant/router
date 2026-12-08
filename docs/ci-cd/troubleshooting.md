@@ -93,6 +93,19 @@ publishing, enable GitHub runner debug logging or set
 `ROUTER_RELEASE_TRACE=1` when running the check outside Actions.
 [Failed tagged publication](https://github.com/link-assistant/router/actions/runs/47742446624)
 
+The immutable `v1.31.3` workflow requested an image index comparison with only
+one image after Docker Hub was moved out of core delivery. Recovery selects a
+patched release from main. The provenance step for GitHub assets verifies the
+versioned GHCR image, and the separate GHCR channel check compares the versioned
+image with `latest` when that channel advances.
+[Failed provenance job](https://github.com/link-assistant/router/actions/runs/47980936885)
+
+Once a newer merged stable version has its GitHub assets and public GHCR, npm,
+PyPI, and crates.io distributions, reconciliation links older prereleases to
+that version and preserves their tags, notes, and assets. The historical verifier
+reads those supersession markers after reconciliation. Docker Hub has its own
+post-release verification and recovery.
+
 Recovery also selects a corrected patch if an older tag's immutable workflow
 fails at a Docker Hub authentication step required for core publication.
 It also checks an incomplete tag's committed `serde_json` pin before replaying

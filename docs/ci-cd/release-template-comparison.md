@@ -20,8 +20,8 @@ Router applies the guide's dispatch receipt, bounded polling, and successful
 consumer-visible outcome practices to its two-run release. It keeps publication
 on the tag for source identity and registry trust, and gives the main workflow
 an explicit success dependency on that tagged run. GitHub promotion depends on
-the native builds, image and archive provenance, the macOS lifecycle check,
-and registry publication. A direct tagged dispatch also requires finalization
+the native builds, image and archive provenance, the applicable lifecycle
+policy, and registry publication. A direct tagged dispatch also requires finalization
 to pass. The summary distinguishes PR validation, scheduled auditing, and
 changelog preparation from a selected release. [CI/CD best practices](https://github.com/link-assistant/hive-mind/blob/main/docs/CI-CD-BEST-PRACTICES.md)
 
@@ -31,3 +31,12 @@ same-SHA JavaScript gates, native architecture jobs, non-cancelling release
 queues, registry preflight, and exact npm and PyPI consumer checks. Recovery
 uses the immutable tag or verified tagged-run assets. See the [release provenance](release-provenance.md)
 and [registry recovery](registry-publishers.md) guides.
+
+For issue #871, the six recursive trees still resolved to the revisions above.
+Their workflow and script sources have no invocation of Router's provenance
+checker or its index comparison flag. Router now checks the versioned GHCR
+image as part of core publication, compares it with `latest` when advancing
+that channel, and mirrors the image to Docker Hub after stable promotion.
+Reconciliation checks the exact stable release and public registry outputs
+before marking earlier prereleases as superseded. The historical verifier
+continues to require the original assets of older stable releases.

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { isActiveRun } from './observe-scheduled-delivery.mjs';
-import { declaredReleaseAssets, missingUploadedAssets, releaseCommitParent } from './release-recovery-state.mjs';
+import { declaredReleaseAssets, missingUploadedAssets, releaseCommitParent, supersedingStableTag } from './release-recovery-state.mjs';
 import { githubReleaseApi, readReleaseCreationRun, readTaggedDeliveryRuns } from './release-run-receipts.mjs';
 import { compareVersionTags, readExactRelease, readReleasePages, refreshReleasePages, selectStableRelease, stableVersionTag } from './select-stable-release.mjs';
 
@@ -40,18 +40,14 @@ export function inspectHistoricalReleases(pages, mergedTags, requiredAssets) {
 }
 
 function historicalReleases({ mergedReleases, latest }, requiredAssets) {
-  // The merged-source checker handles the current and upcoming release. Here
-  // a newer stable release proves the older version has been superseded.
-  const superseded = mergedReleases.filter(release => compareVersionTags(release.tag_name, latest) < 0);
+  // Only a recorded supersession pointing to a newer merged stable version
+  // clears a historical prerelease. Historical stable asset checks still apply.
+  const historical = mergedReleases.filter(release => compareVersionTags(release.tag_name, latest) < 0);
   const stable = new Set(mergedReleases.filter(release => !release.draft && !release.prerelease).map(release => release.tag_name));
-  const markedSuperseded = release => {
-    const marker = /^<!-- router-superseded:(v\d+\.\d+\.\d+) -->$/m.exec(release.body ?? '');
-    return marker && stable.has(marker[1]) && compareVersionTags(marker[1], release.tag_name) > 0;
-  };
-  const pending = superseded.filter(release => release.draft || (release.prerelease && !markedSuperseded(release)))
+  const pending = historical.filter(release => release.draft || (release.prerelease && !supersedingStableTag(release, stable)))
     .map(release => ({ tag: release.tag_name, draft: release.draft, assetCount: release.assets.length }));
   const incompleteAssets = [];
-  for (const release of superseded) {
+  for (const release of historical) {
     if (release.draft || release.prerelease) continue;
     const missing = missingUploadedAssets(release.assets, requiredAssets(release.tag_name));
     if (missing.length) incompleteAssets.push({ tag: release.tag_name, missing });
@@ -128,7 +124,7 @@ async function main(env) {
           `- [${tag}](${releaseUrl(tag)}) (${state})` +
           (run ? ` — ${runLink(run)} (${run.conclusion ?? run.status})` : ' — no tagged publication run found')),
         '',
-        'The release reconciler retries eligible tagged runs and reports the first prerequisite that needs attention if recovery runs out of attempts.',
+        'The release reconciler retries eligible tagged runs or selects a corrected patch for an immutable defect.',
         '',
       ] : []),
       ...(pending.length ? [
@@ -149,7 +145,7 @@ async function main(env) {
       ] : []),
       ...(pending.length || incompleteAssets.length ? [
         'The release reconciler checks the exact tag and publication receipts before recovering eligible versions.',
-        'Known immutable source defects require a fix and a patch changelog fragment on main.',
+        'Older prereleases are marked superseded after a newer stable release passes the core publication checks.',
       ] : []),
     ].join('\n');
     console.log(report);

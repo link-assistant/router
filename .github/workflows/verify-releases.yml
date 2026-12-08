@@ -28,8 +28,10 @@ jobs:
       contents: read
 
   verify-github-releases:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
-    needs: [javascript]
+    # Read supersession markers after reconciliation. Inventory must still
+    # report any independent failures when reconciliation could not finish.
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (!cancelled()))
+    needs: [javascript, reconcile-publication]
     name: Every Tag Has a GitHub Release
     runs-on: ubuntu-24.04
     timeout-minutes: 10
