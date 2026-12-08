@@ -89,12 +89,15 @@ administrator configures trust and the tagged workflow passes. See the
 
 ### Tagged release preflight
 
-Before building tagged artifacts, CI audits the immutable release source
-and checks npm, PyPI, crates.io, Docker Hub and GHCR. The probes exchange
-short-lived OIDC credentials or test the exact publish scope. Each container
-registry must accept an empty upload for the exact release image. GHCR must
-also allow anonymous pulls. A denied or unverified publish check stops tagged
-packaging and the job summary names every failed registry.
+Before building tagged artifacts, CI audits the immutable release source and
+checks npm, PyPI, crates.io and GHCR. The probes exchange short-lived OIDC
+credentials or test publish scope. GHCR must allow anonymous pulls and accept
+an empty upload for the exact release image. A denied or unverified check
+stops tagged packaging and the job summary names each failed registry.
+
+Docker Hub credentials are tested by the mirror after core publication. The
+personal `konard/link-assistant-router` mirror supports the `DOCKERHUB_TOKEN`
+fallback and records failures in its own tracking issue.
 
 Tagged Build Package waits for credential preflight alongside the native test
 matrix, lint, and coverage. Preflight starts once the directly dispatched tag
@@ -129,23 +132,22 @@ exact-version installation. Use current npm with Trusted Publishing support.
 
 Once the package exists, select **Trusted Publisher → GitHub Actions** in
 npm package settings and enter `link-assistant`, `router`, `release.yml`,
-with the environment field empty. Run the registry retry below to finish
-delivery using the existing release assets.
+with the environment field empty. Automatic recovery verifies the delivered
+npm bytes and finishes delivery using the existing release assets.
 
 ### PyPI verification after attestation upload (issue #805)
 
-`pypa/gh-action-pypi-publish` writes `*.publish.attestation` files next to
-the uploaded distributions in `dist/`. The post-publication verifier used to
-glob `link_assistant_router-VERSION*`, so it saw four files and rejected the
-correct `v1.25.4` upload with `expected the exact attested Python wheel and
-sdist`. It now selects exactly one wheel and the sdist by name. A missing
-or extra distribution still fails.
+The probe checks any existing wheel or source distribution against its
+attested GitHub asset and stages only missing files in `dist-publish/`.
+The publisher writes its `*.publish.attestation` sidecars there. Final
+verification requires the complete wheel and source distribution in PyPI
+and verifies both against the original `dist/` downloads.
 
-PyPI can briefly return HTTP 404 for exact-version metadata after accepting
-the upload (issue #812). The post-upload verifier backs off for up to three
-minutes and makes a final lookup at the end of that window. An exact version
-that is still absent fails the job. Authentication and network errors fail
-immediately, and visible metadata must pass all identity and integrity checks.
+PyPI can briefly return HTTP 404 or a partial file inventory after accepting
+an upload. The post-upload verifier backs off for up to three minutes and
+makes a final lookup at the end of that window. Missing files fail the job.
+Authentication and network errors fail immediately, and the final inventory
+must pass all identity and integrity checks.
 
 ## Retry an existing release
 
@@ -157,7 +159,9 @@ registry defaults before dispatching `retry-registries`.
 If the immutable tag now fails its dependency audit, update the affected
 locks on main and publish a new patch release through the normal workflow.
 
-After publisher configuration is repaired and this workflow is merged, run:
+The [automatic recovery controller](troubleshooting.md#tagged-publication-did-not-complete)
+selects this mode after confirming the source run and published assets. For
+manual diagnostics, the dispatch format is:
 
 ```sh
 gh workflow run release.yml --repo link-assistant/router --ref main \
@@ -192,8 +196,9 @@ registry tarball/wheel/sdist bytes and metadata hashes must equal the
 attested assets. Ordinary `npm install @link-assistant/router@VERSION` and
 `pip install link-assistant-router==VERSION` plus import checks must succeed.
 
-Only then does the final job publish the Rust crate, wait for exact crate
-availability, and promote GitHub to stable/latest. Any registry error keeps
+The final job compares an existing crates.io version to the verified Rust
+source archive before choosing whether to publish. It waits for the exact
+archive to be available, then promotes GitHub to stable/latest. Any registry error keeps
 that job skipped and the prerelease intact. Do not use `--skip-existing` to
 hide a different published distribution or promote a partially delivered
 release manually.

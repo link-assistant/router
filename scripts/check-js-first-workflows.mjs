@@ -7,7 +7,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { parityCheckBudgets } from './parity-check-budgets.mjs';
-import { isCiObserverJob } from './ci-observer-jobs.mjs';
+import { auditReleaseHelper, isCiObserverJob } from './ci-observer-jobs.mjs';
 import { auditPrConcurrency, auditPrScope, auditScopeWorkflow, auditScopedGate, auditSecretScan, GROUPED_PR_INPUT, isPrProfileJob, SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW, usesScope } from './ci-scope-policy.mjs';
 import { groupedPullRequests, scopedWorkflows } from './ci-scope.mjs';
 import {DRAFT_SUPPLEMENTS,DRAFT_SUPPLEMENT_CONDITION,DRAFT_SUPPLEMENT_PR_TYPES,readFixedNineDraftWorkflowSources} from './fixed-nine-draft-policy.mjs';
@@ -269,6 +269,10 @@ export function auditWorkflows(sources) {
   for (const [name, workflow] of documents) {
     if (name === gateName) continue;
     if (name === SCOPE_WORKFLOW || scopeEnabled && name === SECRET_SCAN_WORKFLOW) continue;
+    if (['release-dockerhub.yml', 'release-recovery.yml'].includes(name)) {
+      if (!auditReleaseHelper(name, workflow)) errors.push(`${name}: reviewed release helper boundary changed`);
+      continue;
+    }
     if (!workflow.jobs || !Object.keys(workflow.jobs).length) { errors.push(`${name}: jobs missing`); continue; }
     const prConcurrency = auditPrConcurrency(name, workflow);
     if (prConcurrency === false) {

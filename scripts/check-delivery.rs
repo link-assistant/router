@@ -52,8 +52,6 @@ fn command(program: &str, args: &[&str]) -> Result<String, String> {
 
 const REGISTRY_USER_AGENT: &str =
     "link-assistant-router-delivery-check (+https://github.com/link-assistant/router)";
-const DOCKER_HUB_IMAGE: &str = "docker.io/konard/link-assistant-router";
-
 fn registry_curl_args(url: &str) -> [&str; 8] {
     [
         "-fsSL",
@@ -124,7 +122,7 @@ fn state(
     }) {
         return (
             "merged",
-            "delivery validation is still running; see the exact main run before starting recovery",
+            "delivery validation is still running; see the exact main run",
         );
     }
     if runs
@@ -429,19 +427,13 @@ fn inspect(repository: &str, source: &str, verify: bool) -> Result<Value, String
             command("gh", &["release", "download", &tag, "--repo", repository, "--dir", dir])?;
             let image = format!("ghcr.io/{repository}:{version}");
             let digest = image_digest(&image)?;
-            let docker_hub = format!("{DOCKER_HUB_IMAGE}:{version}");
-            let docker_hub_digest = image_digest(&docker_hub)?;
-            if digest != docker_hub_digest {
-                return Err(format!("container index digest differs between {image} and {docker_hub}"));
-            }
             // All provenance checks resolve this immutable digest, avoiding a
             // tag movement between the report and its verification.
             let immutable = format!("ghcr.io/{repository}@{digest}");
-            let immutable_docker_hub = format!("{DOCKER_HUB_IMAGE}@{digest}");
             let mut guard = Command::new("rust-script");
             guard.args(["scripts/check-release-provenance.rs", "--release-version", version,
                 "--expected-commit", revision.as_deref().expect("tag"), "--repository", repository,
-                "--image", &immutable, "--image", &immutable_docker_hub, "--asset-dir", dir]);
+                "--image", &immutable, "--asset-dir", dir, "--require-complete-assets"]);
             let output = bounded_process::output(&mut guard, Duration::from_secs(900)).map_err(|error| error.to_string())?;
             if !output.status.success() { return Err("binary/checksum/attestation or image revision/version/platform verification failed".into()); }
             let digests = validate_downloads(directory.path(), version)?;
@@ -462,10 +454,10 @@ fn inspect(repository: &str, source: &str, verify: bool) -> Result<Value, String
         artifacts_verified,
     );
     let recovery_prerequisite = blocked_by_lifecycle_configuration(&runs).then_some(
-        "Configure the required macOS lifecycle secrets in Settings > Secrets and variables > Actions before starting release recovery. See the failed release job for the missing names.",
+        "Correct the macOS lifecycle configuration in Settings > Secrets and variables > Actions so automatic recovery can proceed. See the failed release job for the missing names.",
     );
     Ok(
-        json!({"schema":"link-assistant-router/delivery/v1","source_revision":source,"version":version,"release_revision":revision,"release_contains_source":contains_source,"release_stable":release_stable,"workflow_state":workflow["state"],"runs":runs,"state":delivery,"reason":reason,"artifacts_verified":artifacts_verified,"artifact_error":artifact_error,"asset_digests":asset_digests,"image_digest":verified_image_digest,"recovery":format!("gh workflow run release.yml --repo {repository} --ref main -f release_mode=recover -f bump_type=patch"),"recovery_prerequisite":recovery_prerequisite,"mutation_performed":false}),
+        json!({"schema":"link-assistant-router/delivery/v1","source_revision":source,"version":version,"release_revision":revision,"release_contains_source":contains_source,"release_stable":release_stable,"workflow_state":workflow["state"],"runs":runs,"state":delivery,"reason":reason,"artifacts_verified":artifacts_verified,"artifact_error":artifact_error,"asset_digests":asset_digests,"image_digest":verified_image_digest,"recovery":format!("https://github.com/{repository}/actions/workflows/release-recovery.yml"),"recovery_prerequisite":recovery_prerequisite,"mutation_performed":false}),
     )
 }
 

@@ -15,10 +15,12 @@ export const GROUPED_PR_INPUT = { inputs: { 'pr-selected': { type: 'boolean', re
 
 const cancelPr = `\${{ ${prEvent} }}`;
 const prOrNonPrQueue = `\${{ ${prEvent} && 'single' || 'max' }}`;
-const prOrRun = prefix => `${prefix}-\${{ ${prEvent} && github.ref || github.run_id }}`;
+const prGroup = "format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id)";
+const prOrRef = prefix => `${prefix}-\${{ ${prEvent} && ${prGroup} || github.ref }}`;
+const prOrRun = prefix => `${prefix}-\${{ ${prEvent} && ${prGroup} || github.run_id }}`;
 const reviewedPrConcurrency = {
-  'release.yml': { group: '${{ github.workflow }}-${{ github.ref }}', 'cancel-in-progress': cancelPr, queue: prOrNonPrQueue },
-  'fuzz.yml': { group: 'fuzz-${{ github.ref }}', 'cancel-in-progress': cancelPr, queue: prOrNonPrQueue },
+  'release.yml': { group: prOrRef('${{ github.workflow }}'), 'cancel-in-progress': cancelPr, queue: prOrNonPrQueue },
+  'fuzz.yml': { group: prOrRef('fuzz'), 'cancel-in-progress': cancelPr, queue: prOrNonPrQueue },
   'security.yml': { group: prOrRun('security'), 'cancel-in-progress': cancelPr },
   'workflows.yml': { group: prOrRun('workflow-policy'), 'cancel-in-progress': cancelPr },
   [SECRET_SCAN_WORKFLOW]: { group: prOrRun('secret-scan'), 'cancel-in-progress': cancelPr },
@@ -32,6 +34,7 @@ export function auditPrConcurrency(name, workflow) {
 
 function prJob(name) {
   const conditions = [
+    ...(name === 'macos-keychain.yml' ? ['false'] : []),
     prEvent,
     ...(defaultActivities.has(name) ? ["github.event.action != 'ready_for_review'"] : []),
     ...(DRAFT_SUPPLEMENTS.includes(name) ? ["toJSON(github.event.pull_request.draft) == 'false'"] : []),
@@ -41,7 +44,7 @@ function prJob(name) {
   return {
     name: groupedPullRequests[name],
     needs: ['scope'],
-    if: `\${{ ${name === 'macos-keychain.yml' ? 'false' : conditions.join(' && ')} }}`,
+    if: `\${{ ${conditions.join(' && ')} }}`,
     uses: `./.github/workflows/${name}`,
     with: { 'pr-selected': true },
     permissions: { ...permissions, ...(name === 'dependabot-health.yml' ? { 'pull-requests': 'read' } : {}) },

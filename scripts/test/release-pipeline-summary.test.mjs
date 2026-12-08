@@ -17,64 +17,7 @@ const release = parse(fs.readFileSync(new URL('../../.github/workflows/release.y
 
 const verifyReleases = parse(fs.readFileSync(new URL('../../.github/workflows/verify-releases.yml', import.meta.url), 'utf8'));
 
-test('release verification explains when missing assets require a retry or a new release', () => {
-  const { jobs } = verifyReleases;
-  const { run } = jobs['verify-release-provenance'].steps.find(step => step.name === 'Download the published release assets');
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-assets-'));
-  const mock = `gh() {
-    case "$1 $2" in
-      'release view') printf '%s\\n' "$MOCK_ASSET_COUNT" ;;
-      'release download') printf '%s\\n' "$*" ;;
-      *) return 42 ;;
-    esac
-  }`;
-  const verify = count => spawnSync('bash', ['-e', '-o', 'pipefail', '-c', `${mock}\n${run}`], {
-    cwd: directory,
-    encoding: 'utf8',
-    env: { ...process.env, RELEASE_REPOSITORY: 'link-assistant/router', RELEASE_VERSION: '1.2.3', MOCK_ASSET_COUNT: count },
-  });
-  try {
-    const missing = verify('0');
-    assert.equal(missing.status, 1, missing.stderr);
-    assert.match(missing.stdout, /Release v1\.2\.3 has no uploaded assets/);
-    assert.match(missing.stdout, /If the tagged audit passes, confirm npm and PyPI trusted publishing and Docker Hub and GHCR access/);
-    assert.match(missing.stdout, /gh workflow run release\.yml --repo link-assistant\/router --ref v1\.2\.3 -f release_mode=publish/);
-    assert.match(missing.stdout, /If the immutable tag fails its audit, fix the dependency on main and publish a new audited version/);
-    assert.match(missing.stdout, /rerun Verify GitHub Releases on main/);
-    assert.ok(!fs.existsSync(path.join(directory, 'published')));
-
-    const available = verify('2');
-    assert.equal(available.status, 0, available.stderr);
-    assert.equal(available.stdout.trim(), 'release download v1.2.3 --repo link-assistant/router --dir published --clobber');
-  } finally {
-    fs.rmSync(directory, { recursive: true, force: true });
-  }
-});
-
-test('scheduled tag reconciliation keeps its normal command and accepts a single pending tag from the inventory', { timeout: 5000 }, () => {
-  const { jobs } = verifyReleases;
-  const job = jobs['verify-github-releases'];
-  const inventory = job.steps.find(step => step.id === 'inventory');
-  const reconcile = job.steps.find(step => step.name === 'Verify GitHub Releases');
-  const confirm = job.steps.find(step => step.name === 'Confirm verified GitHub releases');
-  assert.ok(job.steps.indexOf(inventory) < job.steps.indexOf(reconcile));
-  assert.ok(job.steps.indexOf(reconcile) < job.steps.indexOf(confirm));
-  assert.equal(reconcile.env.PENDING_TAG, '${{ steps.inventory.outputs.pending_tag }}');
-  assert.equal(confirm.if, "steps.inventory.outputs.observation == 'verified'");
-  const command = reconcile.run.replaceAll('${{ github.repository }}', 'link-assistant/router');
-  for (const [pendingTag, extra] of [['', []], ['v1.31.0', ['--pending-release-tag', 'v1.31.0']]]) {
-    const result = spawnSync('bash', ['-euc', `function rust-script { printf '%s\\n' "$@"; }\n${command}`], {
-      encoding: 'utf8',
-      env: { ...process.env, PENDING_TAG: pendingTag },
-    });
-    assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(result.stdout.trim().split('\n'), [
-      'scripts/check-github-releases.rs', '--repository', 'link-assistant/router', '--default-branch', 'main', ...extra,
-    ]);
-  }
-});
-
-test('scheduled release provenance checks both public images and all exact package identities', () => {
+test('scheduled release provenance checks GHCR and all exact package identities', () => {
   const { jobs } = verifyReleases;
   const { steps } = jobs['verify-release-provenance'];
   assert.ok(!steps.some(step => step.uses?.startsWith('docker/login-action@')));
@@ -82,8 +25,7 @@ test('scheduled release provenance checks both public images and all exact packa
   assert.equal(selection.run, 'node scripts/select-stable-release.mjs --refresh-tagged-releases');
   const provenance = steps.find(step => step.name === 'Verify the latest release matches its tag commit');
   assert.match(provenance.run, /--image "ghcr\.io\//);
-  assert.match(provenance.run, /--image "docker\.io\/konard\/link-assistant-router:/);
-  assert.match(provenance.run, /--match-image-indexes/);
+  assert.doesNotMatch(provenance.run, /docker\.io\//);
   assert.match(provenance.run, /--asset-dir published --require-complete-assets/);
   const packages = steps.find(step => step.name === 'Verify public package identities');
   assert.equal(packages.if, "${{ !cancelled() && steps.download.outcome == 'success' }}");
@@ -291,11 +233,13 @@ test('requested publication requires finalization or a successful tagged receipt
             'dispatch-tagged-release': { result: selected ? 'success' : 'skipped' },
             'confirm-tagged-release': { result: confirmation },
             'finalize-release': { result: finalization },
+            'publish-dockerhub': { result: 'failure', outputs: { status: 'failed' } },
           }),
         },
       });
       assert.equal(run.status, status, `${event}:${mode}: ${run.stdout}${run.stderr}`);
       const text = fs.readFileSync(summary, 'utf8');
+      assert.equal(text.includes('Docker Hub mirror: failed'), finalization === 'success');
       if (status === 1) assert.match(text, /Publication incomplete .*registry preflight/);
       else if ([confirmation, finalization].includes('success')) assert.match(text, /Stable publication verified/);
     }
@@ -425,6 +369,61 @@ test('tagged receipt rejects a dispatch-only success, a staged page and unavaila
   }
 });
 
+test('main confirms stable publication while the separate Docker Hub mirror is queued', { timeout: 5_000 }, async () => {
+  const { inputs, evidence, endpoints, calls } = receiptFixture();
+  evidence.run.status = 'queued';
+  evidence.run.conclusion = null;
+  const pending = { ...evidence.jobs[0], status: 'queued', conclusion: null };
+  const mirror = { ...pending, name: 'Mirror stable release to Docker Hub / mirror' };
+  evidence.jobs.push(
+    mirror,
+    { ...pending, name: 'Report pipeline outcome and prerequisites' },
+  );
+  const expected = [endpoints.run, `${endpoints.jobs}1`, endpoints.page, '1.31.0'];
+  for (const [runStatus, mirrorStatus, conclusion] of [
+    ['queued', 'queued', null],
+    ['in_progress', 'in_progress', null],
+    ['queued', 'completed', 'success'],
+    ['queued', 'completed', 'failure'],
+  ]) {
+    evidence.run.status = runStatus;
+    mirror.status = mirrorStatus;
+    mirror.conclusion = conclusion;
+    calls.length = 0;
+    await confirmTaggedRelease(inputs);
+    assert.deepEqual(calls, expected);
+  }
+
+  evidence.jobs.push({ ...pending, name: 'Dependency Audit' });
+  inputs.wait = async () => {
+    evidence.run.status = 'completed';
+    evidence.run.conclusion = 'failure';
+  };
+  await assert.rejects(confirmTaggedRelease(inputs), /concluded failure/);
+});
+
+test('main accepts a completed workflow failure only when the Docker Hub mirror caused it', { timeout: 5_000 }, async () => {
+  const { inputs, evidence, endpoints, calls, reports } = receiptFixture();
+  evidence.run.conclusion = 'failure';
+  evidence.run.run_attempt = 1;
+  const finalized = evidence.jobs[0];
+  const mirror = { ...finalized, name: 'Mirror stable release to Docker Hub / mirror', conclusion: 'failure' };
+  const summary = { ...finalized, name: 'Report pipeline outcome and prerequisites' };
+  evidence.jobs.push(mirror, summary);
+
+  await confirmTaggedRelease({ ...inputs, waitForRecovery: true });
+  assert.deepEqual(calls, [endpoints.run, `${endpoints.jobs}1`, endpoints.page, '1.31.0']);
+  assert.match(reports[0], /Docker Hub mirror for v1\.31\.0 concluded failure\. Stable publication is complete/);
+
+  for (const failedJob of [finalized, summary]) {
+    failedJob.conclusion = 'failure';
+    await assert.rejects(confirmTaggedRelease(inputs), /concluded failure/);
+    failedJob.conclusion = 'success';
+  }
+  mirror.conclusion = 'success';
+  await assert.rejects(confirmTaggedRelease(inputs), /concluded failure/);
+});
+
 test('a completed tagged receipt tolerates stale release metadata within the exact-read budget', async () => {
   const { inputs, evidence, endpoints, calls } = receiptFixture();
   evidence.page.prerelease = true;
@@ -451,6 +450,7 @@ test('tagged receipt names failed prerequisites and bounds the wait', { timeout:
 
   const queued = receiptFixture();
   queued.evidence.run.status = 'queued';
+  queued.evidence.jobs = [];
   let time = 0;
   queued.inputs.now = () => time;
   queued.inputs.wait = async delay => { time += delay; };

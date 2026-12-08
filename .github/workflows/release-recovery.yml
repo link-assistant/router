@@ -1,0 +1,43 @@
+name: Reconcile Release Publication
+
+on:
+  workflow_call:
+  # The controller checks out its own default-branch SHA and validates the exact run and tag.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [CI/CD Pipeline]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  reconcile:
+    # A triggering run supplies an identifier, never code, inputs or artifacts.
+    if: github.repository == 'link-assistant/router' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && startsWith(github.event.workflow_run.head_branch, 'v') && github.event.workflow_run.conclusion != 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: release-recovery-controller
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout: |
+            scripts/reconcile-release-publication.mjs
+            scripts/release-recovery-api.mjs
+            scripts/release-recovery-state.mjs
+            scripts/release-recovery-probes.mjs
+            scripts/select-stable-release.mjs
+          sparse-checkout-cone-mode: false
+      - name: Reconcile exact release publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGER_RUN: ${{ github.event.workflow_run.id }}
+        run: node scripts/reconcile-release-publication.mjs

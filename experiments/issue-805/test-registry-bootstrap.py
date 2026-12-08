@@ -48,11 +48,12 @@ class NpmPublishPreflight(unittest.TestCase):
             registry.npm_publish_preflight('1.25.4', '45694212338', 'link-assistant/router', lambda _: None)
         message = str(raised.exception)
         for required in ['never been published', 'Trusted Publishing', 'npm login --auth-type=web',
-                         'release_mode=retry-registries', '-f release_version=1.25.4', '-f source_run=45694212338',
+                         'Automatic release recovery', 'for v1.25.4', 'actions/runs/45694212338',
                          'scripts/bootstrap-npm-package.sh 1.25.4 --publish', 'link-assistant-router-1.25.4.tgz',
                          'workflow release.yml']:
             self.assertIn(required, message)
         self.assertNotIn('NPM_TOKEN', message)
+        self.assertNotIn('gh workflow run', message)
 
     def test_existing_package_uses_trusted_publisher(self):
         seen = []
@@ -79,7 +80,7 @@ class NpmPublishPreflight(unittest.TestCase):
                                      '--publish-preflight'], env=env, capture_output=True, text=True, timeout=60)
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertTrue(result.stdout.startswith('::error title=npm first-publish bootstrap required'), result.stdout)
-            self.assertIn('-f source_run=45694212338', result.stdout)
+            self.assertIn('actions/runs/45694212338', result.stdout)
             # A token secret must not bypass the bootstrap steps any more.
             env['NPM_TOKEN_CONFIGURED'] = 'true'
             result = subprocess.run([sys.executable, str(HELPER), 'npm', '--version', '1.25.4', '--assets', root,
@@ -189,11 +190,19 @@ class Workflow(unittest.TestCase):
         self.assertIn('ref: ${{ needs.resolve-release-source.outputs.sha }}', crate_checkout)
         self.assertIn('needs.release-javascript.result', job)
         self.assertNotIn('ref: ${{ github.sha }}', crate_checkout)
-        # A later isolated checkout may supply current channel policy; it must
-        # neither replace the crate checkout nor run before crate publication.
+        # Current policy supplies the archive probe from a separate checkout.
+        # The crate itself must still be packaged from the immutable tag.
         policy_checkout = job.index('      - name: Check out channel policy')
-        self.assertLess(job.index('run: rust-script scripts/publish-crate.rs'), policy_checkout)
-        self.assertIn('path: .router-ci-tools', job[policy_checkout:])
+        archive_probe = job.index('      - name: Check for an already delivered identical crate')
+        verify_archive = job.index('      - name: Verify the local Cargo archive before publishing')
+        publish_crate = job.index('run: rust-script scripts/publish-crate.rs')
+        require_archive = job.index('      - name: Require exact non-yanked crate metadata before promotion')
+        self.assertIn('path: .router-ci-tools', job[policy_checkout:archive_probe])
+        self.assertLess(policy_checkout, archive_probe)
+        self.assertLess(archive_probe, verify_archive)
+        self.assertLess(verify_archive, publish_crate)
+        self.assertLess(publish_crate, require_archive)
+        self.assertLess(require_archive, job.index('gh release edit'))
         source = workflow.split('  resolve-release-source:', 1)[1].split('  release-javascript:', 1)[0]
         self.assertIn('inputs.release_mode == \'retry-registries\'', source)
         self.assertIn('needs.prepare-registry-retry.outputs.release-version', source)

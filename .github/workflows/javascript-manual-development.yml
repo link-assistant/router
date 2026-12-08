@@ -245,7 +245,7 @@ jobs:
       - node-tests
       - bun-tests
       - typescript
-    if: ${{ always() }}
+    if: ${{ always() && (github.event_name != 'pull_request' || !cancelled()) }}
     outputs:
       rust_allowed: ${{ steps.admit.outputs.rust_allowed }}
     steps:

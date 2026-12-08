@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { isActiveRun, releaseCommitParent } from './observe-scheduled-delivery.mjs';
+import { isActiveRun } from './observe-scheduled-delivery.mjs';
+import { declaredReleaseAssets, missingUploadedAssets, releaseCommitParent } from './release-recovery-state.mjs';
 import { githubReleaseApi, readReleaseCreationRun, readTaggedDeliveryRuns } from './release-run-receipts.mjs';
 import { compareVersionTags, readExactRelease, readReleasePages, refreshReleasePages, selectStableRelease, stableVersionTag } from './select-stable-release.mjs';
 
@@ -11,29 +12,7 @@ export function expectedReleaseAssets(tag, run = execFileSync) {
   const options = { encoding: 'utf8', timeout: 15_000 };
   const path = run('git', ['ls-tree', '--name-only', tag, '--', releaseWorkflow], options).trim();
   if (!path) return [];
-  const workflow = run('git', ['show', `${tag}:${releaseWorkflow}`], options);
-  const nativeJob = /^  publish-release-artifacts:[\t ]*\r?\n((?: +[^\n]*\n|\r?\n)*)/m.exec(workflow)?.[1];
-  if (!nativeJob) return [];
-  // The earlier matrix declared only an architecture and used Linux-specific
-  // archive names. Its checksum and SBOM names had no operating-system suffix.
-  const matrix = [...nativeJob.matchAll(/^          - (?:os: (linux|darwin)\r?\n            )?arch: (amd64|arm64)\r?$/gm)];
-  if (!matrix.length) throw new Error(`Cannot determine the native release matrix for ${tag}`);
-  const version = tag.slice(1);
-  const assets = matrix.flatMap(([, os, arch]) => {
-    const file = `link-assistant-router-${version}`;
-    const platform = os ? `${os}-${arch}` : arch;
-    return [`${file}-${os ?? 'linux'}-${arch}.tar.gz`, `${file}-${platform}.cdx.json`, `${file}-${platform}.sha256`];
-  });
-  if (/^  publish-integration-artifacts:[\t ]*\r?$/m.test(workflow)) {
-    assets.push(
-      `link-assistant-router-${version}.tgz`,
-      `link_assistant_router-${version}-py3-none-any.whl`,
-      `link_assistant_router-${version}.tar.gz`,
-      `router-contracts-${version}.tar.gz`,
-      `router-integrations-${version}.sha256`,
-    );
-  }
-  return assets;
+  return declaredReleaseAssets(tag, run('git', ['show', `${tag}:${releaseWorkflow}`], options));
 }
 
 function mergedReleaseInventory(pages, mergedTags) {
@@ -64,13 +43,17 @@ function historicalReleases({ mergedReleases, latest }, requiredAssets) {
   // The merged-source checker handles the current and upcoming release. Here
   // a newer stable release proves the older version has been superseded.
   const superseded = mergedReleases.filter(release => compareVersionTags(release.tag_name, latest) < 0);
-  const pending = superseded.filter(release => release.draft || release.prerelease)
+  const stable = new Set(mergedReleases.filter(release => !release.draft && !release.prerelease).map(release => release.tag_name));
+  const markedSuperseded = release => {
+    const marker = /^<!-- router-superseded:(v\d+\.\d+\.\d+) -->$/m.exec(release.body ?? '');
+    return marker && stable.has(marker[1]) && compareVersionTags(marker[1], release.tag_name) > 0;
+  };
+  const pending = superseded.filter(release => release.draft || (release.prerelease && !markedSuperseded(release)))
     .map(release => ({ tag: release.tag_name, draft: release.draft, assetCount: release.assets.length }));
   const incompleteAssets = [];
   for (const release of superseded) {
     if (release.draft || release.prerelease) continue;
-    const uploaded = new Set(release.assets.filter(asset => asset.state === 'uploaded').map(asset => asset.name));
-    const missing = requiredAssets(release.tag_name).filter(name => !uploaded.has(name));
+    const missing = missingUploadedAssets(release.assets, requiredAssets(release.tag_name));
     if (missing.length) incompleteAssets.push({ tag: release.tag_name, missing });
   }
   return { pending, incompleteAssets };
@@ -145,7 +128,7 @@ async function main(env) {
           `- [${tag}](${releaseUrl(tag)}) (${state})` +
           (run ? ` — ${runLink(run)} (${run.conclusion ?? run.status})` : ' — no tagged publication run found')),
         '',
-        'Review the exact tagged run. Retry only after resolving a retryable failure. If its immutable source, lockfiles, or workflow need a fix, publish a corrected version from main.',
+        'The release reconciler retries eligible tagged runs and reports the first prerequisite that needs attention if recovery runs out of attempts.',
         '',
       ] : []),
       ...(pending.length ? [
@@ -165,15 +148,14 @@ async function main(env) {
         '',
       ] : []),
       ...(pending.length || incompleteAssets.length ? [
-        'A release maintainer must review each immutable tag and its publication receipts.',
-        'For eligible versions, run the tagged release workflow in publish mode after the tag audit and registry preflight pass.',
-        'Protect newer default channels during recovery. For abandoned versions, record a maintainer decision before changing any tag or release.',
+        'The release reconciler checks the exact tag and publication receipts before recovering eligible versions.',
+        'Known immutable source defects require a fix and a patch changelog fragment on main.',
       ] : []),
     ].join('\n');
     console.log(report);
     if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, report + '\n');
     if (actionable) {
-      console.error('::error::Incomplete GitHub release publication. Review the affected tags and maintainer actions in the summary.');
+      console.error('::error::Incomplete GitHub release publication. Review the affected tags and automatic recovery results.');
       process.exitCode = 1;
     }
   } else {

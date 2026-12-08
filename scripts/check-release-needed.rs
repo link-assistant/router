@@ -1,16 +1,9 @@
 #!/usr/bin/env rust-script
 //! Check if a release is needed based on changelog fragments and version state
 //!
-//! This script checks:
-//! 1. If there are changelog fragments to process
-//! 2. If the current version has already been published to crates.io
-//! 3. If the corresponding public images, npm and PyPI packages, and GitHub assets exist
-//!
-//! IMPORTANT: This script checks external release artifacts, NOT git tags.
-//! This is critical because:
-//! - Git tags can exist without the package being published
-//! - GitHub releases create tags but do not publish to crates.io or Docker Hub
-//! - A crates.io publish can succeed while later Docker/GitHub release steps fail
+//! Changelog fragments create a new tag. Without fragments, inspect the exact
+//! core registry metadata. An existing tag without a release page starts tagged
+//! publication; the recovery controller owns versions with a release page.
 //!
 //! Supports both single-language and multi-language repository structures:
 //! - Single-language: Cargo.toml in repository root
@@ -20,7 +13,6 @@
 //!
 //! Environment variables:
 //!   - HAS_FRAGMENTS: 'true' if changelog fragments exist (from get-bump-type.rs)
-//!   - DOCKERHUB_IMAGE: Docker Hub image name to verify (default: konard/link-assistant-router)
 //!   - GITHUB_REPOSITORY: GitHub repository to verify (for example: link-assistant/router)
 //!
 //! Outputs (written to GITHUB_OUTPUT):
@@ -99,12 +91,6 @@ fn get_cargo_toml_path(rust_root: &str) -> String {
     } else {
         format!("{}/Cargo.toml", rust_root)
     }
-}
-
-fn get_dockerhub_image() -> String {
-    get_arg("dockerhub-image")
-        .or_else(|| get_arg("docker-hub-image"))
-        .unwrap_or_else(|| "konard/link-assistant-router".to_string())
 }
 
 fn get_github_repository() -> Option<String> {
@@ -244,33 +230,6 @@ fn check_version_on_crates_io(crate_name: &str, version: &str) -> Result<bool, S
     crate_published(registry_record(&url, &[])?, crate_name, version)
 }
 
-fn split_docker_image(image: &str) -> Option<(&str, &str)> {
-    let mut parts = image.split('/');
-    let namespace = parts.next()?;
-    let repository = parts.next()?;
-    if parts.next().is_some() || namespace.is_empty() || repository.is_empty() {
-        None
-    } else {
-        Some((namespace, repository))
-    }
-}
-
-fn check_docker_hub_tag(image: &str, version: &str) -> Result<bool, String> {
-    let (namespace, repository) = split_docker_image(image)
-        .ok_or_else(|| format!("Invalid Docker Hub image {image}, expected namespace/repository"))?;
-
-    let url = format!(
-        "https://hub.docker.com/v2/repositories/{}/{}/tags/{}",
-        namespace, repository, version
-    );
-
-    match registry_record(&url, &[])? {
-        None => Ok(false),
-        Some(record) if record["name"] == version => Ok(true),
-        Some(_) => Err(format!("Docker Hub did not return the exact tag {image}:{version}")),
-    }
-}
-
 fn check_ghcr_tag(repository: &str, version: &str) -> Result<bool, String> {
     let url = format!("https://ghcr.io/token?service=ghcr.io&scope=repository:{repository}:pull");
     let token = registry_record(&url, &[])?;
@@ -347,16 +306,20 @@ fn github_release_published(record: Option<Value>, tag: &str) -> Result<bool, St
     }))
 }
 
-fn check_github_release(repository: &str, version: &str) -> Result<bool, String> {
+fn check_github_release(repository: &str, version: &str) -> Result<(bool, bool), String> {
     let tag = format!("v{version}");
     let url = format!("https://api.github.com/repos/{repository}/releases/tags/{tag}");
-    let authorization = env::var("GITHUB_TOKEN").ok().filter(|token| !token.is_empty())
+    let authorization = env::var("GH_TOKEN").or_else(|_| env::var("GITHUB_TOKEN"))
+        .ok().filter(|token| !token.is_empty())
         .map(|token| format!("Bearer {token}"));
     let mut headers = vec![("Accept", "application/vnd.github+json")];
     if let Some(authorization) = &authorization {
         headers.push(("Authorization", authorization.as_str()));
     }
-    github_release_published(registry_record(&url, &headers)?, &tag)
+    let record = registry_record(&url, &headers)?;
+    let page_exists = record.as_ref().is_some_and(|release| release["draft"] == false);
+    let assets_published = github_release_published(record, &tag)?;
+    Ok((page_exists, assets_published))
 }
 
 fn main() {
@@ -413,16 +376,19 @@ fn main() {
             }
         };
 
-        let dockerhub_image = get_dockerhub_image();
         let repository = get_github_repository().unwrap_or_else(|| {
             eprintln!("Error: GITHUB_REPOSITORY is required to verify release state");
             exit(1);
         });
+        let (page_exists, assets_published) = check_github_release(&repository, &current_version)
+            .unwrap_or_else(|error| {
+                eprintln!("GitHub release state is unknown: {error}");
+                exit(1);
+            });
         let checks = [
             ("crates.io", check_version_on_crates_io(&crate_name, &current_version)),
-            ("Docker Hub", check_docker_hub_tag(&dockerhub_image, &current_version)),
             ("GHCR", check_ghcr_tag(&repository.to_ascii_lowercase(), &current_version)),
-            ("GitHub release assets", check_github_release(&repository, &current_version)),
+            ("GitHub stable release assets", Ok(assets_published)),
             ("npm", check_npm(&current_version)),
             ("PyPI", check_pypi(&current_version)),
         ];
@@ -437,17 +403,11 @@ fn main() {
             exit(1);
         }
 
-        if checks.iter().all(|(_, check)| matches!(check, Ok(true))) {
-            println!(
-                "No changelog fragments and v{} is fully published",
-                current_version
-            );
+        if page_exists {
+            println!("v{current_version} has a release page. The reconciliation job checks delivery.");
             set_output("should_release", "false");
         } else {
-            println!(
-                "No changelog fragments but v{} is missing at least one release artifact",
-                current_version
-            );
+            println!("v{current_version} has no release page. Dispatch its existing tag.");
             set_output("should_release", "true");
             set_output("skip_bump", "true");
         }

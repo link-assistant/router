@@ -62,20 +62,25 @@ curl -s "https://crates.io/api/v1/crates/YOUR_CRATE_NAME" | jq
 
 ## Tagged Publication Did Not Complete
 
-Open the tagged run linked from **Confirm tagged release completed publication**
-and inspect the earliest failed job. If the run failed at **Check release
-credentials before tagged packaging**, a registry owner can repair the exact
-publisher identity or permissions listed in the [preflight guide](registry-publishers.md#tagged-release-preflight).
-If the run failed at a build, audit, or publication job, use that job's diagnostic
-to decide whether the same tag is retryable. A fix to the source, lockfiles, or
-workflow committed in the tag requires a new release tag. The normal changelog
-release applies that fix and leaves the original tag and any staged assets intact.
+Open **Reconcile unfinished releases** in the run summary. The controller checks
+the newest affected tag against the exact GitHub release page, its published
+assets, and the public registries. If a tagged job fails after staging, recovery
+reruns its failed jobs. If provenance and the applicable lifecycle receipt
+are recorded and only registry delivery is incomplete, recovery dispatches a
+[registry-only retry](registry-publishers.md#retry-an-existing-release).
+The default-branch and scheduled runs also reconcile interrupted publications.
 
-For `v1.31.0`, the tagged run passed registry preflight and reached macOS
-packaging. The pinned tool installer reported `toolchain_args[@]: unbound
-variable` under macOS system Bash, leaving `cargo cyclonedx` unavailable. A rerun
-of that tag still uses the original installer. The corrected workflow needs a
-new patch release. [Failed macOS packaging job](https://github.com/link-assistant/router/actions/runs/47669656664/job/146168165387)
+The controller reserves each attempt in [the publication tracking issue](https://github.com/link-assistant/router/issues/865)
+before making a recovery request. The summary records the affected tag, its
+commit, the missing deliverables, and the recovery run. Three automatic
+attempts are allowed per tag. Exhaustion identifies the failed prerequisite.
+For an authorization error, correct the publisher identity or permissions in
+the [preflight guide](registry-publishers.md#tagged-release-preflight).
+
+The macOS system Bash installer defect in `v1.31.0` and `v1.31.1` requires a
+corrected patch from main. Recovery uses the reviewed fix and changelog
+fragment. Once the successor's core release is verified, the old prereleases
+show a link to it. Their tags and assets remain available. [Failed macOS packaging job](https://github.com/link-assistant/router/actions/runs/47669656664/job/146168165387)
 
 For `v1.31.2`, GitHub accepted the prerelease creation, but the list endpoint
 omitted the tag in the subsequent check. The tagged workflow then skipped
@@ -88,28 +93,44 @@ publishing, enable GitHub runner debug logging or set
 `ROUTER_RELEASE_TRACE=1` when running the check outside Actions.
 [Failed tagged publication](https://github.com/link-assistant/router/actions/runs/47742446624)
 
-When a run may still be active, check the exact run before dispatching again.
-After fixing a retryable failure that occurred before the verified assets were
-ready, set `RELEASE_VERSION` to the exact version and dispatch publication from
-its tag:
+Recovery also selects a corrected patch if an older tag's immutable workflow
+fails at a Docker Hub authentication step required for core publication.
+It also checks an incomplete tag's committed `serde_json` pin before replaying
+publication. Tags affected by RUSTSEC-2026-0649 or RUSTSEC-2026-0650 require a
+patched lock on main. Once a newer patched release passes verification, the
+controller marks affected prereleases as superseded and preserves their files.
+[RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649.html) · [RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650.html)
 
-```bash
-gh workflow run release.yml --repo link-assistant/router --ref "v${RELEASE_VERSION}" \
-  -f release_mode=publish -f bump_type=patch
-```
+If an older stable release is missing its original native assets, the audit
+still fails for those files. Reconciliation names the files and links the
+original version-creation run when its receipt is available. If the original
+bytes are unavailable and the immutable dependency lock fails the current
+audit, the corrected source can ship in a new patch. The old release's
+missing files remain visible in both the audit and recovery summary.
 
-If the tagged run already passed provenance and recorded its applicable
-macOS lifecycle policy, use the
-[registry-only retry](registry-publishers.md#retry-an-existing-release) with its
-run ID. Both recovery modes preserve the tagged source.
+Docker Hub has its own status in the release summary. The mirror runs after
+stable promotion and copies the existing multi-platform GHCR image. If the
+mirror fails, its tracking issue links the exact run and shows the prerequisite.
+Scheduled reconciliation retries the mirror without rebuilding or republishing
+the core release.
 
 ## Checks Were Cancelled After a Pull Request Update
 
 Each PR workflow keeps its checks for the newest event on that PR. When you
 push a new commit, GitHub cancels earlier checks in the same workflow and runs
-the checks for the new head. The four active JavaScript stages must pass for
-that head's merge commit before Rust starts. Main, tag, and scheduled releases
-keep their publication queues. [GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+the checks for the new head. The group uses the PR number and a dedicated
+prefix. Events without a PR number keep a run-specific PR group. Main, tag and
+scheduled releases keep their publication queues. The four active JavaScript
+stages must pass for that head's merge commit before Rust starts.
+The aggregate skips when GitHub cancels the entire PR run, so a superseded run
+does not wait for a runner to report its JavaScript stage results.
+[GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+
+For an unexpected cancellation, check the run summary annotation first. A
+workflow cancelled before it starts has no scope job log. Set the repository
+Actions variable `ROUTER_CI_SCOPE_TRACE` to `1` to record the event, activity,
+ref and PR number in scope jobs that do start. Unset the variable after
+collecting evidence.
 
 ## Crates.io Publishing Fails
 

@@ -137,10 +137,8 @@ jobs:
           asset_count="$(gh release view "$tag" --repo "$RELEASE_REPOSITORY" --json assets --jq '.assets | length')"
           if [ "$asset_count" -eq 0 ]; then
             echo "::error::Release $tag has no uploaded assets. Check its tagged dependency audit and registry preflight."
-            echo 'If the tagged audit passes, confirm npm and PyPI trusted publishing and Docker Hub and GHCR access. An authorized publisher can then run the tagged job.'
-            echo "gh workflow run release.yml --repo $RELEASE_REPOSITORY --ref $tag -f release_mode=publish"
-            echo 'If the immutable tag fails its audit, fix the dependency on main and publish a new audited version.'
-            echo 'After publication, rerun Verify GitHub Releases on main.'
+            echo 'The Reconcile unfinished releases job starts automatic recovery and names any exhausted prerequisite.'
+            echo 'If the immutable tag fails its audit, fix the dependency on main and include a patch changelog fragment.'
             exit 1
           fi
           mkdir -p published
@@ -168,9 +166,7 @@ jobs:
           rust-script scripts/check-release-provenance.rs \
             --release-version "${RELEASE_VERSION}" \
             --repository "${{ github.repository }}" \
-            --match-image-indexes \
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
-            --image "docker.io/konard/link-assistant-router:${RELEASE_VERSION}" \
             --asset-dir published --require-complete-assets
 
       - name: Verify public package identities
@@ -192,9 +188,19 @@ jobs:
           fi
           exit "$status"
 
+  reconcile-publication:
+    name: Reconcile unfinished releases
+    needs: [javascript]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (github.ref == 'refs/heads/main'))
+    uses: ./.github/workflows/release-recovery.yml # zizmor: ignore[self-repository]
+    permissions:
+      actions: write
+      contents: write
+      issues: write
+
   report-schedule:
     name: Report scheduled result
-    needs: [javascript, verify-github-releases, verify-release-provenance]
+    needs: [javascript, verify-github-releases, verify-release-provenance, reconcile-publication]
     if: ${{ !cancelled() && github.event_name == 'schedule' && github.ref_name == github.event.repository.default_branch }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

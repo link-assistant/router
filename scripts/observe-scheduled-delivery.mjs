@@ -1,7 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { releaseCommitParent } from './release-recovery-state.mjs';
 import { githubReleaseApi, readReleaseCreationRun, readTaggedDeliveryRuns } from './release-run-receipts.mjs';
+
+export { releaseCommitParent } from './release-recovery-state.mjs';
 
 const activeStatuses = new Set(['queued', 'requested', 'waiting', 'pending', 'in_progress']);
 const maximumPendingAge = 3 * 60 * 60 * 1000;
@@ -11,12 +14,6 @@ export function isActiveRun(run, sha, now = Date.now()) {
   const started = Date.parse(run.run_started_at ?? run.created_at);
   return run.head_sha === sha && activeStatuses.has(run.status) && run.conclusion === null &&
     started <= now && now - started < maximumPendingAge;
-}
-
-export function releaseCommitParent(description, version) {
-  const [parent, author, subject] = description.trimEnd().split('\n');
-  if (/^[0-9a-f]{40}$/.test(parent) && author === 'github-actions[bot]@users.noreply.github.com' &&
-      subject === `chore: release v${version}`) return parent;
 }
 
 export function observeDelivery({ status, report, source, now, taggedRuns = () => [], activeCreation = () => undefined }) {

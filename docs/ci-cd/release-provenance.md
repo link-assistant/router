@@ -24,14 +24,14 @@ build jobs themselves check out the tag.
 
 1. `create-github-release` resolves `refs/tags/vX.Y.Z^{commit}` (peeling the annotated tag)
    and publishes it as the `release-commit` job output.
-2. Every packaging job — both image architectures, all four binary targets, the manifest
-   job, and the macOS lifecycle check — checks out that commit by SHA and asserts
-   `git rev-parse HEAD` equals it. Only the release-creating job resolves the mutable tag ref.
+2. Both image builds, all four binary targets, and the manifest job check out
+   that commit by SHA and assert `git rev-parse HEAD` equals it.
 3. Image labels pin `org.opencontainers.image.revision` to the resolved commit, and each
    build verifies the pushed config carries it before the digest is tagged.
-4. `scripts/check-release-provenance.rs` runs after publication and compares the resolved
-   tag commit against the labels of **both** platform manifests in both registries, the
-   checksum files, and the SLSA provenance attestation of every downloadable archive.
+4. `scripts/check-release-provenance.rs` compares the resolved tag commit with
+   both GHCR platform manifests, checksum files, and SLSA attestations. The
+   Docker Hub mirror copies the verified GHCR index after stable promotion
+   and verifies the platform digests.
 5. The same guard runs daily from `.github/workflows/verify-releases.yml` against the newest
    release, so drift is caught even if a run was patched afterwards.
 
@@ -41,16 +41,16 @@ runs it on every pull request.
 ## Stable publication waits for complete artifacts
 
 The main workflow dispatches publication for the immutable release tag and
-records the run ID returned by GitHub. It waits for that exact run to succeed,
-including `Publish complete stable release`. It then verifies the exact stable
-GitHub page and the public, non-yanked crates.io version before reporting success.
+records the run ID returned by GitHub. It requires successful stable
+finalization in that run, then verifies the exact stable GitHub page and the
+public, non-yanked crates.io version. Docker Hub can still be queued.
 
 The tagged workflow stages the GitHub page as a prerelease with
 `make_latest=false` after the tagged audit, build, and registry preflight pass.
 Crates.io publication and promotion to GitHub stable/latest occur only in
-`finalize-release`, after all four binary archives, both native container
-architectures, both registry manifests, provenance verification, the macOS
-lifecycle job, and npm and PyPI publication succeed. Failed or cancelled
+`finalize-release`, after all four binary archives, both GHCR container
+architectures, provenance and its disabled macOS lifecycle policy receipt,
+and npm and PyPI publication succeed. Failed or cancelled
 packaging can leave a staged prerelease available for recovery. A missing,
 failed, or skipped publication receipt fails the selected release and links to
 the tagged run and [recovery instructions](troubleshooting.md#tagged-publication-did-not-complete).
@@ -73,6 +73,10 @@ The `*.sha256` assets used to record `dist/…` paths, so the documented
 were right, the paths were not. Checksums are now generated from inside `dist/`, so the names
 are flat, the packaging job runs `sha256sum -c` immediately, and the post-publication guard
 re-runs it on the actually downloaded assets.
+
+If an interrupted upload leaves only a checksum missing, recovery verifies the
+attestations on the existing assets and generates the checksum from those bytes
+without rebuilding the package.
 
 ## Verifying a release yourself
 

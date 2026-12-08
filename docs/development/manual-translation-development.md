@@ -100,10 +100,10 @@ stage and supplies no verification of translation.
 The release test matrix also leaves the archived 2026-11-01 copied-profile
 oracles unrun by default. Once the archives are refreshed and re-pinned, set
 the repository variable `ROUTER_REQUIRE_NATIVE_PROFILE_ORACLES` to `1` to run
-their preflight and copied Rust tests on Linux and macOS. A stale archive, a
-failed source check or a failed copied test fails an opted-in job. Windows
-continues to run the standard Rust test matrix without the copied oracles,
-whose source reader requires `O_NOFOLLOW` and `O_NONBLOCK`.
+their preflight and copied Rust tests on the active Linux runners. A stale
+archive, a failed source check or a failed copied test fails an opted-in job.
+The macOS and Windows test commands remain in the workflow source. The copied
+oracle source reader requires `O_NOFOLLOW` and `O_NONBLOCK`.
 
 ## Rust and publication boundary
 
@@ -117,6 +117,9 @@ nothing, so the output stays empty and every guarded Rust/release job is
 skipped. Every downstream caller job keeps its original success/dependency
 conditions and additionally requires that output to be `true`; literal
 `true`/`false` values are rejected by the policy audit.
+
+A pull request workflow cancelled by a newer run skips the aggregate. On an
+active pull request run the aggregate still reports failed or skipped stages.
 
 Once admitted, Rust lint, tests, coverage, builds and the other existing Rust
 workflows run with unchanged commands, and their failures remain fatal. The

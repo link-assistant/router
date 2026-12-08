@@ -57,7 +57,7 @@ test('actual manual workflow is SHA-pinned, fail-closed, and preserves the compl
   const before = { ...sources };
   delete before[MANUAL_WORKFLOW];
   for (const [name, source] of Object.entries(before)) {
-    if (['javascript-first.yml', SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW].includes(name)) continue;
+    if (['javascript-first.yml', SCOPE_WORKFLOW, SECRET_SCAN_WORKFLOW, 'release-dockerhub.yml', 'release-recovery.yml'].includes(name)) continue;
     const doc = parse(source);
     for (const [id, job] of Object.entries(doc.jobs)) {
       if (job.uses === `./.github/workflows/${MANUAL_WORKFLOW}`) {
@@ -71,6 +71,26 @@ test('actual manual workflow is SHA-pinned, fail-closed, and preserves the compl
   }
   assert.deepEqual(auditWorkflows(before), []);
   assert.ok(auditManualDevelopment(before).length > 0);
+});
+
+test('release helpers must preserve their branch and checkout guards', () => {
+  assert.ok(mutation('release-recovery.yml', doc => {
+    doc.jobs.reconcile.if = '${{ true }}';
+  }).length);
+  assert.ok(mutation('release-dockerhub.yml', doc => {
+    doc.jobs.mirror.steps.find(step => step.uses?.startsWith('actions/checkout@')).with.ref = 'main';
+  }).length);
+});
+
+test('a cancelled pull request workflow does not keep its JavaScript aggregate queued', () => {
+  const workflow = parse(sources[MANUAL_WORKFLOW]);
+  assert.equal(
+    workflow.jobs.complete.if,
+    "${{ always() && (github.event_name != 'pull_request' || !cancelled()) }}",
+  );
+  assert.ok(mutation(MANUAL_WORKFLOW, doc => {
+    doc.jobs.complete.if = '${{ always() }}';
+  }).length);
 });
 
 test('manual lane refuses missing, skipped, ignored, reordered or substituted checks', { timeout: 30_000 }, () => {
@@ -407,15 +427,15 @@ test('registry preflight distinguishes push access from empty upload cleanup', a
     return validateRegistryCredentials(env, (input, options) => {
       const url = new URL(input);
       calls.push([url.hostname, url.pathname, options.method]);
-      if (url.pathname === '/token' || url.hostname === 'auth.docker.io') return Response.json({ token: 'fixture-scope' });
+      assert.equal(url.hostname, 'ghcr.io');
+      if (url.pathname === '/token') return Response.json({ token: 'fixture-scope' });
       if (url.pathname.endsWith('/manifests/latest')) return new Response();
       if (options.method === 'POST') {
         return new Response(null, {
           status: postStatus,
-          headers: { location: url.hostname === 'ghcr.io' ? ghcrLocation : '/v2/owner/router/blobs/uploads/fixture' },
+          headers: { location: ghcrLocation },
         });
       }
-      assert.equal(url.hostname, 'registry-1.docker.io');
       assert.equal(options.method, 'DELETE');
       return new Response(null, {
         status: 401,
@@ -423,16 +443,17 @@ test('registry preflight distinguishes push access from empty upload cleanup', a
       });
     });
   }
-  const verified = await probe(202, '/opaque/fixture');
-  assert.match(verified.find(check => check.name === 'Docker Hub').detail, /Cleanup returned HTTP 401 and requested delete permission for the current image/);
+  const verified = await probe(202, '/v2/owner/router/blobs/uploads/fixture');
+  assert.match(verified.find(check => check.name === 'GHCR').detail, /Cleanup returned HTTP 401 and requested delete permission for the current image/);
   assert.doesNotMatch(JSON.stringify(verified), /sensitive|repository:owner\/router/);
-  assert.match(verified.find(check => check.name === 'GHCR').detail, /outside the current image upload path/);
-  assert.equal(verified.filter(check => ['Docker Hub', 'GHCR'].includes(check.name) && check.verdict === 'verified').length, 2);
+  const opaque = await probe(202, '/opaque/fixture');
+  assert.match(opaque.find(check => check.name === 'GHCR').detail, /outside the current image upload path/);
+  assert.equal(verified.find(check => check.name === 'GHCR').verdict, 'verified');
   assert.deepEqual(calls.filter(([, , method]) => method === 'DELETE'), [
-    ['registry-1.docker.io', '/v2/owner/router/blobs/uploads/fixture', 'DELETE'],
+    ['ghcr.io', '/v2/owner/router/blobs/uploads/fixture', 'DELETE'],
   ]);
   const denied = await probe(403, 'https://other.example/upload/fixture');
-  assert.equal(denied.filter(check => ['Docker Hub', 'GHCR'].includes(check.name) && check.verdict === 'denied').length, 2);
+  assert.equal(denied.find(check => check.name === 'GHCR').verdict, 'denied');
   const offOrigin = (await probe(202, 'https://other.example/upload/fixture')).find(check => check.name === 'GHCR');
   assert.equal(offOrigin.verdict, 'unknown');
   assert.match(offOrigin.detail, /outside its authenticated origin/);
@@ -454,25 +475,82 @@ test('superseded default-branch candidates cannot publish a release tag', () => 
   assert.match(report.run, /exit 1/);
 });
 
+test('release verification explains when missing assets require a retry or a new release', () => {
+  const { jobs } = parse(sources['verify-releases.yml']);
+  const { run } = jobs['verify-release-provenance'].steps.find(step => step.name === 'Download the published release assets');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-assets-'));
+  const mock = `gh() {
+    case "$1 $2" in
+      'release view') printf '%s\\n' "$MOCK_ASSET_COUNT" ;;
+      'release download') printf '%s\\n' "$*" ;;
+      *) return 42 ;;
+    esac
+  }`;
+  const verify = count => spawnSync('bash', ['-e', '-o', 'pipefail', '-c', `${mock}\n${run}`], {
+    cwd: directory,
+    encoding: 'utf8',
+    env: { ...process.env, RELEASE_REPOSITORY: 'link-assistant/router', RELEASE_VERSION: '1.2.3', MOCK_ASSET_COUNT: count },
+  });
+  try {
+    const missing = verify('0');
+    assert.equal(missing.status, 1, missing.stderr);
+    assert.match(missing.stdout, /Release v1\.2\.3 has no uploaded assets/);
+    assert.match(missing.stdout, /Reconcile unfinished releases job starts automatic recovery/);
+    assert.match(missing.stdout, /If the immutable tag fails its audit, fix the dependency on main/);
+    assert.ok(!fs.existsSync(path.join(directory, 'published')));
+
+    const available = verify('2');
+    assert.equal(available.status, 0, available.stderr);
+    assert.equal(available.stdout.trim(), 'release download v1.2.3 --repo link-assistant/router --dir published --clobber');
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('scheduled tag reconciliation keeps its normal command and accepts a single pending tag from the inventory', { timeout: 5000 }, () => {
+  const { jobs } = parse(sources['verify-releases.yml']);
+  const job = jobs['verify-github-releases'];
+  const inventory = job.steps.find(step => step.id === 'inventory');
+  const reconcile = job.steps.find(step => step.name === 'Verify GitHub Releases');
+  const confirm = job.steps.find(step => step.name === 'Confirm verified GitHub releases');
+  assert.ok(job.steps.indexOf(inventory) < job.steps.indexOf(reconcile));
+  assert.ok(job.steps.indexOf(reconcile) < job.steps.indexOf(confirm));
+  assert.equal(reconcile.env.PENDING_TAG, '${{ steps.inventory.outputs.pending_tag }}');
+  assert.equal(confirm.if, "steps.inventory.outputs.observation == 'verified'");
+  const command = reconcile.run.replaceAll('${{ github.repository }}', 'link-assistant/router');
+  for (const [pendingTag, extra] of [['', []], ['v1.31.0', ['--pending-release-tag', 'v1.31.0']]]) {
+    const result = spawnSync('bash', ['-euc', `function rust-script { printf '%s\\n' "$@"; }\n${command}`], {
+      encoding: 'utf8',
+      env: { ...process.env, PENDING_TAG: pendingTag },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.stdout.trim().split('\n'), [
+      'scripts/check-github-releases.rs', '--repository', 'link-assistant/router', '--default-branch', 'main', ...extra,
+    ]);
+  }
+});
+
 test('every PR entry point supersedes earlier revisions while retaining non-PR verification', () => {
+  const prGroup = "github.event_name == 'pull_request' && format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id)";
   const expected = {
-    'release.yml': ['${{ github.workflow }}-${{ github.ref }}', true],
-    'fuzz.yml': ['fuzz-${{ github.ref }}', true],
-    'security.yml': ["security-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", false],
-    'workflows.yml': ["workflow-policy-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", false],
-    'secret-scan.yml': ["secret-scan-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}", false],
+    'release.yml': ['${{ github.workflow }}', 'github.ref'],
+    'fuzz.yml': ['fuzz', 'github.ref'],
+    'security.yml': ['security', 'github.run_id'],
+    'workflows.yml': ['workflow-policy', 'github.run_id'],
+    'secret-scan.yml': ['secret-scan', 'github.run_id'],
   };
   const workflows = Object.entries(sources).filter(([, source]) => Object.hasOwn(parse(source).on ?? {}, 'pull_request'));
   assert.deepEqual(workflows.map(([name]) => name).sort(), Object.keys(expected).sort());
   for (const [name, source] of workflows) {
-    const [group, queueByEvent] = expected[name];
+    const [prefix, nonPrGroup] = expected[name];
     assert.deepEqual(parse(source).concurrency, {
-      group,
+      group: `${prefix}-\${{ ${prGroup} || ${nonPrGroup} }}`,
       'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
-      ...(queueByEvent ? { queue: "${{ github.event_name == 'pull_request' && 'single' || 'max' }}" } : {}),
+      ...(nonPrGroup === 'github.ref' ? { queue: "${{ github.event_name == 'pull_request' && 'single' || 'max' }}" } : {}),
     });
     for (const update of [
       concurrency => { concurrency.group += "-${{ github.sha }}"; },
+      concurrency => { concurrency.group = `${prefix}-\${{ github.event_name == 'pull_request' && github.ref || ${nonPrGroup} }}`; },
       concurrency => { concurrency['cancel-in-progress'] = false; },
       concurrency => { concurrency.queue = 'max'; },
       concurrency => { concurrency.queue = 'single'; },

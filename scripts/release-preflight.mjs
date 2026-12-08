@@ -2,7 +2,6 @@
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { ProbeFailure, requireStatus, requireToken, githubIdentity, imageProbe } from './registry-access.mjs';
-import { resolveDockerHubCredentials } from './dockerhub-auth.mjs';
 
 const npm = 'https://registry.npmjs.org';
 const pypi = 'https://upload.pypi.org';
@@ -83,13 +82,6 @@ export async function validateRegistryCredentials(env, fetchImpl = globalThis.fe
     [
       'crates.io', crateProbe,
       'Check trusted publishing for link-assistant-router or the explicitly enabled fallback token and its publish scope',
-    ],
-    [
-      'Docker Hub', async () => {
-        const { method, detail } = await resolveDockerHubCredentials(env, fetchImpl);
-        return { verdict: 'verified', detail: `${method}: ${detail}` };
-      },
-      'Configure Docker Hub OIDC or supply DOCKERHUB_TOKEN with push access to the exact image',
     ],
     [
       'GHCR', () => imageProbe({

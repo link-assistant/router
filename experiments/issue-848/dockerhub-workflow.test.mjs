@@ -7,36 +7,40 @@ const workflow = fs.readFileSync(new URL('../../.github/workflows/release.yml', 
 const jobs = new Map([...workflow.matchAll(/^  ([\w-]+):\n([\s\S]*?)(?=^  [\w-]+:\n|$(?![\s\S]))/gm)]
   .map(([, name, body]) => [name, body]));
 
-test('both Docker publishing jobs obtain a fresh proved credential and retain their release gates', { timeout: 5000 }, () => {
-  for (const name of ['publish-docker-images', 'publish-docker-manifests']) {
+const mirror = fs.readFileSync(new URL('../../.github/workflows/release-dockerhub.yml', import.meta.url), 'utf8');
+
+test('core publication is independent and only stable releases reach the Docker Hub mirror', { timeout: 5000 }, () => {
+  for (const name of ['publish-docker-images', 'publish-docker-manifests', 'verify-release-provenance',
+    'release-preflight', 'prepare-registry-retry', 'publish-npm', 'publish-python', 'finalize-release']) {
     const job = jobs.get(name);
     assert.ok(job, name);
-    assert.match(job, /id-token: write/);
     assert.match(job, /needs\.javascript\.outputs\.rust_allowed == 'true'/);
-    assert.match(job, /needs\.release-javascript\.result == 'success'/);
-    assert.match(job, /ref: \$\{\{ github.sha \}\}/);
-    for (const file of ['scripts/dockerhub-auth.mjs', 'scripts/registry-access.mjs']) assert.ok(job.includes(file));
-    const auth = job.indexOf('id: dockerhub-auth');
-    const login = job.indexOf('name: Log in to Docker Hub');
-    assert.ok(auth > 0 && login > auth);
-    assert.match(job, /run: node \.router-ci-tools\/scripts\/dockerhub-auth.mjs/);
-    assert.match(job, /DOCKERHUB_OIDC_CONNECTIONID: \$\{\{ vars.DOCKERHUB_OIDC_CONNECTIONID \}\}/);
-    assert.match(job, /username: \$\{\{ steps.dockerhub-auth.outputs.username \}\}/);
-    assert.match(job, /password: \$\{\{ steps.dockerhub-auth.outputs.password \}\}/);
-    assert.doesNotMatch(job, /password: \$\{\{ secrets.DOCKERHUB_TOKEN \}\}/);
-    assert.doesNotMatch(job.slice(auth, login), /continue-on-error|if:/);
+    assert.doesNotMatch(job, /dockerhub-auth|DOCKERHUB_TOKEN|needs\.publish-dockerhub/);
   }
-});
-
-test('tagged preflight receives the same OIDC configuration and complete source closure', { timeout: 5000 }, () => {
-  const job = jobs.get('release-preflight');
-  assert.match(job, /id-token: write/);
-  for (const file of ['release-preflight.mjs', 'registry-access.mjs', 'dockerhub-auth.mjs']) assert.ok(job.includes(`scripts/${file}`));
-  for (const variable of ['DOCKERHUB_USERNAME', 'DOCKERHUB_OIDC_CONNECTIONID', 'DOCKERHUB_TOKEN']) assert.ok(job.includes(`${variable}:`));
-  assert.match(job, /node scripts\/release-preflight.mjs/);
-  assert.doesNotMatch(job, /check-release-lifecycle-secrets\.sh|ROUTER_SSH_KNOWN_HOSTS/);
   assert.match(jobs.get('create-github-release'), /needs\.release-preflight\.result == 'success'/);
   assert.match(jobs.get('publish-docker-images'), /fail-fast: false/);
+  assert.match(jobs.get('publish-dockerhub'), /needs\.finalize-release\.result == 'success'/);
+  assert.match(jobs.get('publish-dockerhub'), /uses: \.\/\.github\/workflows\/release-dockerhub\.yml/);
+  assert.match(jobs.get('pipeline-summary'), /Docker Hub mirror:.*"pending"/);
+});
+
+test('the independent mirror proves credentials, keeps the token fallback, and absorbs each failure', { timeout: 5000 }, () => {
+  assert.match(mirror, /id-token: write/);
+  for (const file of ['scripts/dockerhub-auth.mjs', 'scripts/registry-access.mjs',
+    'scripts/report-dockerhub-release.mjs', 'scripts/confirm-tagged-release.mjs']) assert.ok(mirror.includes(file));
+  assert.match(mirror, /DOCKERHUB_TOKEN: \$\{\{ secrets.DOCKERHUB_TOKEN \}\}/);
+  assert.match(mirror, /DOCKERHUB_OIDC_CONNECTIONID: \$\{\{ vars.DOCKERHUB_OIDC_CONNECTIONID \}\}/);
+  assert.match(mirror, /username: \$\{\{ steps.dockerhub-auth.outputs.username \}\}/);
+  assert.match(mirror, /password: \$\{\{ steps.dockerhub-auth.outputs.password \}\}/);
+  assert.doesNotMatch(mirror, /password: \$\{\{ secrets.DOCKERHUB_TOKEN \}\}/);
+  for (const step of ['checkout', 'stable', 'dockerhub-auth', 'login', 'copy', 'report']) {
+    const content = mirror.split(`id: ${step}\n`)[1].split('      - ')[0];
+    assert.match(content, /continue-on-error: true/);
+  }
+  assert.match(mirror, /COPY_RESULT: \$\{\{ steps.copy.outcome \}\}/);
+  assert.match(mirror, /status=failed/);
+  assert.match(mirror, /scripts\/mirror-dockerhub-release\.sh/);
+  assert.doesNotMatch(mirror, /docker build|cargo build/);
 });
 
 test('macOS lifecycle checks its SSH configuration in the verification job', { timeout: 5000 }, () => {
@@ -45,15 +49,6 @@ test('macOS lifecycle checks its SSH configuration in the verification job', { t
   assert.match(job, /ROUTER_SSH_KNOWN_HOSTS: \$\{\{ secrets.ROUTER_SSH_KNOWN_HOSTS \}\}/);
 });
 
-
-test('provenance verification can obtain Docker Hub credentials from its reviewed checkout', { timeout: 5000 }, () => {
-  const job = jobs.get('verify-release-provenance');
-  assert.match(job, /id-token: write/);
-  assert.match(job, /ref: \$\{\{ github.sha \}\}/);
-  assert.match(job, /run: node scripts\/dockerhub-auth.mjs/);
-  assert.doesNotMatch(job, /node \.router-ci-tools/);
-  assert.match(job, /password: \$\{\{ steps.dockerhub-auth.outputs.password \}\}/);
-});
 
 test('NuGet template callers pass credentials directly to their child command', { timeout: 5000 }, () => {
   const root = new URL('../../docs/ci-cd/template-drafts/cpp/', import.meta.url);
