@@ -249,6 +249,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.31.3] - 2026-12-08
+
+### Fixed
+- Verify newly staged and promoted GitHub releases by exact tag so a delayed release listing cannot abort a valid release.
+- Keep newer release tags in consumer channel selection during publication and stop automatic release decisions when registry state is unknown.
+- Check both public container registries and exact public package identities during scheduled release verification.
+- Cancel superseded checks by pull request number and keep them separate from queued main and release runs.
+
+### Security
+- Update `serde_json` to 1.0.157 for RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+
+### Fixed
+
+- Confirm newly staged GitHub releases by exact tag, retry interrupted publication automatically, and mirror Docker Hub independently after stable promotion.
+- Select a patched successor for incomplete releases with a vulnerable dependency lock and report unresolved historical asset gaps with their original run receipts.
+
+### Security
+
+- Update `serde_json` to 1.0.157 to address RUSTSEC-2026-0649 and RUSTSEC-2026-0650 in Router, the fuzz harness, and CI tools.
+
+### Changed
+- Run CI tests on Linux while retaining Windows and macOS tests for local use and publishing both macOS binary variants.
+
 ## [1.31.2] - 2026-12-07
 
 ### Fixed
