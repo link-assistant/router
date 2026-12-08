@@ -131,7 +131,12 @@ fn release_writers_are_not_cancelled_by_a_new_run() {
     let workflow = read_lf(".github/workflows/release.yml");
     let (_, after_concurrency) = workflow.split_once("\nconcurrency:\n").unwrap();
     let header = after_concurrency.split_once("\npermissions:").unwrap().0;
-    assert!(header.contains("group: ${{ github.workflow }}-${{ github.ref }}\n"));
+    let group = concat!(
+        "group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && ",
+        "format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id) ",
+        "|| github.ref }}\n",
+    );
+    assert!(header.contains(group));
     assert!(header.contains("cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n"));
     assert!(
         header.contains("queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}")
