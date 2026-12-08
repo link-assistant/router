@@ -416,6 +416,7 @@ fn main() {
     // Mutable runner aliases switch OS versions without a diff here: in
     // September 2026 every ubuntu-latest job announced the move to Ubuntu 26.
     for (path, text) in all_workflows() {
+        failures.extend(image_index_argument_failures(&path, &text));
         for line in text
             .lines()
             .filter(|line| !line.trim_start().starts_with('#'))
@@ -477,4 +478,156 @@ fn all_workflows() -> Vec<(String, String)> {
 
 fn count_occurrences(haystack: &str, needle: &str) -> usize {
     haystack.match_indices(needle).count()
+}
+
+fn image_index_argument_failures(path: &str, workflow: &str) -> Vec<String> {
+    let mut failures = Vec::new();
+    let mut command = String::new();
+    let mut start = 1;
+    for (index, line) in workflow.lines().enumerate() {
+        if command.is_empty() {
+            start = index + 1;
+        }
+        if let Some(part) = line.strip_suffix('\\') {
+            command.push_str(part);
+            continue;
+        }
+        command.push_str(line);
+        if command.contains("check-release-provenance.rs") {
+            let script = command.trim_start();
+            let script = script
+                .strip_prefix("- run:")
+                .or_else(|| script.strip_prefix("run:"))
+                .unwrap_or(script);
+            let words = literal_shell_words(script);
+            let args = match words.as_slice() {
+                [runner, script, args @ ..]
+                    if runner == "rust-script"
+                        && script
+                            .trim_start_matches("./")
+                            .trim_start_matches(".router-ci-tools/")
+                            == "scripts/check-release-provenance.rs" =>
+                {
+                    args
+                }
+                _ => &[],
+            };
+            if let Some(count) = insufficient_image_arguments(args) {
+                failures.push(format!(
+                    "{path}:{start}: --match-image-indexes requires at least two --image arguments in the same provenance command (found {count})"
+                ));
+            }
+        }
+        command.clear();
+    }
+    failures
+}
+
+fn insufficient_image_arguments(args: &[String]) -> Option<usize> {
+    let mut args = args.iter().map(String::as_str);
+    let mut comparing = false;
+    let mut count = 0;
+    while let Some(arg) = args.next() {
+        match arg {
+            "--match-image-indexes" => comparing = true,
+            "--image" => {
+                if args
+                    .next()
+                    .is_some_and(|value| !value.is_empty() && !value.starts_with("--"))
+                {
+                    count += 1;
+                }
+            }
+            "--asset-dir" | "--expected-commit" | "--release-version" | "--repository" => {
+                args.next();
+            }
+            _ => {}
+        }
+    }
+    (comparing && count < 2).then_some(count)
+}
+
+// Match literal arguments in an authored workflow command. Keep quoted text
+// together, and stop at any unquoted shell operator or comment.
+fn literal_shell_words(command: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word = String::new();
+    let mut started = false;
+    let mut quote = None;
+    let mut chars = command.chars();
+    while let Some(ch) = chars.next() {
+        match (quote, ch) {
+            (Some(open), close) if open == close => quote = None,
+            (None | Some('"'), '\\') => {
+                started = true;
+                word.extend(chars.next());
+            }
+            (Some(_), _) => word.push(ch),
+            (None, '\'' | '"') => {
+                quote = Some(ch);
+                started = true;
+            }
+            (None, ';' | '&' | '|' | '<' | '>') => break,
+            (None, '#') if !started => break,
+            (None, space) if space.is_whitespace() => {
+                if started {
+                    words.push(std::mem::take(&mut word));
+                    started = false;
+                }
+            }
+            (None, _) => {
+                word.push(ch);
+                started = true;
+            }
+        }
+    }
+    if started {
+        words.push(word);
+    }
+    words
+}
+
+#[cfg(test)]
+mod tests {
+    use super::image_index_argument_failures;
+
+    const FILE: &str = "release.yml";
+
+    #[test]
+    fn rejects_the_single_image_regression() {
+        let source = r#"        run: |
+          rust-script scripts/check-release-provenance.rs \
+            --match-image-indexes \
+            --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
+            --asset-dir published --require-complete-assets"#;
+        let failures = image_index_argument_failures(FILE, source);
+        assert_eq!(failures.len(), 1);
+        assert!(failures[0].starts_with("release.yml:2:"));
+        assert!(failures[0].ends_with("(found 1)"));
+    }
+
+    #[test]
+    fn accepts_one_image_without_comparison_and_two_images_with_comparison() {
+        let source = r#"        run: rust-script scripts/check-release-provenance.rs --image ghcr.io/router:v1
+        run: |
+          rust-script .router-ci-tools/scripts/check-release-provenance.rs \
+            '--match-image-indexes' --image ghcr.io/router:v1 --image ghcr.io/router:latest"#;
+        assert!(image_index_argument_failures(FILE, source).is_empty());
+    }
+
+    #[test]
+    fn ignores_flags_in_comments_values_and_other_commands() {
+        let source = r#"        run: |
+          # rust-script scripts/check-release-provenance.rs --match-image-indexes
+          rust-script scripts/check-release-provenance.rs --match-image-indexes --image '' --asset-dir "--image example" # --image fake
+          rust-script scripts/check-release-provenance.rs --match-image-indexes --image first; echo --image second
+          rust-script scripts/check-release-provenance.rs --image other
+          rust-script scripts/check-release-provenance.rs --image ghcr.io/router:v1 --asset-dir "--match-image-indexes"
+        - run: rust-script ./scripts/check-release-provenance.rs --match-image-indexes"#;
+        let failures = image_index_argument_failures(FILE, source);
+        assert_eq!(failures.len(), 3);
+        assert!(failures[0].ends_with("(found 0)"));
+        assert!(failures[1].ends_with("(found 1)"));
+        assert!(failures[2].ends_with("(found 0)"));
+    }
 }

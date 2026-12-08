@@ -2,8 +2,23 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { expectedReleaseAssets, inspectHistoricalReleases, observeReleaseInventory } from '../../scripts/check-historical-releases.mjs';
 
-const release = (tag_name, { draft = false, prerelease = false, assets = [] } = {}) => ({
-  tag_name, draft, prerelease, assets,
+const release = (tag_name, { draft = false, prerelease = false, assets = [], body } = {}) => ({
+  tag_name, draft, prerelease, assets, body,
+});
+
+test('recorded supersession clears the four interrupted releases and preserves historical asset errors', () => {
+  const tags = ['v1.30.0', 'v1.31.0', 'v1.31.1', 'v1.31.2', 'v1.31.3', 'v1.31.4'];
+  const marker = '<!-- router-superseded:v1.31.4 -->';
+  const staged = tags.slice(1, -1).map(tag => release(tag, { prerelease: true, body: marker }));
+  const stable = release('v1.31.4');
+  const older = release('v1.30.0', { body: marker });
+  const requiredAssets = tag => tag === older.tag_name ? ['original.tar.gz'] : [];
+  const historical = inspectHistoricalReleases([[...staged, older, stable]], tags, requiredAssets);
+  assert.deepEqual(historical, { pending: [], incompleteAssets: [{ tag: older.tag_name, missing: ['original.tar.gz'] }] });
+
+  const unaudited = release('v1.31.3', { prerelease: true, body: '<!-- router-superseded:v1.99.0 -->' });
+  const wrongMarker = inspectHistoricalReleases([[...staged.slice(0, -1), unaudited, older, stable]], tags, legacyTag);
+  assert.deepEqual(wrongMarker.pending, [{ tag: 'v1.31.3', draft: false, assetCount: 0 }]);
 });
 const legacyTag = () => [];
 

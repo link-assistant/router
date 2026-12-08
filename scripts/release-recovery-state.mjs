@@ -10,6 +10,44 @@ export const defects = Object.freeze({
 export const installerFix = '8f82dd70eafef68f8e085f0d6c3dabb2a16349d9';
 const nativePlatforms = ['linux-amd64', 'linux-arm64', 'darwin-amd64', 'darwin-arm64'];
 
+export function hasImageIndexArgumentDefect(workflow) {
+  const command = /^[\t ]*(?:(?:-[\t ]+)?run:[\t ]+)?rust-script[\t ]+(?:\.\/)?(?:\.router-ci-tools\/)?scripts\/check-release-provenance\.rs[\t ]+([^\r\n]*)/gm;
+  for (const [, args] of workflow.replace(/\\\r?\n/g, '').matchAll(command)) {
+    // The release workflow uses literal command options. Keep quoted values
+    // together and stop at the end of this shell command.
+    const words = [];
+    for (const [word] of args.matchAll(/(?:"[^"]*"|'[^']*'|[^\s"';&|<>])+|[;&|<>]/g)) {
+      if (/^[#;&|<>]/.test(word)) break;
+      words.push(word.replace(/^(?:"(.*)"|'(.*)')$/, '$1$2'));
+    }
+    let comparing = false;
+    let imageCount = 0;
+    for (let index = 0; index < words.length; index++) {
+      switch (words[index]) {
+        case '--match-image-indexes': comparing = true; break;
+        case '--image': {
+          const value = words[++index];
+          if (value && !value.startsWith('--')) imageCount++;
+          break;
+        }
+        case '--asset-dir':
+        case '--expected-commit':
+        case '--release-version':
+        case '--repository': index++; break;
+      }
+    }
+    if (comparing && imageCount < 2) return true;
+  }
+  return false;
+}
+
+export function supersedingStableTag(release, stableTags) {
+  const markers = String(release.body ?? '').matchAll(/^<!-- router-superseded:(v\d+\.\d+\.\d+) -->$/gm);
+  for (const [, tag] of markers) {
+    if (stableTags.has(tag) && compareVersionTags(tag, release.tag_name) > 0) return tag;
+  }
+}
+
 function serdeJsonVersions(lock) {
   return [...lock.matchAll(/^\[\[package\]\]\r?\nname = "serde_json"\r?\nversion = "([^"\n]+)"\r?$/gm)].map(([, version]) => `v${version}`);
 }

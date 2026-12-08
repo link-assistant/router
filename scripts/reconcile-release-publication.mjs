@@ -2,8 +2,9 @@ import { pathToFileURL } from 'node:url';
 import { githubRecoveryApi, reportReleaseLine } from './release-recovery-api.mjs';
 import { dockerMirrorMissing, inspectCorePublication, runGit } from './release-recovery-probes.mjs';
 import {
-  declaredReleaseAssets, defects, hasPatchedSerdeJson, installerFix, maximumAttempts, missingUploadedAssets,
-  publicationCandidates, publishesCrateAsset, recoveryMode, releaseCommitParent, serdeJsonReleaseDefect,
+  declaredReleaseAssets, defects, hasImageIndexArgumentDefect, hasPatchedSerdeJson, installerFix, maximumAttempts,
+  missingUploadedAssets, publicationCandidates, publishesCrateAsset, recoveryMode, releaseCommitParent,
+  serdeJsonReleaseDefect, supersedingStableTag,
 } from './release-recovery-state.mjs';
 import { compareVersionTags, refreshReleasePages, stableVersionTag } from './select-stable-release.mjs';
 
@@ -49,16 +50,22 @@ export async function reconcilePublications({
         trigger.event !== 'workflow_dispatch' || !stableVersionTag.test(trigger.head_branch) ||
         !tags.has(trigger.head_branch)) return;
     if (trigger.status !== 'completed') return;
+    const sha = git(['rev-parse', `refs/tags/${trigger.head_branch}^{commit}`]);
+    if (trigger.head_sha !== sha) throw new Error(`The triggering run audited ${trigger.head_sha}, but ${trigger.head_branch} resolves to ${sha}`);
   }
 
   const readRelease = tag => api(`releases/tags/${tag}`, { allowMissing: true });
-  const listReleases = async () => (await refreshReleasePages({
+  const releaseRows = (await refreshReleasePages({
     pages: [await pages('releases')], tags, includeStaged: true, lookup: readRelease,
   })).flat();
-  const releaseRows = trigger && !Object.hasOwn(defects, trigger.head_branch)
-    ? [await readRelease(trigger.head_branch)] : await listReleases();
-  const candidates = publicationCandidates(releaseRows, tags, trigger?.head_branch);
+  const ranked = publicationCandidates(releaseRows, tags);
+  const candidates = trigger ? ranked.filter(release => release.tag_name === trigger.head_branch) : ranked;
   if (!candidates.length) return;
+  const stable = ranked.filter(release => release.prerelease === false);
+  const stableTags = new Set(stable.map(release => release.tag_name));
+  const newestStable = stable[0]?.tag_name;
+  const historical = tag => newestStable && compareVersionTags(tag, newestStable) < 0;
+  const isObsolete = release => release.prerelease === true && historical(release.tag_name);
   const receipts = (await pages(ledger)).map(parseAttempt).filter(Boolean);
   const runId = run => run?.id ?? null;
   const post = (body, method = 'POST', endpoint = ledger) => api(endpoint, { method, body: { body } });
@@ -165,56 +172,66 @@ export async function reconcilePublications({
     report(`[Recovery run ${id}](${runLink(id)})`);
   }
 
-  async function replacementFor(release, sha, description, isFixed, taggedRun, rows) {
-    const tag = release.tag_name;
-    const successor = publicationCandidates(rows, tags)
-      .find(row => row.prerelease === false && compareVersionTags(row.tag_name, tag) > 0);
-    if (successor) {
-      const successorSha = git(['rev-parse', `refs/tags/${successor.tag_name}^{commit}`]);
-      const current = isFixed(successorSha) ? await readRelease(successor.tag_name) : null;
-      if (current?.tag_name === successor.tag_name && current.draft === false && current.prerelease === false &&
-          (await inspect({ tag: successor.tag_name, release: current, version: current.tag_name.slice(1),
-            definition: git(['show', `${successorSha}:${workflow}`]) })).missing.length === 0) {
-        const marker = `<!-- router-superseded:${successor.tag_name} -->`;
-        if (!String(release.body).includes(marker)) {
-          await requireTag(successor.tag_name, successorSha);
-          await requireTag(tag, sha);
-          const note = `${marker}\n**Superseded by [${successor.tag_name}](${tagLink(successor.tag_name)})**. ${description}.`;
-          await api(`releases/${release.id}`, { method: 'PATCH', body: { body: `${note}\n\n${release.body ?? ''}` } });
-          report(`Marked [${tag}](${tagLink(tag)}) superseded by ${successor.tag_name}.`);
-        }
-        return;
-      }
+  async function recordSupersessions() {
+    const pending = candidates.filter(release => isObsolete(release) && !supersedingStableTag(release, stableTags));
+    if (!pending.length) return;
+
+    const successorSha = git(['rev-parse', `refs/tags/${newestStable}^{commit}`]);
+    const successor = await readRelease(newestStable);
+    if (successor?.tag_name !== newestStable || successor.draft !== false || successor.prerelease !== false) {
+      report(`Supersession awaits stable promotion of ${newestStable}.`);
+      return;
     }
-    return async () => {
-      // One patch from main can supersede several tags. Let it finish before
-      // consuming another changelog fragment or reserving another attempt.
-      const previousPatch = receipts.findLast(record => record.mode === 'patch');
-      if (previousPatch && await isPending(previousPatch)) {
-        const link = previousPatch.id ? ` in [run ${previousPatch.id}](${runLink(previousPatch.id)})` : '';
-        report(`Patch recovery for ${tag} is already pending for ${previousPatch.tag}${link}.`);
-        return;
+    const publication = await inspect({ tag: newestStable, release: successor, version: newestStable.slice(1),
+      definition: git(['show', `${successorSha}:${workflow}`]) });
+    if (publication.missing.length) {
+      report(`Supersession awaits complete publication of ${newestStable}: ${publication.missing.join(', ')}.`);
+      return;
+    }
+
+    await requireTag(newestStable, successorSha);
+    for (const release of pending) {
+      const tag = release.tag_name;
+      const sha = git(['rev-parse', `refs/tags/${tag}^{commit}`]);
+      if (Object.hasOwn(defects, tag) && defects[tag] !== sha) {
+        throw new Error(`Known irrecoverable tag ${tag} moved from ${defects[tag]} to ${sha}`);
       }
-      const fragments = git(['ls-tree', '--name-only', 'origin/main:changelog.d']);
-      if (!isFixed('origin/main') || !fragments.split('\n').some(name => /^\d{8}_\d{6}_.+\.md$/.test(name))) {
-        throw new Error(`${tag} at ${sha}: ${description}. The fix and a patch changelog fragment must be present on main.${taggedRun ? ` Source run ${runLink(taggedRun.id)}.` : ''}`);
-      }
-      await tryRecovery(tag, sha, 'patch', description, taggedRun,
-        () => dispatch('release.yml', 'main', { release_mode: 'recover', bump_type: 'patch', automatic_patch: 'true' }));
-    };
+      const current = await readRelease(tag);
+      if (current?.tag_name !== tag || current.draft !== false || current.prerelease !== true ||
+          supersedingStableTag(current, stableTags)) continue;
+      await requireTag(tag, sha);
+      const note = `<!-- router-superseded:${newestStable} -->\n**Superseded by [${newestStable}](${tagLink(newestStable)})**. Install that stable release.`;
+      await api(`releases/${current.id}`, { method: 'PATCH', body: { body: `${note}\n\n${current.body ?? ''}` } });
+      report(`Marked [${tag}](${tagLink(tag)}) superseded by ${newestStable}.`);
+    }
+  }
+
+  async function recoverWithPatch(tag, sha, description, isFixed, taggedRun) {
+    // Let a patch already in progress finish before consuming another fragment.
+    const previousPatch = receipts.findLast(record => record.mode === 'patch');
+    if (previousPatch && await isPending(previousPatch)) {
+      const link = previousPatch.id ? ` in [run ${previousPatch.id}](${runLink(previousPatch.id)})` : '';
+      report(`Patch recovery for ${tag} is already pending for ${previousPatch.tag}${link}.`);
+      return;
+    }
+    const fragments = git(['ls-tree', '--name-only', 'origin/main:changelog.d']);
+    if (!isFixed('origin/main') || !fragments.split('\n').some(name => /^\d{8}_\d{6}_.+\.md$/.test(name))) {
+      throw new Error(`${tag} at ${sha}: ${description}. The fix and a patch changelog fragment must be present on main.${taggedRun ? ` Source run ${runLink(taggedRun.id)}.` : ''}`);
+    }
+    await tryRecovery(tag, sha, 'patch', description, taggedRun,
+      () => dispatch('release.yml', 'main', { release_mode: 'recover', bump_type: 'patch', automatic_patch: 'true' }));
   }
 
   async function auditRelease(listRow) {
     const tag = listRow.tag_name;
     const version = tag.slice(1);
     const sha = git(['rev-parse', `refs/tags/${tag}^{commit}`]);
-    if (trigger && trigger.head_sha !== sha) throw new Error(`The triggering run audited ${trigger.head_sha}, but ${tag} resolves to ${sha}`);
     const scope = git(['ls-tree', '--name-only', sha, '--', workflow]);
     const definition = scope ? git(['show', `${sha}:${workflow}`]) : '';
     const taggedPublish = /^\s+- publish\s*$/m.test(definition) && /^  publish-integration-artifacts:\s*$/m.test(definition);
     const legacyAssets = taggedPublish ? [] : declaredReleaseAssets(tag, definition);
     if (!taggedPublish && !listRow.prerelease && !missingUploadedAssets(listRow.assets, legacyAssets).length) return null;
-    const release = trigger && !Object.hasOwn(defects, tag) ? listRow : await readRelease(tag);
+    const release = await readRelease(tag);
     if (release?.tag_name !== tag || release.draft !== false) return null;
     await requireTag(tag, sha);
     return { tag, version, sha, definition, release, taggedPublish, legacyAssets };
@@ -234,11 +251,15 @@ export async function reconcilePublications({
     const message = `${tag} at ${sha}: missing ${missing.join(', ')}${failedPrerequisite(jobs)}.${source} ${change}`;
     await reportTerminal(tag, sha, message);
     report(message);
-    failures.push(message);
+    // The historical verifier owns asset completeness for superseded stable
+    // versions. Keep the missing files visible while current delivery proceeds.
+    if (current.release.prerelease || !historical(tag)) failures.push(message);
   }
 
   async function recoverCore() {
+    await recordSupersessions();
     for (const listRow of candidates) {
+      if (isObsolete(listRow)) continue;
       const current = await auditRelease(listRow);
       audited.set(listRow.tag_name, current);
       if (!current) continue;
@@ -246,10 +267,16 @@ export async function reconcilePublications({
 
       if (Object.hasOwn(defects, tag)) {
         if (defects[tag] !== sha) throw new Error(`Known irrecoverable tag ${tag} moved from ${defects[tag]} to ${sha}`);
-        const patch = await replacementFor(release, sha, `Immutable macOS tool installer defect (fixed in \`${installerFix}\`)`,
-          ref => git(['merge-base', installerFix, ref]) === installerFix, null, releaseRows);
-        if (!patch) continue;
-        await patch();
+        await recoverWithPatch(tag, sha, `Immutable macOS tool installer defect (fixed in \`${installerFix}\`)`,
+          ref => git(['merge-base', installerFix, ref]) === installerFix);
+        return;
+      }
+
+      if (release.prerelease && hasImageIndexArgumentDefect(definition)) {
+        const [taggedRun] = await getTaggedRuns(tag, sha);
+        if (trigger && taggedRun?.id !== trigger.id) continue;
+        await recoverWithPatch(tag, sha, 'Immutable release workflow requests index comparison with fewer than two images',
+          ref => !hasImageIndexArgumentDefect(git(['show', `${ref}:${workflow}`])), taggedRun);
         return;
       }
 
@@ -260,11 +287,8 @@ export async function reconcilePublications({
         const [taggedRun] = await getTaggedRuns(tag, sha);
         if (trigger && taggedRun?.id !== trigger.id) continue;
         const source = await originalPublication(current, taggedRun);
-        const rows = trigger ? await listReleases() : releaseRows;
         const description = `${defect}${failedPrerequisite(source.jobs)}`;
-        const patch = await replacementFor(release, sha, description, ref => hasPatchedSerdeJson(readLock(ref)), source.run, rows);
-        if (!patch) continue;
-        await patch();
+        await recoverWithPatch(tag, sha, description, ref => hasPatchedSerdeJson(readLock(ref)), source.run);
         return;
       }
 
@@ -302,11 +326,8 @@ export async function reconcilePublications({
       if (legacyDockerFailure) {
         // The workflow definition comes from the immutable tag. Running it
         // again would put Docker Hub in the core release dependency chain.
-        const rows = trigger ? await listReleases() : releaseRows;
-        const patch = await replacementFor(release, sha, 'Immutable release workflow requires Docker Hub to publish core assets',
-          ref => independentDocker(git(['show', `${ref}:${workflow}`])), taggedRun, rows);
-        if (!patch) continue;
-        await patch();
+        await recoverWithPatch(tag, sha, 'Immutable release workflow requires Docker Hub to publish core assets',
+          ref => independentDocker(git(['show', `${ref}:${workflow}`])), taggedRun);
         return;
       }
       if (mode === 'exhausted' || recordsFor(tag, sha).length >= maximumAttempts) {

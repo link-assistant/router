@@ -398,6 +398,7 @@ jobs:
           rust-script --test scripts/detect-code-changes.rs
           rust-script --test scripts/check-changelog-fragment.rs
           rust-script --test scripts/check-release-provenance.rs
+          rust-script --test scripts/check-release-workflow.rs
           rust-script --test scripts/check-terminology.rs
           rust-script --test scripts/create-github-release.rs
           python3 experiments/issue-709/release-preparation.py
@@ -2103,7 +2104,6 @@ jobs:
             --release-version "${RELEASE_VERSION}" \
             --expected-commit "${RELEASE_COMMIT}" \
             --repository "${{ github.repository }}" \
-            --match-image-indexes \
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}" \
             --asset-dir published --require-complete-assets
 
@@ -2540,7 +2540,7 @@ jobs:
   reconcile-publication:
     name: Reconcile unfinished releases
     needs: [javascript, auto-release, confirm-tagged-release]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.release_mode == 'instant' || inputs.release_mode == 'recover') && needs.confirm-tagged-release.result == 'success'))))
     uses: ./.github/workflows/release-recovery.yml # zizmor: ignore[self-repository]
     permissions:
       actions: write
