@@ -23,6 +23,33 @@ test('scheduled release provenance checks GHCR and all exact package identities'
   assert.ok(!steps.some(step => step.uses?.startsWith('docker/login-action@')));
   const selection = steps.find(step => step.id === 'latest');
   assert.equal(selection.run, 'node scripts/select-stable-release.mjs --refresh-tagged-releases');
+  assert.ok(jobs['verify-release-provenance'].needs.includes('verify-github-releases'));
+  assert.match(jobs['verify-release-provenance'].if, /!cancelled\(\)/);
+  const pending = steps.find(step => step.id === 'pending');
+  assert.deepEqual(pending.env, {
+    RELEASE_VERSION: '${{ steps.latest.outputs.version }}',
+    PENDING_TAG: '${{ needs.verify-github-releases.outputs.pending_tag }}',
+  });
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-scheduled-pending-'));
+  const output = path.join(directory, 'output');
+  try {
+    for (const [pendingTag, expected] of [['v1.31.4', 'active=true\n'], ['v1.31.5', ''], ['', '']]) {
+      fs.writeFileSync(output, '');
+      const result = spawnSync('bash', ['-e', '-c', pending.run], {
+        encoding: 'utf8', timeout: 1000,
+        env: { ...process.env, RELEASE_VERSION: '1.31.4', PENDING_TAG: pendingTag,
+          GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: path.join(directory, 'summary') },
+      });
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(fs.readFileSync(output, 'utf8'), expected);
+    }
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+  for (const name of ['Download the published release assets', 'Verify checksums exactly as a consumer does',
+    'Verify the latest release matches its tag commit']) {
+    assert.equal(steps.find(step => step.name === name).if, "steps.pending.outputs.active != 'true'");
+  }
   const provenance = steps.find(step => step.name === 'Verify the latest release matches its tag commit');
   assert.match(provenance.run, /--image "ghcr\.io\//);
   assert.doesNotMatch(provenance.run, /docker\.io\//);

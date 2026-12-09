@@ -2,17 +2,20 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { isActiveRun } from './observe-scheduled-delivery.mjs';
-import { declaredReleaseAssets, missingUploadedAssets, releaseCommitParent, supersedingStableTag } from './release-recovery-state.mjs';
+import { declaredReleaseAssets, missingUploadedAssets, publishesCoreFirst, releaseCommitParent, supersedingStableTag } from './release-recovery-state.mjs';
 import { githubReleaseApi, readReleaseCreationRun, readTaggedDeliveryRuns } from './release-run-receipts.mjs';
 import { compareVersionTags, readExactRelease, readReleasePages, refreshReleasePages, selectStableRelease, stableVersionTag } from './select-stable-release.mjs';
 
 const releaseWorkflow = '.github/workflows/release.yml';
 
-export function expectedReleaseAssets(tag, run = execFileSync) {
+function readReleaseWorkflow(tag, run = execFileSync) {
   const options = { encoding: 'utf8', timeout: 15_000 };
   const path = run('git', ['ls-tree', '--name-only', tag, '--', releaseWorkflow], options).trim();
-  if (!path) return [];
-  return declaredReleaseAssets(tag, run('git', ['show', `${tag}:${releaseWorkflow}`], options));
+  return path ? run('git', ['show', `${tag}:${releaseWorkflow}`], options) : '';
+}
+
+export function expectedReleaseAssets(tag, run) {
+  return declaredReleaseAssets(tag, readReleaseWorkflow(tag, run));
 }
 
 function mergedReleaseInventory(pages, mergedTags) {
@@ -55,7 +58,10 @@ function historicalReleases({ mergedReleases, latest }, requiredAssets) {
   return { pending, incompleteAssets };
 }
 
-export function observeReleaseInventory({ pages, tags, scheduled, now, revisionFor, taggedRuns, activeCreation, requiredAssets }) {
+export function observeReleaseInventory({
+  pages, tags, scheduled, now, revisionFor, taggedRuns, activeCreation, requiredAssets,
+  coreFirst = () => false,
+}) {
   const inventory = mergedReleaseInventory(pages, tags);
   const current = inventory.tags.filter(tag => compareVersionTags(tag, inventory.latest) > 0);
   const outstanding = current.map(tag => {
@@ -79,7 +85,19 @@ export function observeReleaseInventory({ pages, tags, scheduled, now, revisionF
     }
     if (publication) outstanding.shift();
   }
-  return { outstanding, publication, ...historicalReleases(inventory, requiredAssets) };
+  const { pending, incompleteAssets } = historicalReleases(inventory, requiredAssets);
+  if (!outstanding.length && !publication && scheduled && coreFirst(inventory.latest)) {
+    const tag = inventory.latest;
+    const revision = revisionFor(tag);
+    const [tagged] = taggedRuns(tag.slice(1), revision);
+    if (tagged && isActiveRun(tagged, revision, now)) {
+      // The exact stable page exists before package and supplemental delivery.
+      // Supersession markers can be written only after its primary jobs pass.
+      return { outstanding, publication: { tag, state: 'stable', run: tagged },
+        pending: pending.filter(release => release.draft), incompleteAssets };
+    }
+  }
+  return { outstanding, publication, pending, incompleteAssets };
 }
 
 async function main(env) {
@@ -102,6 +120,7 @@ async function main(env) {
       if (run) return { run, parent };
     },
     requiredAssets: expectedReleaseAssets,
+    coreFirst: tag => publishesCoreFirst(readReleaseWorkflow(tag)),
   });
   const releaseUrl = tag => `https://github.com/${repository}/releases/tag/${tag}`;
   const runLink = run => `[run ${run.id}, attempt ${run.run_attempt}](https://github.com/${repository}/actions/runs/${run.id})`;

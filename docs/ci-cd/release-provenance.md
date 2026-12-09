@@ -57,6 +57,11 @@ verified integration assets, and Docker Hub mirrors after core finalization
 and GHCR verification. The tagged run still fails when a required
 supplemental delivery is incomplete. See the [recovery instructions](troubleshooting.md#tagged-publication-did-not-complete).
 
+A scheduled verifier can observe the stable page while its exact tagged run
+is still active. It reports pending delivery for that tag and checks the public
+assets and registries again on the next schedule. Historical stable asset
+failures remain visible during active publication.
+
 The Docker dependency-cache stage creates every declared target from the Cargo
 manifest, including custom benchmark, test and example paths. The final source
 layer copies all real targets; `.dockerignore` excludes build output and local

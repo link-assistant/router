@@ -40,6 +40,7 @@ jobs:
       contents: read
     outputs:
       observation: ${{ steps.inventory.outputs.observation }}
+      pending_tag: ${{ steps.inventory.outputs.pending_tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,8 +88,8 @@ jobs:
   # Independent re-check of the newest release: resolve the annotated tag here and
   # compare it with what the registries and the release assets actually claim.
   verify-release-provenance:
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success')
-    needs: [javascript]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (!cancelled()))
+    needs: [javascript, verify-github-releases]
     name: Latest Release Matches Its Tag Commit
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -128,8 +129,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/select-stable-release.mjs --refresh-tagged-releases
 
+      - name: Report active delivery for the selected stable tag
+        id: pending
+        env:
+          RELEASE_VERSION: ${{ steps.latest.outputs.version }}
+          PENDING_TAG: ${{ needs.verify-github-releases.outputs.pending_tag }}
+        run: |
+          if [[ "v$RELEASE_VERSION" == "$PENDING_TAG" ]]; then
+            echo 'active=true' >> "$GITHUB_OUTPUT"
+            echo "Release $PENDING_TAG is still publishing. The next schedule will verify its public assets and registries." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Download the published release assets
         id: download
+        if: steps.pending.outputs.active != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_REPOSITORY: ${{ github.repository }}
@@ -147,6 +160,7 @@ jobs:
           gh release download "$tag" --repo "$RELEASE_REPOSITORY" --dir published --clobber
 
       - name: Verify checksums exactly as a consumer does
+        if: steps.pending.outputs.active != 'true'
         shell: bash
         run: |
           cd published
@@ -161,6 +175,7 @@ jobs:
           done
 
       - name: Verify the latest release matches its tag commit
+        if: steps.pending.outputs.active != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_VERSION: ${{ steps.latest.outputs.version }}
