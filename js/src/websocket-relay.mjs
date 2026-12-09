@@ -7,6 +7,7 @@ import {CodexSocketCapacity,preludeWaitMs} from './codex-capacity.mjs';
 import {estimateRequestBudget} from './token-reservation.mjs';
 import {routeSpending} from './route-spending.mjs';
 import {spendingError} from './tokens.mjs';
+import {websocketRecordSurface} from './websocket-record.mjs';
 const guid='258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const accept = key => createHash('sha1').update(key+guid).digest('base64');
 /** Encode one complete bounded message after inspection, with a fresh client mask. */
@@ -62,7 +63,7 @@ function reject(socket,status,message) {
   socket.end(`HTTP/1.1 ${status} Error\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n${body}`);
 }
 /** Upgrade only after the exact upstream handshake; never disclose upstream credentials. */
-export async function relayWebSocket(incoming,downstream,head,{target,authorize,core,configuration=()=>core.config ?? {},maxMessageBytes=4*1024*1024,timeoutMs=15000}) {
+export async function relayWebSocket(incoming,downstream,head,{target,authorize,core,configuration=()=>core.config ?? {},maxMessageBytes=4*1024*1024,timeoutMs=15000,record=null}) {
   const key=incoming.headers['sec-websocket-key'];
   if(typeof key !== 'string' || !/^[A-Za-z0-9+/]{22}==$/.test(key) || incoming.headers['sec-websocket-version'] !== '13'){reject(downstream,400,'Invalid WebSocket handshake');return;}
   let binding;try{binding=await target();}catch(error){reject(downstream,error.status ?? 500,error.message);return;}
@@ -83,6 +84,8 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
     if(protocol && !offered.includes(protocol)){upstream.destroy();reject(downstream,502,'Upstream selected an unoffered WebSocket protocol');return;}
     downstream.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept(key)}\r\n${protocol ? `Sec-WebSocket-Protocol: ${protocol}\r\n`:''}\r\n`);
     const completed=new Set(), pendingTurns=new Map();let closed=false;
+    // Opt-in audit recording (WEBSOCKET_RECORD, issue #873); null when disabled.
+    const recording=record?.begin({surface:websocketRecordSurface(incoming.url,codexResponses),path:incoming.url ?? '/',headers:incoming.headers}) ?? null;
     const tokenId=claims.sub ?? claims.id;
     const capacity = codexResponses ? new CodexSocketCapacity() : undefined;
     let capacityTimer, pendingRelay = Promise.resolve();
@@ -95,7 +98,7 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
       pendingTurns.clear();
       for (const turn of turns) await settleTurn(turn);
     };
-    const stop=async (code,reason) => {if(closed)return;closed=true;clearTimeout(capacityTimer);downstream.end(closeFrame(code,reason));upstream.end(closeFrame(code,reason,true));await releasePending();};
+    const stop=async (code,reason) => {recording?.finish(code === 1008 ? 'router_rejected' : code === 1011 ? 'upstream_error' : 'router_closed');if(closed)return;closed=true;clearTimeout(capacityTimer);downstream.end(closeFrame(code,reason));upstream.end(closeFrame(code,reason,true));await releasePending();};
     downstream.once('close',()=>{
       clearTimeout(capacityTimer);
       void serialize(releasePending).catch(()=>{});
@@ -151,6 +154,7 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
       scheduled.unref?.();
     }
     const fromClient=new WebSocketInspector({masked:true,maxMessageBytes,onMessage:async(opcode,payload)=>{
+      if (opcode >= 8) recording?.clientFrame(opcode,payload);
       if (privacy && opcode >= 8) {
         if (opcode === 8) await stop(1000,'WebSocket closed');
         if (opcode === 9) await write(downstream,encodeWebSocketFrame(10,payload,false));
@@ -195,6 +199,7 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
       }
       const outgoing = privacy ? await privacy.protectEvent(event) : privateWebSocketPayload(opcode,payload,shareGeolocation);
       if (outgoing.length > maxMessageBytes) throw new ProtocolError('Protected WebSocket message exceeds limit',413);
+      if (opcode < 8) recording?.clientFrame(opcode,outgoing);
       if (capacity && opcode < 8) {
         await serialize(async()=>{
           clearTimeout(capacityTimer);
@@ -206,6 +211,7 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
       } else await write(upstream,encodeWebSocketFrame(opcode,outgoing));
     }});
     const fromUpstream=new WebSocketInspector({masked:false,maxMessageBytes,onMessage:async(opcode,payload)=>{
+      recording?.upstreamFrame(opcode,payload);
       if (capacity) {
         await serialize(async()=>{
           if (opcode === 9 && privacy) {await write(upstream,encodeWebSocketFrame(10,payload));return;}
@@ -249,8 +255,9 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
     const forward=(source,sink,inspector,initial,raw=true)=>{
       let pending=Promise.resolve();
       const consume=chunk=>{source.pause();pending=pending.then(async()=>{if(closed)return;await inspector.feed(chunk);if(raw && !sink.write(chunk))await new Promise(resolve=>sink.once('drain',resolve));source.resume();}).catch(()=>stop(1008,'Router rejected WebSocket message'));};
+      const disconnected=source === upstream ? 'upstream_disconnected' : 'client_disconnected';
       source.on('data',consume);
-      source.once('end',()=>{pending=pending.then(async()=>{
+      source.once('end',()=>{recording?.end(disconnected);pending=pending.then(async()=>{
         if (capacity && source === upstream) await serialize(async()=>{
           clearTimeout(capacityTimer);
           capacityTimer = undefined;
@@ -258,8 +265,8 @@ export async function relayWebSocket(incoming,downstream,head,{target,authorize,
         });
         sink.end();
       }).catch(()=>stop(1011,'WebSocket peer disconnected'));});
-      source.once('error',()=>stop(1011,'WebSocket peer disconnected'));
-      source.once('close',()=>{if(!source.readableEnded)void pending.then(()=>sink.destroy());});
+      source.once('error',()=>{recording?.end(disconnected);void stop(1011,'WebSocket peer disconnected');});
+      source.once('close',()=>{recording?.end(disconnected);void pending.then(()=>recording?.finish());if(!source.readableEnded)void pending.then(()=>sink.destroy());});
       if(initial.length)consume(initial);
     };
     forward(downstream,upstream,fromClient,head,false);forward(upstream,downstream,fromUpstream,upstreamHead,!privacy && !capacity);

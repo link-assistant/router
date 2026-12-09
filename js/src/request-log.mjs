@@ -11,7 +11,7 @@ const context=new AsyncLocalStorage();
 const errorName=name=>/^error-\d{20}-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.json$/i.test(name);
 const keyName=name=>name.replace(/([a-z0-9])([A-Z])/g,'$1_$2').replace(/[^a-z0-9]+/gi,'_').toLowerCase();
 const secretName=name=>/^(?:authorization|proxy_authorization|x_api_key|api_key|key|cookie|set_cookie|access_token|refresh_token|oauth_token|auth_token|security_token|x_auth_token|x_goog_api_key|x_amz_security_token|token|password|secret|client_secret|private_key)$/.test(keyName(name)) || /_(?:password|secret|token|api_key)$/.test(keyName(name));
-const secretValue=value=>/^bearer /i.test(value.trim()) || /(?:sk-ant-|la_sk_|at-|la_admin_)/.test(value) || /^eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}$/.test(value.trim());
+const secretValue=value=>/^bearer /i.test(value.trim()) || /(?:sk-ant-|la_sk_|la_rc_|at-|la_admin_)/.test(value) || /^eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}$/.test(value.trim());
 const mask=value=>{const text=String(value).trim(),bearer=/^(Bearer )(.*)$/i.exec(text),parts=[...(bearer?.[2] ?? text)],masked=parts.length<12?'[REDACTED]':parts.slice(0,3).join('')+'*'.repeat(parts.length-6)+parts.slice(-3).join('');return (bearer?.[1] ?? '')+masked;};
 export function logRedact(value) {
   if(Array.isArray(value))return value.map(logRedact);

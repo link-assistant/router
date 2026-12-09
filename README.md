@@ -965,6 +965,11 @@ Every flag listed in `--help` has an env-var alias and can be configured from
 | `--request-log` / `REQUEST_LOG` | `$DATA_DIR/requests` | No | Root directory for redacted per-token JSONL exchange logs, tied together by `correlation_id` |
 | `--request-log-max-bytes` / `REQUEST_LOG_MAX_BYTES` | `104857600` (100 MiB) | No | Per-token request-log size bound; each token independently discards its oldest complete records first. The store's total is this bound times the number of tokens with recorded traffic — cap that with the row below |
 | `--request-log-max-total-bytes` / `REQUEST_LOG_MAX_TOTAL_BYTES` | `4294967296` (4 GiB) | No | Bound across the whole request store; the least recently written token directories are removed first. `0` disables the total cap |
+| `WEBSOCKET_RECORD` | off | No | Opt in to durable audit recordings of relayed Responses WebSocket, Codex Remote Control and native WebSocket sessions (`1`/`true`/`yes`/`on`). Nothing is written while it is unset |
+| `WEBSOCKET_RECORD_DIR` | `$DATA_DIR/websocket-records` | No | Directory for WebSocket session recordings; a relative path is resolved under `$DATA_DIR`. Point it (or `DATA_DIR`) at the persistent volume |
+| `WEBSOCKET_RECORD_MAX_MESSAGE_BYTES` | `1048576` (1 MiB) | No | Largest stored frame content; longer frames are truncated after redaction and marked `truncated` |
+| `WEBSOCKET_RECORD_MAX_SESSION_BYTES` | `33554432` (32 MiB) | No | Bound per recorded session; later frames are counted in `omitted_messages` instead of stored |
+| `WEBSOCKET_RECORD_MAX_TOTAL_BYTES` | `1073741824` (1 GiB) | No | Bound across all recordings, including those left by earlier runs; new sessions are not recorded once it is reached |
 | `--max-proxy-request-bytes` / `MAX_PROXY_REQUEST_BYTES` | `67108864` (64 MiB) | No | Deliberate proxy request-body ceiling; independent of request-log capture and returns HTTP 413 when exceeded. Native Anthropic Files and Skills multipart uploads are bounded and spooled to temporary disk before relay; set this to `524288000` to permit Claude's full 500 MiB upload maximum, with matching free disk space |
 | `CONVERSATION_RECORD` | (disabled) | No | Record complete client exchanges to this file as links notation — ordered streamed events, thinking blocks, signatures, tool calls and results — with credentials redacted at record time, so a recording is safe to commit next to the tests that use it |
 | `CONVERSATION_REPLAY` | (disabled) | No | Answer from a recording instead of a provider. Turns are served in order and a request that does not match the recorded one for that turn fails the replay, naming the turn and the difference. Needs no credential and makes no upstream call; an unreadable recording aborts startup rather than reaching a provider |
@@ -1844,6 +1849,24 @@ recorded traffic. `REQUEST_LOG_MAX_TOTAL_BYTES` bounds the store as a whole,
 removing the least recently written token directories first, so a deployment
 that has issued many short-lived tokens cannot grow past what the operator
 budgeted for the partition.
+
+WebSocket traffic is not part of those request files. To audit remote Codex
+sessions, set `WEBSOCKET_RECORD=true`: every relayed Responses WebSocket,
+Codex Remote Control (`/wham/remote/control/...`) and native WebSocket session
+is then written to its own `<WEBSOCKET_RECORD_DIR>/<timestamp>-<id>.lino` file
+with owner-only permissions. A `session` line holds the surface, redacted path
+and headers, and the active limits. Each relayed frame becomes a `message`
+line with its direction (`client_to_upstream` or `upstream_to_client`), kind,
+size, event type and content. Text content goes through the same redaction as
+request logs, including `la_rc_` Remote Control continuation tokens, before it
+is truncated to `WEBSOCKET_RECORD_MAX_MESSAGE_BYTES`. Ping and pong payloads
+and close reasons are never stored; only their kind, size and close code are.
+A final `end` line states `outcome: complete` when the session closed with no
+response pending, or `outcome: incomplete` with the `reason` (for example
+`upstream_disconnected` or `client_disconnected`) and the number of
+`pending_responses` when a disconnect came before the final frame. Recording
+never blocks or fails a relay: when the session or total budget is spent,
+frames are counted as omitted or the session is not recorded.
 
 Consumed local error responses are recorded as `client_response_body` too,
 including authentication, permission, and automatic-routing denials. Such

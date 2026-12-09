@@ -15,6 +15,7 @@ import { spendingError } from './tokens.mjs';
 import {requestErrorAction,retryableStatus} from './accounts.mjs';
 import {managementOperation} from './http-management.mjs';
 import {relayWebSocket} from './websocket-relay.mjs';
+import {createWebSocketRecorder} from './websocket-record.mjs';
 import {RetryWindow,retryCodexCapacity} from './codex-capacity.mjs';
 import {UsageTracker} from './usage.mjs';
 import {activityResponse} from './activitypub.mjs';
@@ -128,6 +129,8 @@ export function createNativeRouter(options = {}) {
   const peers=new WeakMap();
   const requestLog=options.requestLog ?? core.requestLog ?? (core.config?.data_dir ? new NativeRequestLog({config:core.config,env:options.env ?? core.env ?? {},clock}):null);
   if(requestLog && !core.requestLog)core.requestLog=requestLog;
+  // Opt-in durable WebSocket session recording (WEBSOCKET_RECORD, issue #873).
+  const websocketRecorder=options.websocketRecorder !== undefined ? options.websocketRecorder : createWebSocketRecorder({env:options.env ?? core.env ?? process.env,dataDir:core.config?.data_dir});
   const upstreamFetch=requestLog ? requestLog.fetch(suppliedFetch):suppliedFetch;
   const listenerKind=options.listenerKind ?? (core.config?.inference_only ? 'inference-only':'combined');
   let githubConfig;
@@ -567,7 +570,7 @@ export function createNativeRouter(options = {}) {
     return response;
   }
   const router = {
-    core, responseStore, requestLog, fetch: dispatch, get address() { return server?.address(); },
+    core, responseStore, requestLog, websocketRecorder, fetch: dispatch, get address() { return server?.address(); },
     async listen({ host = configuration().host ?? '127.0.0.1', port = configuration().port ?? 3000 } = {}) {
       if (server) throw new Error('Router is already listening');
       core.emergency?.checkListeners([host]);
@@ -610,7 +613,7 @@ export function createNativeRouter(options = {}) {
           const policy = await privacy.protect(request,bearer(headers) ?? headers.get('x-goog-api-key'),maxBodyBytes,true);
           return {...await nativeService.websocketTarget(policy.request),privacy:policy};
         };
-        relayWebSocket(incoming,socket,head,{target,authorize:model=>authorize(request,false,model),core,configuration,maxMessageBytes:maxBodyBytes,timeoutMs:Math.min(timeoutMs,15000)}).catch(()=>socket.destroy());
+        relayWebSocket(incoming,socket,head,{target,authorize:model=>authorize(request,false,model),core,configuration,maxMessageBytes:maxBodyBytes,timeoutMs:Math.min(timeoutMs,15000),record:websocketRecorder}).catch(()=>socket.destroy());
       });
       try { await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, host, () => { server.off('error', reject); resolve(); }); }); }
       catch (error) { server = undefined; throw error; }
@@ -650,5 +653,6 @@ export function createNativeRouter(options = {}) {
 export async function startNativeServer(options = {}) {
   const core = options.core ?? await (await import('./core.mjs')).createRouterCore(options);
   const router = createNativeRouter({ ...options, core });
+  if (router.websocketRecorder) process.stderr.write(`${router.websocketRecorder.announcement()}\n`);
   return router.listen({ host: options.host, port: options.port });
 }
