@@ -60,7 +60,7 @@ fn main() {
         "publish-crate:",
         "publish-python:",
         "needs.publish-npm.result == 'success'",
-        "needs.publish-python.result == 'success'",
+        ".\"publish-python\"] | all(.result == \"success\")",
         "--source-ref \"refs/tags/v${RELEASE_VERSION}\"",
         "--source-digest \"${RELEASE_COMMIT}\"",
         "actions/workflows/release.yml/dispatches",

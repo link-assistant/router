@@ -175,7 +175,7 @@ class PythonDistributionSelection(unittest.TestCase):
 class Workflow(unittest.TestCase):
     def test_npm_job_runs_the_preflight_before_publishing(self):
         workflow = (ROOT / '.github/workflows/release.yml').read_text()
-        job = workflow.split('  publish-npm:', 1)[1].split('  publish-python:', 1)[0]
+        job = workflow.split('\n  publish-npm:\n', 1)[1].split('\n  publish-python:\n', 1)[0]
         preflight = job.index('--publish-preflight')
         self.assertLess(job.index('--probe'), preflight)
         self.assertLess(preflight, job.index('npm publish "link-assistant-router-'))
@@ -183,16 +183,16 @@ class Workflow(unittest.TestCase):
         self.assertNotIn('NPM_TOKEN', job)
         self.assertNotIn('NODE_AUTH_TOKEN', job)
 
-    def test_finalize_publishes_the_crate_of_the_requested_release(self):
+    def test_crate_publisher_verifies_the_archive_of_the_requested_release(self):
         workflow = (ROOT / '.github/workflows/release.yml').read_text()
-        job = workflow.split('  finalize-release:', 1)[1].split('  changelog-pr:', 1)[0]
+        job = workflow.split('\n  publish-crate:\n', 1)[1].split('\n  finalize-release:\n', 1)[0]
         crate_checkout = job.split('      - name: Setup Rust', 1)[0]
         self.assertIn('ref: ${{ needs.resolve-release-source.outputs.sha }}', crate_checkout)
         self.assertIn('needs.release-javascript.result', job)
         self.assertNotIn('ref: ${{ github.sha }}', crate_checkout)
         # Current policy supplies the archive probe from a separate checkout.
         # The crate itself must still be packaged from the immutable tag.
-        policy_checkout = job.index('      - name: Check out channel policy')
+        policy_checkout = job.index('      - name: Check out crate verification tooling from the workflow commit')
         archive_probe = job.index('      - name: Check for an already delivered identical crate')
         verify_archive = job.index('      - name: Verify the local Cargo archive before publishing')
         publish_crate = job.index('run: rust-script scripts/publish-crate.rs')
@@ -202,7 +202,10 @@ class Workflow(unittest.TestCase):
         self.assertLess(archive_probe, verify_archive)
         self.assertLess(verify_archive, publish_crate)
         self.assertLess(publish_crate, require_archive)
-        self.assertLess(require_archive, job.index('gh release edit'))
+        self.assertLess(require_archive, job.index('      - name: Attach the verified crate archive'))
+        final = workflow.split('\n  finalize-release:\n', 1)[1].split('\n  publish-dockerhub:\n', 1)[0]
+        self.assertIn("needs.publish-crate.result == 'success'", final)
+        self.assertIn('gh release edit', final)
         source = workflow.split('  resolve-release-source:', 1)[1].split('  release-javascript:', 1)[0]
         self.assertIn('inputs.release_mode == \'retry-registries\'', source)
         self.assertIn('needs.prepare-registry-retry.outputs.release-version', source)
