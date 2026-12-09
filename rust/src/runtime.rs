@@ -491,6 +491,18 @@ async fn run_server(
         document.watch();
         state.request_log.install_runtime_config(document);
     }
+    // Opt-in and announced like CONVERSATION_RECORD: remote Codex WebSocket
+    // sessions bypass the HTTP recording layer, so they get their own
+    // recorder on the persistent volume (issue #873).
+    if let Some(recorder) =
+        link_assistant_router::websocket_record::Recorder::from_env(&config.data_dir)
+            .map_err(|error| -> AnyError { error.into() })?
+    {
+        tracing::info!("{}", recorder.announcement());
+        state
+            .request_log
+            .install_websocket_recorder(Arc::new(recorder));
+    }
     let (catalog_refresh, source_refresh) = tokio::join!(
         link_assistant_router::model_catalog::refresh_catalogs_from_startup(
             state.client.clone(),

@@ -244,6 +244,20 @@ pub(super) async fn run(
         .await;
         return;
     }
+    // Recording starts once the upstream accepted the first event: a session
+    // rejected before that relayed nothing to audit (issue #873).
+    let mut record = state.request_log.websocket_recorder().and_then(|recorder| {
+        recorder
+            .prepare(
+                crate::websocket_record::Surface::ResponsesWebSocket,
+                path,
+                &headers,
+            )
+            .begin()
+    });
+    if let Some(record) = &mut record {
+        record.client(&tungstenite::Message::Text(first_text.clone()));
+    }
 
     let mut named_streams = HashSet::new();
     if let Some(lane) = first_lane.clone() {
@@ -275,6 +289,7 @@ pub(super) async fn run(
         upstream,
         privacy,
         capacity,
+        record,
     )
     .await;
 }

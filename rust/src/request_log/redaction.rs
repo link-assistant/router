@@ -210,6 +210,7 @@ fn is_secret_value(value: &str) -> bool {
             crate::token::TOKEN_PREFIX,
             crate::token::CODEX_TOKEN_PREFIX,
             crate::admin::ADMIN_TOKEN_PREFIX,
+            crate::codex_remote_control::CONTINUATION_PREFIX,
         ]
         .iter()
         .any(|prefix| value.contains(prefix))

@@ -952,4 +952,5 @@ mod tests {
     include!("native_service_tests_relay.rs");
     include!("native_service_tests_codex_apps.rs");
     include!("native_service_tests_codex_accounts.rs");
+    include!("native_service_tests_record.rs");
 }
