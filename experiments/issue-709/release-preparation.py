@@ -38,7 +38,7 @@ state = root / "release.json"
 if args == post:
     payload = json.load(sys.stdin)
     assert payload["tag_name"] == tag, payload
-    assert payload["prerelease"] is True, payload
+    assert payload["prerelease"] is (not config.get("exact_release", False)), payload
     assert payload["make_latest"] == "false", payload
     failure = config.get("post_error")
     if failure or state.exists():
@@ -76,10 +76,11 @@ class ReleasePreparation(unittest.TestCase):
 
     def prepare(self):
         (self.directory / "config.json").write_text(json.dumps(self.config))
+        mode = "--exact-release" if self.config.get("exact_release") else "--prerelease"
         return subprocess.run(
             [RUST_SCRIPT, str(ROOT / "scripts/create-github-release.rs"),
              "--release-version", "1.18.1", "--repository", "fixture/router",
-             "--prerelease", "true", "--tag-prefix", self.config.get("tag_prefix", "v")],
+             mode, "true", "--tag-prefix", self.config.get("tag_prefix", "v")],
             cwd=self.directory, env=self.environment, capture_output=True, text=True,
             check=False,
         )
@@ -107,6 +108,17 @@ class ReleasePreparation(unittest.TestCase):
         result = self.prepare()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(state.read_bytes(), before)
+
+    def test_exact_publication_creates_a_stable_page_without_moving_latest_or_backfilling(self):
+        self.config["exact_release"] = True
+        result = self.prepare()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        release = json.loads((self.directory / "release.json").read_text())
+        self.assertFalse(release["prerelease"])
+        self.assertEqual(release["make_latest"], "false")
+        self.assertIn("https://www.npmjs.com/package/@link-assistant/router/v/1.18.1", release["body"])
+        self.assertIn("https://pypi.org/project/link-assistant-router/1.18.1/", release["body"])
+        self.assertEqual(self.calls(), [["api", "repos/fixture/router/releases", "-X", "POST", "--input", "-"]])
 
     def test_custom_tag_prefix_is_preserved_and_encoded_for_lookup(self):
         self.config["tag_prefix"] = "release/v#%"
