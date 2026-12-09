@@ -211,6 +211,17 @@ test('stable page creation and channel finalization verify the exact version', (
   }
 });
 
+test('PyPI checks publication credentials only when verified distributions still need delivery', () => {
+  const { jobs } = release;
+  assert.ok(jobs['publish-integration-artifacts'].steps.every(step => !step.run?.includes('release-preflight.mjs PyPI')));
+  const { steps } = jobs['publish-python'];
+  const preflight = steps.find(step => step.run === 'node scripts/release-preflight.mjs PyPI');
+  const publisher = steps.find(step => step.uses?.startsWith('pypa/gh-action-pypi-publish@'));
+  assert.ok(steps.findIndex(step => step.id === 'registry') < steps.indexOf(preflight));
+  assert.ok(steps.indexOf(preflight) < steps.indexOf(publisher));
+  assert.equal(preflight.if, publisher.if);
+});
+
 test('release summary reports an abandoned matrix prerequisite and preserves normal pull request reporting', { timeout: 20_000 }, () => {
   const command = release.jobs['pipeline-summary'].steps[0].run;
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-summary-'));

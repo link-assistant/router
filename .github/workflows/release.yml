@@ -1927,8 +1927,6 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ needs.resolve-release-source.outputs.sha }}
-      - name: Check PyPI publishing access
-        run: node scripts/release-preflight.mjs PyPI
       - name: Check for finished assets from an earlier attempt
         id: assets
         env:
@@ -2337,6 +2335,9 @@ jobs:
       - name: Check delivered Python distributions and stage only missing files
         id: registry
         run: python3 scripts/registry-distributions.py python --version "$RELEASE_VERSION" --assets dist --probe --stage-missing dist-publish >> "$GITHUB_OUTPUT"
+      - name: Check PyPI publishing access
+        if: steps.registry.outputs.present != 'true'
+        run: node scripts/release-preflight.mjs PyPI
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
         if: steps.registry.outputs.present != 'true'
         with:
