@@ -2230,12 +2230,12 @@ jobs:
       artifact-metadata: write
     env:
       RELEASE_VERSION: ${{ needs.create-github-release.outputs.release-version || needs.prepare-registry-retry.outputs.release-version }}
-      RELEASE_COMMIT: ${{ needs.create-github-release.outputs.release-commit || needs.prepare-registry-retry.outputs.release-commit }}
+      RELEASE_COMMIT: ${{ needs.resolve-release-source.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: ${{ needs.create-github-release.outputs.release-commit || github.sha }}
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '26.13.1'
@@ -2247,11 +2247,18 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/release-asset-state.mjs npm
+      - name: Check out the audited npm package source
+        if: steps.assets.outputs.needs_build == 'true' && needs.create-github-release.result == 'success'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.resolve-release-source.outputs.sha }}
+          path: .router-package-source
+          persist-credentials: false
       - name: Pack and check the exact tagged npm distribution
         if: steps.assets.outputs.needs_build == 'true' && needs.create-github-release.result == 'success'
         run: |
-          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
-          npm pack ./js --pack-destination .
+          test "$(git -C .router-package-source rev-parse HEAD)" = "$RELEASE_COMMIT"
+          npm pack ./.router-package-source/js --pack-destination .
           python3 scripts/npm_tarball.py "link-assistant-router-${RELEASE_VERSION}.tgz"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
         if: steps.assets.outputs.needs_build == 'true' && needs.create-github-release.result == 'success'

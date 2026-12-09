@@ -53,3 +53,23 @@ test('scoped mutation triggers preserve schedules and dispatch while selecting t
       .some(error => error.includes('reviewed PR activities/paths')));
   }
 });
+
+test('npm packaging and Docker Hub preserve exact-source and delivery checks', () => {
+  const sources = readWorkflowSources();
+  const release = parse(sources['release.yml']);
+  const npmSource = release.jobs['publish-npm'].steps.find(step => step.with?.path === '.router-package-source');
+  npmSource.with.ref = 'main';
+  assert.ok(auditManualDevelopment({ ...sources, 'release.yml': stringify(release) })
+    .includes('release.yml/publish-npm: checkout source lacks an exact-SHA JavaScript gate'));
+
+  for (const change of [
+    job => { job['continue-on-error'] = true; },
+    job => { job.steps.at(-1).run = 'true'; },
+    job => { job.steps.pop(); },
+  ]) {
+    const mirror = parse(sources['release-dockerhub.yml']);
+    change(mirror.jobs.mirror);
+    assert.ok(auditManualDevelopment({ ...sources, 'release-dockerhub.yml': stringify(mirror) })
+      .includes('release-dockerhub.yml: reviewed release helper boundary changed'));
+  }
+});
