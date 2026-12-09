@@ -1,6 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { githubRecoveryApi, reportReleaseLine } from './release-recovery-api.mjs';
-import { dockerMirrorMissing, inspectCorePublication, inspectPriorityPublication, runGit } from './release-recovery-probes.mjs';
+import { dockerMirrorMissing, imagePlatforms, inspectCorePublication, inspectPriorityPublication, runGit } from './release-recovery-probes.mjs';
 import {
   declaredReleaseAssets, defects, finalJob, hasImageIndexArgumentDefect, hasPatchedSerdeJson, installerFix, maximumAttempts,
   missingUploadedAssets, publicationCandidates, publishesCoreFirst, publishesCrateAsset, recoveryMode, releaseCommitParent,
@@ -35,7 +35,7 @@ function failedPrerequisite(jobs) {
 export async function reconcilePublications({
   service, repository, server, ownRun, exactRun,
   git = runGit, inspectCore = inspectCorePublication, inspectDocker = dockerMirrorMissing,
-  inspectPriority = inspectPriorityPublication,
+  inspectPriority = inspectPriorityPublication, inspectImage = imagePlatforms,
   report = reportReleaseLine, now = Date.now,
 }) {
   const { api, pages, requireTag } = service;
@@ -89,6 +89,14 @@ export async function reconcilePublications({
 
   async function getJobs(run) {
     return sourceJobs(await pages(`actions/runs/${run.id}/jobs?filter=latest`, 'jobs'), run);
+  }
+
+  async function hasTaggedReceipts(tag, sha, names, { completedRun = false } = {}) {
+    const [run] = await getTaggedRuns(tag, sha);
+    if (!run || (completedRun && run.status !== 'completed')) return false;
+    const jobs = await getJobs(run);
+    return names.every(name => jobs.some(job =>
+      job.name === name && job.status === 'completed' && job.conclusion === 'success'));
   }
 
   async function originalPublication({ version, sha }, taggedRun) {
@@ -175,7 +183,8 @@ export async function reconcilePublications({
   }
 
   async function recordSupersessions() {
-    const pending = candidates.filter(release => isObsolete(release) && !supersedingStableTag(release, stableTags));
+    const scope = trigger?.head_branch === newestStable ? ranked : candidates;
+    const pending = scope.filter(release => isObsolete(release) && !supersedingStableTag(release, stableTags));
     if (!pending.length) return;
 
     const successorSha = git(['rev-parse', `refs/tags/${newestStable}^{commit}`]);
@@ -188,9 +197,7 @@ export async function reconcilePublications({
     const definition = git(['show', `${successorSha}:${workflow}`]);
     let missing;
     if (publishesCoreFirst(definition)) {
-      const [run] = await getTaggedRuns(newestStable, successorSha);
-      const jobs = run ? await getJobs(run) : [];
-      if (!jobs.some(job => job.name === finalJob && job.status === 'completed' && job.conclusion === 'success')) {
+      if (!await hasTaggedReceipts(newestStable, successorSha, [finalJob])) {
         report(`Supersession awaits successful registry finalization of ${newestStable}.`);
         return;
       }
@@ -387,17 +394,23 @@ export async function reconcilePublications({
   }
 
   async function recoverDockerMirror() {
-    const stable = candidates.filter(release => release.prerelease === false);
     for (const listRow of stable) {
       const tag = listRow.tag_name;
       try {
         const current = audited.has(tag) ? audited.get(tag) : await auditRelease(listRow);
         if (!current?.taggedPublish || current.release.prerelease !== false) continue;
-        const { sha, version } = current;
-        const candidate = await inspect(current);
-        if (candidate.missing.length) continue;
-        const { ghcr } = candidate;
-        const latest = tag === stable[0].tag_name;
+        const { sha, version, definition } = current;
+        let ghcr;
+        if (publishesCoreFirst(definition)) {
+          if (!await hasTaggedReceipts(tag, sha, [finalJob, 'Publish Multi-Platform Docker Manifests'], { completedRun: true })) continue;
+          ghcr = await inspectImage(`ghcr.io/${repository.toLowerCase()}:${version}`);
+        } else {
+          const publication = await inspect(current);
+          if (publication.missing.length) continue;
+          ghcr = publication.ghcr;
+        }
+        if (!ghcr) continue;
+        const latest = tag === newestStable;
         if (!await inspectDocker(dockerImage, version, ghcr, latest)) continue;
         await tryRecovery(tag, sha, 'docker', `Docker Hub ${dockerImage}:${version}${latest ? ' or latest' : ''} is pending`, null,
           () => dispatch('release-dockerhub.yml', 'main', { version, sha }));

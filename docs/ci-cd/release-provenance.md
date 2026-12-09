@@ -54,8 +54,9 @@ Each successful binary job attaches its attested archive, checksum and SBOM.
 GHCR uses two architecture-specific job outputs to carry attested digests
 and verifies the exact image before advancing `latest`. PyPI uses the
 verified integration assets, and Docker Hub mirrors after core finalization
-and GHCR verification. The tagged run still fails when a required
-supplemental delivery is incomplete. See the [recovery instructions](troubleshooting.md#tagged-publication-did-not-complete).
+and GHCR verification. Scheduled Docker Hub recovery uses those same receipts
+when binary or PyPI delivery is incomplete. The tagged run still fails when a
+required supplemental delivery is incomplete. See the [recovery instructions](troubleshooting.md#tagged-publication-did-not-complete).
 
 A scheduled verifier can observe the stable page while its exact tagged run
 is still active. It reports pending delivery for that tag and checks the public

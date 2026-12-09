@@ -62,7 +62,7 @@ const run = {
 const job = (name, conclusion) => ({ name, conclusion, status: 'completed', head_sha: sha, run_id: run.id });
 const noAssets = { missing: ['GitHub assets', 'npm', 'stable GitHub promotion'], assetsComplete: false };
 
-function fixture({ releases = [staged], listed = releases, jobs = [], tagged = run, candidate = noAssets, requireTag, inspectCore, inspectDocker, inspectPriority,
+function fixture({ releases = [staged], listed = releases, jobs = [], tagged = run, candidate = noAssets, requireTag, inspectCore, inspectDocker, inspectPriority, inspectImage,
   mainHasIndependentDocker = false, mainFragments = '20261207_000000_fixed.md', mainLock = '',
   locks = {}, revisions = {}, workflows = {}, creation = {} } = {}) {
   const actions = [];
@@ -118,7 +118,7 @@ function fixture({ releases = [staged], listed = releases, jobs = [], tagged = r
     actions, receipts, summaries,
     reconcile: exactRun => reconcilePublications({
       repository, server: 'https://github.com', ownRun: '99', exactRun, git,
-      inspectCore: inspectCore ?? (async () => candidate), inspectDocker, inspectPriority,
+      inspectCore: inspectCore ?? (async () => candidate), inspectDocker, inspectPriority, inspectImage,
       now: () => 1_000_000, report: line => summaries.push(line),
       service: {
         api, requireTag: requireTag ?? (async () => {}),
@@ -338,7 +338,7 @@ test('a stable core receipt supersedes prereleases while supplemental assets are
   const newer = { ...staged, tag_name: 'v1.31.4', id: 9, prerelease: false };
   const candidate = { missing: ['Darwin binary', 'GHCR'], assetsComplete: false };
   const finalization = job('Publish complete stable release', 'success');
-  const harness = fixture({
+  const options = {
     releases: [staged, newer],
     tagged: { ...run, head_branch: newer.tag_name },
     jobs: [finalization],
@@ -349,9 +349,12 @@ test('a stable core receipt supersedes prereleases while supplemental assets are
       assert.equal(version, '1.31.4');
       return [];
     },
-  });
-  await harness.reconcile();
-  assert.deepEqual(harness.actions.map(row => row.endpoint), ['releases/8', 'actions/runs/42/rerun-failed-jobs']);
+  };
+  for (const exactRun of [undefined, '42']) {
+    const harness = fixture(options);
+    await harness.reconcile(exactRun);
+    assert.deepEqual(harness.actions.map(row => row.endpoint), ['releases/8', 'actions/runs/42/rerun-failed-jobs']);
+  }
 });
 
 test('a pending patch covers other interrupted tags even after its changelog fragment is consumed', async () => {
@@ -479,6 +482,45 @@ test('an unavailable Docker Hub leaves the verified core untouched', async () =>
   assert.deepEqual(harness.actions, []);
   assert.match(harness.summaries.join('\n'), /No eligible incomplete core release/);
   assert.match(harness.summaries.join('\n'), /Docker Hub mirror failed\/pending independently/);
+});
+
+test('Docker Hub recovery waits for finalized core and GHCR, even when other supplemental delivery failed', async () => {
+  const ghcr = [['amd64', `sha256:${'a'.repeat(64)}`], ['arm64', `sha256:${'b'.repeat(64)}`]];
+  const options = {
+    releases: [{ ...staged, prerelease: false }],
+    tagged: { ...run, run_attempt: 4 },
+    workflows: { [sha]: taggedDefinition + '  publish-crate:\n' },
+    candidate: { missing: ['Darwin binary', 'PyPI'], assetsComplete: false },
+    inspectImage: reference => {
+      assert.equal(reference, 'ghcr.io/link-assistant/router:1.31.2');
+      return ghcr;
+    },
+  };
+  const receipts = [job('Publish complete stable release', 'success'), job('Publish Multi-Platform Docker Manifests', 'success')];
+  for (const jobs of [[receipts[0]], [receipts[1]]]) {
+    const harness = fixture({ ...options, jobs, inspectDocker: () => assert.fail('requires both publication receipts') });
+    await assert.rejects(harness.reconcile(), /Automatic attempts exhausted/);
+    assert.deepEqual(harness.actions, []);
+  }
+  const active = fixture({ ...options, jobs: receipts, tagged: { ...run, status: 'in_progress' },
+    inspectDocker: () => assert.fail('the tag can still run its original mirror'),
+  });
+  await active.reconcile();
+  assert.deepEqual(active.actions, []);
+
+  for (const inspectCore of [undefined, () => { throw new Error('PyPI returned HTTP 503'); }]) {
+    const ready = fixture({ ...options, jobs: receipts, inspectCore, inspectDocker: async (_image, version, platforms, latest) => {
+      assert.equal(version, '1.31.2');
+      assert.deepEqual(platforms, ghcr);
+      assert.equal(latest, true);
+      return true;
+    } });
+    await assert.rejects(ready.reconcile(), inspectCore ? /PyPI returned HTTP 503/ : /Automatic attempts exhausted/);
+    assert.deepEqual(ready.actions, [{
+      endpoint: 'actions/workflows/release-dockerhub.yml/dispatches', method: 'POST',
+      body: { ref: 'main', return_run_details: true, inputs: { version: '1.31.2', sha } },
+    }]);
+  }
 });
 
 test('parent confirmation keeps watching the exact receipt through a failed attempt and subsequent finalization', async () => {
