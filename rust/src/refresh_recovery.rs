@@ -28,7 +28,7 @@
 use std::sync::Arc;
 
 use super::{REFRESH_SKEW_MS, RefreshError, refresh_at};
-use crate::credential_store::{CredentialStore, has_newer_refresh_link, is_same_link};
+use crate::credential_store::{Commit, CredentialStore, has_newer_refresh_link, is_same_link};
 use crate::subscription::{SubscriptionProvider, SubscriptionToken};
 use crate::vendor_cli_refresh::VendorCli;
 
@@ -44,6 +44,12 @@ pub(super) enum RecoveryRung {
     /// Every direct exchange was rejected; the vendor's own client rotated the
     /// chain and we adopted what it wrote.
     VendorCliRotation,
+    /// The router may not spend this refresh token; the vendor's own client
+    /// refreshed the credential and we adopted what it wrote.
+    VendorRefresh,
+    /// Our exchange succeeded, but another client committed a different link
+    /// first; that link was adopted instead of being overwritten.
+    SupersededRotation,
 }
 
 impl RecoveryRung {
@@ -61,13 +67,27 @@ impl RecoveryRung {
                 "every direct exchange was rejected; the vendor client rotated the chain and its \
                  credential was adopted"
             }
+            Self::VendorRefresh => {
+                "the router does not spend this refresh token; the vendor client refreshed the \
+                 credential and it was adopted"
+            }
+            Self::SupersededRotation => {
+                "another client committed a newer credential during the exchange; it was adopted \
+                 instead of being overwritten"
+            }
         }
     }
 
     /// Whether this rung represents recovery from a failure worth reporting at
     /// `info`, as opposed to an ordinary refresh.
     pub(super) const fn is_recovery(self) -> bool {
-        matches!(self, Self::AdoptedRotatedLink | Self::VendorCliRotation)
+        matches!(
+            self,
+            Self::AdoptedRotatedLink
+                | Self::VendorCliRotation
+                | Self::VendorRefresh
+                | Self::SupersededRotation
+        )
     }
 }
 
@@ -217,23 +237,103 @@ async fn acquire_lock(
 /// chain would install the stale access token rather than the credential the
 /// catalog actually accepted. A failed write rejects the transaction so no
 /// refreshed value can escape into memory without a durable replacement.
+///
+/// The write is a compare-and-swap against `baseline`, the link this exchange
+/// started from. When another client (such as a stock Codex sharing the file)
+/// committed a different link meanwhile, that link is returned and left in
+/// place rather than overwritten (issue #874).
 fn persist_rotation(
     store: &Arc<dyn CredentialStore>,
     baseline: &SubscriptionToken,
     fresh: &SubscriptionToken,
     provider: SubscriptionProvider,
-) -> Result<(), Rejected> {
+) -> Result<Option<SubscriptionToken>, Rejected> {
     if crate::credential_store::is_same_link(baseline, fresh) {
-        return Ok(());
+        return Ok(None);
     }
-    if store.persist(fresh).is_err() {
-        return Err(storage_rejection(format!(
+    match store.persist_if_current(baseline, fresh) {
+        Ok(Commit::Written) => {
+            tracing::info!("persisted a refreshed {provider} credential");
+            Ok(None)
+        }
+        Ok(Commit::Superseded(current)) => {
+            tracing::info!(
+                "another {provider} client committed a different credential during the refresh; \
+                 kept its rotation instead of overwriting it"
+            );
+            Ok(Some(current))
+        }
+        Err(_) => Err(storage_rejection(format!(
             "could not durably persist the rotated {provider} credential; the registered \
              primary and recovery storage did not accept it"
+        ))),
+    }
+}
+
+/// Finish a successful exchange from `baseline`: hand back `fresh` once it is
+/// durable, or adopt the credential another client committed first.
+fn commit_rotation(
+    exchange: &Exchange<'_>,
+    store: &Arc<dyn CredentialStore>,
+    baseline: &SubscriptionToken,
+    fresh: SubscriptionToken,
+    rung: RecoveryRung,
+    base: &SubscriptionToken,
+) -> Result<Recovered, Rejected> {
+    let provider = exchange.provider;
+    let Some(current) = persist_rotation(store, baseline, &fresh, provider)? else {
+        if rung.is_recovery() {
+            tracing::info!("{provider} credential recovery: {}", rung.describe());
+        }
+        return Ok(Recovered { token: fresh, rung });
+    };
+    if !is_usable(&current, base, exchange.mode, exchange.now_ms) {
+        return Err(storage_rejection(format!(
+            "another {provider} client committed a different credential while the router was \
+             refreshing it, and that credential is not usable yet"
         )));
     }
-    tracing::info!("persisted a refreshed {provider} credential");
-    Ok(())
+    let rung = RecoveryRung::SupersededRotation;
+    tracing::info!("{provider} credential recovery: {}", rung.describe());
+    Ok(Recovered {
+        token: current,
+        rung,
+    })
+}
+
+/// Let the vendor client refresh a credential the router may not spend.
+///
+/// When the store refuses the exchange (for example because the vendor is
+/// listed in `VENDOR_REFRESHED_SUBSCRIPTIONS`) and a vendor CLI is configured,
+/// the CLI is asked to refresh and a usable credential it commits is adopted
+/// without the router spending any link. `Ok(None)` means the router may
+/// exchange `token` itself.
+async fn delegate_if_refused(
+    exchange: &Exchange<'_>,
+    store: &Arc<dyn CredentialStore>,
+    vendor_cli: Option<&Arc<VendorCli>>,
+    token: &SubscriptionToken,
+    base: &SubscriptionToken,
+) -> Result<Option<Recovered>, Rejected> {
+    let provider = exchange.provider;
+    let Err(refused) = require_writable_authority(store, token, provider) else {
+        return Ok(None);
+    };
+    let Some(cli) = vendor_cli else {
+        return Err(refused);
+    };
+    let Some(refreshed) = cli.rotate(store.as_ref(), token).await else {
+        return Err(refused);
+    };
+    if !is_usable(&refreshed, base, exchange.mode, exchange.now_ms) {
+        return Err(refused);
+    }
+    let rung = RecoveryRung::VendorRefresh;
+    tracing::info!("{provider} credential recovery: {}", rung.describe());
+    Ok(Some(Recovered {
+        token: refreshed,
+        rung,
+    }))
 }
 
 fn require_writable_authority(
@@ -241,7 +341,16 @@ fn require_writable_authority(
     token: &SubscriptionToken,
     provider: SubscriptionProvider,
 ) -> Result<(), Rejected> {
-    store.prepare_refresh(token).map_err(|_| {
+    store.prepare_refresh(token).map_err(|reason| {
+        // The vendor-refresh refusal is fixed, secret-free text worth showing
+        // as is: it names the setting that keeps the router from refreshing.
+        let vendor_only = crate::subscription::shared_auth::vendor_refresh_refusal(provider);
+        if reason == vendor_only {
+            // `storage_rejection` would replace the text with the generic
+            // persistence-failure display, hiding which setting applies.
+            let error = RefreshError::Storage(vendor_only.clone());
+            return Rejected { error, message: vendor_only };
+        }
         storage_rejection(format!(
             "refusing to exchange the {provider} refresh token because its authoritative external store cannot be durably advanced"
         ))
@@ -357,19 +466,18 @@ pub(super) async fn exchange_with_recovery(
     let baseline = stored;
 
     // Rung 2: exchange the newest link we hold.
-    require_writable_authority(store, &candidate, provider)?;
+    let delegated = delegate_if_refused(exchange, store, vendor_cli, &candidate, base).await?;
+    if let Some(recovered) = delegated {
+        return Ok(recovered);
+    }
     let error = match refresh_at(client, token_url, provider, &candidate, now_ms).await {
         Ok(fresh) => {
-            persist_rotation(store, &baseline, &fresh, provider)?;
             let rung = if from_store {
                 RecoveryRung::AdoptedRotatedLink
             } else {
                 RecoveryRung::DirectExchange
             };
-            if rung.is_recovery() {
-                tracing::info!("{provider} credential recovery: {}", rung.describe());
-            }
-            return Ok(Recovered { token: fresh, rung });
+            return commit_rotation(exchange, store, &baseline, fresh, rung, base);
         }
         Err(error) => error,
     };
@@ -393,18 +501,14 @@ pub(super) async fn exchange_with_recovery(
             "{provider} rejected a refresh token that the registered credential store has \
              already rotated past; retrying once with the newer one"
         );
-        require_writable_authority(store, &reread, provider)?;
+        let delegated = delegate_if_refused(exchange, store, vendor_cli, &reread, base).await?;
+        if let Some(recovered) = delegated {
+            return Ok(recovered);
+        }
         match refresh_at(client, token_url, provider, &reread, now_ms).await {
             Ok(fresh) => {
-                persist_rotation(store, &reread, &fresh, provider)?;
-                tracing::info!(
-                    "{provider} credential recovery: {}",
-                    RecoveryRung::AdoptedRotatedLink.describe()
-                );
-                return Ok(Recovered {
-                    token: fresh,
-                    rung: RecoveryRung::AdoptedRotatedLink,
-                });
+                let rung = RecoveryRung::AdoptedRotatedLink;
+                return commit_rotation(exchange, store, &reread, fresh, rung, base);
             }
             Err(second) => {
                 return vendor_cli_or_reject(
@@ -505,15 +609,8 @@ async fn vendor_cli_or_reject(
     require_writable_authority(store, &rotated, provider)?;
     match refresh_at(client, token_url, provider, &rotated, now_ms).await {
         Ok(fresh) => {
-            persist_rotation(store, &rotated, &fresh, provider)?;
-            tracing::info!(
-                "{provider} credential recovery: {}",
-                RecoveryRung::VendorCliRotation.describe()
-            );
-            Ok(Recovered {
-                token: fresh,
-                rung: RecoveryRung::VendorCliRotation,
-            })
+            let rung = RecoveryRung::VendorCliRotation;
+            commit_rotation(exchange, store, &rotated, fresh, rung, tried.base)
         }
         Err(second) => Err(reject(second)),
     }

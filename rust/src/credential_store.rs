@@ -46,6 +46,16 @@ pub(crate) fn ensure_refreshable_origin(
 /// file and believing they were alone.
 const LOCK_SUFFIX: &crate::translation_core::Str = ".router-refresh.lock";
 
+/// Outcome of a compare-and-swap credential commit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Commit {
+    /// The rotation is what the store now holds.
+    Written,
+    /// Another client committed this different link first; the rotation was
+    /// not written, and the caller should adopt the stored link instead.
+    Superseded(SubscriptionToken),
+}
+
 /// A durable home for one subscription credential.
 ///
 /// Implementors must be cheap to `reload`: the refresh path re-reads the store
@@ -84,6 +94,24 @@ pub trait CredentialStore: std::fmt::Debug + Send + Sync {
     /// on a read-only credential mount.
     fn persist(&self, token: &SubscriptionToken) -> Result<(), String>;
 
+    /// Write `token`, exchanged from `expected`, only while the store still
+    /// holds `expected` (compare-and-swap).
+    ///
+    /// Stores shared with a vendor client override this so a rotation that
+    /// client committed meanwhile is reported as [`Commit::Superseded`]
+    /// instead of being overwritten. The default writes unconditionally.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error of [`Self::persist`].
+    fn persist_if_current(
+        &self,
+        _expected: &SubscriptionToken,
+        token: &SubscriptionToken,
+    ) -> Result<Commit, String> {
+        self.persist(token).map(|()| Commit::Written)
+    }
+
     /// Path of the advisory lock guarding this credential, when one applies.
     fn lock_path(&self) -> Option<PathBuf>;
 
@@ -117,16 +145,22 @@ impl CredentialStore for SubscriptionReader {
     }
 
     fn persist(&self, token: &SubscriptionToken) -> Result<(), String> {
-        if let Ok((_, origin)) = self.read_token_from() {
-            ensure_refreshable_origin(self.provider(), origin)?;
-        }
+        self.ensure_router_refreshes()?;
         self.write_token(token).map_err(|error| error.to_string())
     }
 
+    fn persist_if_current(
+        &self,
+        expected: &SubscriptionToken,
+        token: &SubscriptionToken,
+    ) -> Result<Commit, String> {
+        self.ensure_router_refreshes()?;
+        let commit = self.write_token_if_current(expected, token);
+        commit.map_err(|error| error.to_string())
+    }
+
     fn prepare_refresh(&self, _token: &SubscriptionToken) -> Result<(), String> {
-        self.read_token_from().map_or(Ok(()), |(_, origin)| {
-            ensure_refreshable_origin(self.provider(), origin)
-        })
+        self.ensure_router_refreshes()
     }
 
     fn lock_path(&self) -> Option<PathBuf> {
@@ -144,6 +178,20 @@ impl CredentialStore for SubscriptionReader {
             .unwrap_or_else(|| self.home().to_path_buf())
             .display()
             .to_string()
+    }
+}
+
+impl SubscriptionReader {
+    /// Refuse to spend or write this credential's refresh token when the
+    /// vendor client is its only refresher or the router cannot durably
+    /// advance the store that owns it.
+    fn ensure_router_refreshes(&self) -> Result<(), String> {
+        if self.vendor_refresh() {
+            return Err(crate::subscription::shared_auth::vendor_refresh_refusal(self.provider()));
+        }
+        self.read_token_from().map_or(Ok(()), |(_, origin)| {
+            ensure_refreshable_origin(self.provider(), origin)
+        })
     }
 }
 

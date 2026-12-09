@@ -287,6 +287,7 @@ impl crate::config::Config {
     /// the server and `router accounts` build the pool the same way.
     #[must_use]
     pub fn account_router_options(&self) -> AccountRouterOptions {
+        let pool = self.subscription_pool().0;
         AccountRouterOptions {
             strategy: self.account_routing_strategy,
             cooldown: Duration::from_secs(self.account_cooldown_secs),
@@ -303,6 +304,7 @@ impl crate::config::Config {
             retry: self.pool.retry,
             session_affinity_subagents: self.pool.session_affinity_subagents,
             max_cooldown: self.pool.max_cooldown,
+            vendor_refresh: self.vendor_refreshed_subscriptions.contains(pool),
         }
     }
 }

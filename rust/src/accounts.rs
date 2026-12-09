@@ -74,6 +74,9 @@ pub struct AccountRouterOptions {
     pub state_dir: Option<PathBuf>,
     /// Per-account connection isolation and egress proxies (issue #678).
     pub http: crate::account_http::AccountHttpPolicy,
+    /// The vendor client is the only refresher of every pooled credential
+    /// (`VENDOR_REFRESHED_SUBSCRIPTIONS`, issue #874).
+    pub vendor_refresh: bool,
 }
 
 impl Default for AccountRouterOptions {
@@ -90,6 +93,7 @@ impl Default for AccountRouterOptions {
             pause_at_percent: None,
             state_dir: None,
             http: crate::account_http::AccountHttpPolicy::default(),
+            vendor_refresh: false,
         }
     }
 }
@@ -391,19 +395,20 @@ impl AccountRouter {
             pause_at_percent,
             state_dir,
             http,
+            vendor_refresh,
         } = options;
         let mut accounts = Vec::with_capacity(1 + additional.len());
         let request_limit = |index: usize| request_limits.get(index).copied().flatten();
         accounts.push(AccountState::new(
             "primary".to_string(),
-            SubscriptionReader::new(provider, &primary),
+            SubscriptionReader::new(provider, &primary).with_vendor_refresh(vendor_refresh),
             primary,
             request_limit(0),
         ));
         for (i, p) in additional.iter().enumerate() {
             accounts.push(AccountState::new(
                 format!("account-{}", i + 1),
-                SubscriptionReader::new(provider, p),
+                SubscriptionReader::new(provider, p).with_vendor_refresh(vendor_refresh),
                 p.clone(),
                 request_limit(i + 1),
             ));

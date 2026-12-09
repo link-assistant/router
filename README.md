@@ -1499,6 +1499,8 @@ The HTTP API accepts the same shape at `POST /api/management/providers`:
 | `--data-dir` / `DATA_DIR` | platform-specific | Where `tokens.lino` / `tokens.bin` live |
 | `--claude-cli-bin` / `CLAUDE_CLI_BIN` | (unset) | Local Claude CLI binary used by the `cli` backend, and by the last rung of credential recovery. Unset leaves that rung inert, so the router never spends the subscription on its own behalf |
 | `--codex-cli-bin` / `CODEX_CLI_BIN` | (unset) | Local Codex CLI binary used by the last rung of credential recovery |
+| `--disabled-subscriptions` / `DISABLED_SUBSCRIPTIONS` | (empty) | Comma-separated vendors (`codex`, `claude`, ..., or `all`) whose subscription credentials are never discovered, read, refreshed, tracked or reselected; persisted state for them stays inert. See [shared auth](docs/shared-auth.md) |
+| `--vendor-refreshed-subscriptions` / `VENDOR_REFRESHED_SUBSCRIPTIONS` | (empty) | Comma-separated vendors whose own client is the only refresher of a shared credential file; the router follows its rotations and never spends the refresh token. See [shared auth](docs/shared-auth.md) |
 | `ROUTER_VENDOR_REFRESH_ARGS` | per provider | Override the recovery probe for every provider, whitespace separated |
 | `ROUTER_VENDOR_REFRESH_ARGS_CLAUDE` / `_CODEX` | per provider | Override the recovery probe for one provider; wins over the global form |
 | `--additional-account-dirs` / `ADDITIONAL_ACCOUNT_DIRS` | (empty) | Comma-separated extra credential homes for the active subscription provider |
@@ -1951,6 +1953,8 @@ Rotation makes the credential file shared mutable state: the vendor CLI, a secon
 
    **This rung bills inference.** The probe is a real request to the vendor — one word to the smallest model (`claude -p ok --model claude-haiku-4-5`, `codex exec ok`) — because that is what forces a refresh. A status command does not: with an expired credential, `claude auth status` can report `loggedIn: true` and leave the credential untouched, while the model probe takes the refresh path (issue #275). Override the command with `ROUTER_VENDOR_REFRESH_ARGS_CLAUDE` / `ROUTER_VENDOR_REFRESH_ARGS_CODEX` if a future client version offers something cheaper that still rotates the chain — and measure it the same way before trusting it. Leaving the binary unset keeps the rung inert and costs nothing.
 5. **Report precisely.** Only then is the subscription reported as rejected, and operator logs distinguish a revoked credential from a lost rotation race and give the re-authentication command. Public health, model, and routing responses use fixed provider-only summaries; they never expose credential paths, account identities, or upstream response bodies.
+
+A credential file shared with a stock vendor client follows that client's own commit protocol (issue #874). Codex rotations are committed under Codex's `auth.lock` and `auth.json.lock`. They are written by compare-and-swap, so a rotation another client committed during the exchange is adopted rather than overwritten, and they replace the file a symlinked `auth.json` points at rather than the link itself. File locks cannot stop two clients spending the same link at the same moment. Name the vendor in `VENDOR_REFRESHED_SUBSCRIPTIONS` to make its client the only refresher, or in `DISABLED_SUBSCRIPTIONS` to stop tracking that subscription altogether. See [docs/shared-auth.md](docs/shared-auth.md).
 
 ### Logging in from inside a container
 

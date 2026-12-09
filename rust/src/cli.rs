@@ -367,6 +367,26 @@ pub struct Cli {
     )]
     pub additional_account_dirs: Vec<PathBuf>,
 
+    /// Comma-separated vendor subscriptions never discovered or tracked:
+    /// claude, codex, gemini, qwen, all, or none (issue #874).
+    #[arg(
+        long,
+        env = "DISABLED_SUBSCRIPTIONS",
+        value_delimiter = ',',
+        global = true
+    )]
+    pub disabled_subscriptions: Vec<String>,
+
+    /// Comma-separated vendor subscriptions whose own client is the only
+    /// refresher of a credential file shared with the router (issue #874).
+    #[arg(
+        long,
+        env = "VENDOR_REFRESHED_SUBSCRIPTIONS",
+        value_delimiter = ',',
+        global = true
+    )]
+    pub vendor_refreshed_subscriptions: Vec<String>,
+
     /// New-session account policy: round-robin, weighted-round-robin, fill-first, or least-used.
     #[arg(
         long,
@@ -884,6 +904,8 @@ impl Cli {
             .map_err(ConfigError::InvalidModelCatalogSources)?;
         config.client_home = client_home;
         config.isolated_client_home = self.home.is_some();
+        config.disable_subscriptions(&self.disabled_subscriptions)?;
+        config.refresh_subscriptions_by_vendor(&self.vendor_refreshed_subscriptions)?;
         Ok(config)
     }
 }

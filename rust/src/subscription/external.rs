@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use super::{SubscriptionError, SubscriptionProvider, SubscriptionToken};
+use crate::credential_store::Commit;
 
 const ROUTER_METADATA_KEY: &str = "_link_assistant_router";
 const REFRESH_OWNER_KEY: &str = "refresh_owner";
@@ -93,10 +94,24 @@ fn has_external_owner(value: &serde_json::Value) -> bool {
         == Some(EXTERNAL_REFRESH_OWNER)
 }
 
+fn resolved_path(path: &Path) -> Result<PathBuf, SubscriptionError> {
+    super::shared_auth::resolve_link(path).map_err(|error| {
+        SubscriptionError::ReadError(format!("Failed to resolve {}: {error}", path.display()))
+    })
+}
+
 fn parse_document(path: &Path) -> Result<(String, serde_json::Value), SubscriptionError> {
-    crate::durable_file::recover_transactional_write(path).map_err(|error| {
-        SubscriptionError::ReadError(format!("Failed to recover {}: {error}", path.display()))
-    })?;
+    let recover = |path: &Path| {
+        crate::durable_file::recover_transactional_write(path).map_err(|error| {
+            SubscriptionError::ReadError(format!("Failed to recover {}: {error}", path.display()))
+        })
+    };
+    recover(path)?;
+    // Router writes land beside a symlink's target, so recover there as well.
+    let resolved = resolved_path(path)?;
+    if resolved != path {
+        recover(&resolved)?;
+    }
     let raw = std::fs::read_to_string(path).map_err(|error| {
         SubscriptionError::ReadError(format!("Failed to read {}: {error}", path.display()))
     })?;
@@ -143,11 +158,18 @@ pub(super) fn read_document(path: &Path) -> Result<StoredDocument, SubscriptionE
     })
 }
 
+/// Merge `token` into the credential document at `path`.
+///
+/// With `expected`, the write is a compare-and-swap: it lands only while the
+/// stored link is still `expected`, under the vendor client's own commit locks
+/// (see [`super::shared_auth`]). Without it the token is merged
+/// unconditionally, which callers use for an explicit operator action.
 pub(super) fn write_refreshed_token(
     path: &Path,
     provider: SubscriptionProvider,
+    expected: Option<&SubscriptionToken>,
     token: &SubscriptionToken,
-) -> Result<(), SubscriptionError> {
+) -> Result<Commit, SubscriptionError> {
     let pointer_lock = super::credential_file_lock_path(path);
     crate::durable_file::with_exclusive_lock(&pointer_lock, || {
         let (_, pointer) = parse_document(path)?;
@@ -163,11 +185,29 @@ pub(super) fn write_refreshed_token(
             ));
         }
         let update = || {
-            let (_, mut document) = parse_document(&target)?;
+            // Replace the file a symlink points at, never the link itself, so
+            // a shared credential stays shared with the vendor client.
+            let resolved = resolved_path(&target)?;
+            let _vendor_locks = (provider == SubscriptionProvider::Codex)
+                .then(|| super::shared_auth::CodexCommitLocks::acquire(&target))
+                .transpose()
+                .map_err(|error| {
+                    SubscriptionError::ReadError(format!(
+                        "could not take the shared Codex credential locks: {error}"
+                    ))
+                })?;
+            let (_, mut document) = parse_document(&resolved)?;
             if has_external_owner(&document) || external_source(&document).is_some() {
                 return Err(SubscriptionError::ReadError(format!(
                     "refusing to rotate the externally owned {provider} credential"
                 )));
+            }
+            if let Some(expected) = expected {
+                let current = super::shared_auth::stored_token(&document, provider);
+                let compared = super::shared_auth::compare(provider, current, expected, token)?;
+                if let Some(settled) = compared {
+                    return Ok(settled);
+                }
             }
             super::merge_refreshed_token(&mut document, provider, token);
             let serialized = serde_json::to_vec_pretty(&document).map_err(|error| {
@@ -176,13 +216,13 @@ pub(super) fn write_refreshed_token(
                     target.display()
                 ))
             })?;
-            crate::durable_file::transactional_write_owner_only(&target, &serialized).map_err(
-                |error| {
-                    SubscriptionError::ReadError(crate::durable_file::describe_write_failure(
-                        &target, &error,
-                    ))
-                },
-            )
+            let write = crate::durable_file::transactional_write_owner_only;
+            write(&resolved, &serialized).map_err(|error| {
+                SubscriptionError::ReadError(crate::durable_file::describe_write_failure(
+                    &target, &error,
+                ))
+            })?;
+            Ok(Commit::Written)
         };
         if target == path {
             update()

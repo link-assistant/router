@@ -10,6 +10,7 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 mod external;
+pub mod shared_auth;
 
 mod types;
 pub use types::{SubscriptionProvider, SubscriptionToken};
@@ -107,6 +108,8 @@ pub enum InstallDocumentResult {
 pub struct SubscriptionReader {
     provider: SubscriptionProvider,
     home: PathBuf,
+    /// The vendor client is the only refresher (`VENDOR_REFRESHED_SUBSCRIPTIONS`).
+    vendor_refresh: bool,
 }
 
 fn credential_lock_error(provider: SubscriptionProvider, error: &std::io::Error) -> String {
@@ -125,6 +128,7 @@ impl SubscriptionReader {
         Self {
             provider,
             home: home.into(),
+            vendor_refresh: false,
         }
     }
 
@@ -693,7 +697,7 @@ impl SubscriptionReader {
                 self.home.display()
             ))
         })?;
-        external::write_refreshed_token(&path, self.provider, token)
+        external::write_refreshed_token(&path, self.provider, None, token).map(|_| ())
     }
 }
 
