@@ -44,11 +44,19 @@ impl SubscriptionSet {
     /// Provider aliases accepted by [`SubscriptionProvider::from_str_opt`] are
     /// accepted here too. Unknown names are an error rather than a silent
     /// no-op: an operator who mistypes `codx` must not keep tracking Codex.
+    ///
+    /// # Errors
+    ///
+    /// Returns an operator-readable message naming an unknown vendor.
     pub fn parse<S: AsRef<str>>(values: &[S]) -> Result<Self, String> {
         Self::parse_for(ENV, values)
     }
 
     /// [`Self::parse`] for the switch named `variable`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an operator-readable message naming an unknown vendor.
     pub fn parse_for<S: AsRef<str>>(variable: &str, values: &[S]) -> Result<Self, String> {
         let mut selected = Vec::new();
         for value in values
@@ -101,6 +109,10 @@ impl SubscriptionSet {
     /// would both hide the conflict from the operator. The Anthropic upstream
     /// stays valid with Claude disabled because it also forwards caller API
     /// keys.
+    ///
+    /// # Errors
+    ///
+    /// Returns an operator-readable message describing the conflict.
     pub fn check_upstream(&self, upstream: crate::config::UpstreamProvider) -> Result<(), String> {
         match upstream.subscription_provider() {
             Some(provider)
@@ -113,6 +125,26 @@ impl SubscriptionSet {
             }
             _ => Ok(()),
         }
+    }
+}
+
+impl crate::config::Config {
+    /// Apply `VENDOR_REFRESHED_SUBSCRIPTIONS`: the named vendors' own clients
+    /// become the only parties that spend their shared refresh tokens, so the
+    /// router never races them for a rotating credential.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`crate::config::ConfigError::InvalidDisabledSubscriptions`]
+    /// naming an unknown vendor.
+    pub fn refresh_subscriptions_by_vendor<S: AsRef<str>>(
+        &mut self,
+        values: &[S],
+    ) -> Result<(), crate::config::ConfigError> {
+        let parsed = SubscriptionSet::parse_for(VENDOR_REFRESH_ENV, values);
+        let selected = parsed.map_err(crate::config::ConfigError::InvalidDisabledSubscriptions)?;
+        self.vendor_refreshed_subscriptions = selected;
+        Ok(())
     }
 }
 

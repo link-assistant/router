@@ -149,6 +149,9 @@ const INVALID_GRANT: &str =
 #[path = "refresh_transaction_tests.rs"]
 mod transaction;
 
+#[path = "refresh_shared_auth_tests.rs"]
+mod shared_auth;
+
 /// The case from issue #239: our refresh token is rejected because another
 /// holder already rotated the chain forward. Re-reading the credential is all
 /// it takes to keep serving, so no `invalid_grant` may be reported as revoked

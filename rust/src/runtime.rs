@@ -321,6 +321,13 @@ async fn run_server(
             link_assistant_router::subscription_switch::ENV
         );
     }
+    for provider in config.vendor_refreshed_subscriptions.providers() {
+        tracing::info!(
+            "Subscription provider {provider}: refreshed only by its vendor client ({}); the \
+             router follows its rotations and never spends the shared refresh token",
+            link_assistant_router::subscription_switch::VENDOR_REFRESH_ENV
+        );
+    }
     tracing::info!("Routing mode: {:?}", config.routing_mode);
     tracing::info!("Storage policy: {:?}", config.storage_policy);
     // Pool failover, the pause threshold and warmup interception (#676, #677).

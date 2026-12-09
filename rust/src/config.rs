@@ -215,6 +215,8 @@ pub struct Config {
     pub isolated_client_home: bool,
     /// Vendors whose subscriptions are never discovered or tracked (#874).
     pub disabled_subscriptions: crate::subscription_switch::DisabledSubscriptions,
+    /// Vendors whose own client is the only refresher of a shared credential.
+    pub vendor_refreshed_subscriptions: crate::subscription_switch::SubscriptionSet,
     /// Optional path to the local `claude` CLI binary used by the CLI backend.
     pub claude_cli_bin: Option<PathBuf>,
     /// Optional path to the local `codex` CLI binary used by credential
@@ -380,10 +382,12 @@ impl Config {
             .into_iter()
             .filter(|provider| self.disabled_subscriptions.allows(*provider))
             .map(|provider| {
+                let vendor_refresh = self.vendor_refreshed_subscriptions.contains(provider);
                 crate::subscription::SubscriptionReader::new(
                     provider,
                     self.credential_home(provider),
                 )
+                .with_vendor_refresh(vendor_refresh)
             })
             .collect()
     }
@@ -653,6 +657,9 @@ impl Config {
                     .map_err(ConfigError::InvalidModelCatalogSources)?;
             let disabled = crate::operation_context::var(crate::subscription_switch::ENV);
             config.disable_subscriptions(&[disabled.unwrap_or_default()])?;
+            let vendor_refresh = crate::subscription_switch::VENDOR_REFRESH_ENV;
+            let vendor = crate::operation_context::var(vendor_refresh);
+            config.refresh_subscriptions_by_vendor(&[vendor.unwrap_or_default()])?;
             Ok(config)
         })
     }
@@ -717,6 +724,7 @@ impl Config {
                 .map_or_else(|| PathBuf::from("."), PathBuf::from),
             isolated_client_home: false,
             disabled_subscriptions: crate::subscription_switch::DisabledSubscriptions::none(),
+            vendor_refreshed_subscriptions: crate::subscription_switch::SubscriptionSet::none(),
             claude_cli_bin: args.claude_cli_bin,
             codex_cli_bin: args.codex_cli_bin,
             upstream_provider: args.upstream_provider,

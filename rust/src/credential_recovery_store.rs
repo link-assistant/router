@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use sha2::{Digest as _, Sha256};
 
-use crate::credential_store::CredentialStore;
+use crate::credential_store::{Commit, CredentialStore};
 use crate::subscription::{SubscriptionProvider, SubscriptionToken};
 
 const RECOVERY_VERSION: u8 = 1;
@@ -213,11 +213,25 @@ impl CredentialStore for RecoverableCredentialStore {
             return Ok(primary);
         }
 
-        if self.primary.persist(&record.token).is_ok() {
-            self.remove_recovery()
-                .map_err(|_| self.unusable_recovery())?;
+        // Replay as a compare-and-swap so a rotation a vendor client committed
+        // since this read is adopted instead of overwritten.
+        let replay = primary.as_ref().map_or_else(
+            || self.primary.persist(&record.token).map(|()| Commit::Written),
+            |stored| self.primary.persist_if_current(stored, &record.token),
+        );
+        match replay {
+            Ok(Commit::Written) => {
+                self.remove_recovery()
+                    .map_err(|_| self.unusable_recovery())?;
+                Ok(Some(record.token))
+            }
+            Ok(Commit::Superseded(current)) => {
+                self.remove_recovery()
+                    .map_err(|_| self.unusable_recovery())?;
+                Ok(Some(current))
+            }
+            Err(_) => Ok(Some(record.token)),
         }
-        Ok(Some(record.token))
     }
 
     fn persist(&self, token: &SubscriptionToken) -> Result<(), String> {
@@ -235,6 +249,37 @@ impl CredentialStore for RecoverableCredentialStore {
                         )
                     })
             }
+        }
+    }
+
+    fn persist_if_current(
+        &self,
+        expected: &SubscriptionToken,
+        token: &SubscriptionToken,
+    ) -> Result<Commit, String> {
+        let Some(stored) = self.primary.try_reload()? else {
+            return self.persist(token).map(|()| Commit::Written);
+        };
+        let baseline_fingerprint = Some(Self::fingerprint(&stored));
+        // A link only the recovery record holds was exchanged from the primary
+        // link that record still names, so compare against that one.
+        let recovered = self.read_recovery()?.is_some_and(|record| {
+            record.baseline_fingerprint == baseline_fingerprint
+                && Self::fingerprint(&record.token) == Self::fingerprint(expected)
+        });
+        let compared = if recovered { &stored } else { expected };
+        match self.primary.persist_if_current(compared, token) {
+            Ok(Commit::Written) => {
+                let _ = self.remove_recovery();
+                Ok(Commit::Written)
+            }
+            Ok(superseded) => Ok(superseded),
+            Err(primary_error) => self
+                .write_recovery(baseline_fingerprint, token)
+                .map(|()| Commit::Written)
+                .map_err(|recovery_error| {
+                    format!("{primary_error}; recovery persistence also failed: {recovery_error}")
+                }),
         }
     }
 

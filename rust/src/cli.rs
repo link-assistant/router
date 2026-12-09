@@ -377,6 +377,16 @@ pub struct Cli {
     )]
     pub disabled_subscriptions: Vec<String>,
 
+    /// Comma-separated vendor subscriptions whose own client is the only
+    /// refresher of a credential file shared with the router (issue #874).
+    #[arg(
+        long,
+        env = "VENDOR_REFRESHED_SUBSCRIPTIONS",
+        value_delimiter = ',',
+        global = true
+    )]
+    pub vendor_refreshed_subscriptions: Vec<String>,
+
     /// New-session account policy: round-robin, weighted-round-robin, fill-first, or least-used.
     #[arg(
         long,
@@ -895,6 +905,7 @@ impl Cli {
         config.client_home = client_home;
         config.isolated_client_home = self.home.is_some();
         config.disable_subscriptions(&self.disabled_subscriptions)?;
+        config.refresh_subscriptions_by_vendor(&self.vendor_refreshed_subscriptions)?;
         Ok(config)
     }
 }
