@@ -108,8 +108,14 @@ async fn a_vendor_refreshed_credential_is_refreshed_by_the_vendor_client_only() 
     drain(server).await;
 
     assert_eq!(fresh.access_token, "access-from-vendor");
-    assert!(received.lock().unwrap().is_empty(), "the router spent no link");
-    assert_eq!(stored_refresh_token(&reader).as_deref(), Some("refresh-from-vendor"));
+    assert!(
+        received.lock().unwrap().is_empty(),
+        "the router spent no link"
+    );
+    assert_eq!(
+        stored_refresh_token(&reader).as_deref(),
+        Some("refresh-from-vendor")
+    );
     assert_eq!(
         cache.last_recovery(SubscriptionProvider::Claude),
         Some(
@@ -144,7 +150,10 @@ async fn a_vendor_refreshed_credential_is_never_exchanged_by_the_router() {
     drain(server).await;
 
     assert_eq!(fresh.access_token, "access-1");
-    assert!(received.lock().unwrap().is_empty(), "the router spent no link");
+    assert!(
+        received.lock().unwrap().is_empty(),
+        "the router spent no link"
+    );
     assert_eq!(stored_refresh_token(&reader).as_deref(), Some("refresh-1"));
     let error = cache
         .last_refresh_error(SubscriptionProvider::Claude)

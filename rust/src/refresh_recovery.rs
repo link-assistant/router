@@ -346,7 +346,10 @@ fn require_writable_authority(
         // as is: it names the setting that keeps the router from refreshing.
         let vendor_only = crate::subscription::shared_auth::vendor_refresh_refusal(provider);
         if reason == vendor_only {
-            return storage_rejection(vendor_only);
+            // `storage_rejection` would replace the text with the generic
+            // persistence-failure display, hiding which setting applies.
+            let error = RefreshError::Storage(vendor_only.clone());
+            return Rejected { error, message: vendor_only };
         }
         storage_rejection(format!(
             "refusing to exchange the {provider} refresh token because its authoritative external store cannot be durably advanced"

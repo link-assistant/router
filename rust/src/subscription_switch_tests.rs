@@ -33,7 +33,11 @@ fn parse_treats_empty_and_none_as_nothing_disabled() {
 fn parse_all_disables_every_vendor() {
     for value in ["all", "*", "ALL"] {
         let disabled = DisabledSubscriptions::parse(&[value]).unwrap();
-        assert_eq!(disabled.providers(), &SubscriptionProvider::ALL, "{value:?}");
+        assert_eq!(
+            disabled.providers(),
+            &SubscriptionProvider::ALL,
+            "{value:?}"
+        );
     }
 }
 
@@ -124,7 +128,11 @@ async fn api_key_only_mode_ignores_a_previously_used_codex_subscription() {
         .expect("Codex is discovered by default");
     assert_eq!(codex.read_token().unwrap().access_token, "prior-access");
 
-    let config = config_for(home.path(), data.path(), &["--disabled-subscriptions", "codex"]);
+    let config = config_for(
+        home.path(),
+        data.path(),
+        &["--disabled-subscriptions", "codex"],
+    );
     let readers = config.subscription_readers();
     assert!(
         readers
@@ -143,11 +151,17 @@ async fn api_key_only_mode_ignores_a_previously_used_codex_subscription() {
     let store = state
         .subscription_cache
         .store_for_subscription(SubscriptionProvider::Codex, PRIMARY_ACCOUNT);
-    assert!(store.is_none(), "no refresh authority may be registered for a disabled vendor");
+    assert!(
+        store.is_none(),
+        "no refresh authority may be registered for a disabled vendor"
+    );
     let models = state.model_catalogs.models(SubscriptionProvider::Codex);
     assert!(models.is_empty(), "the remembered catalog must stay inert");
     let routed = crate::model_routing::route_subscription_model(&state, "gpt-prior").await;
-    assert!(routed.is_err(), "the remembered Codex model must not be reselected");
+    assert!(
+        routed.is_err(),
+        "the remembered Codex model must not be reselected"
+    );
     // The credential file is left untouched for the other client sharing it.
     let stored = std::fs::read_to_string(codex_home.join("auth.json")).unwrap();
     assert!(stored.contains("prior-refresh"));
@@ -157,7 +171,11 @@ async fn api_key_only_mode_ignores_a_previously_used_codex_subscription() {
 fn disabling_the_pool_vendor_disables_the_pool() {
     let home = tempfile::tempdir().unwrap();
     let data = tempfile::tempdir().unwrap();
-    let config = config_for(home.path(), data.path(), &["--disabled-subscriptions", "all"]);
+    let config = config_for(
+        home.path(),
+        data.path(),
+        &["--disabled-subscriptions", "all"],
+    );
     assert!(config.subscription_readers().is_empty());
     assert!(!config.subscription_pool_enabled());
 }

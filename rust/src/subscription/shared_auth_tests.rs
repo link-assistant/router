@@ -95,7 +95,10 @@ fn a_current_rotation_is_written_through_the_shared_link() {
     let reader = SubscriptionReader::new(SubscriptionProvider::Codex, &home);
 
     let commit = reader
-        .write_token_if_current(&token("access-1", "refresh-1"), &token("access-2", "refresh-2"))
+        .write_token_if_current(
+            &token("access-1", "refresh-1"),
+            &token("access-2", "refresh-2"),
+        )
         .expect("commit");
 
     assert_eq!(commit, Commit::Written);
@@ -108,7 +111,10 @@ fn a_current_rotation_is_written_through_the_shared_link() {
 
     // Retrying the same commit is idempotent rather than a conflict.
     let retried = reader
-        .write_token_if_current(&token("access-1", "refresh-1"), &token("access-2", "refresh-2"))
+        .write_token_if_current(
+            &token("access-1", "refresh-1"),
+            &token("access-2", "refresh-2"),
+        )
         .expect("retry");
     assert_eq!(retried, Commit::Written);
 }
@@ -150,7 +156,10 @@ fn a_stale_rotation_waits_for_codex_and_never_overwrites_it() {
     wait_locked.recv().expect("codex holds its locks");
 
     let commit = reader
-        .write_token_if_current(&token("access-1", "refresh-1"), &token("access-2", "refresh-2"))
+        .write_token_if_current(
+            &token("access-1", "refresh-1"),
+            &token("access-2", "refresh-2"),
+        )
         .expect("commit");
     codex.join().expect("codex thread");
 
@@ -192,7 +201,10 @@ fn two_clients_contending_on_one_rotating_file_lose_no_rotation() {
             .collect()
     });
 
-    let written = commits.iter().filter(|commit| **commit == Commit::Written).count();
+    let written = commits
+        .iter()
+        .filter(|commit| **commit == Commit::Written)
+        .count();
     assert_eq!(written, 1, "exactly one rotation lands: {commits:?}");
     let winner = stored(&file)["tokens"]["refresh_token"]
         .as_str()
@@ -217,7 +229,10 @@ fn a_vendor_refreshed_reader_follows_but_never_spends_the_chain() {
 
     assert!(reader.vendor_refresh());
     let refusal = reader.prepare_refresh(&current).expect_err("no exchange");
-    assert!(refusal.contains("VENDOR_REFRESHED_SUBSCRIPTIONS"), "{refusal}");
+    assert!(
+        refusal.contains("VENDOR_REFRESHED_SUBSCRIPTIONS"),
+        "{refusal}"
+    );
     assert!(reader.persist(&fresh).is_err());
     assert!(reader.persist_if_current(&current, &fresh).is_err());
     assert_eq!(stored(&file)["tokens"]["refresh_token"], "refresh-1");

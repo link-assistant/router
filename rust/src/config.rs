@@ -353,7 +353,8 @@ impl Config {
     /// Whether the multi-account pool's vendor is enabled.
     #[must_use]
     pub fn subscription_pool_enabled(&self) -> bool {
-        self.disabled_subscriptions.allows(self.subscription_pool().0)
+        self.disabled_subscriptions
+            .allows(self.subscription_pool().0)
     }
 
     /// Exact credential home used for one vendor by every local command.

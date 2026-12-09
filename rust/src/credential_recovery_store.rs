@@ -215,9 +215,10 @@ impl CredentialStore for RecoverableCredentialStore {
 
         // Replay as a compare-and-swap so a rotation a vendor client committed
         // since this read is adopted instead of overwritten.
+        let token = &record.token;
         let replay = primary.as_ref().map_or_else(
-            || self.primary.persist(&record.token).map(|()| Commit::Written),
-            |stored| self.primary.persist_if_current(stored, &record.token),
+            || self.primary.persist(token).map(|()| Commit::Written),
+            |stored| self.primary.persist_if_current(stored, token),
         );
         match replay {
             Ok(Commit::Written) => {
