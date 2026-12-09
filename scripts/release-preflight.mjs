@@ -6,7 +6,7 @@ import { ProbeFailure, requireStatus, requireToken, githubIdentity, imageProbe }
 const npm = 'https://registry.npmjs.org';
 const pypi = 'https://upload.pypi.org';
 
-export async function validateRegistryCredentials(env, fetchImpl = globalThis.fetch) {
+export async function validateRegistryCredentials(env, fetchImpl = globalThis.fetch, selected) {
   const request = (url, options) => fetchImpl(url, {
     ...options, redirect: 'error', signal: AbortSignal.timeout(15_000),
   });
@@ -91,7 +91,9 @@ export async function validateRegistryCredentials(env, fetchImpl = globalThis.fe
       'Grant this repository Actions write access to the GHCR package and confirm public visibility',
     ],
   ];
-  return Promise.all(checks.map(async ([name, run, fix]) => {
+  const active = selected === undefined ? checks : checks.filter(([name]) => selected.includes(name));
+  if (!active.length || (selected && active.length !== selected.length)) throw new Error('Invalid release preflight registry selection');
+  return Promise.all(active.map(async ([name, run, fix]) => {
     try {
       return { name, ...await run() };
     } catch (error) {
@@ -104,7 +106,8 @@ export async function validateRegistryCredentials(env, fetchImpl = globalThis.fe
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const results = await validateRegistryCredentials(process.env);
+  const selected = process.argv.slice(2);
+  const results = await validateRegistryCredentials(process.env, undefined, selected.length ? selected : undefined);
   const output = results.map(({ name, verdict, detail }) => `- ${name} (${verdict}) — ${detail}`).join('\n');
   console.log(output);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Registry preflight\n\n${output}\n`);

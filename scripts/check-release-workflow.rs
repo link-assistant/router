@@ -41,8 +41,6 @@ fn main() {
         "--override-filename link-assistant-router.cdx",
         "mv rust/link-assistant-router.cdx.json",
         "artifact-metadata: write",
-        "uses: ./.router-ci-tools/.github/actions/download-artifact",
-        "uses: ./.github/actions/download-artifact",
         "cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
         "queue: ${{ github.event_name == 'pull_request' && 'single' || 'max' }}",
         "cancel-in-progress: false",
@@ -59,6 +57,7 @@ fn main() {
         "timeout-minutes: ${{ matrix.timeout-minutes }}",
         "publish-integration-artifacts:",
         "publish-npm:",
+        "publish-crate:",
         "publish-python:",
         "needs.publish-npm.result == 'success'",
         "needs.publish-python.result == 'success'",
@@ -124,7 +123,7 @@ fn main() {
         || workflow.contains("id: dockerhub-auth")
         || !mirror.contains("DOCKERHUB_IMAGE: konard/link-assistant-router")
         || !mirror.contains("password: ${{ steps.dockerhub-auth.outputs.password }}")
-        || !workflow.contains("needs: [javascript, resolve-release-source, finalize-release]")
+        || !workflow.contains("needs: [javascript, resolve-release-source, finalize-release, publish-docker-manifests]")
         || !workflow.contains("needs.finalize-release.result == 'success'")
     {
         failures.push("GHCR must publish independently and Docker Hub must mirror after stable promotion".to_string());
@@ -276,18 +275,16 @@ fn main() {
             .push("release publication must not wait for a disposable Docker build".to_string());
     }
 
-    let prerelease = workflow
-        .split_once("\n  create-github-release:\n")
-        .and_then(|(_, rest)| rest.split_once("\n  publish-release-artifacts:"))
-        .map(|(job, _)| job);
-    if !prerelease.is_some_and(|job| {
+    let release_page = workflow_job(&workflow, "create-github-release");
+    if !release_page.is_some_and(|job| {
         job.contains("needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, build]")
             && job.contains("needs.release-audit.result == 'success' && needs.build.result == 'success'")
             && job.contains("inputs.release_mode == 'publish' && startsWith(github.ref, 'refs/tags/v') && needs.release-preflight.result == 'success'")
-            && !job.contains("actions/workflows/release.yml/dispatches")
+            && job.contains("--exact-release true")
+            && job.contains("--release-state stable")
     }) {
         failures.push(
-            "GitHub prereleases must use the immutable release tag after native validation and credential preflight".to_string(),
+            "the exact GitHub stable page must follow immutable source validation and primary registry preflight".to_string(),
         );
     }
 
@@ -312,68 +309,51 @@ fn main() {
     ) != 1
     {
         failures.push(
-            "the artifact-gated publish step must map CARGO_REGISTRY_TOKEN and CARGO_TOKEN secrets to Cargo's native CARGO_REGISTRY_TOKEN env var"
+            "the crate publish step must map CARGO_REGISTRY_TOKEN and CARGO_TOKEN secrets to Cargo's native CARGO_REGISTRY_TOKEN env var"
                 .to_string(),
         );
     }
 
-    let finalization = workflow
-        .split_once("\n  finalize-release:\n")
-        .and_then(|(_, rest)| rest.split_once("\n  changelog-pr:"))
-        .map(|(job, _)| job);
-    match finalization {
-        Some(job) => {
-            for required in [
-                "release-audit",
-                "publish-docker-manifests",
-                "publish-release-artifacts",
-                "verify-release-provenance",
-            ] {
-                if !job.contains(&format!("needs.{required}.result == 'success'")) {
-                    failures.push(format!("stable release must wait for {required}"));
-                }
-            }
-            if !job.contains("      id-token: write\n")
-                || !job.contains("uses: rust-lang/crates-io-auth-action@")
-                || !job.contains("id: crates-io-auth")
-            {
-                failures.push(
-                    "crates.io publication must authenticate with OIDC trusted publishing (issue #797)"
-                        .to_string(),
-                );
-            }
-            let completion_steps = [
-                "run: rust-script scripts/publish-crate.rs",
-                "run: rust-script scripts/wait-for-crate.rs",
-                "await verifyPublicCrate(process.env.RELEASE_VERSION)",
-                "run: node .router-ci-tools/scripts/release-channels.mjs",
-                "--prerelease=false --latest\n",
-                "--prerelease=false --latest=false\n",
-                concat!(
-                    "run: rust-script scripts/check-github-releases.rs ",
-                    "--repository \"${{ github.repository }}\" --default-branch main ",
-                    "--release-version \"${RELEASE_VERSION}\" --historical-orphans warn --release-state stable",
-                ),
-            ];
-            let ordered = completion_steps.into_iter().try_fold(job, |remaining, step| {
-                remaining.split_once(step).map(|(_, rest)| rest)
-            });
-            if ordered.is_none() {
-                failures.push(
-                    "finalization must publish and verify the crate before promotion, then verify the exact stable tag".to_string(),
-                );
-            }
-            let preparation = workflow.split_once("\n  finalize-release:\n").unwrap().0;
-            if preparation.contains("scripts/publish-crate.rs")
-                || !preparation.contains("--prerelease true")
-            {
-                failures.push(
-                    "artifact preparation must remain a prerelease and must not publish crates.io"
-                        .to_string(),
-                );
-            }
+    for publisher in ["publish-crate", "publish-npm", "finalize-release"] {
+        let prerequisites = if publisher == "finalize-release" {
+            "needs: [javascript, release-javascript, resolve-release-source, release-audit, publish-npm, publish-crate]"
+        } else {
+            "needs: [javascript, release-javascript, resolve-release-source, release-audit, create-github-release, prepare-registry-retry]"
+        };
+        if !workflow_job(&workflow, publisher).is_some_and(|job| {
+            job.contains(prerequisites)
+                && job.contains("needs.release-javascript.outputs.rust_allowed == 'true'")
+                && job.contains("needs.release-audit.result == 'success'")
+        }) {
+            failures.push(format!("{publisher} must require exact source gates and only primary publication prerequisites"));
         }
-        None => failures.push("missing artifact-gated release finalization".to_string()),
+    }
+    let crate_steps = [
+        "      id-token: write\n",
+        "id: crates-io-auth",
+        "uses: rust-lang/crates-io-auth-action@",
+        "run: rust-script scripts/publish-crate.rs",
+        "run: rust-script scripts/wait-for-crate.rs",
+        "await verifyPublicCrate(process.env.RELEASE_VERSION)",
+        "run: node scripts/upload-release-asset-group.mjs upload dist-crate",
+    ];
+    if !workflow_job(&workflow, "publish-crate").is_some_and(|job| has_ordered_steps(job, crate_steps)) {
+        failures.push("the crate job must authenticate with OIDC, publish and verify the exact crate before attaching it".to_string());
+    }
+
+    let finalization_steps = [
+        "needs.publish-npm.result == 'success' && needs.publish-crate.result == 'success'",
+        "run: node .router-ci-tools/scripts/release-channels.mjs",
+        "--prerelease=false --latest\n",
+        "--prerelease=false --latest=false\n",
+        concat!(
+            "run: rust-script scripts/check-github-releases.rs ",
+            "--repository \"${{ github.repository }}\" --default-branch main ",
+            "--release-version \"${RELEASE_VERSION}\" --historical-orphans warn --release-state stable",
+        ),
+    ];
+    if !workflow_job(&workflow, "finalize-release").is_some_and(|job| has_ordered_steps(job, finalization_steps)) {
+        failures.push("the GitHub channel must advance after npm and crate verification, then verify the exact stable tag".to_string());
     }
 
     // A workflow-level secret reaches every job, pull request tests included;
@@ -478,6 +458,27 @@ fn all_workflows() -> Vec<(String, String)> {
 
 fn count_occurrences(haystack: &str, needle: &str) -> usize {
     haystack.match_indices(needle).count()
+}
+
+fn workflow_job<'a>(workflow: &'a str, id: &str) -> Option<&'a str> {
+    let marker = format!("\n  {id}:\n");
+    let (_, body) = workflow.split_once(marker.as_str())?;
+    let end = body
+        .match_indices("\n  ")
+        .find(|(offset, _)| {
+            body[*offset + 3..]
+                .lines()
+                .next()
+                .is_some_and(|line| !line.starts_with([' ', '#']) && line.ends_with(':'))
+        })
+        .map_or(body.len(), |(offset, _)| offset);
+    Some(&body[..end])
+}
+
+fn has_ordered_steps<const N: usize>(job: &str, steps: [&str; N]) -> bool {
+    steps.into_iter().try_fold(job, |rest, step| {
+        rest.split_once(step).map(|(_, rest)| rest)
+    }).is_some()
 }
 
 fn image_index_argument_failures(path: &str, workflow: &str) -> Vec<String> {

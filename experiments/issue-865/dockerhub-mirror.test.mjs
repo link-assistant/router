@@ -17,20 +17,21 @@ const image = 'konard/link-assistant-router';
 
 test('a Docker Hub copy failure follows stable promotion and reports failed independently', { timeout: 5000 }, () => {
   const { jobs } = workflow('release.yml');
-  const core = ['publish-npm', 'publish-python', 'publish-docker-manifests', 'publish-release-artifacts', 'finalize-release'];
+  const core = ['create-github-release', 'publish-npm', 'publish-crate', 'finalize-release'];
   for (const id of core) {
     assert.ok(!jobs[id].needs.includes('publish-dockerhub'), id);
   }
-  assert.ok(jobs['finalize-release'].steps.some(step => step.name === 'Publish to Crates.io'));
+  assert.ok(jobs['publish-crate'].steps.some(step => step.name === 'Publish to Crates.io'));
   assert.ok(jobs['finalize-release'].steps.some(step => step.name === 'Promote verified release to stable and latest'));
   assert.ok(jobs['publish-dockerhub'].needs.includes('finalize-release'));
   assert.match(jobs['publish-dockerhub'].if, /needs\.finalize-release\.result == 'success'/);
 
   const mirrorJob = workflow('release-dockerhub.yml').jobs.mirror;
-  assert.equal(mirrorJob['continue-on-error'], true);
+  assert.equal(mirrorJob['continue-on-error'], undefined);
   const { steps } = mirrorJob;
   const copy = steps.find(step => step.id === 'copy');
   const report = steps.find(step => step.id === 'report');
+  const requireMirror = steps.find(step => step.name === 'Require independent mirror delivery');
   assert.equal(copy['continue-on-error'], true);
   assert.match(report.env.COPY_RESULT, /steps.copy.outcome/);
   const directory = mkdtempSync(join(tmpdir(), 'router-mirror-test-'));
@@ -74,6 +75,10 @@ esac
     assert.equal(reported.status, 0, reported.stderr);
     assert.equal(readFileSync(output, 'utf8'), 'status=failed\n');
     assert.match(readFileSync(summary, 'utf8'), /Docker Hub mirror.*v1\.31\.2.*failed/s);
+    const required = spawnSync('bash', ['-e', '-c', requireMirror.run], {
+      cwd: directory, encoding: 'utf8', timeout: 1000, env: { ...env, MIRROR_STATUS: 'failed' },
+    });
+    assert.equal(required.status, 1, required.stderr);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

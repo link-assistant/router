@@ -2,7 +2,7 @@
 //! Create GitHub Release from CHANGELOG.md
 //!
 //! Usage: rust-script scripts/create-github-release.rs --release-version <version> --repository <repository>
-//!   [--crates-io-url <url>] [--docker-hub-url <url>] [--prerelease true]
+//!   [--crates-io-url <url>] [--docker-hub-url <url>] [--prerelease true | --exact-release true]
 //!
 //! ```cargo
 //! [dependencies]
@@ -315,6 +315,7 @@ fn publish_release(
     docker_hub_url: Option<&str>,
     backfill: bool,
     prerelease: bool,
+    exact_release: bool,
 ) -> Result<(), String> {
     let tag = format!("{}{}", tag_prefix, version);
     println!("Creating GitHub release for {}...", tag);
@@ -329,6 +330,12 @@ fn publish_release(
     if let Some(url) = docker_hub_url {
         badges.push(docker_hub_badge(url, version));
     }
+    if exact_release {
+        badges.push(format!(
+            "[npm v{version}](https://www.npmjs.com/package/@link-assistant/router/v/{version}) · \
+             [PyPI v{version}](https://pypi.org/project/link-assistant-router/{version}/)"
+        ));
+    }
     if !badges.is_empty() {
         release_notes = format!("{}\n\n{}", badges.join("\n"), release_notes);
     }
@@ -339,7 +346,7 @@ fn publish_release(
         name: format!("{}{}", tag_prefix, version),
         body: fit_release_body(release_notes, &tag, repository),
         prerelease,
-        make_latest: (backfill || prerelease).then(|| "false".to_string()),
+        make_latest: (backfill || prerelease || exact_release).then(|| "false".to_string()),
     };
 
     let payload_json = serde_json::to_string(&payload).expect("Failed to serialize payload");
@@ -410,6 +417,11 @@ fn main() {
     let crates_io_url = get_arg("crates-io-url");
     let docker_hub_url = get_arg("docker-hub-url");
     let prerelease = get_arg("prerelease").as_deref() == Some("true");
+    let exact_release = get_arg("exact-release").as_deref() == Some("true");
+    if prerelease && exact_release {
+        eprintln!("Select either prerelease staging or exact stable publication");
+        exit(1);
+    }
 
     if let Err(error) = publish_release(
         &version,
@@ -419,13 +431,14 @@ fn main() {
         docker_hub_url.as_deref(),
         false,
         prerelease,
+        exact_release,
     ) {
         eprintln!("{error}");
         exit(1);
     }
 
     // Artifact preparation cannot announce unrelated, unverified releases.
-    if prerelease {
+    if prerelease || exact_release {
         return;
     }
 
@@ -451,6 +464,7 @@ fn main() {
                 crates_io_url.as_deref(),
                 docker_hub_url.as_deref(),
                 true,
+                false,
                 false,
             )
             .map_err(|error| eprintln!("{error}"))

@@ -64,9 +64,9 @@ curl -s "https://crates.io/api/v1/crates/YOUR_CRATE_NAME" | jq
 
 Open **Reconcile unfinished releases** in the run summary. The controller checks
 the newest affected tag against the exact GitHub release page, its published
-assets, and the public registries. If a tagged job fails after staging, recovery
-reruns its failed jobs. If provenance and the applicable lifecycle receipt
-are recorded and only registry delivery is incomplete, recovery dispatches a
+assets, and the public registries. Recovery reruns failed jobs on the exact
+tag, including supplemental jobs after primary publication. For legacy tags
+with complete provenance and the applicable lifecycle receipt, recovery can dispatch a
 [registry-only retry](registry-publishers.md#retry-an-existing-release).
 The default-branch and scheduled runs also reconcile interrupted publications.
 
@@ -100,11 +100,17 @@ versioned GHCR image, and the separate GHCR channel check compares the versioned
 image with `latest` when that channel advances.
 [Failed provenance job](https://github.com/link-assistant/router/actions/runs/47980936885)
 
-Once a newer merged stable version has its GitHub assets and public GHCR, npm,
-PyPI, and crates.io distributions, reconciliation links older prereleases to
-that version and preserves their tags, notes, and assets. The historical verifier
-reads those supersession markers after reconciliation. Docker Hub has its own
-post-release verification and recovery.
+Reconciliation skips older prereleases when a newer merged tag is available.
+Once the newer version has successful core finalization and public exact npm
+and crate versions, it links older prereleases to that successor without
+changing their tags or assets. For notes already at GitHub's body limit, the
+supersession entry links to the changelog at the original tag. The historical
+verifier reads supersession markers after reconciliation.
+
+In the `v1.31.4` run, GitHub's artifact service returned HTML when finalizing
+the amd64 image digest upload, and the Darwin amd64 binary did not reach its
+packaging steps. The digest now travels as a job output and is reverified
+against the tag before creating the container index. [Tagged run 48129301623](https://github.com/link-assistant/router/actions/runs/48129301623)
 
 Recovery also selects a corrected patch if an older tag's immutable workflow
 fails at a Docker Hub authentication step required for core publication.
@@ -122,8 +128,9 @@ audit, the corrected source can ship in a new patch. The old release's
 missing files remain visible in both the audit and recovery summary.
 
 Docker Hub has its own status in the release summary. The mirror runs after
-stable promotion and copies the existing multi-platform GHCR image. If the
-mirror fails, its tracking issue links the exact run and shows the prerequisite.
+stable finalization and copies the existing multi-platform GHCR image. If the
+mirror fails, the tagged run fails its supplemental delivery and the tracking
+issue links the exact run and shows the prerequisite.
 Scheduled reconciliation retries the mirror without rebuilding or republishing
 the core release.
 

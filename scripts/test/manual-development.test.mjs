@@ -378,7 +378,7 @@ test('release creation and tagged publishing require the dependency audit to pas
   for (const ecosystem of ['rust', 'npm', 'python']) {
     assert.ok(releaseAudit.steps.at(-1).run.includes(`audit-ci-lockfiles.sh ${ecosystem} || status=1`));
   }
-  for (const id of ['create-github-release', 'publish-npm', 'publish-python', 'finalize-release']) {
+  for (const id of ['create-github-release', 'publish-npm', 'publish-crate', 'publish-python', 'finalize-release']) {
     assert.ok(workflow.jobs[id].needs.includes('release-audit'));
     assert.match(workflow.jobs[id].if, /needs\.release-audit\.result == 'success' &&/);
   }

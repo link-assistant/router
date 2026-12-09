@@ -69,8 +69,11 @@ test('partial publication can wait for an exact tagged dispatch, and verified st
   assert.deepEqual(observeDelivery(pending), { state: 'pending', run: tagged });
   assert.equal(observeDelivery({ ...pending, taggedRuns: () => [active] }).state, 'failed');
   assert.equal(observeDelivery({ ...pending, taggedRuns: () => [] }).state, 'failed');
+  const stable = { ...report, release_stable: true, artifact_error: 'missing checksum' };
+  assert.deepEqual(observeDelivery({ ...pending, report: stable }), { state: 'pending', run: tagged });
+  assert.equal(observeDelivery({ ...pending, report: stable, taggedRuns: () => [] }).state, 'failed');
   assert.equal(observeDelivery({
-    ...pending, report: { ...report, release_stable: true, artifact_error: 'missing checksum' },
+    ...pending, report: stable, taggedRuns: () => [{ ...tagged, status: 'completed', conclusion: 'failure' }],
   }).state, 'failed');
   const delivered = { ...report, release_stable: true, artifacts_verified: true, state: 'delivered' };
   assert.equal(observeDelivery({ ...pending, report: delivered }).state, 'failed');

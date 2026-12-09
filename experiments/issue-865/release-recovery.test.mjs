@@ -5,7 +5,10 @@ import { checkCrateDistribution } from '../../scripts/check-crate-distribution.m
 import { confirmTaggedRelease, waitForPublishedRelease } from '../../scripts/confirm-tagged-release.mjs';
 import { readPublishedReleaseTags } from '../../scripts/list-published-release-tags.mjs';
 import { reconcilePublications } from '../../scripts/reconcile-release-publication.mjs';
-import { defects, hasImageIndexArgumentDefect, hasPatchedSerdeJson, installerFix, serdeJsonReleaseDefect } from '../../scripts/release-recovery-state.mjs';
+import {
+  defects, hasImageIndexArgumentDefect, hasPatchedSerdeJson, installerFix, serdeJsonReleaseDefect,
+  supersededReleaseBody, supersedingStableTag,
+} from '../../scripts/release-recovery-state.mjs';
 
 const repository = 'link-assistant/router';
 const tag = 'v1.31.2';
@@ -59,7 +62,7 @@ const run = {
 const job = (name, conclusion) => ({ name, conclusion, status: 'completed', head_sha: sha, run_id: run.id });
 const noAssets = { missing: ['GitHub assets', 'npm', 'stable GitHub promotion'], assetsComplete: false };
 
-function fixture({ releases = [staged], listed = releases, jobs = [], tagged = run, candidate = noAssets, requireTag, inspectCore, inspectDocker,
+function fixture({ releases = [staged], listed = releases, jobs = [], tagged = run, candidate = noAssets, requireTag, inspectCore, inspectDocker, inspectPriority,
   mainHasIndependentDocker = false, mainFragments = '20261207_000000_fixed.md', mainLock = '',
   locks = {}, revisions = {}, workflows = {}, creation = {} } = {}) {
   const actions = [];
@@ -115,7 +118,7 @@ function fixture({ releases = [staged], listed = releases, jobs = [], tagged = r
     actions, receipts, summaries,
     reconcile: exactRun => reconcilePublications({
       repository, server: 'https://github.com', ownRun: '99', exactRun, git,
-      inspectCore: inspectCore ?? (async () => candidate), inspectDocker,
+      inspectCore: inspectCore ?? (async () => candidate), inspectDocker, inspectPriority,
       now: () => 1_000_000, report: line => summaries.push(line),
       service: {
         api, requireTag: requireTag ?? (async () => {}),
@@ -309,6 +312,46 @@ test('a late failed run cannot replay an older prerelease while its stable succe
   assert.deepEqual(harness.actions, []);
   assert.deepEqual(harness.receipts, []);
   assert.ok(harness.summaries.some(line => line.includes('awaits complete publication of v1.31.3: crates.io')));
+});
+
+test('a late failed run leaves an older prerelease alone while the newer tag is still staged', async () => {
+  const successor = { ...staged, tag_name: 'v1.31.4', id: 9 };
+  const harness = fixture({ releases: [staged, successor] });
+  await harness.reconcile('42');
+  assert.deepEqual(harness.actions, []);
+  assert.deepEqual(harness.receipts, []);
+});
+
+test('superseding a full UTF-8 release note preserves the marker within the GitHub body budget', () => {
+  const marker = '<!-- router-superseded:v1.31.4 -->';
+  const link = 'https://github.com/link-assistant/router/blob/v1.25.1/CHANGELOG.md';
+  const body = supersededReleaseBody('🧪'.repeat(31_250), marker, link);
+  assert.ok(Buffer.byteLength(body) <= 125_000);
+  assert.ok(!body.includes('\uFFFD'));
+  assert.ok(body.startsWith(`${marker}\n\n`));
+  assert.ok(body.endsWith(`(${link}).`));
+  assert.equal(supersedingStableTag({ tag_name: 'v1.25.1', body }, new Set(['v1.31.4'])), 'v1.31.4');
+  assert.equal(supersededReleaseBody('Original notes', marker, link), `${marker}\n\nOriginal notes`);
+});
+
+test('a stable core receipt supersedes prereleases while supplemental assets are pending', async () => {
+  const newer = { ...staged, tag_name: 'v1.31.4', id: 9, prerelease: false };
+  const candidate = { missing: ['Darwin binary', 'GHCR'], assetsComplete: false };
+  const finalization = job('Publish complete stable release', 'success');
+  const harness = fixture({
+    releases: [staged, newer],
+    tagged: { ...run, head_branch: newer.tag_name },
+    jobs: [finalization],
+    workflows: { [sha]: taggedDefinition + '  publish-crate:\n' },
+    candidate,
+    inspectPriority: async (release, version) => {
+      assert.equal(release.tag_name, newer.tag_name);
+      assert.equal(version, '1.31.4');
+      return [];
+    },
+  });
+  await harness.reconcile();
+  assert.deepEqual(harness.actions.map(row => row.endpoint), ['releases/8', 'actions/runs/42/rerun-failed-jobs']);
 });
 
 test('a pending patch covers other interrupted tags even after its changelog fragment is consumed', async () => {

@@ -33,8 +33,6 @@ jobs:
     if: github.repository == 'link-assistant/router' && (github.ref == 'refs/heads/main' || github.ref == format('refs/tags/v{0}', inputs.version))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # Keep runner and action cleanup failures outside the stable publication result.
-    continue-on-error: true
     concurrency:
       group: release-dockerhub-channel
       cancel-in-progress: false
@@ -117,3 +115,8 @@ jobs:
           if [[ -f scripts/report-dockerhub-release.mjs ]]; then
             node scripts/report-dockerhub-release.mjs "$status"
           fi
+      - name: Require independent mirror delivery
+        if: ${{ !cancelled() }}
+        env:
+          MIRROR_STATUS: ${{ steps.report.outputs.status }}
+        run: test "$MIRROR_STATUS" = verified

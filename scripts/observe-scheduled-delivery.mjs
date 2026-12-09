@@ -22,7 +22,7 @@ export function observeDelivery({ status, report, source, now, taggedRuns = () =
   if (status === 0 && stable && report.state === 'delivered' && report.artifacts_verified === true) {
     return { state: 'delivered' };
   }
-  if (status !== 1 || stable || report.workflow_state !== 'active' || report.artifacts_verified !== false || !Array.isArray(report.runs) ||
+  if (status !== 1 || report.workflow_state !== 'active' || report.artifacts_verified !== false || !Array.isArray(report.runs) ||
       !['merged', 'validated-candidate', 'partial-publication'].includes(report.state)) return failed;
 
   if (report.release_contains_source === true && report.state === 'partial-publication') {
@@ -30,6 +30,7 @@ export function observeDelivery({ status, report, source, now, taggedRuns = () =
     if (tagged) {
       return isActiveRun(tagged, report.release_revision, now) ? { state: 'pending', run: tagged } : failed;
     }
+    if (stable) return failed;
     // The automatic version push does not start a main workflow at the new
     // SHA. Before the explicit tag dispatch, only its creator can prove work.
     if (report.runs.length === 0 && report.release_revision === source) {
@@ -37,6 +38,7 @@ export function observeDelivery({ status, report, source, now, taggedRuns = () =
       if (creation && isActiveRun(creation.run, creation.parent, now)) return { state: 'pending', run: creation.run };
     }
   }
+  if (stable) return failed;
   const [main] = report.runs;
   return main && isActiveRun(main, source, now) ? { state: 'pending', run: main } : failed;
 }

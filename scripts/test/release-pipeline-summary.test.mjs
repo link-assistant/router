@@ -116,19 +116,33 @@ test('updating an image tag requires a definitive exact manifest absence', async
     return Response.json({ errors: [{ code: 'MANIFEST_UNKNOWN' }] }, { status: 404 });
   });
   const steps = release.jobs['publish-docker-manifests'].steps;
-  const manifest = steps.find(step => step.name === 'Create multi-platform manifests');
+  const manifest = steps.find(step => step.name === 'Create the versioned GHCR manifest from both attested digests');
   const checkout = steps.find(step => step.with?.path === '.router-ci-tools');
   assert.match(manifest.run, /node \.router-ci-tools\/scripts\/check-image-tag-absence\.mjs "\$reference"/);
   assert.match(checkout.with['sparse-checkout'], /scripts\/check-image-tag-absence\.mjs/);
+  const images = release.jobs['publish-docker-images'];
+  assert.equal(images.strategy['fail-fast'], false);
+  assert.deepEqual(Object.keys(images.outputs).sort(), ['amd64', 'arm64']);
+  for (const arch of ['amd64', 'arm64']) {
+    const output = images.steps.find(step => step.id === arch);
+    assert.equal(output.if, `matrix.arch == '${arch}'`);
+    assert.match(output.run, />> "\$GITHUB_OUTPUT"/);
+    assert.equal(manifest.env[`${arch.toUpperCase()}_DIGEST`], `\${{ needs.publish-docker-images.outputs.${arch} }}`);
+  }
+  assert.match(manifest.run, /for digest in "\$AMD64_DIGEST" "\$ARM64_DIGEST"/);
+  assert.match(manifest.run, /--source-digest "\$RELEASE_COMMIT"/);
+  assert.ok(images.steps.every(step => !step.uses?.startsWith('actions/upload-artifact@')));
 });
 
-test('prerelease and stable reconciliation verify the version selected by the release job', () => {
+test('stable page creation and channel finalization verify the exact version', () => {
   const { jobs } = release;
   const finalization = jobs['finalize-release'].steps;
-  const publicCrate = finalization.findIndex(step => step.run?.includes('await verifyPublicCrate('));
+  const crate = jobs['publish-crate'].steps;
+  const publicCrate = crate.findIndex(step => step.run?.includes('await verifyPublicCrate('));
   const channel = finalization.findIndex(step => step.name === 'Select the GitHub release channel');
-  assert.ok(publicCrate > finalization.findIndex(step => step.name === 'Wait for Crate availability on Crates.io'));
-  assert.ok(publicCrate < channel);
+  assert.ok(publicCrate > crate.findIndex(step => step.name === 'Wait for Crate availability on Crates.io'));
+  assert.ok(publicCrate < crate.findIndex(step => step.name === 'Attach the verified crate archive'));
+  assert.match(jobs['create-github-release'].steps.find(step => step.name === 'Create GitHub Release').run, /--exact-release true$/);
   const latest = finalization.findIndex(step => step.name === 'Promote verified release to stable and latest');
   const older = finalization.findIndex(step => step.name === 'Publish an older verified release without changing latest');
   assert.ok(channel < latest && latest < older);
@@ -144,7 +158,7 @@ test('prerelease and stable reconciliation verify the version selected by the re
   }
   assert.equal(finalization.find(step => step.name === 'Verify GitHub Releases')['working-directory'], '.router-ci-tools');
   const phases = [
-    [jobs['create-github-release'], 'Create GitHub Release', '1.26.8', []],
+    [jobs['create-github-release'], 'Create GitHub Release', '1.26.8', ['--release-state', 'stable']],
     [jobs['finalize-release'], 'Promote verified release to stable and latest', '1.26.7', ['--release-state', 'stable']],
     [jobs['finalize-release'], 'Publish an older verified release without changing latest', '1.26.6', ['--release-state', 'stable']],
   ];
@@ -229,17 +243,19 @@ test('requested publication requires finalization or a successful tagged receipt
           GITHUB_STEP_SUMMARY: summary,
           RELEASE_MODE: mode,
           CHECK_RESULTS: JSON.stringify({
+            ...Object.fromEntries(['publish-release-artifacts', 'publish-integration-artifacts', 'publish-docker-manifests',
+              'verify-release-provenance', 'publish-python'].map(id => [id, { result: 'success' }])),
             'auto-release': { result: 'success', outputs: { 'should-release': String(selected) } },
             'dispatch-tagged-release': { result: selected ? 'success' : 'skipped' },
             'confirm-tagged-release': { result: confirmation },
             'finalize-release': { result: finalization },
-            'publish-dockerhub': { result: 'failure', outputs: { status: 'failed' } },
+            'publish-dockerhub': { result: 'success', outputs: { status: 'verified' } },
           }),
         },
       });
       assert.equal(run.status, status, `${event}:${mode}: ${run.stdout}${run.stderr}`);
       const text = fs.readFileSync(summary, 'utf8');
-      assert.equal(text.includes('Docker Hub mirror: failed'), finalization === 'success');
+      assert.equal(text.includes('Docker Hub mirror: verified'), finalization === 'success');
       if (status === 1) assert.match(text, /Publication incomplete .*registry preflight/);
       else if ([confirmation, finalization].includes('success')) assert.match(text, /Stable publication verified/);
     }
@@ -248,15 +264,15 @@ test('requested publication requires finalization or a successful tagged receipt
   }
 });
 
-test('a skipped npm or PyPI job blocks stable publication', { timeout: 10_000 }, () => {
+test('a skipped npm or crate job blocks stable channel finalization', { timeout: 10_000 }, () => {
   const { jobs } = release;
   const finalization = jobs['finalize-release'];
   const summaryJob = jobs['pipeline-summary'];
   // Both publisher results must be required after the tagged/retry alternatives.
-  assert.match(finalization.if, /\) && needs\.publish-npm\.result == 'success' && needs\.publish-python\.result == 'success'\)\)\)$/);
+  assert.match(finalization.if, /needs\.publish-npm\.result == 'success' && needs\.publish-crate\.result == 'success'\)\)\)$/);
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-release-publishers-'));
   try {
-    for (const publisher of ['publish-npm', 'publish-python']) {
+    for (const publisher of ['publish-npm', 'publish-crate']) {
       assert.ok(finalization.needs.includes(publisher));
       assert.ok(summaryJob.needs.includes(publisher));
       const summary = path.join(directory, publisher);
@@ -278,6 +294,56 @@ test('a skipped npm or PyPI job blocks stable publication', { timeout: 10_000 },
       const report = fs.readFileSync(summary, 'utf8');
       assert.ok(report.includes(`- ${publisher}: skipped`));
       assert.ok(report.includes('Publication incomplete (finalize-release: skipped)'));
+    }
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('primary publication receipts survive a failed standalone binary or container job', async () => {
+  const { inputs, evidence, calls, endpoints, reports } = receiptFixture();
+  const [finalization] = evidence.jobs;
+  for (const name of ['Publish stable GitHub release', 'Publish verified npm package', 'Publish verified crate']) {
+    evidence.jobs.push({ ...finalization, name });
+  }
+  const binary = { ...finalization, name: 'Publish attested binaries (darwin-amd64)', conclusion: 'failure' };
+  const image = { ...finalization, name: 'Build Docker Image (runtime / amd64)', conclusion: 'failure' };
+  evidence.jobs.push(binary, image, { ...finalization, name: 'Report pipeline outcome and prerequisites', conclusion: 'failure' });
+  evidence.run.conclusion = 'failure';
+  await confirmTaggedRelease(inputs);
+  assert.deepEqual(calls, [endpoints.run, `${endpoints.jobs}1`, endpoints.page, '1.31.0']);
+  assert.ok(reports.some(line => line.includes(binary.name)));
+  assert.ok(reports.some(line => line.includes(image.name)));
+  const npm = evidence.jobs.find(job => job.name === 'Publish verified npm package');
+  npm.conclusion = 'skipped';
+  await assert.rejects(confirmTaggedRelease(inputs), /concluded failure/);
+});
+
+test('tag summary keeps supplemental failures red after stable finalization', { timeout: 10_000 }, () => {
+  const { jobs } = release;
+  const summary = jobs['pipeline-summary'];
+  const required = ['publish-release-artifacts', 'publish-integration-artifacts', 'publish-docker-manifests',
+    'verify-release-provenance', 'publish-python', 'publish-dockerhub'];
+  for (const id of ['create-github-release', 'publish-npm', 'publish-crate', 'finalize-release']) {
+    assert.ok(required.every(supplemental => !jobs[id].needs.includes(supplemental)), id);
+  }
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-supplemental-release-'));
+  try {
+    for (const failed of ['publish-release-artifacts', 'publish-docker-manifests', 'publish-python', 'publish-dockerhub']) {
+      const checks = Object.fromEntries(summary.needs.map(id => [id, { result: 'success' }]));
+      checks[failed].result = 'failure';
+      checks['publish-dockerhub'].outputs = { status: failed === 'publish-dockerhub' ? 'failed' : 'verified' };
+      const pathToSummary = path.join(directory, failed);
+      const result = spawnSync('bash', ['-eo', 'pipefail', '-c', summary.steps[0].run], {
+        encoding: 'utf8',
+        timeout: 2_000,
+        env: {
+          ...process.env, GITHUB_EVENT_NAME: 'workflow_dispatch', RELEASE_MODE: 'publish',
+          GITHUB_STEP_SUMMARY: pathToSummary, CHECK_RESULTS: JSON.stringify(checks),
+        },
+      });
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(fs.readFileSync(pathToSummary, 'utf8'), /Stable publication verified\.\nSupplemental delivery incomplete/);
     }
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
