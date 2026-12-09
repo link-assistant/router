@@ -169,6 +169,7 @@ test('the immutable GHCR manifest checkout retains its channel helper imports', 
 test('release audit installs workflow tooling and reads only immutable dependency declarations', () => {
   const source = workflow('release.yml').split('\n  release-audit:\n')[1].split('\n  release-preflight:\n')[0];
   assert.match(source, /name: Install audit tools from the workflow checkout/);
+  assert.match(source, /sparse-checkout: \|\n\s+\.cargo\/audit\.toml/);
   assert.match(source, /working-directory: \.router-ci-tools/);
   assert.match(source, /bash scripts\/audit-ci-lockfiles\.sh snapshot "\$RELEASE_SHA" "\$inputs"/);
   assert.doesNotMatch(source, /path: \.router-release-source/);

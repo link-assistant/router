@@ -1508,6 +1508,7 @@ jobs:
           path: .router-ci-tools
           persist-credentials: false
           sparse-checkout: |
+            .cargo/audit.toml
             scripts/audit-ci-lockfiles.sh
             scripts/install-ci-cargo-tool.sh
             scripts/ci/cargo-tools/releases.tsv
