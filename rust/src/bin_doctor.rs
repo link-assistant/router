@@ -159,37 +159,13 @@ pub async fn run_doctor(config: &Config) -> ExitCode {
 
     // Probe the active pool with its vendor-specific credential layout.
     let (active_provider, primary_home) = config.subscription_pool();
-    let primary = SubscriptionReader::new(active_provider, &primary_home);
-    match primary.discover_credential_path() {
-        Some(path) => {
-            let status = primary.read_token().map_or("found, NO TOKEN", |token| {
-                if token.is_expired(crate::operation_context::now().timestamp_millis()) {
-                    "found, token EXPIRED on disk"
-                } else {
-                    "found, token OK"
-                }
-            });
-            println!("primary credentials    : {} ({})", path.display(), status);
-        }
-        None => println!(
-            "primary credentials    : {} (MISSING)",
-            primary_home.display()
-        ),
-    }
-    for (i, dir) in config.additional_account_dirs.iter().enumerate() {
-        let reader = SubscriptionReader::new(active_provider, dir);
-        match reader.discover_credential_path() {
-            Some(path) => println!(
-                "extra account {}        : {} (found)",
-                i + 1,
-                path.display()
-            ),
-            None => println!(
-                "extra account {}        : {} (MISSING)",
-                i + 1,
-                dir.display()
-            ),
-        }
+    if config.subscription_pool_enabled() {
+        probe_pool_credentials(config, active_provider, &primary_home);
+    } else {
+        println!(
+            "primary credentials    : {active_provider} disabled by {}",
+            link_assistant_router::subscription_switch::ENV
+        );
     }
 
     let (catalog_error, providers) = link_assistant_router::doctor::subscription_catalog_report(
@@ -342,5 +318,45 @@ pub async fn run_doctor(config: &Config) -> ExitCode {
         ExitCode::from(1)
     } else {
         ExitCode::SUCCESS
+    }
+}
+
+/// Print where the active pool's primary and additional credentials live.
+fn probe_pool_credentials(
+    config: &Config,
+    active_provider: link_assistant_router::subscription::SubscriptionProvider,
+    primary_home: &std::path::Path,
+) {
+    let primary = SubscriptionReader::new(active_provider, primary_home);
+    match primary.discover_credential_path() {
+        Some(path) => {
+            let status = primary.read_token().map_or("found, NO TOKEN", |token| {
+                if token.is_expired(crate::operation_context::now().timestamp_millis()) {
+                    "found, token EXPIRED on disk"
+                } else {
+                    "found, token OK"
+                }
+            });
+            println!("primary credentials    : {} ({})", path.display(), status);
+        }
+        None => println!(
+            "primary credentials    : {} (MISSING)",
+            primary_home.display()
+        ),
+    }
+    for (i, dir) in config.additional_account_dirs.iter().enumerate() {
+        let reader = SubscriptionReader::new(active_provider, dir);
+        match reader.discover_credential_path() {
+            Some(path) => println!(
+                "extra account {}        : {} (found)",
+                i + 1,
+                path.display()
+            ),
+            None => println!(
+                "extra account {}        : {} (MISSING)",
+                i + 1,
+                dir.display()
+            ),
+        }
     }
 }

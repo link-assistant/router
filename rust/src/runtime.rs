@@ -205,6 +205,11 @@ fn build_shared_state(config: &Config) -> crate::translation_core::Outcome<Share
         std::fs::create_dir_all(&config.data_dir)?;
     }
     let store = build_token_store(config.storage_policy, &config.data_dir)?;
+    if !config.subscription_pool_enabled() {
+        // A disabled vendor gets no pool, so persisted cooldowns, affinity and
+        // policies for its accounts can never reselect them (issue #874).
+        return Ok((store, None));
+    }
     // Keep a primary pool available so management can install the first policy
     // without restarting the server. Default policies preserve selection behavior.
     let (provider, primary) = config.subscription_pool();
@@ -310,6 +315,12 @@ async fn run_server(
         "Subscription home ({subscription_provider}): {}",
         subscription_home.display()
     );
+    for provider in config.disabled_subscriptions.providers() {
+        tracing::info!(
+            "Subscription provider {provider}: disabled by {}; its credentials are never read",
+            link_assistant_router::subscription_switch::ENV
+        );
+    }
     tracing::info!("Routing mode: {:?}", config.routing_mode);
     tracing::info!("Storage policy: {:?}", config.storage_policy);
     // Pool failover, the pause threshold and warmup interception (#676, #677).
@@ -789,6 +800,14 @@ async fn run_remote_command(
 fn run_accounts(config: &Config, op: &AccountOp) -> ExitCode {
     let router = match build_shared_state(config) {
         Ok((_, Some(r))) => r,
+        Ok((_, None)) if !config.subscription_pool_enabled() => {
+            eprintln!(
+                "error: the {} subscription is disabled by {}",
+                config.subscription_pool().0,
+                link_assistant_router::subscription_switch::ENV
+            );
+            return ExitCode::from(1);
+        }
         Ok((_, None)) => {
             // Single-account mode: synthesise a one-account router for inspection.
             let (provider, primary) = config.subscription_pool();

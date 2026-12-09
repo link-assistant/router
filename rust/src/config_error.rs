@@ -31,6 +31,8 @@ pub enum ConfigError {
     InvalidSubscriptionBridgePolicy(String),
     /// A proxied-client override did not name a reviewed proxy contract.
     InvalidProxiedClientPolicy(String),
+    /// `DISABLED_SUBSCRIPTIONS` named an unknown vendor or a pinned upstream.
+    InvalidDisabledSubscriptions(String),
     /// An additional primary listener did not use the documented grammar.
     InvalidPrimaryListener(String),
     /// The multi-account strategy was not recognised.
@@ -82,6 +84,7 @@ impl std::fmt::Display for ConfigError {
             | Self::InvalidSubscriptionBridgePolicy(message)
             | Self::InvalidProxiedClientPolicy(message)
             | Self::InvalidPrimaryListener(message)
+            | Self::InvalidDisabledSubscriptions(message)
             | Self::TokenSecretFile(message) => write!(f, "{message}"),
             Self::InvalidAccountRoutingStrategy => write!(
                 f,

@@ -213,6 +213,8 @@ pub struct Config {
     pub client_home: PathBuf,
     /// Whether `client_home` came from the explicit isolation boundary.
     pub isolated_client_home: bool,
+    /// Vendors whose subscriptions are never discovered or tracked (#874).
+    pub disabled_subscriptions: crate::subscription_switch::DisabledSubscriptions,
     /// Optional path to the local `claude` CLI binary used by the CLI backend.
     pub claude_cli_bin: Option<PathBuf>,
     /// Optional path to the local `codex` CLI binary used by credential
@@ -331,6 +333,27 @@ impl Config {
         (provider, primary)
     }
 
+    /// Apply `DISABLED_SUBSCRIPTIONS`, refusing an upstream pinned to a
+    /// subscription-only vendor that the switch disables.
+    pub fn disable_subscriptions<S: AsRef<str>>(
+        &mut self,
+        values: &[S],
+    ) -> Result<(), ConfigError> {
+        let disabled = crate::subscription_switch::DisabledSubscriptions::parse(values)
+            .map_err(ConfigError::InvalidDisabledSubscriptions)?;
+        disabled
+            .check_upstream(self.upstream_provider)
+            .map_err(ConfigError::InvalidDisabledSubscriptions)?;
+        self.disabled_subscriptions = disabled;
+        Ok(())
+    }
+
+    /// Whether the multi-account pool's vendor is enabled.
+    #[must_use]
+    pub fn subscription_pool_enabled(&self) -> bool {
+        self.disabled_subscriptions.allows(self.subscription_pool().0)
+    }
+
     /// Exact credential home used for one vendor by every local command.
     #[must_use]
     pub fn credential_home(&self, provider: SubscriptionProvider) -> PathBuf {
@@ -348,10 +371,14 @@ impl Config {
     }
 
     /// Readers rooted at the exact homes selected during CLI parsing.
+    ///
+    /// Vendors named by `DISABLED_SUBSCRIPTIONS` get no reader, so no server
+    /// surface can discover, refresh, or reselect them (issue #874).
     #[must_use]
     pub fn subscription_readers(&self) -> Vec<crate::subscription::SubscriptionReader> {
         SubscriptionProvider::ALL
             .into_iter()
+            .filter(|provider| self.disabled_subscriptions.allows(*provider))
             .map(|provider| {
                 crate::subscription::SubscriptionReader::new(
                     provider,
@@ -624,6 +651,8 @@ impl Config {
             config.model_catalog_sources =
                 crate::model_catalog_sources::CatalogSourcesConfig::from_env()
                     .map_err(ConfigError::InvalidModelCatalogSources)?;
+            let disabled = crate::operation_context::var(crate::subscription_switch::ENV);
+            config.disable_subscriptions(&[disabled.unwrap_or_default()])?;
             Ok(config)
         })
     }
@@ -687,6 +716,7 @@ impl Config {
                 .filter(|home| !home.is_empty())
                 .map_or_else(|| PathBuf::from("."), PathBuf::from),
             isolated_client_home: false,
+            disabled_subscriptions: crate::subscription_switch::DisabledSubscriptions::none(),
             claude_cli_bin: args.claude_cli_bin,
             codex_cli_bin: args.codex_cli_bin,
             upstream_provider: args.upstream_provider,
