@@ -227,7 +227,7 @@ class Distributions(unittest.TestCase):
         workflow = (ROOT/'.github/workflows/release.yml').read_text()
         self.assertTrue('prepare-registry-retry:' in workflow, "missing retry job")
         self.assertIn('scripts/registry-distributions.py npm', workflow)
-        python = workflow.split('  publish-python:', 1)[1].split('  finalize-release:', 1)[0]
+        python = workflow.split('\n  publish-python:\n', 1)[1].split('\n  publish-crate:\n', 1)[0]
         python_command = 'python3 scripts/registry-distributions.py python --version "$RELEASE_VERSION" --assets dist'
         probe = python.index(f'{python_command} --probe --stage-missing dist-publish >> "$GITHUB_OUTPUT"')
         publish = python.index('uses: pypa/gh-action-pypi-publish@')
@@ -237,10 +237,12 @@ class Distributions(unittest.TestCase):
         self.assertIn("if: steps.registry.outputs.present != 'true'", python[publish:verify])
         self.assertIn('packages-dir: dist-publish', python[publish:verify])
         self.assertIn("needs.prepare-registry-retry.result == 'success'", workflow)
-        final = workflow.split('  finalize-release:', 1)[1].split('  changelog-pr:', 1)[0]
-        for required in ["needs.publish-npm.result == 'success'", "needs.publish-python.result == 'success'"]:
+        final = workflow.split('\n  finalize-release:\n', 1)[1].split('\n  publish-dockerhub:\n', 1)[0]
+        for required in ["needs.publish-npm.result == 'success'", "needs.publish-crate.result == 'success'"]:
             self.assertTrue(required in final, f'promotion lost required gate: {required}')
-        self.assertLess(final.index('Wait for Crate availability'), final.index('Promote verified release'))
+        crate = workflow.split('\n  publish-crate:\n', 1)[1].split('\n  finalize-release:\n', 1)[0]
+        self.assertLess(crate.index('Wait for Crate availability'), crate.index('Require exact non-yanked crate metadata'))
+        self.assertNotIn('needs.publish-python', final)
         prepare = workflow.split('  prepare-registry-retry:', 1)[1].split('  publish-npm:', 1)[0]
         for required in ['--source-digest "$RELEASE_COMMIT"', 'sha256sum -c', 'scripts/check-release-provenance.rs']:
             self.assertTrue(required in prepare, f'retry lost identity verification: {required}')

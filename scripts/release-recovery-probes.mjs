@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { missingReleaseAssets } from './release-recovery-state.mjs';
+import { coreReleaseAssets, missingReleaseAssets, missingUploadedAssets } from './release-recovery-state.mjs';
 
 const requestHeaders = { 'User-Agent': 'link-assistant/router publication recovery' };
 
@@ -31,6 +31,19 @@ export function imagePlatforms(reference) {
     throw new Error(`${reference} exists but requires a corrected amd64/arm64 manifest`);
   }
   return platforms;
+}
+
+export async function inspectPriorityPublication(release, version, metadata = publicMetadata) {
+  const missingAssets = missingUploadedAssets(release.assets, coreReleaseAssets(version));
+  const [npm, crates] = await Promise.all([
+    metadata(`https://registry.npmjs.org/@link-assistant%2Frouter/${version}`),
+    metadata(`https://crates.io/api/v1/crates/link-assistant-router/${version}`),
+  ]);
+  return [
+    ...(npm?.version === version && npm.dist?.integrity ? [] : ['npm']),
+    ...(crates?.version?.num === version && crates.version.yanked === false ? [] : ['crates.io']),
+    ...(missingAssets.length ? [`GitHub assets (${missingAssets.join(', ')})`] : []),
+  ];
 }
 
 export async function inspectCorePublication(repository, release, version, {

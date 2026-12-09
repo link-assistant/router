@@ -48,6 +48,18 @@ export function supersedingStableTag(release, stableTags) {
   }
 }
 
+export function supersededReleaseBody(body, note, changelogUrl) {
+  const limit = 125_000;
+  const prefix = `${note}\n\n`;
+  const original = Buffer.from(body ?? '');
+  if (Buffer.byteLength(prefix) + original.length <= limit) return prefix + original.toString();
+
+  const suffix = `\n\n[Read the complete changelog at this tag](${changelogUrl}).`;
+  let end = limit - Buffer.byteLength(prefix + suffix);
+  while ((original[end] & 0xc0) === 0x80) end--;
+  return prefix + original.subarray(0, end).toString().trimEnd() + suffix;
+}
+
 function serdeJsonVersions(lock) {
   return [...lock.matchAll(/^\[\[package\]\]\r?\nname = "serde_json"\r?\nversion = "([^"\n]+)"\r?$/gm)].map(([, version]) => `v${version}`);
 }
@@ -74,6 +86,11 @@ export function releaseCommitParent(description, version) {
 }
 
 export const publishesCrateAsset = source => source.includes('name: Package the exact crates.io source archive');
+export const publishesCoreFirst = source => /^  publish-crate:[\t ]*\r?$/m.test(source);
+
+export function coreReleaseAssets(version) {
+  return [`link-assistant-router-${version}.crate`, `link-assistant-router-${version}.tgz`];
+}
 
 function integrationAssets(version, includeCrate) {
   return [`link-assistant-router-${version}.tgz`,
@@ -108,6 +125,8 @@ export function requiredReleaseAssets(version, includeCrate = false) {
 }
 
 export function requiredAssetGroup(version, group) {
+  if (group === 'crate') return [coreReleaseAssets(version)[0]];
+  if (group === 'npm') return [coreReleaseAssets(version)[1]];
   const names = requiredReleaseAssets(version, true);
   const prefix = platform => `link-assistant-router-${version}-${platform}.`;
   if (group === 'integrations') {
@@ -167,18 +186,18 @@ function verifiedArtifactReceipt(jobs) {
     result('Forward the remote router to a localhost port') === remoteResult;
 }
 
-export function recoveryMode({ candidate, jobs = [], taggedRun, hasRegistryRun, now = Date.now() }) {
+export function recoveryMode({ candidate, jobs = [], taggedRun, hasRegistryRun, coreFirst = false, now = Date.now() }) {
   if (!candidate.missing.length) return 'complete';
   if (taggedRun && taggedRun.status !== 'completed') return 'pending';
   if (hasRegistryRun) return 'pending';
   const finalized = completedEntry(jobs, finalJob)?.conclusion === 'success';
-  if (taggedRun && retryableRunResults.has(taggedRun.conclusion) && !finalized) {
+  if (taggedRun && retryableRunResults.has(taggedRun.conclusion) && (!finalized || coreFirst)) {
     if (taggedRun.run_attempt > maximumAttempts) return 'exhausted';
     // GitHub only keeps a run eligible for rerun for 30 days.
     const age = now - Date.parse(taggedRun.created_at);
     if (!Number.isFinite(age) || age < 30 * 24 * 60 * 60_000) return 'rerun';
   }
-  if (candidate.assetsComplete && candidate.ghcr && taggedRun && verifiedArtifactReceipt(jobs)) {
+  if (!coreFirst && candidate.assetsComplete && candidate.ghcr && taggedRun && verifiedArtifactReceipt(jobs)) {
     return 'retry-registries';
   }
   return 'publish';

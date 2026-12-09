@@ -1167,6 +1167,9 @@ jobs:
     name: Build Docker Image (${{ matrix.variant }} / ${{ matrix.arch }})
     needs: [javascript, release-javascript, resolve-release-source, create-github-release]
     if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.create-github-release.result == 'success' && github.ref == format('refs/tags/v{0}', needs.create-github-release.outputs.release-version))))
+    outputs:
+      amd64: ${{ steps.amd64.outputs.digest }}
+      arm64: ${{ steps.arm64.outputs.digest }}
     strategy:
       fail-fast: false
       matrix:
@@ -1201,6 +1204,11 @@ jobs:
       - name: Verify the workspace is the release tag commit
         shell: bash
         run: test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+
+      - name: Check GHCR publishing access
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-preflight.mjs GHCR
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -1280,20 +1288,19 @@ jobs:
           IMAGE_DIGEST: ${{ steps.build-image.outputs.digest }}
         run: gh attestation verify "oci://ghcr.io/${{ github.repository }}@${IMAGE_DIGEST}" --repo "${{ github.repository }}" --source-ref "refs/tags/v${RELEASE_VERSION}" --source-digest "${RELEASE_COMMIT}"
 
-      - name: Export image digest
+      - name: Report the attested amd64 digest
+        id: amd64
+        if: matrix.arch == 'amd64'
         env:
           IMAGE_DIGEST: ${{ steps.build-image.outputs.digest }}
-        run: |
-          mkdir -p "/tmp/digests/${{ matrix.variant }}"
-          touch "/tmp/digests/${{ matrix.variant }}/${IMAGE_DIGEST#sha256:}"
+        run: printf 'digest=%s\n' "$IMAGE_DIGEST" >> "$GITHUB_OUTPUT"
 
-      - name: Upload image digest
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ matrix.variant }}-${{ matrix.arch }}
-          path: /tmp/digests/${{ matrix.variant }}/*
-          if-no-files-found: error
-          retention-days: 1
+      - name: Report the attested arm64 digest
+        id: arm64
+        if: matrix.arch == 'arm64'
+        env:
+          IMAGE_DIGEST: ${{ steps.build-image.outputs.digest }}
+        run: printf 'digest=%s\n' "$IMAGE_DIGEST" >> "$GITHUB_OUTPUT"
 
   publish-docker-manifests:
     concurrency:
@@ -1336,8 +1343,6 @@ jobs:
           path: .router-ci-tools
           persist-credentials: false
           sparse-checkout: |
-            .github/actions/download-artifact/action.yml
-            scripts/extract-artifacts.py
             scripts/release-channels.mjs
             scripts/select-stable-release.mjs
             scripts/registry-access.mjs
@@ -1360,68 +1365,37 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - name: Download runtime digests
-        uses: ./.router-ci-tools/.github/actions/download-artifact # zizmor: ignore[self-repository]
-        with:
-          pattern: runtime-*
-          path: /tmp/digests/runtime
-          merge-multiple: true
-
       - name: Select consumer channels without moving them backward
         id: channel
         env:
           GH_TOKEN: ${{ github.token }}
         run: node .router-ci-tools/scripts/release-channels.mjs
 
-      - name: Create multi-platform manifests
+      - name: Create the versioned GHCR manifest from both attested digests
         env:
-          PROMOTE_LATEST: ${{ steps.channel.outputs.latest }}
+          AMD64_DIGEST: ${{ needs.publish-docker-images.outputs.amd64 }}
+          ARM64_DIGEST: ${{ needs.publish-docker-images.outputs.arm64 }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
-          ghcr_runtime=()
-          for digest in /tmp/digests/runtime/*; do
-            hash="$(basename "$digest")"
-            ghcr_runtime+=("ghcr.io/${{ github.repository }}@sha256:$hash")
+          [[ "$AMD64_DIGEST" =~ ^sha256:[0-9a-f]{64}$ && "$ARM64_DIGEST" =~ ^sha256:[0-9a-f]{64}$ && "$AMD64_DIGEST" != "$ARM64_DIGEST" ]]
+          registry="ghcr.io/${{ github.repository }}"
+          for digest in "$AMD64_DIGEST" "$ARM64_DIGEST"; do
+            gh attestation verify "oci://$registry@$digest" --repo "$GITHUB_REPOSITORY" \
+              --source-ref "refs/tags/v${RELEASE_VERSION}" --source-digest "$RELEASE_COMMIT"
           done
-          publish_manifest() {
-            registry="$1"
-            shift
-            reference="${registry}:${RELEASE_VERSION}"
-            if docker buildx imagetools inspect "$reference" --format '{{json .Manifest}}' > /tmp/existing-manifest.json 2>/tmp/manifest-error.log; then
-              rust-script scripts/check-release-provenance.rs \
-                --release-version "$RELEASE_VERSION" --expected-commit "$RELEASE_COMMIT" \
-                --repository "${{ github.repository }}" --image "$reference"
-              digest="$(jq -er '.digest | select(startswith("sha256:"))' /tmp/existing-manifest.json)"
-              # Retain the immutable version identity. Only latest is movable.
-              if [ "$PROMOTE_LATEST" = true ]; then
-                docker buildx imagetools create -t "${registry}:latest" "${registry}@${digest}"
-              fi
-            else
-              # Only the exact registry manifest can establish version absence.
-              if ! node .router-ci-tools/scripts/check-image-tag-absence.mjs "$reference"; then
-                cat /tmp/manifest-error.log >&2
-                return 1
-              fi
-              tags=(-t "$reference")
-              if [ "$PROMOTE_LATEST" = true ]; then tags+=(-t "${registry}:latest"); fi
-              docker buildx imagetools create "${tags[@]}" "$@"
+          reference="$registry:${RELEASE_VERSION}"
+          if ! docker buildx imagetools inspect "$reference" --format '{{json .Manifest}}' > /tmp/existing-manifest.json 2>/tmp/manifest-error.log; then
+            if ! node .router-ci-tools/scripts/check-image-tag-absence.mjs "$reference"; then
+              cat /tmp/manifest-error.log >&2
+              exit 1
             fi
-          }
-          publish_manifest "ghcr.io/${{ github.repository }}" "${ghcr_runtime[@]}"
-
-      - name: Verify GHCR package is publicly pullable
-        env:
-          GHCR_IMAGE: ghcr.io/link-assistant/router
-        run: bash scripts/verify-ghcr-visibility.sh
+            docker buildx imagetools create -t "$reference" "$registry@$AMD64_DIGEST" "$registry@$ARM64_DIGEST"
+          fi
 
       - name: Verify multi-platform Docker manifests
-        run: |
-          rust-script scripts/check-docker-platforms.rs \
-            "ghcr.io/${{ github.repository }}:latest" \
-            "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}"
+        run: rust-script scripts/check-docker-platforms.rs "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}"
 
-      # Post-publication guard: re-resolve the annotated tag and compare it against the
-      # revision every published platform manifest claims.
       - name: Verify exact-version image provenance
         run: |
           rust-script scripts/check-release-provenance.rs \
@@ -1429,6 +1403,19 @@ jobs:
             --expected-commit "${RELEASE_COMMIT}" \
             --repository "${{ github.repository }}" \
             --image "ghcr.io/${{ github.repository }}:${RELEASE_VERSION}"
+
+      - name: Verify GHCR package is publicly pullable
+        env:
+          GHCR_IMAGE: ghcr.io/link-assistant/router
+        run: bash scripts/verify-ghcr-visibility.sh
+
+      - name: Advance latest to the verified version index
+        if: steps.channel.outputs.latest == 'true'
+        run: |
+          registry="ghcr.io/${{ github.repository }}"
+          digest="$(docker buildx imagetools inspect "$registry:${RELEASE_VERSION}" --format '{{json .Manifest}}' |
+            jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))')"
+          docker buildx imagetools create -t "$registry:latest" "$registry@$digest"
 
       - name: Verify published image provenance
         if: steps.channel.outputs.latest == 'true'
@@ -1521,6 +1508,7 @@ jobs:
           path: .router-ci-tools
           persist-credentials: false
           sparse-checkout: |
+            .cargo/audit.toml
             scripts/audit-ci-lockfiles.sh
             scripts/install-ci-cargo-tool.sh
             scripts/ci/cargo-tools/releases.tsv
@@ -1593,7 +1581,7 @@ jobs:
         id: preflight-crates-auth
         if: vars.CRATES_IO_TOKEN_FALLBACK != 'true'
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
-      - run: node scripts/release-preflight.mjs
+      - run: node scripts/release-preflight.mjs npm crates.io
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -1658,7 +1646,7 @@ jobs:
         run: node scripts/confirm-tagged-release.mjs
 
   create-github-release:
-    name: Stage GitHub prerelease for tagged publication
+    name: Publish stable GitHub release
     # A tagged dispatch must finish its native matrix, lint and coverage
     # before publication. Build Package already requires those results.
     needs: [javascript, release-javascript, resolve-release-source, release-audit, release-preflight, build]
@@ -1720,14 +1708,13 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/create-github-release.rs --release-version "${RELEASE_VERSION}" --repository "${{ github.repository }}" --crates-io-url "https://crates.io/crates/link-assistant-router" --docker-hub-url "https://hub.docker.com/r/konard/link-assistant-router" --prerelease true
+        run: rust-script scripts/create-github-release.rs --release-version "${RELEASE_VERSION}" --repository "${{ github.repository }}" --crates-io-url "https://crates.io/crates/link-assistant-router" --docker-hub-url "https://hub.docker.com/r/konard/link-assistant-router" --exact-release true
 
-      # Verify the exact prerelease before packaging. The collection can lag
-      # creation. Earlier orphan tags still warn here and fail scheduled reconciliation.
+      # Verify the exact stable page before packaging. The collection can lag creation.
       - name: Verify GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${RELEASE_VERSION}" --historical-orphans warn
+        run: rust-script scripts/check-github-releases.rs --repository "${{ github.repository }}" --default-branch main --release-version "${RELEASE_VERSION}" --historical-orphans warn --release-state stable
 
   publish-release-artifacts:
     name: Publish attested binaries (${{ matrix.os }}-${{ matrix.arch }})
@@ -1904,12 +1891,6 @@ jobs:
         with:
           subject-path: dist/*
 
-      - name: Upload assets to the GitHub release
-        if: steps.assets.outputs.complete != 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/upload-release-asset-group.mjs upload dist
-
       - name: Verify attestations and release asset identity
         if: steps.assets.outputs.complete != 'true'
         shell: bash
@@ -1919,6 +1900,7 @@ jobs:
           for artifact in dist/*; do
             gh attestation verify "$artifact" --repo "${{ github.repository }}" --source-ref "refs/tags/v${RELEASE_VERSION}" --source-digest "${RELEASE_COMMIT}"
           done
+          node scripts/upload-release-asset-group.mjs upload dist
           assets="$(gh release view "v${RELEASE_VERSION}" --repo "${{ github.repository }}" --json assets --jq '.assets[].name')"
           for expected in \
             "link-assistant-router-${RELEASE_VERSION}-${{ matrix.os }}-${{ matrix.arch }}.tar.gz" \
@@ -1927,16 +1909,10 @@ jobs:
             grep -Fqx "$expected" <<<"$assets"
           done
 
-  # === POST-PUBLICATION PROVENANCE GUARD ===
-  # Everything above trusts the release-commit output computed at tag time. This job
-  # starts from the default branch, re-resolves the annotated tag itself, and compares
-  # that commit against what was actually published: the labels on both platform
-  # GHCR manifests and the attestations of the downloadable archives.
-  # It also runs the consumer's own `sha256sum -c` in the download directory.
   publish-integration-artifacts:
     name: Build and attest official integrations
-    needs: [javascript, release-javascript, resolve-release-source, create-github-release]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.create-github-release.result == 'success' && github.ref == format('refs/tags/v{0}', needs.create-github-release.outputs.release-version))))
+    needs: [javascript, release-javascript, resolve-release-source, create-github-release, publish-npm, publish-crate]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.create-github-release.result == 'success' && needs.publish-npm.result == 'success' && needs.publish-crate.result == 'success' && github.ref == format('refs/tags/v{0}', needs.create-github-release.outputs.release-version))))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -1986,13 +1962,8 @@ jobs:
         if: steps.assets.outputs.needs_build == 'true'
       - run: uv run --project packages/python --python "$(command -v python3)" --locked python3 -m unittest discover -s packages/python/tests -v
         if: steps.assets.outputs.needs_build == 'true'
-      - run: uv run --project packages/python --python "$(command -v python3)" --locked python3 scripts/package-integrations.py --output dist-integrations
+      - run: uv run --project packages/python --python "$(command -v python3)" --locked python3 scripts/package-integrations.py --output dist-integrations --skip-npm
         if: steps.assets.outputs.needs_build == 'true'
-      - name: Package the exact crates.io source archive
-        if: steps.assets.outputs.needs_build == 'true'
-        run: |
-          cargo package --locked --package link-assistant-router --no-verify
-          cp "target/package/link-assistant-router-${RELEASE_VERSION}.crate" dist-integrations/
       - name: Reuse attested integrations and reconcile the group checksum
         if: steps.assets.outputs.complete != 'true'
         env:
@@ -2012,6 +1983,8 @@ jobs:
           done
           node scripts/upload-release-asset-group.mjs upload dist-integrations
 
+  # Verify the complete supplemental delivery against the immutable tag and
+  # run the same checksum command that download consumers use.
   verify-release-provenance:
     name: Verify published release provenance
     needs: [javascript, create-github-release, publish-docker-manifests, publish-release-artifacts, publish-integration-artifacts]
@@ -2077,23 +2050,13 @@ jobs:
             sha256sum -c "$checksum"
           done
 
-      - name: Download architecture digests for strict attestation verification
-        uses: ./.github/actions/download-artifact # zizmor: ignore[self-repository]
-        with:
-          pattern: runtime-*
-          path: image-digests
-          merge-multiple: true
-
-      - name: Verify tagged source of every published asset and image architecture
+      - name: Verify tagged source of every published asset
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           for artifact in published/*; do
             gh attestation verify "$artifact" --repo "${{ github.repository }}" --source-ref "refs/tags/v${RELEASE_VERSION}" --source-digest "${RELEASE_COMMIT}"
-          done
-          for digest in image-digests/*; do
-            gh attestation verify "oci://ghcr.io/${{ github.repository }}@sha256:${digest##*/}" --repo "${{ github.repository }}" --source-ref "refs/tags/v${RELEASE_VERSION}" --source-digest "${RELEASE_COMMIT}"
           done
 
       - name: Verify every artifact points at the release tag commit
@@ -2255,32 +2218,66 @@ jobs:
       cancel-in-progress: false
       queue: max
     name: Publish verified npm package
-    needs: [javascript, release-audit, create-github-release, verify-release-provenance, verify-macos-client-lifecycle, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'skipped') || needs.prepare-registry-retry.result == 'success')))
+    needs: [javascript, release-javascript, resolve-release-source, release-audit, create-github-release, prepare-registry-retry]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-javascript.outputs.rust_allowed == 'true' && needs.release-audit.result == 'success' && (needs.create-github-release.result == 'success' || needs.prepare-registry-retry.result == 'success'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
-      contents: read
+      contents: write
       id-token: write
+      attestations: write
+      artifact-metadata: write
     env:
       RELEASE_VERSION: ${{ needs.create-github-release.outputs.release-version || needs.prepare-registry-retry.outputs.release-version }}
-      RELEASE_COMMIT: ${{ needs.create-github-release.outputs.release-commit || needs.prepare-registry-retry.outputs.release-commit }}
+      RELEASE_COMMIT: ${{ needs.resolve-release-source.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '26.13.1'
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
       - run: npm install --global npm@12.2.3 --ignore-scripts # zizmor: ignore[adhoc-packages]
-      - name: Download and verify exact tagged package
+      - name: Check for an existing attested npm asset
+        id: assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/release-asset-state.mjs npm
+      - name: Check out the audited npm package source
+        if: steps.assets.outputs.needs_build == 'true' && needs.create-github-release.result == 'success'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.resolve-release-source.outputs.sha }}
+          path: .router-package-source
+          persist-credentials: false
+      - name: Pack and check the exact tagged npm distribution
+        if: steps.assets.outputs.needs_build == 'true' && needs.create-github-release.result == 'success'
         run: |
-          gh release download "v${RELEASE_VERSION}" --repo "${{ github.repository }}" --pattern "link-assistant-router-${RELEASE_VERSION}.tgz"
-          gh attestation verify "link-assistant-router-${RELEASE_VERSION}.tgz" --repo "${{ github.repository }}" --source-ref "refs/tags/v${RELEASE_VERSION}" --source-digest "$RELEASE_COMMIT"
+          test "$(git -C .router-package-source rev-parse HEAD)" = "$RELEASE_COMMIT"
+          npm pack ./.router-package-source/js --pack-destination .
+          python3 scripts/npm_tarball.py "link-assistant-router-${RELEASE_VERSION}.tgz"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        if: steps.assets.outputs.needs_build == 'true' && needs.create-github-release.result == 'success'
+        with:
+          subject-path: link-assistant-router-${{ env.RELEASE_VERSION }}.tgz
+      - name: Verify and attach exact tagged npm package
+        env:
+          NEEDS_BUILD: ${{ steps.assets.outputs.needs_build }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          archive="link-assistant-router-${RELEASE_VERSION}.tgz"
+          if [[ ! -f "$archive" ]]; then
+            gh release download "v${RELEASE_VERSION}" --repo "$GITHUB_REPOSITORY" --pattern "$archive"
+          fi
+          gh attestation verify "$archive" --repo "$GITHUB_REPOSITORY" --source-ref "refs/tags/v${RELEASE_VERSION}" --source-digest "$RELEASE_COMMIT"
+          if [[ "$NEEDS_BUILD" == true ]]; then
+            mkdir -p dist-npm
+            cp "$archive" dist-npm/
+            node scripts/upload-release-asset-group.mjs upload dist-npm
+          fi
       - name: Check for an already delivered identical npm distribution
         id: registry
         run: python3 scripts/registry-distributions.py npm --version "$RELEASE_VERSION" --assets . --probe >> "$GITHUB_OUTPUT"
@@ -2310,8 +2307,8 @@ jobs:
 
   publish-python:
     name: Publish verified Python package
-    needs: [javascript, release-audit, create-github-release, verify-release-provenance, verify-macos-client-lifecycle, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && ((needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'skipped') || needs.prepare-registry-retry.result == 'success')))
+    needs: [javascript, release-audit, create-github-release, publish-integration-artifacts, prepare-registry-retry]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (always() && !cancelled() && needs.release-audit.result == 'success' && (needs.publish-integration-artifacts.result == 'success' || needs.prepare-registry-retry.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -2339,6 +2336,9 @@ jobs:
       - name: Check delivered Python distributions and stage only missing files
         id: registry
         run: python3 scripts/registry-distributions.py python --version "$RELEASE_VERSION" --assets dist --probe --stage-missing dist-publish >> "$GITHUB_OUTPUT"
+      - name: Check PyPI publishing access
+        if: steps.registry.outputs.present != 'true'
+        run: node scripts/release-preflight.mjs PyPI
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
         if: steps.registry.outputs.present != 'true'
         with:
@@ -2346,19 +2346,21 @@ jobs:
       - name: Wait for PyPI metadata and verify hashes and exact-version install
         run: python3 scripts/registry-distributions.py python --version "$RELEASE_VERSION" --assets dist
 
-  finalize-release:
+  publish-crate:
     concurrency:
-      group: release-github-channel
+      group: release-crates-channel
       cancel-in-progress: false
       queue: max
-    name: Publish complete stable release
-    needs: [javascript, release-javascript, resolve-release-source, release-audit, create-github-release, publish-docker-manifests, publish-release-artifacts, verify-release-provenance, verify-macos-client-lifecycle, publish-npm, publish-python, prepare-registry-retry]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.resolve-release-source.result == 'success' && needs.release-audit.result == 'success' && ((needs.create-github-release.result == 'success' && needs.publish-docker-manifests.result == 'success' && needs.publish-release-artifacts.result == 'success' && needs.verify-release-provenance.result == 'success' && needs.verify-macos-client-lifecycle.result == 'skipped') || needs.prepare-registry-retry.result == 'success') && needs.publish-npm.result == 'success' && needs.publish-python.result == 'success')))
+    name: Publish verified crate
+    needs: [javascript, release-javascript, resolve-release-source, release-audit, create-github-release, prepare-registry-retry]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-javascript.outputs.rust_allowed == 'true' && needs.release-audit.result == 'success' && (needs.create-github-release.result == 'success' || needs.prepare-registry-retry.result == 'success'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
       id-token: write
+      attestations: write
+      artifact-metadata: write
     env:
       RELEASE_VERSION: ${{ needs.create-github-release.outputs.release-version || needs.prepare-registry-retry.outputs.release-version }}
       RELEASE_COMMIT: ${{ needs.resolve-release-source.outputs.sha }}
@@ -2367,8 +2369,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Publish the crate of the release being finalized, not of whatever
-          # main points at now: a registry retry runs from main for an older tag.
+          # The tagged crate is also the source of a legacy registry retry.
           ref: ${{ needs.resolve-release-source.outputs.sha }}
           fetch-depth: 0
       - name: Setup Rust
@@ -2377,52 +2378,59 @@ jobs:
           toolchain: 1.100.1
       - name: Install rust-script
         run: bash scripts/install-ci-cargo-tool.sh rust-script
-      - name: Check out channel policy and completion checks from the workflow commit
+      - name: Check out crate verification tooling from the workflow commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           path: .router-ci-tools
-          fetch-depth: 0
           persist-credentials: false
           sparse-checkout: |
             scripts/check-crate-distribution.mjs
-            scripts/check-github-releases.rs
             scripts/confirm-tagged-release.mjs
-            scripts/list-published-release-tags.mjs
-            scripts/release-channels.mjs
             scripts/release-recovery-probes.mjs
             scripts/release-recovery-state.mjs
             scripts/select-stable-release.mjs
           sparse-checkout-cone-mode: false
-      - name: Check for an already delivered identical crate
-        id: crate-distribution
+      - name: Package the exact crates.io source archive
+        id: archive
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
           archive="link-assistant-router-${RELEASE_VERSION}.crate"
           tag="v${RELEASE_VERSION}"
-          mkdir -p "$RUNNER_TEMP/verified-crate"
-          assets="$(gh release view "$tag" --json assets --jq '.assets[].name')"
+          mkdir -p dist-crate
+          assets="$(gh release view "$tag" --json assets --jq '.assets[] | select(.state == "uploaded" and .size > 0) | .name')"
           if grep -Fqx "$archive" <<< "$assets"; then
-            gh release download "$tag" --pattern "$archive" --dir "$RUNNER_TEMP/verified-crate"
-            gh attestation verify "$RUNNER_TEMP/verified-crate/$archive" --repo "$GITHUB_REPOSITORY" \
-              --source-ref "refs/tags/$tag" --source-digest "$RELEASE_COMMIT"
-          elif [ "$REGISTRY_RETRY" = true ]; then
-            # Tagged workflows that predate the crate attestation still have
-            # the exact audited checkout and the older provenance receipt.
-            cargo package --locked --package link-assistant-router --no-verify
-            cp "target/package/$archive" "$RUNNER_TEMP/verified-crate/$archive"
+            gh release download "$tag" --pattern "$archive" --dir dist-crate
+            echo "new=false" >> "$GITHUB_OUTPUT"
           else
-            echo "::error::Missing attested crate archive $archive for $tag"
-            exit 1
+            cargo package --locked --package link-assistant-router --no-verify
+            cp "target/package/$archive" dist-crate/
+            echo "new=true" >> "$GITHUB_OUTPUT"
           fi
-          node .router-ci-tools/scripts/check-crate-distribution.mjs probe "$RUNNER_TEMP/verified-crate/$archive"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        if: steps.archive.outputs.new == 'true' && env.REGISTRY_RETRY != 'true'
+        with:
+          subject-path: dist-crate/*.crate
+      - name: Check for an already delivered identical crate
+        id: crate-distribution
+        env:
+          NEW_ARCHIVE: ${{ steps.archive.outputs.new }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive="dist-crate/link-assistant-router-${RELEASE_VERSION}.crate"
+          if [[ "$NEW_ARCHIVE" == false || "$REGISTRY_RETRY" != true ]]; then
+            gh attestation verify "$archive" --repo "$GITHUB_REPOSITORY" \
+              --source-ref "refs/tags/v${RELEASE_VERSION}" --source-digest "$RELEASE_COMMIT"
+          fi
+          node .router-ci-tools/scripts/check-crate-distribution.mjs probe "$archive"
       - name: Verify the local Cargo archive before publishing
         if: steps.crate-distribution.outputs.present != 'true'
         run: |
           cargo package --locked --package link-assistant-router --no-verify
           archive="link-assistant-router-${RELEASE_VERSION}.crate"
-          cmp "target/package/$archive" "$RUNNER_TEMP/verified-crate/$archive"
+          cmp "target/package/$archive" "dist-crate/$archive"
       # crates.io trusted publishing (issue #797): exchange the job's OIDC token
       # for a short-lived crates.io token. Both the normal release and the
       # retry-registries path publish through this job. The long-lived secrets
@@ -2443,11 +2451,57 @@ jobs:
       - name: Require exact non-yanked crate metadata before promotion
         run: |
           node .router-ci-tools/scripts/check-crate-distribution.mjs require \
-            "$RUNNER_TEMP/verified-crate/link-assistant-router-${RELEASE_VERSION}.crate"
+            "dist-crate/link-assistant-router-${RELEASE_VERSION}.crate"
           node --input-type=module -e '
             import { verifyPublicCrate } from "./.router-ci-tools/scripts/confirm-tagged-release.mjs";
             await verifyPublicCrate(process.env.RELEASE_VERSION);
           '
+      - name: Attach the verified crate archive
+        if: steps.archive.outputs.new == 'true' && env.REGISTRY_RETRY != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/upload-release-asset-group.mjs upload dist-crate
+
+  finalize-release:
+    concurrency:
+      group: release-github-channel
+      cancel-in-progress: false
+      queue: max
+    name: Publish complete stable release
+    needs: [javascript, release-javascript, resolve-release-source, release-audit, publish-npm, publish-crate]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.release-javascript.result == 'success' && (always() && !cancelled() && needs.release-javascript.outputs.rust_allowed == 'true' && needs.release-audit.result == 'success' && needs.publish-npm.result == 'success' && needs.publish-crate.result == 'success')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      RELEASE_VERSION: ${{ needs.resolve-release-source.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.resolve-release-source.outputs.sha }}
+          fetch-depth: 0
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: 1.100.1
+      - name: Install rust-script
+        run: bash scripts/install-ci-cargo-tool.sh rust-script
+      - name: Check out channel policy and completion checks from the workflow commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: .router-ci-tools
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/check-github-releases.rs
+            scripts/confirm-tagged-release.mjs
+            scripts/list-published-release-tags.mjs
+            scripts/release-channels.mjs
+            scripts/select-stable-release.mjs
+          sparse-checkout-cone-mode: false
       - name: Select the GitHub release channel
         id: channel
         env:
@@ -2471,8 +2525,8 @@ jobs:
 
   publish-dockerhub:
     name: Mirror stable release to Docker Hub
-    needs: [javascript, resolve-release-source, finalize-release]
-    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.finalize-release.result == 'success'))
+    needs: [javascript, resolve-release-source, finalize-release, publish-docker-manifests]
+    if: needs.javascript.outputs.rust_allowed == 'true' && (needs.javascript.result == 'success' && (needs.finalize-release.result == 'success' && needs.publish-docker-manifests.result == 'success'))
     uses: ./.github/workflows/release-dockerhub.yml # zizmor: ignore[self-repository]
     with:
       version: ${{ needs.resolve-release-source.outputs.version }}
@@ -2574,6 +2628,7 @@ jobs:
       - verify-release-provenance
       - verify-macos-client-lifecycle
       - publish-npm
+      - publish-crate
       - publish-python
       - finalize-release
       - publish-dockerhub
@@ -2615,6 +2670,18 @@ jobs:
               exit 1
             fi
             echo 'Stable publication verified.' >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$RELEASE_MODE" == publish ]]; then
+              if ! jq --exit-status '
+                [."publish-release-artifacts", ."publish-integration-artifacts", ."publish-docker-manifests",
+                 ."verify-release-provenance", ."publish-python"] | all(.result == "success")
+              ' <<< "$CHECK_RESULTS" >/dev/null ||
+                [[ "$(jq -r '."publish-dockerhub".outputs.status // "pending"' <<< "$CHECK_RESULTS")" != verified ]]; then
+                message='Supplemental delivery incomplete. Review the binary, integration, and container results above.'
+                echo "::error::$message"
+                echo "$message" >> "$GITHUB_STEP_SUMMARY"
+                exit 1
+              fi
+            fi
             exit 0
           fi
           if jq --exit-status 'del(."publish-dockerhub") | any(.[]; .result != "success" and .result != "skipped")' <<< "$CHECK_RESULTS" >/dev/null; then

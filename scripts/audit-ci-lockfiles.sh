@@ -46,13 +46,25 @@ if [[ "${1:-}" == snapshot ]]; then
   snapshot_inputs "${2:?Expected a Git commit SHA}" "${3:?Expected a new audit input directory}"
   exit
 fi
-if [[ -n "${ROUTER_AUDIT_INPUTS:-}" ]]; then
+if [[ "${1:-}" != rust && -n "${ROUTER_AUDIT_INPUTS:-}" ]]; then
   cd -- "$ROUTER_AUDIT_INPUTS"
 fi
 status=0
 case "${1:-}" in
   rust)
-    for lock in "${rust_locks[@]}" scripts/ci/cargo-tools/*/Cargo.lock; do
+    # Cargo Audit reads its policy from the working directory. Keep the
+    # workflow's policy while reading only dependency locks from the snapshot.
+    if [[ ! -f .cargo/audit.toml ]]; then
+      printf 'Missing required audit policy: .cargo/audit.toml\n' >&2
+      exit 1
+    fi
+    inputs=${ROUTER_AUDIT_INPUTS:-.}
+    lockfiles=()
+    for lock in "${rust_locks[@]}"; do
+      lockfiles+=("$inputs/$lock")
+    done
+    lockfiles+=("$inputs"/scripts/ci/cargo-tools/*/Cargo.lock)
+    for lock in "${lockfiles[@]}"; do
       printf '::group::Auditing %s\n' "$lock"
       cargo audit --file "$lock" || status=1
       printf '::endgroup::\n'

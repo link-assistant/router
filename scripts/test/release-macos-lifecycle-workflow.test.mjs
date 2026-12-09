@@ -57,9 +57,9 @@ test('preserves the dormant shipped macOS fixture and confines secrets to its re
   const fixture = jobs.test.steps.find(step => step.run === 'node --test scripts/test/release-macos-lifecycle.test.mjs');
   assert.equal(fixture.if, "runner.os == 'macOS'");
   assert.deepEqual(fixture.env, { ROUTER_LIFECYCLE_TEST_PACKAGE: '${{ github.workspace }}/target/debug' });
-  for (const id of ['publish-npm', 'publish-python', 'finalize-release']) {
-    assert.ok(jobs[id].needs.includes('verify-macos-client-lifecycle'));
-    assert.match(jobs[id].if, /needs\.verify-release-provenance\.result == 'success' && needs\.verify-macos-client-lifecycle\.result == 'skipped'/);
+  for (const id of ['publish-npm', 'publish-crate', 'finalize-release']) {
+    assert.ok(!jobs[id].needs.includes('verify-macos-client-lifecycle'));
+    assert.ok(!jobs[id].needs.includes('verify-release-provenance'));
   }
   const receipt = jobs['verify-release-provenance'].steps.at(-1);
   assert.equal(receipt.name, 'Record disabled macOS lifecycle policy');

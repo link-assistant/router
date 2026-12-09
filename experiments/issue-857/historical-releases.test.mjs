@@ -199,3 +199,20 @@ test('pending publication preserves other current and historical findings until 
   });
   assert.deepEqual(complete, { outstanding: [], publication: undefined, pending: [], incompleteAssets: [] });
 });
+
+test('a direct stable page defers scheduled verification only for active exact-tag delivery', { timeout: 1000 }, () => {
+  const pages = [[release('v1.30.0'), release('v1.30.1', { prerelease: true }), release('v1.31.0')]];
+  const coreFirst = tag => tag === 'v1.31.0';
+  const setup = { pages, tags: pages[0].map(row => row.tag_name), coreFirst, requiredAssets: () => ['router.tar.gz'] };
+  const result = observe(setup);
+  assert.deepEqual(result.publication, { tag: 'v1.31.0', state: 'stable', run: active });
+  assert.deepEqual(result.pending, []);
+  assert.deepEqual(result.incompleteAssets, [{ tag: 'v1.30.0', missing: ['router.tar.gz'] }]);
+
+  const failed = { ...active, status: 'completed', conclusion: 'failure' };
+  for (const change of [{ taggedRuns: () => [failed] }, { taggedRuns: () => [{ ...active, head_sha: parent }] }, { scheduled: false }]) {
+    const observed = observe({ ...setup, ...change });
+    assert.equal(observed.publication, undefined);
+    assert.deepEqual(observed.pending, [{ tag: 'v1.30.1', draft: false, assetCount: 0 }]);
+  }
+});

@@ -203,15 +203,15 @@ fn release_manifest_job_checks_public_visibility_and_source_metadata() {
         .0;
 
     let creation = manifests
-        .find("- name: Create multi-platform manifests")
+        .find("- name: Create the versioned GHCR manifest from both attested digests")
         .expect("manifest job must publish tags");
     let visibility = manifests
         .find("- name: Verify GHCR package is publicly pullable")
         .expect("manifest job must verify anonymous GHCR access");
-    assert!(
-        creation < visibility,
-        "visibility must be checked after publishing"
-    );
+    let channel = manifests
+        .find("- name: Advance latest to the verified version index")
+        .expect("manifest job must advance the verified channel");
+    assert!(creation < visibility && visibility < channel);
     assert_eq!(
         manifests
             .matches("bash scripts/verify-ghcr-visibility.sh")

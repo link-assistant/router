@@ -104,14 +104,20 @@ fn image_attestation_can_persist_artifact_metadata_without_warnings() {
     assert!(image_job.contains("artifact-metadata: write"));
 }
 
-/// The release downloads verified raw files and extracts them outside Node,
+/// The remaining artifact consumers download verified raw files and extract them outside Node,
 /// avoiding the deprecated ZIP code in actions/download-artifact#484.
 #[test]
 fn artifact_download_avoids_the_known_node_buffer_warning() {
-    let workflow = read_lf(".github/workflows/release.yml");
-    assert!(workflow.contains("uses: ./.router-ci-tools/.github/actions/download-artifact"));
-    assert!(workflow.contains("uses: ./.github/actions/download-artifact"));
-    assert!(!workflow.contains("actions/download-artifact@"));
+    for path in [
+        ".github/workflows/workflows.yml",
+        ".github/workflows/upgrade-matrix.yml",
+    ] {
+        let workflow = read_lf(path);
+        assert!(workflow.contains("uses: ./.github/actions/download-artifact"));
+        assert!(!workflow.contains("actions/download-artifact@"));
+    }
+    let release = read_lf(".github/workflows/release.yml");
+    assert!(!release.contains("actions/download-artifact"));
 
     let action = read_lf(".github/actions/download-artifact/action.yml");
     for required in [

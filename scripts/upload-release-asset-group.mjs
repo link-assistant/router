@@ -11,7 +11,8 @@ const { RELEASE_VERSION: version, RELEASE_COMMIT: sha, GITHUB_REPOSITORY: reposi
 const [mode, dir, group] = process.argv.slice(2);
 const tag = `v${version}`;
 const { api, pages, requireTag } = githubRecoveryApi();
-if (!stableVersionTag.test(tag) || !/^[0-9a-f]{40}$/.test(sha) || !['dist', 'dist-integrations'].includes(dir)) {
+if (!stableVersionTag.test(tag) || !/^[0-9a-f]{40}$/.test(sha) ||
+    !['dist', 'dist-integrations', 'dist-crate', 'dist-npm'].includes(dir)) {
   throw new Error('Expected the immutable tagged release and its packaging directory');
 }
 await requireTag(tag, sha);
@@ -32,7 +33,7 @@ async function sha256(name) {
 }
 
 if (mode === 'prepare') {
-  if ((group === 'integrations') !== (dir === 'dist-integrations')) {
+  if (dir !== (group === 'integrations' ? 'dist-integrations' : 'dist')) {
     throw new Error('Asset group does not match the packaging directory');
   }
   const expected = requiredAssetGroup(version, group).sort();
@@ -63,6 +64,10 @@ if (mode === 'prepare') {
 } else if (mode === 'upload') {
   const local = readdirSync(dir, { withFileTypes: true })
     .filter(entry => entry.isFile() && /^[a-zA-Z0-9_.-]+$/.test(entry.name)).map(entry => entry.name).sort();
+  if (dir === 'dist-crate' || dir === 'dist-npm') {
+    const [expected] = requiredAssetGroup(version, dir.slice('dist-'.length));
+    if (local.length !== 1 || local[0] !== expected) throw new Error(`Expected exactly ${expected} in ${dir}`);
+  }
   for (const name of [...local.filter(file => !file.endsWith('.sha256')), ...local.filter(file => file.endsWith('.sha256'))]) {
     const asset = existing(name);
     if (complete(asset)) continue;

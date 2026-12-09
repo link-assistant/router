@@ -7,8 +7,18 @@ import { hasReleaseIdentity, readExactRelease, readReleaseJson, RetryableRelease
 const finalJob = 'Publish complete stable release';
 const mirrorJob = 'Mirror stable release to Docker Hub / mirror';
 const summaryJob = 'Report pipeline outcome and prerequisites';
+const priorityJobs = ['Publish stable GitHub release', 'Publish verified npm package', 'Publish verified crate', finalJob];
+const supplementalJobs = new Set([
+  'Build and attest official integrations', 'Publish verified Python package',
+  'Publish Multi-Platform Docker Manifests', 'Verify published release provenance',
+  'Verify macOS client lifecycle', mirrorJob,
+]);
+const isSupplemental = name => supplementalJobs.has(name) ||
+  /^Build Docker Image \((runtime|tunnel) \/ (amd64|arm64)\)$/.test(name) ||
+  /^Publish attested binaries \((linux|darwin)-(amd64|arm64)\)$/.test(name);
 const crateName = 'link-assistant-router';
 const passed = job => job.status === 'completed' && ['success', 'skipped'].includes(job.conclusion);
+const succeeded = job => job.status === 'completed' && job.conclusion === 'success';
 const intervalMs = 30_000;
 // Leave time to report an actionable deadline before GitHub stops the job.
 const waitMs = 265 * 60_000;
@@ -109,12 +119,20 @@ export async function confirmTaggedRelease({
         const jobs = await readJobs(readGitHub, endpoint);
         const ownJobs = jobs.filter(job => String(job.run_id) === runId && job.head_sha === sha);
         const finalization = ownJobs.filter(job => job.name === finalJob);
-        const stable = finalization.length === 1 && finalization[0].status === 'completed' && finalization[0].conclusion === 'success';
+        const stable = finalization.length === 1 && succeeded(finalization[0]);
+        const priority = ownJobs.some(job => job.name === 'Publish verified crate');
+        const priorityComplete = priority && priorityJobs.every(name => {
+          const matches = ownJobs.filter(job => job.name === name);
+          return matches.length === 1 && succeeded(matches[0]);
+        }) && ownJobs.every(job => job.name === summaryJob || isSupplemental(job.name) || passed(job));
+        const supplementalIncomplete = ownJobs.filter(job => isSupplemental(job.name) && !succeeded(job) &&
+          job.name !== 'Verify macOS client lifecycle');
+        const supplementalFailed = priorityComplete && supplementalIncomplete.length > 0;
         const mirrors = ownJobs.filter(job => job.name === mirrorJob);
-        const mirrorFailed = stable && run.conclusion === 'failure' && mirrors.length === 1 &&
+        const mirrorFailed = !priority && stable && run.conclusion === 'failure' && mirrors.length === 1 &&
           mirrors[0].status === 'completed' && ['failure', 'timed_out'].includes(mirrors[0].conclusion) &&
           ownJobs.every(job => job.name === mirrorJob || passed(job));
-        if (completed && run.conclusion !== 'success' && !mirrorFailed) {
+        if (completed && run.conclusion !== 'success' && !mirrorFailed && !supplementalFailed) {
           const recoverable = waitForRecovery && Number.isSafeInteger(run.run_attempt) && run.run_attempt <= 3 &&
             ['failure', 'timed_out', 'cancelled', 'stale', 'startup_failure'].includes(run.conclusion);
           if (recoverable && failedAttempt !== run.run_attempt) {
@@ -133,16 +151,23 @@ export async function confirmTaggedRelease({
           }
           throw new Error(`Tagged publishing for ${tag} concluded ${run.conclusion ?? 'without a result'}`);
         }
-        const coreComplete = stable && !completed && mirrors.length === 1 &&
+        const coreComplete = !priority && stable && !completed && mirrors.length === 1 &&
           ownJobs.every(job => job.name === mirrorJob || (job.name === summaryJob && job.status !== 'completed') || passed(job));
-        if (completed || coreComplete) {
-          if (!stable) throw new Error(`Tagged publishing for ${tag} has no successful stable finalization job`);
+        if (completed || coreComplete || priorityComplete) {
+          if (!stable || (priority && !priorityComplete)) {
+            throw new Error(`Tagged publishing for ${tag} has no successful stable finalization job`);
+          }
           await waitForReleaseState({
             tag, stable: true, wait, trace, report,
             read: () => readGitHub(`repos/${repository}/releases/tags/${tag}`, true),
           });
           await verifyPublicCrate(version, readCrate);
           if (mirrorFailed) report(`Docker Hub mirror for ${tag} concluded ${mirrors[0].conclusion}. Stable publication is complete. Reconciliation retries the mirror independently.`);
+          if (priorityComplete) {
+            for (const job of supplementalIncomplete) {
+              report(`Supplemental delivery for ${tag}: ${job.name} (${job.conclusion ?? job.status}).`);
+            }
+          }
           return;
         }
       }

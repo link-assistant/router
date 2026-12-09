@@ -1,4 +1,4 @@
-//! Release publication must wait for all required artifacts (#687).
+//! Release publication requires verified core packages and reports supplemental failures.
 
 #[path = "support/repository.rs"]
 mod repository;
@@ -19,7 +19,7 @@ fn job<'a>(workflow: &'a str, name: &str) -> &'a str {
 }
 
 #[test]
-fn crate_and_stable_release_wait_for_verified_artifacts() {
+fn stable_channel_requires_verified_packages_and_reports_supplemental_failures() {
     let contents = std::fs::read_to_string(repository::path(".github/workflows/release.yml"))
         .unwrap()
         .replace("\r\n", "\n");
@@ -28,17 +28,28 @@ fn crate_and_stable_release_wait_for_verified_artifacts() {
         assert!(!job(workflow, preparation).contains("scripts/publish-crate.rs"));
         assert!(!job(workflow, preparation).contains("--prerelease=false"));
     }
-    assert!(job(workflow, "create-github-release").contains("--prerelease true"));
-    let publish = job(workflow, "finalize-release");
-    for required in [
+    let creation = job(workflow, "create-github-release");
+    assert!(creation.contains("--exact-release true"));
+    assert!(creation.contains("--release-state stable"));
+    assert!(creation.contains("needs.build.result == 'success'"));
+
+    let promotion = job(workflow, "finalize-release");
+    let summary = job(workflow, "pipeline-summary");
+    for primary in ["publish-crate", "publish-npm"] {
+        assert!(job(workflow, primary).contains("needs.create-github-release.result == 'success'"));
+        assert!(promotion.contains(&format!("needs.{primary}.result == 'success'")));
+    }
+    for supplemental in [
         "publish-docker-manifests",
         "publish-release-artifacts",
         "verify-release-provenance",
+        "publish-python",
     ] {
-        assert!(publish.contains(&format!("needs.{required}.result == 'success'")));
+        assert!(!promotion.contains(supplemental));
+        assert!(summary.contains(supplemental));
     }
-    assert!(publish.contains("scripts/publish-crate.rs"));
-    assert!(publish.contains("--prerelease=false --latest"));
+    assert!(job(workflow, "publish-crate").contains("scripts/publish-crate.rs"));
+    assert!(promotion.contains("--prerelease=false --latest"));
 }
 
 #[test]

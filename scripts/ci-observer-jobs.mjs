@@ -22,7 +22,7 @@ export function auditReleaseHelper(name, workflow) {
       !isDeepStrictEqual(workflow.permissions, {}) ||
       !isDeepStrictEqual(Object.keys(workflow.on ?? {}).sort(), ['workflow_call', mirror ? 'workflow_dispatch' : 'workflow_run']) ||
       job['runs-on'] !== 'ubuntu-24.04' || job['timeout-minutes'] !== (mirror ? 20 : 10) ||
-      job['continue-on-error'] !== (mirror ? true : undefined) ||
+      Object.hasOwn(job, 'continue-on-error') ||
       !isDeepStrictEqual(job.concurrency, {
         group: mirror ? 'release-dockerhub-channel' : 'release-recovery-controller',
         'cancel-in-progress': false, queue: 'max',
@@ -45,12 +45,19 @@ export function auditReleaseHelper(name, workflow) {
       isDeepStrictEqual(scripts, ['node scripts/reconcile-release-publication.mjs']) &&
       isDeepStrictEqual(job.steps[1].env, { GH_TOKEN: '${{ github.token }}', TRIGGER_RUN: '${{ github.event.workflow_run.id }}' });
   }
-  return isDeepStrictEqual(scripts.slice(0, -1), [
+  const report = scripts.at(-2);
+  return isDeepStrictEqual(scripts.slice(0, -2), [
     'node scripts/report-dockerhub-release.mjs verify', 'node scripts/dockerhub-auth.mjs',
     'timeout --kill-after=15s 12m bash scripts/mirror-dockerhub-release.sh',
-  ]) && job.steps.every(step => step['continue-on-error'] === true) &&
-    scripts.at(-1)?.includes('node scripts/report-dockerhub-release.mjs "$status"') &&
-    !/\b(?:cargo|rustc|rust-script|clippy-driver|curl|wget)\b/.test(scripts.at(-1));
+  ]) && job.steps.slice(0, -1).every(step => step['continue-on-error'] === true) &&
+    report?.includes('node scripts/report-dockerhub-release.mjs "$status"') &&
+    !/\b(?:cargo|rustc|rust-script|clippy-driver|curl|wget)\b/.test(report) &&
+    isDeepStrictEqual(job.steps.at(-1), {
+      name: 'Require independent mirror delivery',
+      if: '${{ !cancelled() }}',
+      env: { MIRROR_STATUS: '${{ steps.report.outputs.status }}' },
+      run: 'test "$MIRROR_STATUS" = verified',
+    });
 }
 
 // These terminal jobs inspect hosted job results even when the gate fails.

@@ -129,11 +129,13 @@ test('only the first normal main test attempt writes the shared compiler cache',
 
 
 test('all mutable release defaults have serialized, version-aware writers', () => {
-  const source = readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8');
-  for (const group of ['release-docker-channels', 'release-npm-channel', 'release-github-channel']) {
+  const source = workflow('release.yml');
+  for (const group of ['release-docker-channels', 'release-npm-channel', 'release-crates-channel', 'release-github-channel']) {
     assert.ok(source.includes(`group: ${group}\n      cancel-in-progress: false\n      queue: max`));
   }
-  assert.ok(source.includes('PROMOTE_LATEST: ${{ steps.channel.outputs.latest }}'));
+  const manifests = source.split('\n  publish-docker-manifests:\n')[1].split('\n  resolve-release-source:\n')[0];
+  assert.match(manifests, /name: Advance latest to the verified version index\n\s+if: steps\.channel\.outputs\.latest == 'true'/);
+  assert.match(manifests, /name: Verify published image provenance\n\s+if: steps\.channel\.outputs\.latest == 'true'/);
   assert.ok(source.includes('--provenance --tag "$NPM_RELEASE_TAG"'));
   assert.ok(source.includes('--prerelease=false --latest=false'));
   assert.ok(source.includes('ref: ${{ github.sha }}\n          path: .router-ci-tools'));
@@ -167,6 +169,7 @@ test('the immutable GHCR manifest checkout retains its channel helper imports', 
 test('release audit installs workflow tooling and reads only immutable dependency declarations', () => {
   const source = workflow('release.yml').split('\n  release-audit:\n')[1].split('\n  release-preflight:\n')[0];
   assert.match(source, /name: Install audit tools from the workflow checkout/);
+  assert.match(source, /sparse-checkout: \|\n\s+\.cargo\/audit\.toml/);
   assert.match(source, /working-directory: \.router-ci-tools/);
   assert.match(source, /bash scripts\/audit-ci-lockfiles\.sh snapshot "\$RELEASE_SHA" "\$inputs"/);
   assert.doesNotMatch(source, /path: \.router-release-source/);

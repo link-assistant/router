@@ -23,6 +23,7 @@ import './release-macos-lifecycle.test.mjs';
 import './release-macos-lifecycle-workflow.test.mjs';
 import './release-pipeline-summary.test.mjs';
 import './check-native-profile-oracle-sources.test.mjs';
+import './audit-ci-lockfiles.test.mjs';
 const require = createRequire(new URL('../ci/package.json', import.meta.url));
 const { parse, stringify } = require('yaml');
 const sources = readWorkflowSources();
@@ -378,7 +379,7 @@ test('release creation and tagged publishing require the dependency audit to pas
   for (const ecosystem of ['rust', 'npm', 'python']) {
     assert.ok(releaseAudit.steps.at(-1).run.includes(`audit-ci-lockfiles.sh ${ecosystem} || status=1`));
   }
-  for (const id of ['create-github-release', 'publish-npm', 'publish-python', 'finalize-release']) {
+  for (const id of ['create-github-release', 'publish-npm', 'publish-crate', 'publish-python', 'finalize-release']) {
     assert.ok(workflow.jobs[id].needs.includes('release-audit'));
     assert.match(workflow.jobs[id].if, /needs\.release-audit\.result == 'success' &&/);
   }
@@ -758,33 +759,6 @@ test('Nix packages use parallel code generation and an Intel-specific LTO settin
   assert.deepEqual(packageJob.strategy.matrix.include.map(entry => entry.system), [
     'x86_64-linux', 'aarch64-linux',
   ]);
-});
-
-test('the first failed Rust lock audit preserves a failing exit and still audits later locks', () => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'router-audit-locks-'));
-  try {
-    const bin = path.join(directory, 'bin');
-    fs.mkdirSync(bin);
-    fs.writeFileSync(path.join(bin, 'cargo'), '#!/bin/bash\nprintf "%s\\n" "$3" >> calls\n[[ "$3" != Cargo.lock ]]\n', { mode: 0o755 });
-    const locks = [
-      'Cargo.lock',
-      'rust/fuzz/Cargo.lock',
-      'experiments/issue-725/test-sharder/Cargo.lock',
-      'scripts/ci/cargo-tools/cargo-audit/Cargo.lock',
-      'scripts/ci/cargo-tools/rust-script/Cargo.lock',
-    ];
-    for (const lock of locks) {
-      fs.mkdirSync(path.dirname(path.join(directory, lock)), { recursive: true });
-      fs.writeFileSync(path.join(directory, lock), '');
-    }
-    const result = spawnSync('bash', [path.resolve('scripts/audit-ci-lockfiles.sh'), 'rust'], {
-      cwd: directory, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
-    });
-    assert.equal(result.status, 1, result.stderr);
-    assert.deepEqual(fs.readFileSync(path.join(directory, 'calls'), 'utf8').trim().split('\n'), locks);
-  } finally {
-    fs.rmSync(directory, { recursive: true, force: true });
-  }
 });
 
 test('the Python audit syncs locked dependencies without installing the project', { timeout: 10_000 }, () => {

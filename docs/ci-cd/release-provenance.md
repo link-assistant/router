@@ -38,22 +38,30 @@ build jobs themselves check out the tag.
 `scripts/check-release-workflow.rs` asserts these wiring rules statically, and the lint job
 runs it on every pull request.
 
-## Stable publication waits for complete artifacts
+## Stable publication and supplemental delivery
 
 The main workflow dispatches publication for the immutable release tag and
-records the run ID returned by GitHub. It requires successful stable
-finalization in that run, then verifies the exact stable GitHub page and the
-public, non-yanked crates.io version. Docker Hub can still be queued.
+records the run ID returned by GitHub. It requires successful GitHub, npm,
+crate and finalization jobs in that run, then verifies the exact stable
+GitHub page and the public, non-yanked crates.io version.
 
-The tagged workflow stages the GitHub page as a prerelease with
-`make_latest=false` after the tagged audit, build, and registry preflight pass.
-Crates.io publication and promotion to GitHub stable/latest occur only in
-`finalize-release`, after all four binary archives, both GHCR container
-architectures, provenance and its disabled macOS lifecycle policy receipt,
-and npm and PyPI publication succeed. Failed or cancelled
-packaging can leave a staged prerelease available for recovery. A missing,
-failed, or skipped publication receipt fails the selected release and links to
-the tagged run and [recovery instructions](troubleshooting.md#tagged-publication-did-not-complete).
+After tagged audit, build, and primary registry preflight pass, the tagged
+workflow creates a stable page with `make_latest=false`. The crate and npm
+jobs publish and verify their exact archives independently. Finalization
+advances the GitHub channel after both jobs pass.
+
+Each successful binary job attaches its attested archive, checksum and SBOM.
+GHCR uses two architecture-specific job outputs to carry attested digests
+and verifies the exact image before advancing `latest`. PyPI uses the
+verified integration assets, and Docker Hub mirrors after core finalization
+and GHCR verification. Scheduled Docker Hub recovery uses those same receipts
+when binary or PyPI delivery is incomplete. The tagged run still fails when a
+required supplemental delivery is incomplete. See the [recovery instructions](troubleshooting.md#tagged-publication-did-not-complete).
+
+A scheduled verifier can observe the stable page while its exact tagged run
+is still active. It reports pending delivery for that tag and checks the public
+assets and registries again on the next schedule. Historical stable asset
+failures remain visible during active publication.
 
 The Docker dependency-cache stage creates every declared target from the Cargo
 manifest, including custom benchmark, test and example paths. The final source

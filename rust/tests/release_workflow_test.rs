@@ -73,12 +73,8 @@ fn dockerfile_builder_copies_embedded_admin_ui_before_building_source() {
 }
 
 #[test]
-fn release_workflow_prepares_artifacts_before_stable_publication() {
+fn release_workflow_uses_the_immutable_tag_commit_for_packaging() {
     let workflow = read_lf(".github/workflows/release.yml");
-    assert!(workflow.contains("--prerelease true"));
-    assert!(workflow.contains("finalize-release:"));
-    assert!(workflow.contains("needs.verify-release-provenance.result == 'success'"));
-    assert!(workflow.contains("--prerelease=false --latest"));
     // Packaging jobs build the commit the release tag names, resolved once.
     assert!(workflow.contains("ref: ${{ needs.resolve-release-source.outputs.sha }}"));
     let tag_commit =
@@ -127,40 +123,38 @@ fn release_workflows_detect_missing_github_releases() {
     );
 }
 
-/// Verify the current version after creating its prerelease and before publishing
+/// Verify the current version after creating its release and before publishing
 /// artifacts. Earlier orphan tags are reported as warnings. See issues #128 and #850.
 #[test]
 fn historical_orphan_tags_do_not_block_the_current_release() {
     let workflow = read_lf(".github/workflows/release.yml");
-    let (prerelease, artifacts) = workflow
+    let (release, artifacts) = workflow
         .split_once("\n  create-github-release:\n")
-        .expect("release workflow should prepare a prerelease")
+        .expect("release workflow should create a stable page")
         .1
         .split_once("\n  publish-release-artifacts:\n")
         .expect("release workflow should publish the verified artifacts");
     let (artifacts, _) = artifacts
         .split_once("\n  publish-integration-artifacts:\n")
         .expect("binary and integration artifacts should have separate jobs");
-    let create_release = prerelease
+    let create_release = release
         .find("- name: Create GitHub Release\n        env:")
         .expect("the release job should create the GitHub release");
-    let verification = prerelease
+    let verification = release
         .find("--release-version \"${RELEASE_VERSION}\" --historical-orphans warn")
         .expect("reconciliation should verify the current version and warn on other orphans");
     assert!(
         create_release < verification,
-        "reconciliation should check the newly created prerelease"
+        "reconciliation should check the newly created release"
     );
     assert!(
         artifacts.contains("needs.create-github-release.result == 'success'"),
-        "binary publication should wait for prerelease reconciliation to pass"
+        "binary publication should wait for release reconciliation to pass"
     );
     assert_eq!(
-        prerelease
-            .matches("scripts/check-github-releases.rs")
-            .count(),
+        release.matches("scripts/check-github-releases.rs").count(),
         1,
-        "the prerelease should be checked once for both current and earlier releases"
+        "the release should be checked once for both current and earlier releases"
     );
 }
 
@@ -645,12 +639,12 @@ fn release_workflow_publishes_crates_io_with_oidc_trusted_publishing() {
     // crates.io token; long-lived secrets are only an explicit fallback.
     let workflow = read_lf(".github/workflows/release.yml");
     let job = workflow
+        .split_once("\n  publish-crate:\n")
+        .expect("release workflow should define publish-crate")
+        .1
         .split_once("\n  finalize-release:\n")
-        .expect("release workflow should define finalize-release")
-        .1;
-    let job = job
-        .split_once("\n  publish-dockerhub:\n")
-        .map_or(job, |(job, _)| job);
+        .expect("crate publication should precede finalization")
+        .0;
     assert!(
         job.contains("      id-token: write\n"),
         "crate publishing needs id-token: write"
@@ -664,7 +658,10 @@ fn release_workflow_publishes_crates_io_with_oidc_trusted_publishing() {
     let publish = job
         .find("rust-script scripts/publish-crate.rs")
         .expect("publish step");
-    assert!(probe < auth && auth < publish);
+    let wait = job
+        .find("scripts/wait-for-crate.rs")
+        .expect("public crate receipt");
+    assert!(probe < auth && auth < publish && publish < wait);
     assert!(job.contains("id: crates-io-auth"));
     assert!(job.contains(
         "if: steps.crate-distribution.outputs.present != 'true' && vars.CRATES_IO_TOKEN_FALLBACK != 'true'"
@@ -790,8 +787,15 @@ fn release_workflow_mirrors_docker_hub_after_stable_promotion() {
     assert_eq!(mirror.matches("docker/login-action@").count(), 1);
     assert_eq!(workflow.matches("docker/login-action@").count(), 3);
     assert!(!workflow.contains("id: dockerhub-auth"));
-    assert!(workflow.contains("needs: [javascript, resolve-release-source, finalize-release]"));
-    assert!(workflow.contains("needs.finalize-release.result == 'success'"));
+    let mirror_job = workflow
+        .split_once("\n  publish-dockerhub:\n")
+        .unwrap()
+        .1
+        .split_once("\n\n")
+        .unwrap()
+        .0;
+    assert!(mirror_job.contains("needs.finalize-release.result == 'success'"));
+    assert!(mirror_job.contains("needs.publish-docker-manifests.result == 'success'"));
     assert_eq!(
         workflow.matches("docker/metadata-action@").count(),
         1,
@@ -802,21 +806,6 @@ fn release_workflow_mirrors_docker_hub_after_stable_promotion() {
         1,
         "all native matrix legs should share one image build step"
     );
-
-    let finalization = workflow
-        .split_once("\n  finalize-release:\n")
-        .expect("artifact-gated finalization job")
-        .1;
-    let publish = finalization.find("- name: Publish to Crates.io").unwrap();
-    let wait = finalization
-        .find("- name: Wait for Crate availability on Crates.io")
-        .unwrap();
-    let promote = finalization
-        .find("- name: Promote verified release to stable and latest")
-        .unwrap();
-    assert!(publish < wait && wait < promote);
-    assert!(finalization.contains("needs.publish-docker-manifests.result == 'success'"));
-    assert!(finalization.contains("needs.publish-release-artifacts.result == 'success'"));
 }
 
 #[test]

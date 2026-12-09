@@ -89,11 +89,12 @@ administrator configures trust and the tagged workflow passes. See the
 
 ### Tagged release preflight
 
-Before building tagged artifacts, CI audits the immutable release source and
-checks npm, PyPI, crates.io and GHCR. The probes exchange short-lived OIDC
+Before preparing the stable GitHub page, CI audits the immutable release
+source and checks npm and crates.io. The Python integration and container
+jobs check PyPI and GHCR respectively. The probes exchange short-lived OIDC
 credentials or test publish scope. GHCR must allow anonymous pulls and accept
 an empty upload for the exact release image. A denied or unverified check
-stops tagged packaging and the job summary names each failed registry.
+fails its delivery job and names the failed registry in the summary.
 
 Docker Hub credentials are tested by the mirror after core publication. The
 personal `konard/link-assistant-router` mirror supports the `DOCKERHUB_TOKEN`
@@ -196,9 +197,8 @@ registry tarball/wheel/sdist bytes and metadata hashes must equal the
 attested assets. Ordinary `npm install @link-assistant/router@VERSION` and
 `pip install link-assistant-router==VERSION` plus import checks must succeed.
 
-The final job compares an existing crates.io version to the verified Rust
+The crate job compares any existing crates.io version with the verified Rust
 source archive before choosing whether to publish. It waits for the exact
-archive to be available, then promotes GitHub to stable/latest. Any registry error keeps
-that job skipped and the prerelease intact. Do not use `--skip-existing` to
-hide a different published distribution or promote a partially delivered
-release manually.
+archive to be available. The final job requires verified crates.io and npm
+results before advancing GitHub latest. A failed PyPI delivery remains
+visible in the tagged run.

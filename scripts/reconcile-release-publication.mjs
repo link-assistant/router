@@ -1,10 +1,10 @@
 import { pathToFileURL } from 'node:url';
 import { githubRecoveryApi, reportReleaseLine } from './release-recovery-api.mjs';
-import { dockerMirrorMissing, inspectCorePublication, runGit } from './release-recovery-probes.mjs';
+import { dockerMirrorMissing, imagePlatforms, inspectCorePublication, inspectPriorityPublication, runGit } from './release-recovery-probes.mjs';
 import {
-  declaredReleaseAssets, defects, hasImageIndexArgumentDefect, hasPatchedSerdeJson, installerFix, maximumAttempts,
-  missingUploadedAssets, publicationCandidates, publishesCrateAsset, recoveryMode, releaseCommitParent,
-  serdeJsonReleaseDefect, supersedingStableTag,
+  declaredReleaseAssets, defects, finalJob, hasImageIndexArgumentDefect, hasPatchedSerdeJson, installerFix, maximumAttempts,
+  missingUploadedAssets, publicationCandidates, publishesCoreFirst, publishesCrateAsset, recoveryMode, releaseCommitParent,
+  serdeJsonReleaseDefect, supersededReleaseBody, supersedingStableTag,
 } from './release-recovery-state.mjs';
 import { compareVersionTags, refreshReleasePages, stableVersionTag } from './select-stable-release.mjs';
 
@@ -35,6 +35,7 @@ function failedPrerequisite(jobs) {
 export async function reconcilePublications({
   service, repository, server, ownRun, exactRun,
   git = runGit, inspectCore = inspectCorePublication, inspectDocker = dockerMirrorMissing,
+  inspectPriority = inspectPriorityPublication, inspectImage = imagePlatforms,
   report = reportReleaseLine, now = Date.now,
 }) {
   const { api, pages, requireTag } = service;
@@ -64,6 +65,7 @@ export async function reconcilePublications({
   const stable = ranked.filter(release => release.prerelease === false);
   const stableTags = new Set(stable.map(release => release.tag_name));
   const newestStable = stable[0]?.tag_name;
+  const newestTag = [...tags].filter(tag => stableVersionTag.test(tag)).sort(compareVersionTags).at(-1);
   const historical = tag => newestStable && compareVersionTags(tag, newestStable) < 0;
   const isObsolete = release => release.prerelease === true && historical(release.tag_name);
   const receipts = (await pages(ledger)).map(parseAttempt).filter(Boolean);
@@ -87,6 +89,14 @@ export async function reconcilePublications({
 
   async function getJobs(run) {
     return sourceJobs(await pages(`actions/runs/${run.id}/jobs?filter=latest`, 'jobs'), run);
+  }
+
+  async function hasTaggedReceipts(tag, sha, names, { completedRun = false } = {}) {
+    const [run] = await getTaggedRuns(tag, sha);
+    if (!run || (completedRun && run.status !== 'completed')) return false;
+    const jobs = await getJobs(run);
+    return names.every(name => jobs.some(job =>
+      job.name === name && job.status === 'completed' && job.conclusion === 'success'));
   }
 
   async function originalPublication({ version, sha }, taggedRun) {
@@ -173,7 +183,8 @@ export async function reconcilePublications({
   }
 
   async function recordSupersessions() {
-    const pending = candidates.filter(release => isObsolete(release) && !supersedingStableTag(release, stableTags));
+    const scope = trigger?.head_branch === newestStable ? ranked : candidates;
+    const pending = scope.filter(release => isObsolete(release) && !supersedingStableTag(release, stableTags));
     if (!pending.length) return;
 
     const successorSha = git(['rev-parse', `refs/tags/${newestStable}^{commit}`]);
@@ -182,10 +193,20 @@ export async function reconcilePublications({
       report(`Supersession awaits stable promotion of ${newestStable}.`);
       return;
     }
-    const publication = await inspect({ tag: newestStable, release: successor, version: newestStable.slice(1),
-      definition: git(['show', `${successorSha}:${workflow}`]) });
-    if (publication.missing.length) {
-      report(`Supersession awaits complete publication of ${newestStable}: ${publication.missing.join(', ')}.`);
+    const version = newestStable.slice(1);
+    const definition = git(['show', `${successorSha}:${workflow}`]);
+    let missing;
+    if (publishesCoreFirst(definition)) {
+      if (!await hasTaggedReceipts(newestStable, successorSha, [finalJob])) {
+        report(`Supersession awaits successful registry finalization of ${newestStable}.`);
+        return;
+      }
+      missing = await inspectPriority(successor, version);
+    } else {
+      ({ missing } = await inspect({ tag: newestStable, release: successor, version, definition }));
+    }
+    if (missing.length) {
+      report(`Supersession awaits complete publication of ${newestStable}: ${missing.join(', ')}.`);
       return;
     }
 
@@ -201,7 +222,13 @@ export async function reconcilePublications({
           supersedingStableTag(current, stableTags)) continue;
       await requireTag(tag, sha);
       const note = `<!-- router-superseded:${newestStable} -->\n**Superseded by [${newestStable}](${tagLink(newestStable)})**. Install that stable release.`;
-      await api(`releases/${current.id}`, { method: 'PATCH', body: { body: `${note}\n\n${current.body ?? ''}` } });
+      const body = supersededReleaseBody(current.body, note, `${server}/${repository}/blob/${tag}/CHANGELOG.md`);
+      try {
+        await api(`releases/${current.id}`, { method: 'PATCH', body: { body } });
+      } catch (error) {
+        failures.push(`Supersession of ${tag} by ${newestStable} failed: ${error.message}`);
+        continue;
+      }
       report(`Marked [${tag}](${tagLink(tag)}) superseded by ${newestStable}.`);
     }
   }
@@ -257,9 +284,14 @@ export async function reconcilePublications({
   }
 
   async function recoverCore() {
-    await recordSupersessions();
+    try {
+      await recordSupersessions();
+    } catch (error) {
+      failures.push(`Release supersession failed: ${error.message}`);
+    }
     for (const listRow of candidates) {
       if (isObsolete(listRow)) continue;
+      if (listRow.prerelease && newestTag && compareVersionTags(listRow.tag_name, newestTag) < 0) continue;
       const current = await auditRelease(listRow);
       audited.set(listRow.tag_name, current);
       if (!current) continue;
@@ -313,7 +345,10 @@ export async function reconcilePublications({
       }
       const jobs = taggedRun?.status === 'completed' ? await getJobs(taggedRun) : [];
       const active = await Promise.all(recordsFor(tag, sha).slice(-1).map(isPending));
-      const mode = recoveryMode({ candidate, jobs, taggedRun, hasRegistryRun: active.includes(true), now: now() });
+      const mode = recoveryMode({
+        candidate, jobs, taggedRun, coreFirst: publishesCoreFirst(definition),
+        hasRegistryRun: active.includes(true), now: now(),
+      });
       const description = `Missing ${candidate.missing.join(', ')}${failedPrerequisite(jobs)}`;
       if (mode === 'pending') {
         const pendingRun = recordsFor(tag, sha).at(-1)?.id ?? taggedRun?.id;
@@ -359,17 +394,23 @@ export async function reconcilePublications({
   }
 
   async function recoverDockerMirror() {
-    const stable = candidates.filter(release => release.prerelease === false);
     for (const listRow of stable) {
       const tag = listRow.tag_name;
       try {
         const current = audited.has(tag) ? audited.get(tag) : await auditRelease(listRow);
         if (!current?.taggedPublish || current.release.prerelease !== false) continue;
-        const { sha, version } = current;
-        const candidate = await inspect(current);
-        if (candidate.missing.length) continue;
-        const { ghcr } = candidate;
-        const latest = tag === stable[0].tag_name;
+        const { sha, version, definition } = current;
+        let ghcr;
+        if (publishesCoreFirst(definition)) {
+          if (!await hasTaggedReceipts(tag, sha, [finalJob, 'Publish Multi-Platform Docker Manifests'], { completedRun: true })) continue;
+          ghcr = await inspectImage(`ghcr.io/${repository.toLowerCase()}:${version}`);
+        } else {
+          const publication = await inspect(current);
+          if (publication.missing.length) continue;
+          ghcr = publication.ghcr;
+        }
+        if (!ghcr) continue;
+        const latest = tag === newestStable;
         if (!await inspectDocker(dockerImage, version, ghcr, latest)) continue;
         await tryRecovery(tag, sha, 'docker', `Docker Hub ${dockerImage}:${version}${latest ? ' or latest' : ''} is pending`, null,
           () => dispatch('release-dockerhub.yml', 'main', { version, sha }));
