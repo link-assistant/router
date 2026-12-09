@@ -152,9 +152,7 @@ fn historical_orphan_tags_do_not_block_the_current_release() {
         "binary publication should wait for release reconciliation to pass"
     );
     assert_eq!(
-        release
-            .matches("scripts/check-github-releases.rs")
-            .count(),
+        release.matches("scripts/check-github-releases.rs").count(),
         1,
         "the release should be checked once for both current and earlier releases"
     );
@@ -660,7 +658,9 @@ fn release_workflow_publishes_crates_io_with_oidc_trusted_publishing() {
     let publish = job
         .find("rust-script scripts/publish-crate.rs")
         .expect("publish step");
-    let wait = job.find("scripts/wait-for-crate.rs").expect("public crate receipt");
+    let wait = job
+        .find("scripts/wait-for-crate.rs")
+        .expect("public crate receipt");
     assert!(probe < auth && auth < publish && publish < wait);
     assert!(job.contains("id: crates-io-auth"));
     assert!(job.contains(
