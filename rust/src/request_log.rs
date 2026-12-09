@@ -39,6 +39,18 @@ pub(crate) use redaction::{is_jwt, is_secret_name};
 use redaction::{redact_value, redacted_uri};
 pub use redaction::{redacted_body, redacted_headers};
 
+/// Redact a JSON value with the request log's rules (issue #873).
+#[must_use]
+pub fn redacted_value(value: Value) -> Value {
+    redact_value(value)
+}
+
+/// Mask credentials in a path's query string (issue #873).
+#[must_use]
+pub fn redacted_path(uri: &str) -> String {
+    redacted_uri(uri)
+}
+
 /// One token's log, named for what it holds: links notation (issue #346).
 const LOG_FILE: &str = "requests.lino";
 /// What the same file was called when it held JSON Lines.
@@ -111,6 +123,7 @@ pub struct RequestLog {
     routes: Mutex<HashMap<String, LogRoute>>,
     error_log: Option<Arc<crate::error_log::ErrorLog>>,
     runtime_config: std::sync::OnceLock<Arc<crate::runtime_config::RuntimeConfig>>,
+    websocket_recorder: std::sync::OnceLock<Arc<crate::websocket_record::Recorder>>,
 }
 
 impl RequestLog {
@@ -160,6 +173,7 @@ impl RequestLog {
             routes: Mutex::new(HashMap::new()),
             error_log: None,
             runtime_config: std::sync::OnceLock::new(),
+            websocket_recorder: std::sync::OnceLock::new(),
         }
     }
 

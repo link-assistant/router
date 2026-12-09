@@ -205,6 +205,7 @@ pub mod vendor_cli_refresh;
 pub mod verification_client;
 pub mod vk;
 pub mod warmup;
+pub mod websocket_record;
 pub mod with_command;
 pub mod zai_coding_plan;
 pub mod zai_upstream_error;

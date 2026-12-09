@@ -28,6 +28,7 @@ pub(super) async fn relay<S>(
     mut upstream: tokio_tungstenite::WebSocketStream<S>,
     mut privacy: Option<crate::sensitive_data::WebSocketPrivacy>,
     mut capacity: Option<SocketCapacity>,
+    mut record: Option<crate::websocket_record::SessionRecord>,
 ) where
     S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin,
 {
@@ -48,13 +49,20 @@ pub(super) async fn relay<S>(
                 );
                 let _ = downstream.send(Message::Text(error.to_string().into())).await;
                 let _ = downstream.send(Message::Close(Some(CloseFrame { code: 1000, reason: "connection lifetime reached".into() }))).await;
+                if let Some(record) = &mut record {
+                    record.end("connection_lifetime_reached");
+                }
                 let _ = upstream.close(None).await;
                 break;
             }
             () = wait_for_capacity(wake) => {
                 if let Some(capacity) = &mut capacity {
                     if let Some(request) = capacity.replay() {
-                        if upstream.send(tungstenite::Message::Text(request)).await.is_err() {
+                        let request = tungstenite::Message::Text(request);
+                        if let Some(record) = &mut record {
+                            record.client(&request);
+                        }
+                        if upstream.send(request).await.is_err() {
                             break;
                         }
                     } else if !forward_buffered(&mut downstream, tracking, &mut privacy, capacity.release()).await {
@@ -63,11 +71,10 @@ pub(super) async fn relay<S>(
                 }
             }
             client_message = downstream.next() => {
-                let Some(client_message) = client_message else {
-                    let _ = upstream.close(None).await;
-                    break;
-                };
-                let Ok(mut message) = client_message else {
+                let Some(Ok(mut message)) = client_message else {
+                    if let Some(record) = &mut record {
+                        record.end("client_disconnected");
+                    }
                     let _ = upstream.close(None).await;
                     break;
                 };
@@ -303,6 +310,9 @@ pub(super) async fn relay<S>(
                         break;
                     }
                 }
+                if let Some(record) = &mut record {
+                    record.client(&upstream_message);
+                }
                 if upstream.send(upstream_message).await.is_err() || closes {
                     break;
                 }
@@ -315,12 +325,18 @@ pub(super) async fn relay<S>(
                     break;
                 }
                 let Some(upstream_message) = upstream_message else {
+                    if let Some(record) = &mut record {
+                        record.end("upstream_disconnected");
+                    }
                     let _ = downstream.send(Message::Close(Some(CloseFrame { code: 1011, reason: "upstream disconnected".into() }))).await;
                     break;
                 };
                 let message = match upstream_message {
                     Ok(message) => message,
                     Err(error) => {
+                        if let Some(record) = &mut record {
+                            record.end("upstream_error");
+                        }
                         let event = websocket_error(
                             StatusCode::BAD_GATEWAY,
                             "api_error",
@@ -334,6 +350,9 @@ pub(super) async fn relay<S>(
                         break;
                     }
                 };
+                if let Some(record) = &mut record {
+                    record.upstream(&message);
+                }
                 if let Some(capacity) = &mut capacity
                     && let tungstenite::Message::Text(text) = message
                 {

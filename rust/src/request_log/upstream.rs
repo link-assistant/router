@@ -20,6 +20,18 @@ impl RequestLog {
         self.runtime_config.get()
     }
 
+    /// Enable WebSocket session recording (issue #873). A second call is
+    /// ignored: the first recorder stays installed.
+    pub fn install_websocket_recorder(&self, recorder: Arc<crate::websocket_record::Recorder>) {
+        let _ = self.websocket_recorder.set(recorder);
+    }
+
+    /// The WebSocket session recorder, when recording is enabled.
+    #[must_use]
+    pub fn websocket_recorder(&self) -> Option<&Arc<crate::websocket_record::Recorder>> {
+        self.websocket_recorder.get()
+    }
+
     pub(crate) fn runtime_identity(&self, correlation: &str) -> (Option<String>, Option<String>) {
         let identity = self.identity(correlation);
         (identity.id, identity.label)

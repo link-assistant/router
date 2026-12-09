@@ -95,6 +95,13 @@ pub async fn upgrade_websocket(
     let (mut parts, _) = request.into_parts();
     let privacy = parts.extensions.remove::<crate::sensitive_data::WebSocketPrivacy>();
     let share_geolocation = crate::geolocation::shares_geolocation(&parts.headers);
+    let record = state.request_log.websocket_recorder().map(|recorder| {
+        recorder.prepare(
+            crate::websocket_record::Surface::for_native_path(parts.uri.path()),
+            &parts.uri.to_string(),
+            &parts.headers,
+        )
+    });
     let rules = if usage_identity.is_some()
         && matches!(parts.uri.path(), "/api/services/openai/v1/realtime" | "/api/services/codex/v1/realtime")
     {
@@ -141,6 +148,7 @@ pub async fn upgrade_websocket(
                 share_geolocation,
                 privacy,
                 rules,
+                record.and_then(crate::websocket_record::Pending::begin),
             )
         });
     for (name, value) in upstream_headers {
@@ -220,12 +228,16 @@ async fn websocket_session(
     share_geolocation: bool,
     mut privacy: Option<crate::sensitive_data::WebSocketPrivacy>,
     rules: Option<crate::runtime_config::egress::NativeContext>,
+    mut record: Option<crate::websocket_record::SessionRecord>,
 ) {
     let mut completed_responses = std::collections::HashSet::new();
     loop {
         tokio::select! {
             message = downstream.next() => {
                 let Some(Ok(mut message)) = message else {
+                    if let Some(record) = &mut record {
+                        record.end("client_disconnected");
+                    }
                     let _ = upstream.close(None).await;
                     break;
                 };
@@ -309,16 +321,26 @@ async fn websocket_session(
                     }
                 }
                 let closes = matches!(message, Message::Close(_));
-                if upstream.send(downstream_message(message)).await.is_err() || closes {
+                let message = downstream_message(message);
+                if let Some(record) = &mut record {
+                    record.client(&message);
+                }
+                if upstream.send(message).await.is_err() || closes {
                     break;
                 }
                 metrics.record_bytes(message_bytes, 0);
             }
             message = upstream.next() => {
                 let Some(Ok(message)) = message else {
+                    if let Some(record) = &mut record {
+                        record.end("upstream_disconnected");
+                    }
                     close(&mut downstream, 1011, "upstream WebSocket disconnected").await;
                     break;
                 };
+                if let Some(record) = &mut record {
+                    record.upstream(&message);
+                }
                 let message_bytes = tungstenite_message_len(&message);
                 let budget_exhausted = if let (Some((token_id, _)), tungstenite::Message::Text(text)) =
                     (&usage_identity, &message)
