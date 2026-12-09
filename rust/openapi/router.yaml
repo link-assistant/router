@@ -5872,7 +5872,7 @@
   },
   "info": {
     "title": "Link.Assistant.Router HTTP API",
-    "version": "1.31.4"
+    "version": "1.31.5"
   },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "openapi": "3.1.0",
