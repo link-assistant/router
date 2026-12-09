@@ -183,7 +183,7 @@ fn closed_session_with_settled_responses_is_complete() {
     session.upstream(&text(&json!({"type": "response.completed"})));
     session.client(&tungstenite::Message::Close(Some(
         tungstenite::protocol::CloseFrame {
-            code: 1000.into(),
+            code: tungstenite::protocol::frame::coding::CloseCode::Normal,
             reason: "close-reason-secret".into(),
         },
     )));
