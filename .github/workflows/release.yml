@@ -316,7 +316,7 @@ jobs:
       - name: Setup Node
         id: privacy-node
         if: ${{ !cancelled() }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26.13.1'
           package-manager-cache: false
@@ -508,7 +508,7 @@ jobs:
       - name: Setup Node
         id: audit-node
         if: ${{ !cancelled() }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26.13.1'
           package-manager-cache: false
@@ -631,7 +631,7 @@ jobs:
 
       - name: Set up Node for the macOS lifecycle fixture
         if: runner.os == 'macOS'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26.13.1'
           package-manager-cache: false
@@ -790,7 +790,7 @@ jobs:
       - name: Setup Node for native profile source orchestration
         id: native-profile-node
         if: ${{ always() && !cancelled() && vars.ROUTER_REQUIRE_NATIVE_PROFILE_ORACLES == '1' && (runner.os == 'Linux' || runner.os == 'macOS') }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '20.20.2'
       - name: Setup npm for native profile source orchestration # zizmor: ignore[adhoc-packages]
@@ -1530,7 +1530,7 @@ jobs:
         if: env.RELEASE_SHA != github.sha
         with:
           toolchain: 1.100.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         if: env.RELEASE_SHA != github.sha
         with:
           node-version: '26.13.1'
@@ -1938,7 +1938,7 @@ jobs:
         if: steps.assets.outputs.needs_build == 'true'
         with:
           toolchain: 1.100.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         if: steps.assets.outputs.needs_build == 'true'
         with:
           node-version: '26.13.1'
@@ -2096,7 +2096,7 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
 
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26.13.1'
           package-manager-cache: false
@@ -2235,7 +2235,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '26.13.1'
           registry-url: https://registry.npmjs.org
