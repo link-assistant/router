@@ -4,7 +4,9 @@ import argparse
 import copy
 import json
 import re
+import runpy
 import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -371,13 +373,23 @@ def main():
     catalog=json.loads(args.catalog.read_text()) if args.catalog else json.loads(subprocess.check_output([args.binary,'contracts'], cwd=ROOT, text=True))
     if args.version: catalog['version']=args.version
     stale=[]
-    for path,content in generate(catalog).items():
+    contracts = generate(catalog)
+    for path,content in contracts.items():
         target=ROOT/path
         if args.check:
             if not target.exists() or target.read_text()!=content: stale.append(path)
         else:
             target.parent.mkdir(parents=True,exist_ok=True); target.write_text(content)
-    if stale: raise SystemExit('Stale contracts: '+', '.join(stale))
+    if stale:
+        # A subsequent --check reads the *old* catalog. Diagnose downstream
+        # drift against this exact inventory before exiting, without writes.
+        print('Stale contracts: '+', '.join(stale), file=sys.stderr)
+        bindings = runpy.run_path(str(ROOT/'scripts/generate-bindings.py'))['generate'](contracts)
+        outdated = [path for path, text in bindings.items()
+                    if not (ROOT/path).is_file() or (ROOT/path).read_text() != text]
+        if outdated:
+            print('Stale bindings: '+', '.join(outdated), file=sys.stderr)
+        raise SystemExit(1)
     print(f"{'Checked' if args.check else 'Generated'} {len(catalog['operations'])} operations and {len(catalog['routes'])} HTTP routes")
 
 if __name__=='__main__':main()
