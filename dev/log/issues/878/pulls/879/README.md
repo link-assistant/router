@@ -118,3 +118,19 @@ selected the bindings and mutation profiles but skipped the ready-only jobs.
 Separate draft and ready PR concurrency groups in those two workflows.
 The workflow regression rejects the original colliding group. Verify the
 selected jobs actually start on the next ready head.
+
+## PR cycle eb2aab47
+
+Join cycle-eb2aab47.tar.part* for workflow 49809634849. All eight mutation
+shards ran successfully. Jobs 23, 24 and 26 (lines 1884, 1888 and 1890)
+passed contract generation and then exposed stale declarations. Regenerate
+the two subscription fields in all TypeScript and Python option types.
+The separate binding check used to read the old catalog when contracts
+drifted. Check both layers against the same in-memory source on that error
+path. The new fixture adds a global flag without changing the working tree
+and requires both diagnostics. Keep both original freshness checks.
+
+Job 25 lines 3618 and 3629 reported GHSA-q8xj-qg45-4pvq and
+GHSA-fhrc-5gm6-wm85 in the generated HTTP consumer. Update the locked
+Guzzle and PSR-7 releases within the existing Composer constraints. The PHP
+template's lock does not include Guzzle. Retain the Composer audit.
