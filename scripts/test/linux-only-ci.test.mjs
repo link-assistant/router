@@ -55,6 +55,7 @@ test('Windows and macOS tests are retained with no CI trigger or matrix entry', 
   const receipts = testJob.steps.filter(step => step.name === 'Record Linux-only CI test policy');
   assert.equal(receipts.length, 1);
   assert.equal(receipts[0].if, undefined);
+  assert.equal(testJob.steps[0], receipts[0], 'early failures must retain the platform policy');
   assert.equal(testJob.steps.at(-1).name, 'Report compiler cache statistics');
   assert.deepEqual(workflows['bindings.yml'].jobs.bindings.strategy.matrix.os, ['ubuntu-24.04']);
   assert.deepEqual(workflows['soak.yml'].jobs.soak.strategy.matrix.os, ['ubuntu-24.04']);
