@@ -353,6 +353,7 @@ def generate(catalog):
     write('docs/integration/operations.md','\n'.join(matrix))
     js=ROOT/'js'; py=ROOT/'packages/python/link_assistant_router'
     write('js/catalog.json',catalog)
+    write('ts/catalog.json',catalog)
     write('packages/python/link_assistant_router/catalog.json',catalog)
     for path, content in list(outputs.items()):
         if path.startswith('schemas/') and path!='schemas/operation-catalog.v1.json':
