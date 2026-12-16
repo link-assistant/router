@@ -63,11 +63,11 @@ async fn canonical_codex_responses_route_requires_the_proxied_client_opt_in() {
     let mut request = request;
     *request.headers_mut() = headers.clone();
 
-    let denied = crate::proxy::openai_responses_route(
+    let denied = Box::pin(crate::proxy::openai_responses_route(
         State(state.clone()),
         OriginalUri("/api/services/codex/v1/responses".parse().unwrap()),
         request,
-    )
+    ))
     .await;
     assert_eq!(denied.status(), StatusCode::FORBIDDEN);
     assert!(request_seen.lock().unwrap().is_none());
@@ -87,11 +87,11 @@ async fn canonical_codex_responses_route_requires_the_proxied_client_opt_in() {
         .unwrap();
     let mut request = request;
     *request.headers_mut() = headers;
-    let allowed = crate::proxy::openai_responses_route(
+    let allowed = Box::pin(crate::proxy::openai_responses_route(
         State(state),
         OriginalUri("/api/services/codex/v1/responses".parse().unwrap()),
         request,
-    )
+    ))
     .await;
     assert_eq!(allowed.status(), StatusCode::OK);
     let (upstream_headers, upstream_body) = request_seen.lock().unwrap().clone().unwrap();

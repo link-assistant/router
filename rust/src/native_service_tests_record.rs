@@ -143,13 +143,12 @@ async fn remote_control_session(record: bool) -> tempfile::TempDir {
 
 fn recordings(data: &std::path::Path) -> Vec<std::path::PathBuf> {
     std::fs::read_dir(data.join(crate::websocket_record::DEFAULT_DIR))
-        .map(|entries| {
+        .map_or_default(|entries| {
             entries
                 .filter_map(Result::ok)
                 .map(|entry| entry.path())
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 fn recording_ended(data: &std::path::Path) -> bool {
@@ -235,6 +234,7 @@ async fn remote_control_session_leaves_no_recording_when_disabled() {
             .join(crate::websocket_record::DEFAULT_DIR)
             .exists()
     );
-    assert!(files_containing(data.path(), GENERATED).is_empty());
-    assert!(files_containing(data.path(), PROMPT).is_empty());
+    let empty = Vec::<std::path::PathBuf>::new();
+    assert_eq!(files_containing(data.path(), GENERATED), empty);
+    assert_eq!(files_containing(data.path(), PROMPT), empty);
 }

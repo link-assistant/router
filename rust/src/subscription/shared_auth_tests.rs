@@ -183,18 +183,16 @@ fn two_clients_contending_on_one_rotating_file_lose_no_rotation() {
     let (home, file) = linked_home(root.path(), "access-1", "refresh-1");
 
     let commits: Vec<Commit> = std::thread::scope(|scope| {
-        let handles: Vec<_> = ["a", "b"]
-            .into_iter()
-            .map(|client| {
-                let reader = SubscriptionReader::new(SubscriptionProvider::Codex, &home);
-                scope.spawn(move || {
-                    let fresh = token(&format!("access-{client}"), &format!("refresh-{client}"));
-                    reader
-                        .write_token_if_current(&token("access-1", "refresh-1"), &fresh)
-                        .expect("commit")
-                })
+        // Array mapping starts both contenders before either join.
+        let handles = ["a", "b"].map(|client| {
+            let reader = SubscriptionReader::new(SubscriptionProvider::Codex, &home);
+            scope.spawn(move || {
+                let fresh = token(&format!("access-{client}"), &format!("refresh-{client}"));
+                reader
+                    .write_token_if_current(&token("access-1", "refresh-1"), &fresh)
+                    .expect("commit")
             })
-            .collect();
+        });
         handles
             .into_iter()
             .map(|handle| handle.join().expect("client"))
