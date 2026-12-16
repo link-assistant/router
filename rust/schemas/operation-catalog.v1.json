@@ -466,6 +466,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -1436,6 +1456,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -2448,6 +2488,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -3444,6 +3504,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -4424,6 +4504,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -5456,6 +5556,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -6456,6 +6576,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -7478,6 +7618,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -8488,6 +8648,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -9550,6 +9730,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -10547,6 +10747,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -11534,6 +11754,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -12475,6 +12715,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -13488,6 +13748,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -14444,6 +14724,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -15384,6 +15684,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -16406,6 +16726,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -17336,6 +17676,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -18358,6 +18718,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -19318,6 +19698,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -20294,6 +20694,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -21296,6 +21716,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -22292,6 +22732,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -23232,6 +23692,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -24247,6 +24727,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -25288,6 +25788,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -26217,6 +26737,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -27528,6 +28068,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -28498,6 +29058,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -29484,6 +30064,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -30486,6 +31086,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -31466,6 +32086,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -32462,6 +33102,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -33585,6 +34245,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -34571,6 +35251,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -35541,6 +36241,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -36533,6 +37253,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -37518,6 +38258,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -38454,6 +39214,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -39384,6 +40164,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -40336,6 +41136,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -41282,6 +42102,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -42212,6 +43052,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -43154,6 +44014,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -44084,6 +44964,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -45106,6 +46006,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -46076,6 +46996,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -47068,6 +48008,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -48048,6 +49008,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -49064,6 +50044,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -50166,6 +51166,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -51136,6 +52156,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -52148,6 +53188,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -53128,6 +54188,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -54180,6 +55260,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -55160,6 +56260,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -56192,6 +57312,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -57212,6 +58352,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -58243,6 +59403,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -59228,6 +60408,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -60173,6 +61373,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -61102,6 +62322,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false

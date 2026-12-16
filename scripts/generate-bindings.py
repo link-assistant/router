@@ -12,10 +12,13 @@ def pyname(value):
     value=value.replace('-','_')
     return value+'_' if keyword.iskeyword(value) else value
 
-def main():
-    parser=argparse.ArgumentParser(__doc__); parser.add_argument('--check',action='store_true'); args=parser.parse_args()
-    catalog=json.loads((ROOT/'schemas/operation-catalog.v1.json').read_text())
-    spec=json.loads((ROOT/'openapi/router.yaml').read_text())
+def generate(contracts=None):
+    """Use one in-memory contract snapshot when diagnosing upstream drift."""
+    def document(path):
+        return json.loads(contracts[path] if contracts is not None else (ROOT/path).read_text())
+
+    catalog=document('schemas/operation-catalog.v1.json')
+    spec=document('openapi/router.yaml')
     components=spec['components']['schemas']
     def ts(schema):
         if isinstance(schema,bool): return 'JsonValue' if schema else 'never'
@@ -68,7 +71,7 @@ def main():
             py.append(name+' = TypedDict('+repr(name)+', {'+fields+'}, total=False)')
         else: py.append(name+' = '+pytype(schema))
     for op in catalog['operations']:
-        schema=json.loads((ROOT/'schemas'/ (op['name'].replace('.','-')+'.v1.json')).read_text())
+        schema=document('schemas/'+op['name'].replace('.','-')+'.v1.json')
         variants=schema['properties']['data']['anyOf']
         payload=variants[-1] if len(variants)>2 else variants[0]
         # Published payload names match the HTTP components used above.
@@ -134,8 +137,15 @@ def main():
     if edits != 1:
         raise SystemExit('Expected exactly one Router package in packages/python/uv.lock')
     outputs[python_lock_path] = python_lock
+    return outputs
+
+
+def main():
+    parser=argparse.ArgumentParser(__doc__)
+    parser.add_argument('--check',action='store_true')
+    args=parser.parse_args()
     stale=[]
-    for path,content in outputs.items():
+    for path,content in generate().items():
         target=ROOT/path
         if args.check:
             if not target.exists() or target.read_text()!=content: stale.append(path)

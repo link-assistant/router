@@ -291,7 +291,7 @@ impl Recorder {
     fn reserve(&self, bytes: u64, force: bool) -> bool {
         let limit = self.limits.max_total_bytes;
         self.used
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |used| {
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, |used| {
                 let next = used.saturating_add(bytes);
                 (force || next <= limit).then_some(next)
             })
@@ -301,7 +301,7 @@ impl Recorder {
     fn release(&self, bytes: u64) {
         let _ = self
             .used
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |used| {
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, |used| {
                 Some(used.saturating_sub(bytes))
             });
     }

@@ -388,11 +388,11 @@ mod tests {
             .header("content-encoding", "zstd")
             .body(Body::from("not-zstd"))
             .unwrap();
-        let response = crate::proxy::openai_responses_route(
+        let response = Box::pin(crate::proxy::openai_responses_route(
             axum::extract::State(state),
             axum::extract::OriginalUri(request.uri().clone()),
             request,
-        )
+        ))
         .await;
         assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     }
@@ -454,11 +454,11 @@ mod tests {
             .header("x-codex-turn-metadata", "fixture-turn")
             .body(Body::from(encoded.clone()))
             .unwrap();
-        let response = crate::proxy::openai_responses_route(
+        let response = Box::pin(crate::proxy::openai_responses_route(
             axum::extract::State(state),
             axum::extract::OriginalUri(request.uri().clone()),
             request,
-        )
+        ))
         .await;
         assert_eq!(response.status(), StatusCode::OK);
         let (headers, body) = captured.lock().unwrap().take().unwrap();

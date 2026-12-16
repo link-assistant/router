@@ -1,0 +1,78 @@
+[
+  {
+    "id": 51594982,
+    "runInvocationUri": "https://github.com/link-assistant/router/actions/runs/36764352534/attempts/1",
+    "sourceRepositoryDigest": "906d9ff68b57213e5960f94083dd8830959912ad",
+    "subjects": [
+      {
+        "subjectName": "link-assistant-router-1.15.0-linux-amd64.cdx.json",
+        "subjectDigest": "sha256:4ff87d5cb61cbdd2a352ec9437385f559c2db43d2d44f2f23332ea293f1df2f6"
+      },
+      {
+        "subjectName": "link-assistant-router-1.15.0-linux-amd64.tar.gz",
+        "subjectDigest": "sha256:dfff706e627fd66ed97affe2c79e66614a713d734638e4680062f0b959568433"
+      },
+      {
+        "subjectName": "link-assistant-router-1.15.0-linux-amd64.sha256",
+        "subjectDigest": "sha256:f62726a820e915221836b8c7f9b20baefdc970737bf549bc2be3d06dc1f508e7"
+      }
+    ]
+  },
+  {
+    "id": 51595265,
+    "runInvocationUri": "https://github.com/link-assistant/router/actions/runs/36764352534/attempts/1",
+    "sourceRepositoryDigest": "906d9ff68b57213e5960f94083dd8830959912ad",
+    "subjects": [
+      {
+        "subjectName": "link-assistant-router-1.15.0-linux-arm64.tar.gz",
+        "subjectDigest": "sha256:2fcc1f2ae44eb327cc62efe1faa4c839d91b504751a920550b96ff30c0c98721"
+      },
+      {
+        "subjectName": "link-assistant-router-1.15.0-linux-arm64.cdx.json",
+        "subjectDigest": "sha256:7f89f0ac1c96e3d1d9b729ce47c9e842ecac373a3b5dcdd354201805eb73d642"
+      },
+      {
+        "subjectName": "link-assistant-router-1.15.0-linux-arm64.sha256",
+        "subjectDigest": "sha256:fd0dc45620067bde1e3aea0f4959053e14f75f53edb7d58366febe057eab679b"
+      }
+    ]
+  },
+  {
+    "id": 51596619,
+    "runInvocationUri": "https://github.com/link-assistant/router/actions/runs/36764352534/attempts/1",
+    "sourceRepositoryDigest": "906d9ff68b57213e5960f94083dd8830959912ad",
+    "subjects": [
+      {
+        "subjectName": "link-assistant-router-1.15.0-darwin-arm64.tar.gz",
+        "subjectDigest": "sha256:1362d7decaa38e6a54d6a00400df09bbeac8cee3f5d2a231c5f32a6ef161763b"
+      },
+      {
+        "subjectName": "link-assistant-router-1.15.0-darwin-arm64.cdx.json",
+        "subjectDigest": "sha256:60c4f2713d69b1d5f59d3244119f2c71148a15e561da70c203cf3bb3821a88b6"
+      },
+      {
+        "subjectName": "link-assistant-router-1.15.0-darwin-arm64.sha256",
+        "subjectDigest": "sha256:c1a5ce6bc2e4c7df61155894fba8ef1d7fb1380d9cef313e71c2b56dddb2bae7"
+      }
+    ]
+  },
+  {
+    "id": 51596725,
+    "runInvocationUri": "https://github.com/link-assistant/router/actions/runs/36764352534/attempts/1",
+    "sourceRepositoryDigest": "906d9ff68b57213e5960f94083dd8830959912ad",
+    "subjects": [
+      {
+        "subjectName": "link-assistant-router-1.15.0-darwin-amd64.tar.gz",
+        "subjectDigest": "sha256:5f0ce3e539f96e56abff64642ffa1a72636bba72fe85698140d50697808a9405"
+      },
+      {
+        "subjectName": "link-assistant-router-1.15.0-darwin-amd64.cdx.json",
+        "subjectDigest": "sha256:5f56618dc76e78bad2ce1162be9bff198fa1c8c38975ed3a0b9d2e91278afd3a"
+      },
+      {
+        "subjectName": "link-assistant-router-1.15.0-darwin-amd64.sha256",
+        "subjectDigest": "sha256:73cad917867fbc464c821809925f9752f0c8dfe0c855ad20cc2ddf682aafd602"
+      }
+    ]
+  }
+]

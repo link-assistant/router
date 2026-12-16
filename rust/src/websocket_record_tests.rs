@@ -169,7 +169,7 @@ fn disconnect_before_the_final_frame_records_an_incomplete_session() {
         "secretsecret",
         "hidden",
     ] {
-        assert!(!raw.contains(secret), "{secret} persisted");
+        assert!(!raw.contains(secret), "credential fixture persisted");
     }
 }
 
@@ -292,4 +292,59 @@ fn native_paths_are_classified() {
         Surface::for_native_path("/api/services/openai/v1/realtime"),
         Surface::NativeWebSocket
     );
+}
+
+#[test]
+fn failed_recording_writes_return_the_reserved_budget() {
+    let data = tempfile::tempdir().unwrap();
+    let root = data.path().join("blocked");
+    fs::write(&root, b"regular file").unwrap();
+    let recorder = recorder(&root, Limits::default());
+    let pending = recorder.prepare(Surface::NativeWebSocket, "/ws", &HeaderMap::new());
+    assert!(pending.begin().is_none());
+    assert_eq!(recorder.used.load(Ordering::SeqCst), 0);
+    assert_eq!(fs::read(&root).unwrap(), b"regular file");
+
+    fs::remove_file(&root).unwrap();
+    let mut session = begin(&recorder);
+    let used = recorder.used.load(Ordering::SeqCst);
+    // Replacing the destination with a directory fails even as root.
+    fs::remove_file(session.file()).unwrap();
+    fs::create_dir(session.file()).unwrap();
+    session.client(&text(&json!({"type": "first"})));
+    session.client(&text(&json!({"type": "second"})));
+    assert!(session.failed);
+    assert_eq!(session.omitted, 2);
+    assert_eq!(read(session.file()), Vec::<Value>::new());
+    drop(session);
+    assert_eq!(recorder.used.load(Ordering::SeqCst), used);
+}
+
+#[test]
+fn native_session_keeps_first_close_reason_and_omits_pong_payload() {
+    let data = tempfile::tempdir().unwrap();
+    let limits = Limits {
+        max_message_bytes: 3,
+        ..Limits::default()
+    };
+    let recorder = recorder(data.path(), limits);
+    let announcement = recorder.announcement();
+    assert!(announcement.contains(&data.path().display().to_string()));
+    assert!(announcement.contains("3 bytes per message"));
+    assert_eq!(text_content(None, "abé", limits), (json!("ab"), true));
+    let mut session = recorder
+        .prepare(Surface::NativeWebSocket, "/ws", &HeaderMap::new())
+        .begin()
+        .unwrap();
+    let file = session.file().to_path_buf();
+    session.upstream(&tungstenite::Message::Pong(b"opaque".to_vec().into()));
+    session.upstream(&tungstenite::Message::Close(None));
+    session.end("relay_ended");
+    drop(session);
+    let lines = read(&file);
+    assert_eq!(lines[0]["surface"], "native_websocket");
+    assert_eq!(lines[1]["kind"], "pong");
+    assert!(!lines[1].to_string().contains("opaque"));
+    assert_eq!(lines[3]["reason"], "upstream_closed");
+    assert_eq!(lines[3]["outcome"], "complete");
 }

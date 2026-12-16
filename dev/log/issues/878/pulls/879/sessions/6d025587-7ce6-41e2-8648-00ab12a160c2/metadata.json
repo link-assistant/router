@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 3,
+  "collectedAt": "2026-12-09T22:10:54.777Z",
+  "issueNumber": 878,
+  "prNumber": "879",
+  "branchName": "issue-878-947328ae3dcf",
+  "tool": "claude",
+  "sessionId": "6d025587-7ce6-41e2-8648-00ab12a160c2",
+  "rawCommand": "/home/box/.nvm/versions/node/v26.14.0/bin/node /home/box/.bun/install/global/node_modules/@link-assistant/hive-mind/src/solve.mjs https://github.com/link-assistant/router/issues/878 --development-log --deep-analysis --think high --auto-merge --attach-logs --verbose --no-tool-check --disable-report-issue --language en",
+  "developmentLogDirectory": "./dev/log/issues/878/pulls/879",
+  "caseStudyDirectory": "./docs/case-studies/issue-878",
+  "artifacts": {
+    "solveLog": "./dev/log/issues/878/pulls/879/sessions/6d025587-7ce6-41e2-8648-00ab12a160c2/solve.log",
+    "solveLogRange": {
+      "startByte": 0,
+      "endByte": 130863
+    },
+    "sessionFiles": [
+      "./dev/log/issues/878/pulls/879/sessions/6d025587-7ce6-41e2-8648-00ab12a160c2/claude-6d025587-7ce6-41e2-8648-00ab12a160c2.jsonl"
+    ]
+  }
+}

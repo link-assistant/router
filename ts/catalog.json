@@ -466,6 +466,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -1436,6 +1456,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -2448,6 +2488,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -3444,6 +3504,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -4424,6 +4504,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -5456,6 +5556,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -6456,6 +6576,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -7478,6 +7618,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -8488,6 +8648,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -9550,6 +9730,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -10547,6 +10747,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -11534,6 +11754,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -12475,6 +12715,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -13488,6 +13748,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -14444,6 +14724,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -15384,6 +15684,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -16406,6 +16726,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -17336,6 +17676,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -18358,6 +18718,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -19318,6 +19698,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -20294,6 +20694,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -21296,6 +21716,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -22292,6 +22732,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -23232,6 +23692,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -24247,6 +24727,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -25288,6 +25788,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -26217,6 +26737,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -27528,6 +28068,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -28498,6 +29058,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -29484,6 +30064,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -30486,6 +31086,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -31466,6 +32086,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -32462,6 +33102,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -33585,6 +34245,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -34571,6 +35251,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -35541,6 +36241,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -36533,6 +37253,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -37518,6 +38258,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -38454,6 +39214,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -39384,6 +40164,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -40336,6 +41136,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -41282,6 +42102,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -42212,6 +43052,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -43154,6 +44014,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -44084,6 +44964,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -45106,6 +46006,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -46076,6 +46996,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -47068,6 +48008,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -48048,6 +49008,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -49070,6 +50050,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -49634,6 +50634,36 @@
           "secret": false
         },
         {
+          "boolean": false,
+          "environment": null,
+          "flag": "client",
+          "multiple": false,
+          "name": "client",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": null,
+          "flag": "budget-usd",
+          "multiple": false,
+          "name": "budget_usd",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": null,
+          "flag": "budget-reset",
+          "multiple": false,
+          "name": "budget_reset",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
           "boolean": true,
           "environment": null,
           "flag": "local",
@@ -50130,6 +51160,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -51106,6 +52156,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -52118,6 +53188,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -53098,6 +54188,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -54150,6 +55260,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -55130,6 +56260,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -56162,6 +57312,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -57182,6 +58352,26 @@
           "flag": "additional-account-dirs",
           "multiple": true,
           "name": "additional_account_dirs",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
           "positional": false,
           "required": false,
           "secret": false
@@ -58213,6 +59403,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -59198,6 +60408,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -60143,6 +61373,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -61078,6 +62328,26 @@
         },
         {
           "boolean": false,
+          "environment": "DISABLED_SUBSCRIPTIONS",
+          "flag": "disabled-subscriptions",
+          "multiple": true,
+          "name": "disabled_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
+          "environment": "VENDOR_REFRESHED_SUBSCRIPTIONS",
+          "flag": "vendor-refreshed-subscriptions",
+          "multiple": true,
+          "name": "vendor_refreshed_subscriptions",
+          "positional": false,
+          "required": false,
+          "secret": false
+        },
+        {
+          "boolean": false,
           "environment": "ACCOUNT_ROUTING_STRATEGY",
           "flag": "account-routing-strategy",
           "multiple": false,
@@ -61831,6 +63101,18 @@
       "method": "GET",
       "name": "SubscriptionUsage",
       "path": "/api/usage"
+    },
+    {
+      "auth": "Client",
+      "class": "Neutral",
+      "dialect": "Anthropic",
+      "listeners": [
+        "Combined",
+        "InferenceOnly"
+      ],
+      "method": "GET",
+      "name": "ClientBudgetUsage",
+      "path": "/api/usage/budget"
     },
     {
       "auth": "Client",
@@ -64604,6 +65886,126 @@
       "method": "POST",
       "name": "CooldownReset",
       "path": "/api/management/routing/cooldown/reset"
+    },
+    {
+      "auth": "ConfigRead",
+      "class": "Management",
+      "dialect": "Anthropic",
+      "listeners": [
+        "Combined",
+        "Admin"
+      ],
+      "method": "GET",
+      "name": "RuntimeConfig",
+      "path": "/api/management/config"
+    },
+    {
+      "auth": "ConfigWrite",
+      "class": "Management",
+      "dialect": "Anthropic",
+      "listeners": [
+        "Combined",
+        "Admin"
+      ],
+      "method": "PUT",
+      "name": "RuntimeConfig",
+      "path": "/api/management/config"
+    },
+    {
+      "auth": "ConfigWrite",
+      "class": "Management",
+      "dialect": "Anthropic",
+      "listeners": [
+        "Combined",
+        "Admin"
+      ],
+      "method": "PATCH",
+      "name": "RuntimeConfig",
+      "path": "/api/management/config"
+    },
+    {
+      "auth": "ConfigRead",
+      "class": "Management",
+      "dialect": "Anthropic",
+      "listeners": [
+        "Combined",
+        "Admin"
+      ],
+      "method": "GET",
+      "name": "RuntimeConfigYaml",
+      "path": "/api/management/config.yaml"
+    },
+    {
+      "auth": "ConfigRead",
+      "class": "Management",
+      "dialect": "Anthropic",
+      "listeners": [
+        "Combined",
+        "Admin"
+      ],
+      "method": "GET",
+      "name": "RuntimeConfigSchema",
+      "path": "/api/management/config/schema"
+    },
+    {
+      "auth": "ConfigRead",
+      "class": "Management",
+      "dialect": "Anthropic",
+      "listeners": [
+        "Combined",
+        "Admin"
+      ],
+      "method": "GET",
+      "name": "RuntimeConfigStatus",
+      "path": "/api/management/config/status"
+    },
+    {
+      "auth": "ConfigWrite",
+      "class": "Management",
+      "dialect": "Anthropic",
+      "listeners": [
+        "Combined",
+        "Admin"
+      ],
+      "method": "POST",
+      "name": "RuntimeConfigReload",
+      "path": "/api/management/config/reload"
+    },
+    {
+      "auth": "ConfigRead",
+      "class": "Management",
+      "dialect": "Anthropic",
+      "listeners": [
+        "Combined",
+        "Admin"
+      ],
+      "method": "GET",
+      "name": "RuntimeConfigPointer",
+      "path": "/api/management/config/{*pointer}"
+    },
+    {
+      "auth": "ConfigWrite",
+      "class": "Management",
+      "dialect": "Anthropic",
+      "listeners": [
+        "Combined",
+        "Admin"
+      ],
+      "method": "PUT",
+      "name": "RuntimeConfigPointer",
+      "path": "/api/management/config/{*pointer}"
+    },
+    {
+      "auth": "ConfigWrite",
+      "class": "Management",
+      "dialect": "Anthropic",
+      "listeners": [
+        "Combined",
+        "Admin"
+      ],
+      "method": "DELETE",
+      "name": "RuntimeConfigPointer",
+      "path": "/api/management/config/{*pointer}"
     }
   ],
   "schema": "link-assistant-router/operation-catalog/v1",
@@ -65101,6 +66503,14 @@
             },
             "base_url": {
               "type": "string"
+            },
+            "cost_multiplier": {
+              "description": "Factor used to calculate actual inference cost from list price.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
             },
             "default_model": {
               "type": [
@@ -66064,6 +67474,38 @@
       "type": "object"
     },
     "IssueClientTokenRequest": {
+      "$defs": {
+        "BudgetBasis": {
+          "description": "Which ledger a dollar limit enforces.",
+          "oneOf": [
+            {
+              "const": "list",
+              "description": "Enforce the model's list price.",
+              "type": "string"
+            },
+            {
+              "const": "actual",
+              "description": "Enforce the price after applying the selected provider's multiplier.",
+              "type": "string"
+            }
+          ]
+        },
+        "BudgetReset": {
+          "description": "When a token's spent amount returns to zero.",
+          "oneOf": [
+            {
+              "const": "none",
+              "description": "The limit is a lifetime total for the token.",
+              "type": "string"
+            },
+            {
+              "const": "daily",
+              "description": "The spent amount resets at every 00:00 UTC.",
+              "type": "string"
+            }
+          ]
+        }
+      },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "Request body for the managed client-token issuance endpoint.",
       "properties": {
@@ -66079,6 +67521,38 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "budget_basis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BudgetBasis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ledger used to enforce the dollar limit (defaults to list)."
+        },
+        "budget_reset": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BudgetReset"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When the spent amount resets: `\"daily\"` at 00:00 UTC, or `\"none\"`\n(the default) for a lifetime total. Needs `budget_usd`."
+        },
+        "budget_usd": {
+          "default": null,
+          "description": "Dollar limit spent across every model the token reaches (issue\n#835), so a server application bound to `openai-chat` holds one\nbudgeted token (issue #840). Omit for no monetary limit.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "client_kind": {
           "type": "string"
@@ -66136,6 +67610,38 @@
       "type": "object"
     },
     "IssueTokenRequest": {
+      "$defs": {
+        "BudgetBasis": {
+          "description": "Which ledger a dollar limit enforces.",
+          "oneOf": [
+            {
+              "const": "list",
+              "description": "Enforce the model's list price.",
+              "type": "string"
+            },
+            {
+              "const": "actual",
+              "description": "Enforce the price after applying the selected provider's multiplier.",
+              "type": "string"
+            }
+          ]
+        },
+        "BudgetReset": {
+          "description": "When a token's spent amount returns to zero.",
+          "oneOf": [
+            {
+              "const": "none",
+              "description": "The limit is a lifetime total for the token.",
+              "type": "string"
+            },
+            {
+              "const": "daily",
+              "description": "The spent amount resets at every 00:00 UTC.",
+              "type": "string"
+            }
+          ]
+        }
+      },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "Request body for the token issuance endpoint.",
       "properties": {
@@ -66154,6 +67660,38 @@
           },
           "type": [
             "array",
+            "null"
+          ]
+        },
+        "budget_basis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BudgetBasis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ledger used to enforce the dollar limit (defaults to list)."
+        },
+        "budget_reset": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BudgetReset"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When the spent amount resets: `\"daily\"` at 00:00 UTC, or `\"none\"`\n(the default) for a lifetime total. Needs `budget_usd`."
+        },
+        "budget_usd": {
+          "default": null,
+          "description": "Dollar limit spent across every model the token reaches (issue\n#835). Omit for no monetary limit.",
+          "format": "double",
+          "type": [
+            "number",
             "null"
           ]
         },
@@ -66987,6 +68525,14 @@
         "base_url": {
           "type": "string"
         },
+        "cost_multiplier": {
+          "description": "Factor used to calculate actual inference cost from list price.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "default_model": {
           "type": [
             "string",
@@ -67085,6 +68631,15 @@
         "base_url": {
           "type": "string"
         },
+        "cost_multiplier": {
+          "default": null,
+          "description": "Factor used to calculate actual inference cost from list price.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "default_model": {
           "default": null,
           "type": [
@@ -67171,6 +68726,38 @@
       "type": "object"
     },
     "RotateClientTokenRequest": {
+      "$defs": {
+        "BudgetBasis": {
+          "description": "Which ledger a dollar limit enforces.",
+          "oneOf": [
+            {
+              "const": "list",
+              "description": "Enforce the model's list price.",
+              "type": "string"
+            },
+            {
+              "const": "actual",
+              "description": "Enforce the price after applying the selected provider's multiplier.",
+              "type": "string"
+            }
+          ]
+        },
+        "BudgetReset": {
+          "description": "When a token's spent amount returns to zero.",
+          "oneOf": [
+            {
+              "const": "none",
+              "description": "The limit is a lifetime total for the token.",
+              "type": "string"
+            },
+            {
+              "const": "daily",
+              "description": "The spent amount resets at every 00:00 UTC.",
+              "type": "string"
+            }
+          ]
+        }
+      },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "Request body for [`rotate_client_token`]. Every constraint is optional and\nomitting one preserves the stored value.",
       "properties": {
@@ -67178,6 +68765,36 @@
           "description": "Replacement account pin.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "budget_basis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BudgetBasis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ledger used to enforce the dollar limit (defaults to list)."
+        },
+        "budget_reset": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BudgetReset"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Replacement dollar-budget reset."
+        },
+        "budget_usd": {
+          "description": "Replacement dollar limit across every model (issue #835). The\ncurrent period's spend carries over to the replacement.",
+          "format": "double",
+          "type": [
+            "number",
             "null"
           ]
         },
@@ -67508,6 +69125,36 @@
     },
     "TokenRecord": {
       "$defs": {
+        "BudgetBasis": {
+          "description": "Which ledger a dollar limit enforces.",
+          "oneOf": [
+            {
+              "const": "list",
+              "description": "Enforce the model's list price.",
+              "type": "string"
+            },
+            {
+              "const": "actual",
+              "description": "Enforce the price after applying the selected provider's multiplier.",
+              "type": "string"
+            }
+          ]
+        },
+        "BudgetReset": {
+          "description": "When a token's spent amount returns to zero.",
+          "oneOf": [
+            {
+              "const": "none",
+              "description": "The limit is a lifetime total for the token.",
+              "type": "string"
+            },
+            {
+              "const": "daily",
+              "description": "The spent amount resets at every 00:00 UTC.",
+              "type": "string"
+            }
+          ]
+        },
         "ModelAccessPolicy": {
           "description": "Model authority attached to one router-issued credential.\n\nAn empty allow-list preserves the historical unpinned behavior. A\nnon-empty list contains every exact selector the holder may request;\nmultiple entries therefore represent an explicit switching grant.",
           "properties": {
@@ -67530,6 +69177,60 @@
             }
           },
           "type": "object"
+        },
+        "TokenBudget": {
+          "description": "A token's dollar limit and what the current period has spent against it.",
+          "properties": {
+            "basis": {
+              "$ref": "#/$defs/BudgetBasis",
+              "default": "list",
+              "description": "Which ledger is enforced by the limit."
+            },
+            "limit_microusd": {
+              "description": "The limit, in micro-USD.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "period_started_at": {
+              "default": 0,
+              "description": "Unix time the current period began (00:00 UTC for a daily budget).",
+              "format": "int64",
+              "type": "integer"
+            },
+            "reserved_microusd": {
+              "default": 0,
+              "description": "Cost reserved on the selected basis by requests that have yet to settle.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "reset": {
+              "$ref": "#/$defs/BudgetReset",
+              "default": "none",
+              "description": "When the spent amount resets."
+            },
+            "spent_actual_microusd": {
+              "description": "Actual cost in micro-USD. Old records use their historical list spend.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "spent_microusd": {
+              "default": 0,
+              "description": "List cost settled during the current period, in micro-USD.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "limit_microusd"
+          ],
+          "type": "object"
         }
       },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -67542,6 +69243,17 @@
             "string",
             "null"
           ]
+        },
+        "budget": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenBudget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Dollar limit spent across every model this token reaches, and what\nthe current period has spent against it (issue #835). Absent means\nno monetary limit."
         },
         "client_kind": {
           "default": null,
@@ -68304,6 +70016,102 @@
     },
     "UsageSnapshot": {
       "$defs": {
+        "BudgetBasis": {
+          "description": "Which ledger a dollar limit enforces.",
+          "oneOf": [
+            {
+              "const": "list",
+              "description": "Enforce the model's list price.",
+              "type": "string"
+            },
+            {
+              "const": "actual",
+              "description": "Enforce the price after applying the selected provider's multiplier.",
+              "type": "string"
+            }
+          ]
+        },
+        "BudgetReset": {
+          "description": "When a token's spent amount returns to zero.",
+          "oneOf": [
+            {
+              "const": "none",
+              "description": "The limit is a lifetime total for the token.",
+              "type": "string"
+            },
+            {
+              "const": "daily",
+              "description": "The spent amount resets at every 00:00 UTC.",
+              "type": "string"
+            }
+          ]
+        },
+        "TokenBudgetUsage": {
+          "description": "One token's dollar budget as of the moment the snapshot was taken.",
+          "properties": {
+            "budget_basis": {
+              "$ref": "#/$defs/BudgetBasis",
+              "default": "list",
+              "description": "Ledger enforced by the limit."
+            },
+            "budget_reset": {
+              "$ref": "#/$defs/BudgetReset",
+              "description": "When the spent amount resets."
+            },
+            "budget_usd": {
+              "description": "The limit, in USD.",
+              "format": "double",
+              "type": "number"
+            },
+            "label": {
+              "description": "Label the token was issued with (empty when none was given).",
+              "type": "string"
+            },
+            "remaining_usd": {
+              "description": "What new requests may still reserve this period, in USD.",
+              "format": "double",
+              "type": "number"
+            },
+            "reserved_usd": {
+              "description": "Cost reserved by requests still in flight on the enforced basis, in USD.",
+              "format": "double",
+              "type": "number"
+            },
+            "reset_at": {
+              "description": "When the current period ends (RFC 3339); null for a lifetime budget.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "spent_actual_usd": {
+              "default": 0.0,
+              "description": "Cost settled at the selected providers' rates, in USD.",
+              "format": "double",
+              "type": "number"
+            },
+            "spent_list_usd": {
+              "default": 0.0,
+              "description": "List cost settled during the current period, in USD.",
+              "format": "double",
+              "type": "number"
+            },
+            "spent_usd": {
+              "description": "List cost settled during the current period, in USD.",
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "label",
+            "budget_usd",
+            "budget_reset",
+            "spent_usd",
+            "reserved_usd",
+            "remaining_usd"
+          ],
+          "type": "object"
+        },
         "TokenUsage": {
           "description": "Per-token usage accumulated by [`Metrics::record_token_request`].",
           "properties": {
@@ -68382,6 +70190,14 @@
           },
           "type": "object"
         },
+        "token_budgets": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TokenBudgetUsage"
+          },
+          "default": {},
+          "description": "Dollar budgets of usable tokens, keyed by router token id (issue\n#835). Read from the token store by the usage endpoint; empty in a\nbare metrics snapshot. Optional in the published schema so the\naddition stays backward compatible with the v1 `UsageSnapshot`\ncontract; the router always serializes it.",
+          "type": "object"
+        },
         "token_calls": {
           "additionalProperties": {
             "$ref": "#/$defs/TokenUsage"
@@ -68418,5 +70234,5 @@
       "type": "object"
     }
   },
-  "version": "1.24.1"
+  "version": "1.31.5"
 }

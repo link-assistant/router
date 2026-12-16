@@ -16,13 +16,16 @@ export const GROUPED_PR_INPUT = { inputs: { 'pr-selected': { type: 'boolean', re
 const cancelPr = `\${{ ${prEvent} }}`;
 const prOrNonPrQueue = `\${{ ${prEvent} && 'single' || 'max' }}`;
 const prGroup = "format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id)";
-const prOrRef = prefix => `${prefix}-\${{ ${prEvent} && ${prGroup} || github.ref }}`;
-const prOrRun = prefix => `${prefix}-\${{ ${prEvent} && ${prGroup} || github.run_id }}`;
+// Draft synchronize and ready_for_review can arrive in either order. Only
+// workflows that select different checks by draft state need separate groups.
+const scopedGroup = "format('pr-{0}-draft-{1}', github.event.number || github.event.pull_request.number || github.run_id, toJSON(github.event.pull_request.draft))";
+const prOrRef = (prefix, group = prGroup) => `${prefix}-\${{ ${prEvent} && ${group} || github.ref }}`;
+const prOrRun = (prefix, group = prGroup) => `${prefix}-\${{ ${prEvent} && ${group} || github.run_id }}`;
 const reviewedPrConcurrency = {
   'release.yml': { group: prOrRef('${{ github.workflow }}'), 'cancel-in-progress': cancelPr, queue: prOrNonPrQueue },
-  'fuzz.yml': { group: prOrRef('fuzz'), 'cancel-in-progress': cancelPr, queue: prOrNonPrQueue },
+  'fuzz.yml': { group: prOrRef('fuzz', scopedGroup), 'cancel-in-progress': cancelPr, queue: prOrNonPrQueue },
   'security.yml': { group: prOrRun('security'), 'cancel-in-progress': cancelPr },
-  'workflows.yml': { group: prOrRun('workflow-policy'), 'cancel-in-progress': cancelPr },
+  'workflows.yml': { group: prOrRun('workflow-policy', scopedGroup), 'cancel-in-progress': cancelPr },
   [SECRET_SCAN_WORKFLOW]: { group: prOrRun('secret-scan'), 'cancel-in-progress': cancelPr },
 };
 

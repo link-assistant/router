@@ -85,6 +85,7 @@ jobs:
       - run: cargo build --locked --bins
       - run: python scripts/generate-contracts.py --check
       - run: python scripts/generate-bindings.py --check
+      - run: python experiments/issue-878/test_contract_drift.py
       - run: python experiments/issue-697/test_contract_compatibility.py
       - run: python experiments/issue-697/test_remote_json_consumers.py
       - run: python experiments/issue-697/test_deploy_status.py

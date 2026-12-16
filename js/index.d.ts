@@ -196,6 +196,8 @@ export interface AccountsListOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -287,6 +289,8 @@ export interface AccountsPauseOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -381,6 +385,8 @@ export interface AccountsPolicyOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -474,6 +480,8 @@ export interface AccountsResumeOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -566,6 +574,8 @@ export interface AuthClaudeOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -662,6 +672,8 @@ export interface AuthClearOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -756,6 +768,8 @@ export interface AuthCodexOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -850,6 +864,8 @@ export interface AuthGhOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -945,6 +961,8 @@ export interface AuthImportOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -1044,6 +1062,8 @@ export interface AuthStatusOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -1137,6 +1157,8 @@ export interface ClientsBackupCreateOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -1229,6 +1251,8 @@ export interface ClientsBackupListOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -1317,6 +1341,8 @@ export interface ClientsBackupRestoreOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -1411,6 +1437,8 @@ export interface ClientsBackupVerifyOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -1500,6 +1528,8 @@ export interface ClientsDoctorOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -1588,6 +1618,8 @@ export interface ClientsInstallOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -1683,6 +1715,8 @@ export interface ClientsListOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -1770,6 +1804,8 @@ export interface ClientsReinstallOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -1865,6 +1901,8 @@ export interface ClientsRemoveOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -1955,6 +1993,8 @@ export interface ClientsRepairOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -2046,6 +2086,8 @@ export interface ClientsResetOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -2139,6 +2181,8 @@ export interface ClientsSetupOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -2231,6 +2275,8 @@ export interface ClientsShowOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -2319,6 +2365,8 @@ export interface ClientsUpdateOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -2414,6 +2462,8 @@ export interface ConfigureOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -2510,6 +2560,8 @@ export interface ContractsOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -2597,6 +2649,8 @@ export interface DeployOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -2718,6 +2772,8 @@ export interface DoctorOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -2809,6 +2865,8 @@ export interface LogsAnomaliesOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -2900,6 +2958,8 @@ export interface LogsShowOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -2992,6 +3052,8 @@ export interface LogsSummaryOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -3083,6 +3145,8 @@ export interface ModelsExplainOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -3176,6 +3240,8 @@ export interface ProvidersAddOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -3280,6 +3346,8 @@ export interface ProvidersImportOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -3372,6 +3440,8 @@ export interface ProvidersListOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -3463,6 +3533,8 @@ export interface ProvidersRemoveOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -3555,6 +3627,8 @@ export interface ProvidersShowOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -3647,6 +3721,8 @@ export interface ServeOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -3734,6 +3810,8 @@ export interface ServerClaimOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -3821,6 +3899,8 @@ export interface ServerReapOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -3909,6 +3989,8 @@ export interface ServerRemoveOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -3997,6 +4079,8 @@ export interface ServerStartOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -4084,6 +4168,8 @@ export interface ServerStatusOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -4171,6 +4257,8 @@ export interface ServerStopOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -4258,6 +4346,8 @@ export interface ServerUseOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -4352,6 +4442,8 @@ export interface TlsCaOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -4443,6 +4535,8 @@ export interface TlsGenerateOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -4535,6 +4629,8 @@ export interface TokensExpireOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -4627,6 +4723,8 @@ export interface TokensImportOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -4722,6 +4820,8 @@ export interface TokensIssueOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -4825,6 +4925,8 @@ export interface TokensListOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -4916,6 +5018,8 @@ export interface TokensRecoverAdminOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -5010,6 +5114,8 @@ export interface TokensRevokeOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -5102,6 +5208,8 @@ export interface TokensRotateOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -5200,6 +5308,8 @@ export interface TokensShowOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -5292,6 +5402,8 @@ export interface TunnelDownOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -5388,6 +5500,8 @@ export interface TunnelStatusOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -5484,6 +5598,8 @@ export interface TunnelUpOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -5580,6 +5696,8 @@ export interface UsageOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -5672,6 +5790,8 @@ export interface VerifyOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -5760,6 +5880,8 @@ export interface VersionOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;
@@ -5847,6 +5969,8 @@ export interface WithOptions {
   "disableMetrics"?: boolean;
   "inferenceOnly"?: boolean;
   "additionalAccountDirs"?: string | number | readonly (string | number)[];
+  "disabledSubscriptions"?: string | number | readonly (string | number)[];
+  "vendorRefreshedSubscriptions"?: string | number | readonly (string | number)[];
   "accountRoutingStrategy"?: string | number;
   "accountCooldownSecs"?: string | number;
   "sessionAffinityTtlSecs"?: string | number;

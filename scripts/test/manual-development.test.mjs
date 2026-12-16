@@ -533,7 +533,7 @@ test('scheduled tag reconciliation keeps its normal command and accepts a single
   }
 });
 
-test('every PR entry point supersedes earlier revisions while retaining non-PR verification', () => {
+test('PRs supersede equivalent checks without letting draft events cancel ready-only checks', () => {
   const prGroup = "github.event_name == 'pull_request' && format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id)";
   const expected = {
     'release.yml': ['${{ github.workflow }}', 'github.ref'],
@@ -546,8 +546,17 @@ test('every PR entry point supersedes earlier revisions while retaining non-PR v
   assert.deepEqual(workflows.map(([name]) => name).sort(), Object.keys(expected).sort());
   for (const [name, source] of workflows) {
     const [prefix, nonPrGroup] = expected[name];
+    const draftSensitive = ['fuzz.yml', 'workflows.yml'].includes(name);
+    const group = draftSensitive
+      ? "github.event_name == 'pull_request' && format('pr-{0}-draft-{1}', github.event.number || github.event.pull_request.number || github.run_id, toJSON(github.event.pull_request.draft))"
+      : prGroup;
+    if (draftSensitive) {
+      assert.ok(mutation(name, doc => {
+        doc.concurrency.group = `${prefix}-\${{ ${prGroup} || ${nonPrGroup} }}`;
+      }).length, name);
+    }
     assert.deepEqual(parse(source).concurrency, {
-      group: `${prefix}-\${{ ${prGroup} || ${nonPrGroup} }}`,
+      group: `${prefix}-\${{ ${group} || ${nonPrGroup} }}`,
       'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
       ...(nonPrGroup === 'github.ref' ? { queue: "${{ github.event_name == 'pull_request' && 'single' || 'max' }}" } : {}),
     });
@@ -634,7 +643,9 @@ test('parallel verification has a single writer for each dependency cache', () =
         assert.equal(configure.split(setting).length, 2, name);
       }
       assert.equal(report, job.steps.length - 1, name);
-      assert.equal(job.steps[report].if, "${{ !cancelled() && steps.sccache.outcome == 'success' }}");
+      const started = name === 'lint' ? " && steps.cargo-check.outcome != 'skipped'" : '';
+      assert.equal(job.steps[report].if, "${{ !cancelled() && steps.sccache.outcome == 'success'" + started + " }}");
+      if (name === 'lint') assert.match(job.steps.find(step => step.id === 'cargo-check').run, /cargo check --locked/);
     } else {
       assert.equal(setup, -1, name);
       assert.equal(enable, -1, name);
