@@ -230,3 +230,33 @@ fn empty_proc_environment_rechecks_liveness_without_allowing_a_live_writer() {
     let live = settle_environment(read, still_named(&[true; SETTLE_ATTEMPTS])).unwrap();
     assert!(matches!(live, Some(Environment::Unknown(_))));
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn only_proven_stale_claude_markers_are_removed() {
+    let home = tempfile::tempdir().unwrap();
+    let active = home
+        .path()
+        .join(".config/link-assistant-router/clients/claude/active");
+    let inspect = || refuse_active_claude_marker(Some(home.path()));
+    fs::create_dir_all(active.parent().unwrap()).unwrap();
+    fs::write(&active, b"unexpected file").unwrap();
+    assert!(inspect().unwrap_err().contains("cannot inspect"));
+    fs::remove_file(&active).unwrap();
+    fs::create_dir(&active).unwrap();
+    let marker = active.join("session");
+    fs::create_dir(&marker).unwrap();
+    assert!(inspect().unwrap_err().contains("cannot inspect"));
+    fs::remove_dir(&marker).unwrap();
+    for (contents, reason) in [("", "empty"), ("bad-pid", "invalid")] {
+        fs::write(&marker, contents).unwrap();
+        assert!(inspect().unwrap_err().contains(reason));
+        assert!(marker.exists());
+    }
+    fs::write(&marker, format!("4294967295\n{}", std::process::id())).unwrap();
+    assert!(inspect().unwrap_err().contains("active"));
+    assert!(marker.exists());
+    fs::write(&marker, b"4294967295\n").unwrap();
+    inspect().unwrap();
+    assert!(!marker.exists());
+}

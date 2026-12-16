@@ -240,3 +240,16 @@ fn a_vendor_refreshed_reader_follows_but_never_spends_the_chain() {
     let followed = reader.reload().expect("reload");
     assert_eq!(followed.refresh_token.as_deref(), Some("refresh-codex"));
 }
+
+#[test]
+fn rotation_does_not_recreate_a_removed_credential() {
+    let home = tempfile::tempdir().unwrap();
+    let reader = SubscriptionReader::new(SubscriptionProvider::Codex, home.path());
+    let old = token("access-1", "refresh-1");
+    let new = token("access-2", "refresh-2");
+    assert!(matches!(
+        reader.write_token_if_current(&old, &new),
+        Err(SubscriptionError::NoCredentials(_))
+    ));
+    assert!(!home.path().join(".codex/auth.json").exists());
+}
