@@ -1,0 +1,31 @@
+31820812402
+[94838421104,"Create GitHub Release","success",[]]
+[94838706798,"Publish attested binaries (arm64)","failure",[]]
+[94838706857,"Publish attested binaries (amd64)","failure",[]]
+[]
+{"message":"Server Error","documentation_url":"https://docs.github.com/rest/actions/workflow-runs#download-workflow-run-logs","status":"410"}
+31866291060
+[94970195879,"Create GitHub Release","cancelled",[]]
+[94970268824,"Publish attested binaries (${{ matrix.arch }})","cancelled",[]]
+[94970269085,"Build Docker Image (${{ matrix.variant }} / ${{ matrix.arch }})","cancelled",[]]
+[94970269128,"Publish Multi-Platform Docker Manifests","cancelled",[]]
+[]
+{"message":"Server Error","documentation_url":"https://docs.github.com/rest/actions/workflow-runs#download-workflow-run-logs","status":"410"}
+31867287226
+[94972643586,"Create GitHub Release","success",[]]
+[94972756842,"Publish attested binaries (arm64)","failure",[]]
+[94972756882,"Publish attested binaries (amd64)","failure",[]]
+[]
+{"message":"Server Error","documentation_url":"https://docs.github.com/rest/actions/workflow-runs#download-workflow-run-logs","status":"410"}
+31873524247
+[94988246591,"Create GitHub Release","success",[]]
+[94988353504,"Publish attested binaries (amd64)","failure",[]]
+[94988353524,"Publish attested binaries (arm64)","failure",[]]
+[]
+{"message":"Server Error","documentation_url":"https://docs.github.com/rest/actions/workflow-runs#download-workflow-run-logs","status":"410"}
+31883615151
+[95011187060,"Create GitHub Release","success",[]]
+[95011299724,"Publish attested binaries (amd64)","failure",[]]
+[95011299755,"Publish attested binaries (arm64)","failure",[]]
+[]
+{"message":"Server Error","documentation_url":"https://docs.github.com/rest/actions/workflow-runs#download-workflow-run-logs","status":"410"}

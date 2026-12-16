@@ -139,3 +139,41 @@ Join cycle-native-eb2aab47.tar.part* for 49809634794. The Linux tests,
 lint, and dependency audit passed. Coverage job 153475686425 improved
 from a baseline of 86.586790 to 86.624789 and required the exact new
 value to be committed. Apply the emitted diff and rerun the unchanged gate.
+
+## Historical release recovery audit
+
+The seven stable releases still have zero assets. All seven workflows
+predate tagged publish mode. Their Cargo locks pin serde_json 1.0.150
+(v0.72.0 through v0.74.0) or 1.0.151 (the other four). Both fall in the
+range rejected for RUSTSEC-2026-0649 and RUSTSEC-2026-0650 by
+`serdeJsonReleaseDefect` in scripts/release-recovery-state.mjs.
+Replaying an old workflow cannot safely substitute for asset recovery.
+
+The August receipts list each parent run ID, selected job IDs, names,
+conclusions and failed or cancelled step names, then the empty artifact
+list and HTTP 410 log response. Compare the
+[earlier job records](../../../857/pulls/858/github/historical-jobs).
+
+| Tags | Parent runs | Failure and evidence |
+| --- | --- | --- |
+| v0.72.0, v0.74.0, v0.75.0, v0.76.0 | 31820812402, 31867287226, 31873524247, 31883615151 | Both architectures failed. The shared CycloneDX override already contained the extension, producing a double suffix. The [saved v0.76.0 log](../../../184/pulls/185/ci-logs/ci-cd-pipeline-31883615151.log#L21092) shows the missing file at lines 21092 and 24968. The earlier three have the same source defect. [PR 185](https://github.com/link-assistant/router/pull/185) corrected the basename. |
+| v0.73.0 | 31866291060 | Creation and publication were cancelled. PR 185 restored the release page and restricted cancellation to PRs. |
+| v0.116.0 | 32949273299 | [PR 325](https://github.com/link-assistant/router/pull/325) records HTTP 422 for a 139,121-character release body. [PR 326](https://github.com/link-assistant/router/pull/326) added page backfill. Binary publication was skipped. |
+| v1.15.0 | 36764352534 | The [archived log](../../../648/pulls/649/ci-logs/ci-cd-pipeline-36764352534.log#L71081) shows missing rust-script after attestation at lines 71081, 73093, 75116 and 77135. Commit 6364393c9 fixed the job setup. |
+
+For v1.15.0, native-attestations.json records the subject digests from
+GitHub attestation pages 51594982, 51595265, 51596619 and 51596725.
+native-bundles.json contains the four public Sigstore bundles retrieved
+by archive digest from the repository attestations API. Each names an
+archive, SBOM and checksum. The workflow ran on parent 906d9ff68.
+Its release job checked out 7804433a9 and required the tag, release commit
+and checkout to agree before building. Distinguish those two revisions
+when checking provenance.
+
+No matching files were retained in Actions. The bundles supply identifiers
+for a future search and cannot restore the twelve payloads. Before any
+upload, independently verify each candidate against the signed provenance,
+workflow identity, tag and expected digest. No signature or payload
+verification is claimed here. Recovery requires original files or a
+maintainer decision on audited reconstruction under the security policy.
+Keep the historical verifier fatal and preserve tag and channel identity.
