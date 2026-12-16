@@ -169,7 +169,7 @@ fn disconnect_before_the_final_frame_records_an_incomplete_session() {
         "secretsecret",
         "hidden",
     ] {
-        assert!(!raw.contains(secret), "{secret} persisted");
+        assert!(!raw.contains(secret), "credential fixture persisted");
     }
 }
 

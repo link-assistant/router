@@ -221,7 +221,7 @@ async fn opted_in_remote_control_session_is_recorded_through_an_interrupted_stre
     ] {
         assert!(
             files_containing(data.path(), secret).is_empty(),
-            "{secret} persisted"
+            "credential fixture persisted"
         );
     }
 }
