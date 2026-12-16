@@ -100,3 +100,21 @@ logs succeeded. No broken links were established by those notices.
 The source comparison does not certify every peer control or language.
 Local Rust and repository test execution were left to CI. Hook equivalents
 are run separately before commits. No release or parity claim is made.
+
+## PR cycle 259df66b
+
+Concatenate cycle-259df66b.tar.part* for the native pipeline ZIP (49804798787),
+coverage ZIP and scope log (153446148373). The four JS stages, tests, audit,
+Security and Workflow policy passed. Clippy job 153448617396 found four
+16,440-byte futures and four test idiom issues. Box the four futures, use
+map_or_default and path comparisons, and spawn both writers with eager array
+mapping before joining them. Job 153449770143 recorded 91,371 of 105,545
+lines (86.57% vs 86.59%). Exercise the previously uncovered recording I/O,
+profile markers and disappeared credential paths. The original floors apply.
+
+The draft push and ready events arrived in the same second. Workflow policy
+49804798483 and Fuzz 49804798174 were cancelled. The surviving workflow
+selected the bindings and mutation profiles but skipped the ready-only jobs.
+Separate draft and ready PR concurrency groups in those two workflows.
+The workflow regression rejects the original colliding group. Verify the
+selected jobs actually start on the next ready head.
