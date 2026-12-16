@@ -252,6 +252,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.32.0] - 2026-12-16
+
+### Added
+- Opt-in durable audit recording of remote Codex WebSocket sessions (#873).
+  `WEBSOCKET_RECORD=true` writes each relayed Responses WebSocket, Codex
+  Remote Control and native WebSocket session to
+  `$DATA_DIR/websocket-records` (or `WEBSOCKET_RECORD_DIR`) with owner-only
+  permissions, redacted tokens and headers, metadata-only control frames,
+  per-message, per-session and total size limits, and an `end` line that marks
+  disconnects before the final frame as `incomplete`. Recording is off by
+  default and leaves storage untouched.
+
+### Added
+- `DISABLED_SUBSCRIPTIONS` / `--disabled-subscriptions` turns vendor subscription discovery and tracking off (for example `codex` or `all`). A disabled vendor gets no reader and no pool, so catalog, recovery and rejection state persisted by an earlier subscription deployment stays inert (#874).
+- `VENDOR_REFRESHED_SUBSCRIPTIONS` / `--vendor-refreshed-subscriptions` makes a vendor's own client the only refresher of a shared credential file. The router follows its rotations, never spends the refresh token, and delegates a needed refresh to `--codex-cli-bin` / `--claude-cli-bin` when one is configured (#874).
+
+### Fixed
+- Rotated Codex credentials are committed under stock Codex's `auth.lock` and `auth.json.lock`, by compare-and-swap against the link the exchange started from, and through symlinks to the resolved file. A rotation a stock client commits concurrently is adopted instead of overwritten (#874).
+
+### Fixed
+- Publish both subscription controls in all operation catalogs. Recheck a
+  disappearing Linux client before refusing profile maintenance. Refresh
+  dependency locks and remove credential values from test diagnostics (#878).
+
 ## [1.31.5] - 2026-12-09
 
 ### Fixed
