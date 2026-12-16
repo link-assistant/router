@@ -297,6 +297,7 @@ jobs:
       # --keep-going still fails the step, but reports errors from every
       # target instead of stopping at the first crate that fails to compile.
       - name: Verify Cargo.lock is current and the manifest is warning-free
+        id: cargo-check
         run: |
           set -o pipefail
           cargo check --locked --all-targets --all-features --keep-going 2>&1 | tee /tmp/cargo-check.log
@@ -425,7 +426,7 @@ jobs:
           key: ${{ steps.npm-cache.outputs.cache-primary-key }}
 
       - name: Report compiler cache statistics
-        if: ${{ !cancelled() && steps.sccache.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.sccache.outcome == 'success' && steps.cargo-check.outcome != 'skipped' }}
         run: node scripts/ci-sccache-stats.mjs
 
   # === DEPENDENCY AUDIT ===

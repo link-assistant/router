@@ -634,7 +634,9 @@ test('parallel verification has a single writer for each dependency cache', () =
         assert.equal(configure.split(setting).length, 2, name);
       }
       assert.equal(report, job.steps.length - 1, name);
-      assert.equal(job.steps[report].if, "${{ !cancelled() && steps.sccache.outcome == 'success' }}");
+      const started = name === 'lint' ? " && steps.cargo-check.outcome != 'skipped'" : '';
+      assert.equal(job.steps[report].if, "${{ !cancelled() && steps.sccache.outcome == 'success'" + started + " }}");
+      if (name === 'lint') assert.match(job.steps.find(step => step.id === 'cargo-check').run, /cargo check --locked/);
     } else {
       assert.equal(setup, -1, name);
       assert.equal(enable, -1, name);

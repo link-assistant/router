@@ -187,7 +187,9 @@ impl SubscriptionReader {
     /// advance the store that owns it.
     fn ensure_router_refreshes(&self) -> Result<(), String> {
         if self.vendor_refresh() {
-            return Err(crate::subscription::shared_auth::vendor_refresh_refusal(self.provider()));
+            return Err(crate::subscription::shared_auth::vendor_refresh_refusal(
+                self.provider(),
+            ));
         }
         self.read_token_from().map_or(Ok(()), |(_, origin)| {
             ensure_refreshable_origin(self.provider(), origin)
