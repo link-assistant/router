@@ -207,6 +207,16 @@ fn process_environment(pid: &str) -> Option<Environment> {
             )));
         }
     };
+    Some(linux_environment(&env))
+}
+
+#[cfg(target_os = "linux")]
+fn linux_environment(env: &[u8]) -> Environment {
+    // A client can exit between the status and environ reads. Let the
+    // existing bounded retry distinguish that race from a live empty env.
+    if env.is_empty() {
+        return Environment::Unknown("empty process environment".into());
+    }
     let mut variables = HashMap::new();
     for part in env.split(|byte| *byte == 0) {
         let part = String::from_utf8_lossy(part);
@@ -214,7 +224,7 @@ fn process_environment(pid: &str) -> Option<Environment> {
             keep_profile_variable(&mut variables, name, value);
         }
     }
-    Some(Environment::Known(variables))
+    Environment::Known(variables)
 }
 
 /// The launch environment of `pid`, or `None` when it has already exited.

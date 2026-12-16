@@ -220,3 +220,13 @@ fn a_client_that_stays_unreadable_is_still_reported() {
         _ => panic!("a persistently unreadable client must stay unknown"),
     }
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn empty_proc_environment_rechecks_liveness_without_allowing_a_live_writer() {
+    let read = || Some(linux_environment(b""));
+    let gone = settle_environment(read, still_named(&[false])).unwrap();
+    assert!(gone.is_none());
+    let live = settle_environment(read, still_named(&[true; SETTLE_ATTEMPTS])).unwrap();
+    assert!(matches!(live, Some(Environment::Unknown(_))));
+}
