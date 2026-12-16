@@ -1,0 +1,71 @@
+48404917165	0_CodeQL (rust).txt	2012	Unresolved CodeQL finding: "codeql-results/rust.sarif", run 1: "rust/cleartext-logging" ("warning") "rust/src/native_service.rs":"955": "This operation writes [secret](1) to a log file."
+48404917165	0_CodeQL (rust).txt	2013	Unresolved CodeQL finding: "codeql-results/rust.sarif", run 1: "rust/cleartext-logging" ("warning") "rust/src/websocket_record_tests.rs":"172": "This operation writes [secret](1) to a log file."
+48404917165	0_CodeQL (rust).txt	2014	##[error]Process completed with exit code 1.
+48404917165	6_CodeQL (javascript-typescript).txt	30790	Unresolved CodeQL finding: "codeql-results/javascript.sarif", run 1: "js/insufficient-password-hash" ("warning") "js/src/request-log.mjs":"75": "Password from [a call to get](1) is hashed insecurely."
+48404917165	6_CodeQL (javascript-typescript).txt	30791	##[error]Process completed with exit code 1.
+48404917272	0_documentation.txt	609	##[error]README.md has 2523 lines, exceeding the 2500-line documentation limit
+48404917272	0_documentation.txt	614	##[error]Process completed with exit code 1.
+48404917386	0_bindings (ubuntu-24.04, 26.13.1).txt	1869	Stale contracts: schemas/operation-catalog.v1.json, js/catalog.json, packages/python/link_assistant_router/catalog.json
+48404917386	0_bindings (ubuntu-24.04, 26.13.1).txt	1870	##[error]Process completed with exit code 1.
+48404917386	1_bindings (ubuntu-24.04, 24.22.3).txt	1871	Stale contracts: schemas/operation-catalog.v1.json, js/catalog.json, packages/python/link_assistant_router/catalog.json
+48404917386	1_bindings (ubuntu-24.04, 24.22.3).txt	1872	##[error]Process completed with exit code 1.
+48404917386	3_bindings (ubuntu-24.04, 20.20.2).txt	1872	Stale contracts: schemas/operation-catalog.v1.json, js/catalog.json, packages/python/link_assistant_router/catalog.json
+48404917386	3_bindings (ubuntu-24.04, 20.20.2).txt	1873	##[error]Process completed with exit code 1.
+48404917755	0_Report pipeline outcome and prerequisites.txt	223	##[notice]A prerequisite did not pass. The summary lists each job and its result.
+48404917755	23_Test (ubuntu-24.04).txt	1657	##[error]Process completed with exit code 101.
+48404917755	23_Test (ubuntu-24.04).txt	1684	##[notice]100% hits (844 hits, 0 misses), 0 request errors, 0 read errors, 0 write errors
+48404917755	24_Test Coverage.txt	1673	##[error]Process completed with exit code 101.
+48404917755	25_Lint and Format Check.txt	899	##[error]Process completed with exit code 1.
+48404917755	25_Lint and Format Check.txt	1097	##[warning]Compiler cache counters are unavailable because no sccache server responded
+48404917755	26_Dependency Audit.txt	1164	##[error]Process completed with exit code 1.
+48404917755	26_Dependency Audit.txt	1577	##[notice]41% hits (328 hits, 467 misses), 0 request errors, 0 read errors, 0 write errors
+48405997681	2_Every Tag Has a GitHub Release.txt	1148	##[error]Incomplete GitHub release publication. Review the affected tags and automatic recovery results.
+48405997681	2_Every Tag Has a GitHub Release.txt	1211	##[error]Process completed with exit code 1.
+49419098819	0_Verify live documentation links.txt	617	##[notice]https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/ failed transiently in lychee but answers 100..=103,200..=299 now -- not a broken link
+49419098819	0_Verify live documentation links.txt	618	##[notice]https://docs.pypi.org/trusted-publishers/troubleshooting/ failed transiently in lychee but answers 100..=103,200..=299 now -- not a broken link
+49419098819	0_Verify live documentation links.txt	619	##[notice]https://python-jsonschema.readthedocs.io/en/stable/ failed transiently in lychee but answers 100..=103,200..=299 now -- not a broken link
+49429361436	0_CodeQL (javascript-typescript).txt	30798	Unresolved CodeQL finding: "codeql-results/javascript.sarif", run 1: "js/insufficient-password-hash" ("warning") "js/src/request-log.mjs":"75": "Password from [a call to get](1) is hashed insecurely."
+49429361436	0_CodeQL (javascript-typescript).txt	30799	##[error]Process completed with exit code 1.
+49429361436	3_CodeQL (rust).txt	2018	Unresolved CodeQL finding: "codeql-results/rust.sarif", run 1: "rust/cleartext-logging" ("warning") "rust/src/native_service.rs":"955": "This operation writes [secret](1) to a log file."
+49429361436	3_CodeQL (rust).txt	2019	Unresolved CodeQL finding: "codeql-results/rust.sarif", run 1: "rust/cleartext-logging" ("warning") "rust/src/websocket_record_tests.rs":"172": "This operation writes [secret](1) to a log file."
+49429361436	3_CodeQL (rust).txt	2020	##[error]Process completed with exit code 1.
+49429361436	5_Weekly Cargo audit.txt	1163	##[error]Process completed with exit code 1.
+49659034343	0_Mutants 13_16.txt	9429	thread 'published_catalog_matches_the_rust_inventory' (27818) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	0_Mutants 13_16.txt	9445	##[error]Process completed with exit code 4.
+49659034343	1_Mutants 11_16.txt	9431	thread 'published_catalog_matches_the_rust_inventory' (27826) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	1_Mutants 11_16.txt	9447	##[error]Process completed with exit code 4.
+49659034343	2_Mutants 8_16.txt	9433	thread 'published_catalog_matches_the_rust_inventory' (27803) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	2_Mutants 8_16.txt	9449	##[error]Process completed with exit code 4.
+49659034343	3_Mutants 1_16.txt	9431	thread 'published_catalog_matches_the_rust_inventory' (27810) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	3_Mutants 1_16.txt	9447	##[error]Process completed with exit code 4.
+49659034343	4_Mutants 6_16.txt	9431	thread 'published_catalog_matches_the_rust_inventory' (27824) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	4_Mutants 6_16.txt	9447	##[error]Process completed with exit code 4.
+49659034343	5_Mutants 5_16.txt	9430	thread 'published_catalog_matches_the_rust_inventory' (27811) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	5_Mutants 5_16.txt	9446	##[error]Process completed with exit code 4.
+49659034343	6_Mutants 7_16.txt	9432	thread 'published_catalog_matches_the_rust_inventory' (27833) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	6_Mutants 7_16.txt	9448	##[error]Process completed with exit code 4.
+49659034343	7_Mutants 4_16.txt	9351	thread 'all_eight_settings_resets_keep_auth_and_sessions' (26275) panicked at rust/tests/clients_lifecycle_test.rs:375:9:
+49659034343	7_Mutants 4_16.txt	9366	##[error]Process completed with exit code 4.
+49659034343	8_Mutants 9_16.txt	9430	thread 'published_catalog_matches_the_rust_inventory' (27830) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	8_Mutants 9_16.txt	9446	##[error]Process completed with exit code 4.
+49659034343	9_Mutants 2_16.txt	9431	thread 'published_catalog_matches_the_rust_inventory' (27821) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	9_Mutants 2_16.txt	9447	##[error]Process completed with exit code 4.
+49659034343	10_Mutants 14_16.txt	9432	thread 'published_catalog_matches_the_rust_inventory' (27825) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	10_Mutants 14_16.txt	9448	##[error]Process completed with exit code 4.
+49659034343	11_Mutants 3_16.txt	9434	thread 'published_catalog_matches_the_rust_inventory' (28057) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	11_Mutants 3_16.txt	9450	##[error]Process completed with exit code 4.
+49659034343	12_Mutants 15_16.txt	9430	thread 'published_catalog_matches_the_rust_inventory' (27819) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	12_Mutants 15_16.txt	9446	##[error]Process completed with exit code 4.
+49659034343	13_Mutants 12_16.txt	9432	thread 'published_catalog_matches_the_rust_inventory' (28072) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	13_Mutants 12_16.txt	9448	##[error]Process completed with exit code 4.
+49659034343	14_Mutants 0_16.txt	9433	thread 'published_catalog_matches_the_rust_inventory' (27839) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	14_Mutants 0_16.txt	9449	##[error]Process completed with exit code 4.
+49659034343	15_Mutants 10_16.txt	9432	thread 'published_catalog_matches_the_rust_inventory' (27818) panicked at rust/tests/contract_inventory_test.rs:45:5:
+49659034343	15_Mutants 10_16.txt	9448	##[error]Process completed with exit code 4.
+49690773620	0_Report pipeline outcome and prerequisites.txt	216	##[notice]A prerequisite did not pass. The summary lists each job and its result.
+49690773620	25_Dependency Audit.txt	1164	##[error]Process completed with exit code 1.
+49690773620	25_Dependency Audit.txt	1450	##[error]Process completed with exit code 1.
+49690773620	25_Dependency Audit.txt	1608	##[notice]41% hits (328 hits, 467 misses), 0 request errors, 0 read errors, 0 write errors
+49701173960	2_Every Tag Has a GitHub Release.txt	1187	##[error]Incomplete GitHub release publication. Review the affected tags and automatic recovery results.
+49701173960	2_Every Tag Has a GitHub Release.txt	1223	##[error]Process completed with exit code 1.
+49736902541	2_delivery.txt	1484	##[error]Process completed with exit code 1.
