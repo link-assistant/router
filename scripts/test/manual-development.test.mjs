@@ -533,7 +533,7 @@ test('scheduled tag reconciliation keeps its normal command and accepts a single
   }
 });
 
-test('every PR entry point supersedes earlier revisions while retaining non-PR verification', () => {
+test('PRs supersede equivalent checks without letting draft events cancel ready-only checks', () => {
   const prGroup = "github.event_name == 'pull_request' && format('pr-{0}', github.event.number || github.event.pull_request.number || github.run_id)";
   const expected = {
     'release.yml': ['${{ github.workflow }}', 'github.ref'],
@@ -546,8 +546,17 @@ test('every PR entry point supersedes earlier revisions while retaining non-PR v
   assert.deepEqual(workflows.map(([name]) => name).sort(), Object.keys(expected).sort());
   for (const [name, source] of workflows) {
     const [prefix, nonPrGroup] = expected[name];
+    const draftSensitive = ['fuzz.yml', 'workflows.yml'].includes(name);
+    const group = draftSensitive
+      ? "github.event_name == 'pull_request' && format('pr-{0}-draft-{1}', github.event.number || github.event.pull_request.number || github.run_id, toJSON(github.event.pull_request.draft))"
+      : prGroup;
+    if (draftSensitive) {
+      assert.ok(mutation(name, doc => {
+        doc.concurrency.group = `${prefix}-\${{ ${prGroup} || ${nonPrGroup} }}`;
+      }).length, name);
+    }
     assert.deepEqual(parse(source).concurrency, {
-      group: `${prefix}-\${{ ${prGroup} || ${nonPrGroup} }}`,
+      group: `${prefix}-\${{ ${group} || ${nonPrGroup} }}`,
       'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
       ...(nonPrGroup === 'github.ref' ? { queue: "${{ github.event_name == 'pull_request' && 'single' || 'max' }}" } : {}),
     });
