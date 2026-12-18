@@ -302,7 +302,7 @@ Router-launched Claude process is using the profile.
 export ANTHROPIC_BASE_URL=http://your-server:8080/api/services/anthropic
 
 # The token must carry client_kind=claude and the matching principal_id.
-export ANTHROPIC_API_KEY=la_sk_eyJ0eXAi...
+export ANTHROPIC_API_KEY="$ROUTER_CLIENT_TOKEN"
 export CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1
 
 # Run Claude Code normally — all requests go through the router

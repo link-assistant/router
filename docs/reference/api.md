@@ -380,7 +380,7 @@ Issue a new custom JWT token.
 
 ```json
 {
-  "token": "la_sk_eyJ0eXAi...",
+  "token": "<issued token>",
   "ttl_hours": 24,
   "label": "my-token"
 }

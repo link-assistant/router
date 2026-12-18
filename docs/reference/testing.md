@@ -88,10 +88,11 @@ curl -s http://localhost:8080/api/health
 # Expected: ok
 
 # 2. Issue a token
-TOKEN=$(curl -s -X POST http://localhost:8080/api/management/tokens \
+TOKEN=$(curl -fsS -X POST http://localhost:8080/api/management/tokens \
+  -H "Authorization: Bearer $ROUTER_ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"ttl_hours": 1, "label": "test"}' | jq -r '.token')
-echo "Token: $TOKEN"
+test -n "$TOKEN"
 
 # 3. Test proxy with token (will get auth error from Anthropic since test-oauth-token is not real)
 curl -s http://localhost:8080/api/services/anthropic/v1/messages \
@@ -104,8 +105,9 @@ curl -s http://localhost:8080/api/services/anthropic/v1/messages \
 curl -s http://localhost:8080/api/services/anthropic/v1/messages | jq .
 
 # 5. Test with invalid token (should get 401)
+INVALID_TOKEN=invalid
 curl -s http://localhost:8080/api/services/anthropic/v1/messages \
-  -H "Authorization: Bearer la_sk_invalid" | jq .
+  -H "Authorization: Bearer $INVALID_TOKEN" | jq .
 ```
 
 ### Run the example
