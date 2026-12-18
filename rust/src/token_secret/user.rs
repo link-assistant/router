@@ -78,12 +78,12 @@ fn publish(path: &Path, replace: bool) -> Result<String, String> {
     Ok(value)
 }
 
-pub(crate) fn existing() -> Result<Option<String>, String> {
+pub fn existing() -> Result<Option<String>, String> {
     let Ok(path) = path() else { return Ok(None) };
     read(&path)
 }
 
-pub(crate) fn prepare(cli: &mut crate::cli::Cli, create: bool) -> Result<(), String> {
+pub fn prepare(cli: &mut crate::cli::Cli, create: bool) -> Result<(), String> {
     if cli.token_secret.is_some()
         || crate::operation_context::var_os(super::FILE_ENV).is_some_and(|s| !s.is_empty())
     {
@@ -100,7 +100,7 @@ pub(crate) fn prepare(cli: &mut crate::cli::Cli, create: bool) -> Result<(), Str
     Ok(())
 }
 
-pub(crate) fn manage(replace: bool) -> Result<PathBuf, String> {
+pub fn manage(replace: bool) -> Result<PathBuf, String> {
     if ["TOKEN_SECRET", super::FILE_ENV]
         .iter()
         .any(|name| crate::operation_context::var_os(name).is_some_and(|s| !s.is_empty()))
@@ -114,7 +114,7 @@ pub(crate) fn manage(replace: bool) -> Result<PathBuf, String> {
 
 // A saved bootstrap token is eligible only while its issuing local listener
 // holds the file open with a shared lock. Explicit selections never consult it.
-pub(crate) fn hold_admin(
+pub fn hold_admin(
     port: u16,
     issued: Option<&str>,
     manager: &crate::token::TokenManager,
@@ -139,7 +139,7 @@ pub(crate) fn hold_admin(
     Ok(Some(file))
 }
 
-pub(crate) fn local_admin(server: &crate::managed_server::ResolvedServer) -> Option<String> {
+pub fn local_admin(server: &crate::managed_server::ResolvedServer) -> Option<String> {
     if server.source != "already-running local server"
         || server.token.is_some()
         || server.management_url != server.base_url
