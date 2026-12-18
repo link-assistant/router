@@ -63,7 +63,6 @@ claude          # completes the OAuth login, writes ~/.claude/.credentials.json
 ## 2. Start the router
 
 ```bash
-export TOKEN_SECRET=$(openssl rand -hex 32)
 export UPSTREAM_PROVIDER=anthropic
 router serve --allow-subscription-bridge codex:claude
 ```

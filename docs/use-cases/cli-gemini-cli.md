@@ -119,7 +119,6 @@ Three provider gaps are handled here explicitly:
 
 ```bash
 gemini                                  # log in once; writes ~/.gemini/oauth_creds.json
-export TOKEN_SECRET=$(openssl rand -hex 32)
 router serve
 router doctor            # confirms the credential file and token validity
 ```
