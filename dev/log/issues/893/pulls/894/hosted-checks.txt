@@ -1,0 +1,39 @@
+Head f8fcc860e16792daecc914281a4549b321c93bec
+Job 154812737913 lines 1358–1367, repeated for all five module functions
+2026-12-18T01:09:59.5407464Z error: pub(crate) function inside private module
+2026-12-18T01:09:59.5408241Z   --> rust/src/token_secret/user.rs:81:1
+2026-12-18T01:09:59.5408903Z    |
+2026-12-18T01:09:59.5409357Z 81 | pub(crate) fn existing() -> Result<Option<String>, String> {
+2026-12-18T01:09:59.5409891Z    | ----------^^^^^^^^^^^^
+2026-12-18T01:09:59.5410230Z    | |
+2026-12-18T01:09:59.5410531Z    | help: consider using: `pub`
+2026-12-18T01:09:59.5411007Z    |
+2026-12-18T01:09:59.5411606Z    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#redundant_pub_crate
+2026-12-18T01:09:59.5421087Z    = note: `-D clippy::redundant-pub-crate` implied by `-D warnings`
+Job 154812645619 lines 3610–3622
+2026-12-18T01:09:50.3088615Z Found 1 security vulnerability advisory affecting 1 package:
+2026-12-18T01:09:50.3125229Z +-------------------+----------------------------------------------------------------------------------+
+2026-12-18T01:09:50.3125797Z | Package           | guzzlehttp/guzzle                                                                |
+2026-12-18T01:09:50.3126219Z | Severity          | high                                                                             |
+2026-12-18T01:09:50.3126686Z | Advisory ID       | PKSA-m2sm-vwsc-j9wy                                                              |
+2026-12-18T01:09:50.3127096Z | CVE               | NO CVE                                                                           |
+2026-12-18T01:09:50.3127532Z | Title             | Proxy request header used as the HTTP proxy on CLI application servers in        |
+2026-12-18T01:09:50.3127977Z |                   | guzzlehttp/guzzle                                                                |
+2026-12-18T01:09:50.3128439Z | URL               | https://github.com/guzzle/guzzle/security/advisories/GHSA-jxpx-53gf-mvvw         |
+2026-12-18T01:09:50.3129280Z | Affected versions | >=7.0.0,<7.19.1|>=8.0.0,<8.8.1                                                   |
+2026-12-18T01:09:50.3129738Z | Reported at       | 2026-12-17T00:48:11+00:00                                                        |
+2026-12-18T01:09:50.3130166Z +-------------------+----------------------------------------------------------------------------------+
+2026-12-18T01:09:50.3295009Z ##[error]Process completed with exit code 1.
+Job 154814678702 line 2011
+2026-12-18T01:27:00.0197497Z Unresolved CodeQL finding: "codeql-results/rust.sarif", run 1: "rust/unsafe-deserialization" ("warning") "rust/src/runtime_config.rs":"61": "This deserialization operation processes [user-provided data](1) without validation.\nThis deserialization operation processes [user-provided data](2) without validation.\nThis deserialization operation processes [user-provided data](1) without validation.\nThis deserialization operation processes [user-provided data](2) without validation."
+Job 154814505913 lines 7199–7201, 7983, 7985, 8219–8220, 8547
+2026-12-18T01:24:26.2437948Z test token_secret::user::tests::concurrent_generation_reuses_one_complete_key_until_explicit_rotation ... ok
+2026-12-18T01:24:26.2455175Z test token_secret::user::tests::launcher_requires_the_live_matching_listener_and_no_explicit_token ... ok
+2026-12-18T01:24:26.2481548Z test token_secret::user::tests::rejects_symlinks_and_exposed_keys ... ok
+2026-12-18T01:25:53.6214210Z thread 'setup_show_remove_revokes_the_minted_token_for_every_client_and_backend' (26926) panicked at rust/tests/clients_token_revocation_test.rs:195:13:
+2026-12-18T01:25:53.6224711Z error: router catalog is not reachable at http://127.0.0.1:35343/api/models: error sending request for url (http://127.0.0.1:35343/api/models)
+2026-12-18T01:26:11.1784275Z thread 'readme_pins_the_registered_github_routes' (31994) panicked at rust/tests/documentation_contract_test.rs:18:9:
+2026-12-18T01:26:11.1785036Z README must document canonical GitHub route `/api/services/github/api/*`
+2026-12-18T01:27:30.4182587Z test manual_server_creates_a_reusable_secret_without_printing_it ... ok
+Coverage job 154814505881 line 7444
+2026-12-18T01:22:09.2095389Z test setup_show_remove_revokes_the_minted_token_for_every_client_and_backend ... ok

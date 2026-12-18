@@ -35,3 +35,9 @@ The server key and local administrative credential both require a private home. 
 ## Hosted feedback on 944657cc1
 
 [Compiler and formatting excerpts](rust-feedback.txt) show two independent failures. Reload now prepares the key through a mutable CLI reference. Passing the same closure to both arguments of `map_or_else` moved it twice. Match the optional operation context first and invoke the closure only in the selected branch. The formatting difference affected the local issuance assertion and was also reported by both Nix jobs.
+
+## Hosted feedback on f8fcc860e
+
+[Job excerpts](hosted-checks.txt) show the four new Rust regressions passed. The README contract still requires three canonical GitHub paths, so the short guide retains them. Clippy requires the private module to set the visibility boundary once. CodeQL re-reported an existing deserialization finding because the whole file hash changed. Lines 54–62 still check the schema before decoding. The existing review pins the new file hash and source link with the same fingerprint and count.
+
+The generated PHP client audit flagged the locked Guzzle 8.6.5 release. The probe now locks 8.8.1 using Packagist metadata, with the existing compatible PSR-7 dependency. The catalog fixture failed to connect in the ordinary client revocation suite but passed under coverage on the same commit. The fixture supplies an explicit key, bypassing generation. These logs do not establish why the loopback connection failed. Keep its original deadline and assertions.
