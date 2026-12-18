@@ -398,7 +398,7 @@ impl RuntimeConfig {
     fn validate(&self, disk: &Disk, document: &Value) -> Result<Live, &'static str> {
         let live = Live::from_document(document)?;
         let mut cli = disk.input.resolve(document)?;
-        let configure = move || {
+        let mut configure = || {
             crate::token_secret::user::prepare(&mut cli, false)
                 .map_err(|_| "cannot read the saved Router secret")?;
             if let Some(destination) = cli.audit_log.as_deref() {
@@ -407,10 +407,10 @@ impl RuntimeConfig {
             cli.into_config()
                 .map_err(|_| "runtime configuration is invalid for this server")
         };
-        let config = disk
-            .operation
-            .as_ref()
-            .map_or_else(configure, |context| context.scope(configure))?;
+        let config = match &disk.operation {
+            Some(context) => context.scope(configure),
+            None => configure(),
+        }?;
         crate::management_config::ManagementConfig::validate_secrets(
             &config.token_secret,
             config.admin_key.as_deref(),

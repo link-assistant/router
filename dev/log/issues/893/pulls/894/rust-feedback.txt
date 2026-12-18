@@ -1,0 +1,30 @@
+Head 944657cc18e8886db3c4414593d038a543a50fd1
+https://github.com/link-assistant/router/actions/runs/50192710229/job/154801312169 lines 1458–1471
+2026-12-18T00:45:51.6830990Z error[E0382]: use of moved value: `configure`
+2026-12-18T00:45:51.6831435Z    --> rust/src/runtime_config.rs:413:37
+2026-12-18T00:45:51.6831718Z     |
+2026-12-18T00:45:51.6832070Z 413 |             .map_or_else(configure, |context| context.scope(configure))?;
+2026-12-18T00:45:51.6832734Z     |                          ---------  ^^^^^^^^^               --------- use occurs due to use in closure
+2026-12-18T00:45:51.6833236Z     |                          |          |
+2026-12-18T00:45:51.6833653Z     |                          |          value used here after move
+2026-12-18T00:45:51.6834037Z     |                          value moved here
+2026-12-18T00:45:51.6834290Z     |
+2026-12-18T00:45:51.6834718Z note: closure cannot be moved more than once as it is not `Copy` due to moving the variable `cli` out of its environment
+2026-12-18T00:45:51.6835203Z    --> rust/src/runtime_config.rs:402:53
+2026-12-18T00:45:51.6835542Z     |
+2026-12-18T00:45:51.6836447Z 402 |             crate::token_secret::user::prepare(&mut cli, false)
+2026-12-18T00:45:51.6836870Z     |                                                     ^^^
+https://github.com/link-assistant/router/actions/runs/50192710273/job/154806760991 lines 902–914
+2026-12-18T00:57:42.7668586Z Diff in /home/runner/work/router/router/rust/tests/management_security_test.rs:715:
+2026-12-18T00:57:42.7669424Z      assert!(run(&["secret", "generate"]).status.success());
+2026-12-18T00:57:42.7670321Z      assert!(!run(&["secret", "regenerate"]).status.success());
+2026-12-18T00:57:42.7675586Z      assert_eq!(std::fs::read_to_string(&path).unwrap(), key);
+2026-12-18T00:57:42.7676271Z -    assert!(run(&["tokens", "issue", "--local", "--client", "claude"]).status.success());
+2026-12-18T00:57:42.7676802Z +    assert!(
+2026-12-18T00:57:42.7677129Z +        run(&["tokens", "issue", "--local", "--client", "claude"])
+2026-12-18T00:57:42.7677581Z +            .status
+2026-12-18T00:57:42.7677919Z +            .success()
+2026-12-18T00:57:42.7678275Z +    );
+2026-12-18T00:57:42.7678624Z      assert!(run(&["secret", "regenerate", "--yes"]).status.success());
+2026-12-18T00:57:42.7679084Z      assert_ne!(std::fs::read_to_string(path).unwrap(), key);
+2026-12-18T00:57:42.7679574Z  }

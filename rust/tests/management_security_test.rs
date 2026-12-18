@@ -715,7 +715,11 @@ fn manual_server_creates_a_reusable_secret_without_printing_it() {
     assert!(run(&["secret", "generate"]).status.success());
     assert!(!run(&["secret", "regenerate"]).status.success());
     assert_eq!(std::fs::read_to_string(&path).unwrap(), key);
-    assert!(run(&["tokens", "issue", "--local", "--client", "claude"]).status.success());
+    assert!(
+        run(&["tokens", "issue", "--local", "--client", "claude"])
+            .status
+            .success()
+    );
     assert!(run(&["secret", "regenerate", "--yes"]).status.success());
     assert_ne!(std::fs::read_to_string(path).unwrap(), key);
 }
