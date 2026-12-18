@@ -40,6 +40,10 @@ all interfaces. Use `router serve --host 127.0.0.1` for access only from this ma
 - [Issue and limit tokens](docs/reference/tokens.md) · [API endpoints](docs/reference/api.md) · [Management security](docs/security/management-access.md)
 - [Release binaries, source builds and Nix](docs/reference/installation.md) · [Docker and services](docs/reference/deployment.md)
 
+The [GitHub proxy](docs/reference/configuration.md#github-api-credential-proxy) serves REST at
+`/api/services/github/api/*`, GraphQL at `/api/services/github/api/graphql`
+and Git at `/api/services/github/git/*`.
+
 ## Development
 
 [Integration packages](docs/integration/downstream.md) · [Testing](docs/reference/testing.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
