@@ -6,3 +6,10 @@ https://github.com/link-assistant/router/actions/runs/50201878771/job/1548306372
 2026-12-18T02:00:59.9544144Z | Delta | -0.05% |
 2026-12-18T02:00:59.9544636Z | Enforced floor | 80.00% |
 2026-12-18T02:00:59.9545074Z | Target floor | 80.00% |
+https://github.com/link-assistant/router/actions/runs/50206757549/job/154844057686
+| Status | **Pass** |
+| Lines | 91709 / 105847 |
+| Line coverage | 86.64% |
+Coverage increased; `coverage-baseline.txt` was advanced. Commit that reviewable change.
+-86.624789
++86.642985
