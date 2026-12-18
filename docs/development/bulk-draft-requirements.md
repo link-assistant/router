@@ -1,5 +1,7 @@
 # Complete requirement draft for issues #759 and #772
 
+Issue [#893](../../dev/log/issues/893/pulls/894/README.md) tracks the separate manual installation draft, tests and remaining verification. All runtime changes remain unverified locally.
+
 Use the [70-item source-draft checklist](issue-759-draft-checklist.md) for
 countable closure tracking and source evidence. The separate [issue #848 ledger](issue-848-requirements.md) records unverified release work. This ledger retains the full
 historical obligations; narrative source batches do not close checklist rows.

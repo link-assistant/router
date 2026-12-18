@@ -1,0 +1,6 @@
+709d959dc 2026-12-16 fix(ci): restore native lint and documentation checks and skip cache reporting before compilation
+cd6c8d812 2026-12-10 Merge pull request #876 from msidoai/issue-873-b453ffeee05d
+342e6958d 2026-12-09 docs: document subscription off switch and shared-auth contract (#874)
+c5377bf08 2026-12-18 Create and reuse a private signing key for manual servers and authenticate local launches
+001eb23d2 2026-11-15 Apply the rustfmt layout reported by CI to drafted Rust sources
+4f812e5ea 2026-11-15 Merge origin/main into issue-772-translator-throughput

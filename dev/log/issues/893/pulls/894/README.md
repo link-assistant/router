@@ -1,0 +1,27 @@
+# Manual installation case study
+
+## Timeline and evidence
+
+- 2026-11-29. [PR #822](related-822.json) dealt with registry propagation for npm and PyPI. It did not address startup after successful installation.
+- 2026-12-16. [History](history.txt) shows the documentation check repair. The README at base 27805339a placed Quick Start at line 156, server setup at 275, and configuration at 914.
+- 2026-12-17 23:46 UTC. [Issue #893](issues-893.json) reported the Artix setup sequence. The user had to make a directory, generate a key, change its permissions and export the path. The example PATH also lacked dollar signs.
+- 2026-12-18 00:12 UTC. [Draft PR #894](pr.json) opened. Initial issue comments, sub-issues, PR discussion, inline comments and reviews are archived alongside this note. They were empty. No user logs, screenshots or crash dumps were attached. The Artix instructions are a report, not a recorded successful run.
+
+## Reproduction and requirement map
+
+At the base revision, in a clean account without signing variables or a configuration file, install with Cargo and run `router serve`. The CLI file resolver returns no value and `Config::build` rejects a missing key before binding. Generating a fresh environment value on every restart instead loses the ability to validate earlier tokens or decrypt provider keys. A separate terminal also loses a shell export. Discovery alone finds a URL without the credential that `prepare_credential` requires.
+
+| Requirement | Cause and implementation | Evidence required |
+| --- | --- | --- |
+| Manual-first, concise navigation | Archives, source, service, API and developer details competed with first launch. Keep the three commands in README and move reference sections into docs/reference. | Review links and run the documentation gate. |
+| Separate OS installation and tests | Dependencies and PATH vary. docs/install covers Artix, Arch, Ubuntu, Debian, Fedora, RHEL, openSUSE, Alpine, macOS, Windows and WSL. | Run each page on its OS including restart, health and a signed-in Claude session. |
+| Secure generation and global reuse | Use the existing absolute XDG or home config root, a private raw file compatible with the supplied OpenSSL recipe and atomic no-clobber publication. Avoid loading arbitrary working-directory secrets. | js/test/user-secret.test.mjs and rust/src/token_secret/user.rs cover parallel creation, privacy, reuse and invalid files. |
+| Explicit generation and replacement | Use process-only key maintenance commands. Refuse unconfirmed replacement and retain explicit secret and file priority. | rust/tests/management_security_test.rs exercises the installed CLI paths and redaction. |
+| Simple server and client experience | Resolve the key before serving and read it on reload and local signing. Use a private, locked per-port bootstrap credential only on local discovery for the default combined HTTP listener. The client gets a scoped run token. | Rust launcher lock test covers explicit credentials, split origins, shutdown and restart. Real client authentication still needs a smoke test. |
+| Investigation and related projects | Archive evidence and review current implementations. Existing verbose logging plus the new key path diagnostic identify resolution without logging the key. | Inspect startup with --verbose. No upstream defect identified, so no external issue filed. |
+
+## Component selection and limitations
+
+[Cargo installation](https://doc.rust-lang.org/cargo/commands/cargo-install.html) uses an installation root with a bin directory. The [tempfile API](https://docs.rs/tempfile/latest/tempfile/struct.NamedTempFile.html) distinguishes replacement from no-clobber publication. Those online references informed the PATH and concurrency choices. Some repeat requests failed during TLS negotiation. See [research notes](research.txt). Router already depends on getrandom, hex, tempfile and rustix. Node provides randomBytes and filesystem links. No password manager, shell-specific global export or new dependency is required.
+
+The server key and local administrative credential both require a private home. Windows relies on inherited permissions. The lock indicates a running process and does not provide cryptographic peer identity. A custom listener, remote selection or explicit server key retains the existing authentication flow. Rotation requires reissuing credentials and restoring encrypted providers. This draft does not claim JS/Rust parity or completed testing. Local runtime tests and compilation were not run under the repository source-only instruction. Hosted results belong to the exact PR head.
