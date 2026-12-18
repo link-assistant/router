@@ -1,0 +1,8 @@
+https://github.com/link-assistant/router/actions/runs/50201878771/job/154830637228 lines 12418–12424
+2026-12-18T02:00:59.9542982Z | Status | **Fail** |
+2026-12-18T02:00:59.9543260Z | Lines | 91620 / 105822 |
+2026-12-18T02:00:59.9543533Z | Line coverage | 86.58% |
+2026-12-18T02:00:59.9543835Z | Default-branch baseline | 86.62% |
+2026-12-18T02:00:59.9544144Z | Delta | -0.05% |
+2026-12-18T02:00:59.9544636Z | Enforced floor | 80.00% |
+2026-12-18T02:00:59.9545074Z | Target floor | 80.00% |

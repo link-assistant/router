@@ -672,6 +672,16 @@ fn startup_checks_secret_files_and_doctor_reads_active_bans() {
 fn bounded_output(command: &mut std::process::Command) -> std::process::Output {
     use std::process::Stdio;
     use wait_timeout::ChildExt as _;
+    // Keep isolated CLI subprocesses visible to the workspace coverage job.
+    if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
+        command.env("LLVM_PROFILE_FILE", profile);
+    }
+    #[cfg(windows)]
+    command.envs(
+        ["SystemRoot", "WINDIR", "TEMP", "TMP"]
+            .into_iter()
+            .filter_map(|name| std::env::var_os(name).map(|value| (name, value))),
+    );
     let mut child = command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -705,9 +715,15 @@ fn manual_server_creates_a_reusable_secret_without_printing_it() {
                 .args(args),
         )
     };
+    let path = home.path().join(".config/link-assistant-router/secret");
+    for args in [&["secret"][..], &["secret", "--help"]] {
+        let help = run(args);
+        assert!(help.status.success());
+        assert!(String::from_utf8_lossy(&help.stdout).contains("regenerate --yes"));
+        assert!(!path.exists());
+    }
     // Stop startup at bind so a regression cannot leave a server running.
     let startup = run(&["serve"]);
-    let path = home.path().join(".config/link-assistant-router/secret");
     let key = std::fs::read_to_string(&path).unwrap();
     assert_eq!(key.trim().len(), 64);
     assert!(!String::from_utf8_lossy(&startup.stdout).contains(key.trim()));
@@ -721,5 +737,61 @@ fn manual_server_creates_a_reusable_secret_without_printing_it() {
             .success()
     );
     assert!(run(&["secret", "regenerate", "--yes"]).status.success());
-    assert_ne!(std::fs::read_to_string(path).unwrap(), key);
+    assert_ne!(std::fs::read_to_string(&path).unwrap(), key);
+    std::fs::write(&path, "damaged").unwrap();
+    assert_eq!(run(&["serve"]).status.code(), Some(2));
+    assert_eq!(run(&["secret", "generate"]).status.code(), Some(2));
+    let local = run(&["tokens", "issue", "--local", "--client", "claude"]);
+    assert_eq!(local.status.code(), Some(2));
+    assert_eq!(std::fs::read_to_string(path).unwrap(), "damaged");
+}
+
+#[tokio::test]
+async fn discovered_launcher_credential_cannot_follow_a_redirect() {
+    use axum::http::HeaderMap;
+    use axum::response::Redirect;
+    use axum::routing::get;
+    use std::io::Write as _;
+
+    let home = tempfile::tempdir().unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let directory = home.path().join(".config/link-assistant-router");
+    std::fs::create_dir_all(&directory).unwrap();
+    let path = directory.join(format!("local-admin-{port}"));
+    let mut credential = tempfile::NamedTempFile::new_in(&directory).unwrap();
+    writeln!(credential, "launcher-test").unwrap();
+    let lock = credential.persist(path).unwrap();
+    lock.lock_shared().unwrap();
+
+    let (send, received) = std::sync::mpsc::channel();
+    let app = axum::Router::new()
+        .route("/api/health", get(|| async { "ok" }))
+        .route(
+            "/api/management/tokens",
+            get(move |headers: HeaderMap| async move {
+                send.send(headers).unwrap();
+                Redirect::temporary("/api/management/tokens")
+            }),
+        );
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let root = home.path().to_owned();
+    let output = tokio::task::spawn_blocking(move || {
+        bounded_output(
+            std::process::Command::new(env!("CARGO_BIN_EXE_router"))
+                .env_clear()
+                .env("HOME", &root)
+                .env("PATH", &root)
+                .env("ROUTER_PORT", port.to_string())
+                .args(["with", "claude"]),
+        )
+    })
+    .await
+    .unwrap();
+    server.abort();
+    assert!(!output.status.success());
+    let headers = received.try_recv().unwrap();
+    assert!(received.try_recv().is_err());
+    assert_eq!(headers["authorization"], "Bearer launcher-test");
+    assert!(!String::from_utf8_lossy(&output.stderr).contains("launcher-test"));
 }

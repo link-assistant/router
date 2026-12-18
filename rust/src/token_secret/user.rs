@@ -190,6 +190,28 @@ mod tests {
     }
 
     #[test]
+    fn key_management_respects_explicit_deployments_and_the_config_root() {
+        let home = tempfile::tempdir().unwrap();
+        let root = home.path().join("custom");
+        let mut context = crate::operation_context::OperationContext::isolated(home.path());
+        context.set_env("XDG_CONFIG_HOME", root.as_os_str());
+        context.set_env("TOKEN_SECRET", "");
+        context.set_env(crate::token_secret::FILE_ENV, "");
+        let saved = context.scope(|| manage(false).unwrap());
+        assert_eq!(saved, root.join("link-assistant-router/secret"));
+        let original = std::fs::read(&saved).unwrap();
+        for name in ["TOKEN_SECRET", crate::token_secret::FILE_ENV] {
+            context.set_env(name, "explicit");
+            context.scope(|| {
+                assert!(manage(false).is_err());
+                assert!(manage(true).is_err());
+            });
+            context.set_env(name, "");
+            assert_eq!(std::fs::read(&saved).unwrap(), original);
+        }
+    }
+
+    #[test]
     fn launcher_requires_the_live_matching_listener_and_no_explicit_token() {
         let home = tempfile::tempdir().unwrap();
         crate::operation_context::OperationContext::isolated(home.path()).scope(|| {
@@ -201,6 +223,8 @@ mod tests {
                 None,
                 "already-running local server",
             );
+            assert!(hold_admin(8080, None, &manager).unwrap().is_none());
+            assert!(local_admin(&server).is_none());
             let lock = hold_admin(8080, Some(&token), &manager).unwrap().unwrap();
             assert_eq!(local_admin(&server).as_ref(), Some(&token));
             server.token = Some("explicit".into());
@@ -211,6 +235,8 @@ mod tests {
             server.management_url.clone_from(&server.base_url);
             drop(lock);
             assert!(local_admin(&server).is_none());
+            let other = crate::token::TokenManager::new("other-deployment");
+            assert!(hold_admin(8080, None, &other).unwrap().is_none());
             let _restart = hold_admin(8080, None, &manager).unwrap().unwrap();
             assert_eq!(local_admin(&server).as_ref(), Some(&token));
         });
