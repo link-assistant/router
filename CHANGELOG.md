@@ -253,6 +253,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.33.0] - 2026-12-18
+
+### Added
+- Manual installations create and reuse a private signing key on first start. Manage it with `router secret generate` and `router secret regenerate --yes`.
+- Added a local launcher credential for fresh manual servers and separate installation and smoke-test guides for Linux distributions, macOS, Windows and WSL.
+
 ## [1.32.0] - 2026-12-16
 
 ### Added
