@@ -397,8 +397,10 @@ impl RuntimeConfig {
 
     fn validate(&self, disk: &Disk, document: &Value) -> Result<Live, &'static str> {
         let live = Live::from_document(document)?;
-        let cli = disk.input.resolve(document)?;
-        let configure = || {
+        let mut cli = disk.input.resolve(document)?;
+        let configure = move || {
+            crate::token_secret::user::prepare(&mut cli, false)
+                .map_err(|_| "cannot read the saved Router secret")?;
             if let Some(destination) = cli.audit_log.as_deref() {
                 require_distinct_audit_path(&self.path, destination)?;
             }

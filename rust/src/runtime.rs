@@ -103,9 +103,20 @@ pub(crate) async fn dispatch_invocation(
 
     // `TOKEN_SECRET` is required where signing happens, not per command family
     // (issues #300, #308).
+    let mut cli = cli;
+    let automatic = cli.token_secret.is_none()
+        && crate::operation_context::var_os(crate::token_secret::FILE_ENV)
+            .is_none_or(|value| value.is_empty());
+    if matches!(cli.command, None | Some(Command::Serve))
+        && let Err(error) = crate::token_secret::user::prepare(&mut cli, true)
+    {
+        crate::logging::FILE_DIAGNOSTICS
+            .sync_scope(false, || eprintln!("Configuration error: {error}"));
+        return ExitCode::from(2);
+    }
     let cli = link_assistant_router::remote_command::relax_token_secret_for_cli(cli);
 
-    let config = match cli.into_config() {
+    let mut config = match cli.into_config() {
         Ok(c) => c,
         Err(e) => {
             eprintln!("Configuration error: {e}");
@@ -138,17 +149,35 @@ pub(crate) async fn dispatch_invocation(
         }
     }
 
-    match cli.command.as_ref() {
-        None | Some(Command::Serve) => match run_server(config, &cli, logger, document).await {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                // Startup failures must reach the terminal even when normal
-                // serving diagnostics go only to the operational log.
-                crate::logging::FILE_DIAGNOSTICS
-                    .sync_scope(false, || eprintln!("server error: {e}"));
-                ExitCode::from(1)
+    // A selected remote deployment must never depend on the local key.
+    if matches!(
+        cli.command,
+        Some(Command::Tokens { .. } | Command::Providers { .. } | Command::Clients { .. })
+    ) && crate::token_secret::is_placeholder(&config.token_secret)
+    {
+        match crate::token_secret::user::existing() {
+            Ok(Some(key)) => config.token_secret = key,
+            Ok(None) => {}
+            Err(error) => {
+                eprintln!("Configuration error: {error}");
+                return ExitCode::from(2);
             }
-        },
+        }
+    }
+
+    match cli.command.as_ref() {
+        None | Some(Command::Serve) => {
+            match run_server(config, &cli, logger, document, automatic).await {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => {
+                    // Startup failures must reach the terminal even when normal
+                    // serving diagnostics go only to the operational log.
+                    crate::logging::FILE_DIAGNOSTICS
+                        .sync_scope(false, || eprintln!("server error: {e}"));
+                    ExitCode::from(1)
+                }
+            }
+        }
         Some(Command::Tokens { op }) => run_tokens(&config, op),
         Some(Command::Accounts { op }) => run_accounts(&config, op),
         Some(Command::Providers { op }) => {
@@ -245,41 +274,42 @@ const BOOTSTRAP_ADMIN_LABEL: &crate::translation_core::Str = "bootstrap-admin";
 /// provisioned a credential externally (`TOKEN_ADMIN_KEY`), when a usable
 /// admin token already exists in the store, or when anonymous admin access was
 /// explicitly opted into.
-fn announce_admin_access(config: &Config, token_manager: &TokenManager) {
+fn announce_admin_access(config: &Config, token_manager: &TokenManager) -> Option<String> {
     if config.allow_anonymous_admin {
         tracing::warn!(
             "--allow-anonymous-admin is set: /api/management/tokens*, /api/management/providers* and /api/management/login* accept unauthenticated requests"
         );
-        return;
+        return None;
     }
     if config.admin_key.is_some() {
         tracing::info!("Admin access: TOKEN_ADMIN_KEY configured (bootstrap credential)");
-        return;
+        return None;
     }
     match token_manager.has_active_admin_token() {
         Ok(true) => {
             tracing::info!("Admin access: existing admin token found in the token store");
-            return;
+            return None;
         }
         Ok(false) => {}
         Err(e) => {
             tracing::warn!("could not inspect the token store for admin tokens: {e}");
-            return;
+            return None;
         }
     }
     match token_manager.issue_admin_token(BOOTSTRAP_ADMIN_TTL_HOURS, BOOTSTRAP_ADMIN_LABEL) {
         Ok(token) => {
-            // Printed to stdout as well as the log: this value is shown once
-            // and never recoverable afterwards (only its metadata is stored).
+            // Print once. Manual installs also keep a private local launcher credential.
             println!("─────────────────────────────────────────────────────────────");
             println!("Admin token (shown once, store it now): {token}");
             println!("Use it as: Authorization: Bearer <token>");
             println!("Rotate it with: link-assistant-router tokens rotate <id>");
             println!("─────────────────────────────────────────────────────────────");
             tracing::info!("Generated a bootstrap admin token; admin endpoints are closed");
+            return Some(token);
         }
         Err(e) => tracing::error!("failed to generate a bootstrap admin token: {e}"),
     }
+    None
 }
 
 async fn run_server(
@@ -287,6 +317,7 @@ async fn run_server(
     cli: &crate::cli::Cli,
     logger: LogLazy,
     runtime_config: Option<Arc<RuntimeConfig>>,
+    automatic: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     link_assistant_router::management_config::ManagementConfig::validate_secrets(
         &config.token_secret,
@@ -354,7 +385,6 @@ async fn run_server(
         Err(error) => tracing::warn!("failed to release stale token reservations: {error}"),
     }
     token_manager.emergency().start(&config.emergency_auth);
-    announce_admin_access(&config, &token_manager);
     let oauth_provider = OAuthProvider::new(&config.claude_code_home);
     let metrics = Arc::new(Metrics::default());
     let provider_store = ProviderStore::open(&config.data_dir, &config.token_secret)?;
@@ -591,6 +621,25 @@ async fn run_server(
         link_assistant_router::primary_listener::bind_all(&primary_configs, &tls_setup)
             .await
             .map_err(|error| -> AnyError { error.into() })?;
+
+    let bootstrap = announce_admin_access(&config, &state.token_manager);
+    let _local_admin = if automatic
+        && config.admin_key.is_none()
+        && !config.allow_anonymous_admin
+        && config.listeners.is_empty()
+        && !config.inference_only
+        && !tls_setup.is_enabled()
+        && matches!(config.listen_addr.ip(), std::net::IpAddr::V4(ip) if ip.is_unspecified() || ip == std::net::Ipv4Addr::LOCALHOST)
+    {
+        let port = primary_listeners[0].local_addr()?.port();
+        crate::token_secret::user::hold_admin(port, bootstrap.as_deref(), &state.token_manager)
+            .unwrap_or_else(|error| {
+                tracing::warn!("Local launcher credential unavailable: {error}");
+                None
+            })
+    } else {
+        None
+    };
 
     let admin_listener = if config.admin_ui.enabled {
         let admin_addr = config.admin_ui.listen_addr;

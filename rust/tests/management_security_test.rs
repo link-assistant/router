@@ -688,3 +688,34 @@ fn bounded_output(command: &mut std::process::Command) -> std::process::Output {
     }
     child.wait_with_output().unwrap()
 }
+
+#[test]
+fn manual_server_creates_a_reusable_secret_without_printing_it() {
+    let home = tempfile::tempdir().unwrap();
+    let occupied = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = occupied.local_addr().unwrap().port().to_string();
+    let run = |args: &[&str]| {
+        bounded_output(
+            std::process::Command::new(env!("CARGO_BIN_EXE_router"))
+                .env_clear()
+                .env("HOME", home.path())
+                .env("DATA_DIR", home.path().join("data"))
+                .env("ROUTER_HOST", "127.0.0.1")
+                .env("ROUTER_PORT", &port)
+                .args(args),
+        )
+    };
+    // Stop startup at bind so a regression cannot leave a server running.
+    let startup = run(&["serve"]);
+    let path = home.path().join(".config/link-assistant-router/secret");
+    let key = std::fs::read_to_string(&path).unwrap();
+    assert_eq!(key.trim().len(), 64);
+    assert!(!String::from_utf8_lossy(&startup.stdout).contains(key.trim()));
+    assert!(!String::from_utf8_lossy(&startup.stderr).contains(key.trim()));
+    assert!(run(&["secret", "generate"]).status.success());
+    assert!(!run(&["secret", "regenerate"]).status.success());
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), key);
+    assert!(run(&["tokens", "issue", "--local", "--client", "claude"]).status.success());
+    assert!(run(&["secret", "regenerate", "--yes"]).status.success());
+    assert_ne!(std::fs::read_to_string(path).unwrap(), key);
+}

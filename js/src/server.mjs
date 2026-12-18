@@ -651,7 +651,7 @@ export function createNativeRouter(options = {}) {
   return router;
 }
 export async function startNativeServer(options = {}) {
-  const core = options.core ?? await (await import('./core.mjs')).createRouterCore(options);
+  const core = options.core ?? await (await import('./core.mjs')).createRouterCore({...options,secretMode:'generate'});
   const router = createNativeRouter({ ...options, core });
   if (router.websocketRecorder) process.stderr.write(`${router.websocketRecorder.announcement()}\n`);
   return router.listen({ host: options.host, port: options.port });

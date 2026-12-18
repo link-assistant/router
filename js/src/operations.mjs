@@ -162,6 +162,15 @@ async function dispatch(router, name, options, invocation) {
   const configOverrides = Object.fromEntries(Object.entries(options).filter(([key])=>sharedOptions.has(key)));
   for (const key of Object.keys(configOverrides)) if (!nativeConfigOptions.has(key)) unsupported(`Native configuration does not implement ${key}`);
   if(name==='with'&&!options.global&&!options.undo)requestNativeRunModelPolicy(options.client,options);
+  const secretMode = name === 'serve' ? 'generate' : /^(tokens|providers|clients)\./.test(name) ? 'read' : undefined;
+  if (secretMode && !router.options.core) {
+    const {loadConfig} = await import('./config.mjs');
+    const config = await loadConfig({...router.options,env,secretMode,config:{...router.options.config,...configOverrides}});
+    if (config.token_secret) configOverrides.token_secret = config.token_secret;
+    if (!router.corePromise && !invocation.env && !options.token_secret && config.token_secret) {
+      router.corePromise = import('./core.mjs').then(({createRouterCore}) => createRouterCore({...router.options,secretMode}));
+    }
+  }
   const baseCore = await runtimeFor(router);let core = baseCore;
   if (Object.keys(configOverrides).length || invocation.env || invocation.cwd) {
     if (!baseCore.withConfig) unsupported('Injected runtime cannot apply an operation context');
