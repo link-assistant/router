@@ -22,7 +22,6 @@ This is the first requirement of
 ## 1. Start the router
 
 ```bash
-export TOKEN_SECRET=$(openssl rand -hex 32)
 router serve
 ```
 

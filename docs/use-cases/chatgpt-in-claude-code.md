@@ -63,7 +63,6 @@ closed instead of leaving a spent refresh token on disk.
 ## 2. Start the router against that subscription
 
 ```bash
-export TOKEN_SECRET=$(openssl rand -hex 32)
 export UPSTREAM_PROVIDER=codex
 router serve --allow-subscription-bridge claude:codex
 ```

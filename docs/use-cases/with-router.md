@@ -214,7 +214,12 @@ Resolution is deterministic:
 2. `LINK_ASSISTANT_ROUTER_URL` (or `ROUTER_URL`) and
    `LINK_ASSISTANT_ROUTER_TOKEN` (or `LINK_ASSISTANT_TOKEN`);
 3. `router server use` configuration;
-4. the shared managed local Docker container.
+4. a running local Router found by discovery,
+5. the shared managed local Docker container.
+
+On a fresh [manual installation](../install/README.md), `router with claude`
+can use the [local launcher credential](../install/secrets.md) for the running
+server. The client receives only its own run token.
 
 ```bash
 # Explicit remote server; starts nothing locally.

@@ -72,6 +72,7 @@ pub use parsing::{parse_arguments, try_parse_arguments};
 #[command(
     name = "router",
     about = "Claude MAX OAuth proxy and token gateway for Anthropic APIs",
+    after_help = "Local setup: router serve creates a private signing key. See router secret --help to manage it.",
     version
 )]
 pub struct Cli {
@@ -103,7 +104,7 @@ pub struct Cli {
     pub verbose: bool,
 
     /// JWT signing secret (or `TOKEN_SECRET` env, or a file named by
-    /// `TOKEN_SECRET_FILE`).
+    /// `TOKEN_SECRET_FILE`). Serve creates and reuses a per-user key by default.
     #[arg(long, env = "TOKEN_SECRET", global = true, hide_env_values = true)]
     pub token_secret: Option<String>,
 

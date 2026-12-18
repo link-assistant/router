@@ -94,7 +94,6 @@ credential is a third thing that never leaves the process.
 ### Local process
 
 ```bash
-export TOKEN_SECRET="$(openssl rand -hex 32)"
 export TOKEN_ADMIN_KEY="$(openssl rand -hex 32)"
 export ROUTER_HOST=127.0.0.1          # personal machine: do not listen publicly
 router serve
@@ -104,6 +103,8 @@ router serve
 only from the same machine.
 
 ### Docker
+
+Supply a stable `TOKEN_SECRET` from your secret manager for every container restart.
 
 The image defaults to `ROUTER_PORT=8080` and `CLAUDE_CODE_HOME=/data/claude`.
 Mount the subscription **read-only** and keep router state on its own volume:
@@ -180,7 +181,7 @@ One token per task keeps the audit trail attributable — see
 
 ## Checklist before exposing the port
 
-- [ ] `TOKEN_SECRET` set to a random value, not a default.
+- [ ] Back up the [signing key](../install/secrets.md) securely.
 - [ ] An admin credential in hand — the bootstrap token printed at first start,
       or `TOKEN_ADMIN_KEY` set. Never `--allow-anonymous-admin`.
 - [ ] `ROUTER_HOST=127.0.0.1`, or a published port restricted to loopback,

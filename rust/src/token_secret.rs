@@ -14,6 +14,8 @@
 //! is inert rather than merely unlikely: reaching a signer with it produces
 //! the ordinary `TOKEN_SECRET is required` error, before anything is written.
 
+pub(crate) mod user;
+
 /// Marks a secret that exists only to satisfy a type, and must never be used.
 ///
 /// The NUL prefix is what makes it unforgeable: `std::env::var` cannot return

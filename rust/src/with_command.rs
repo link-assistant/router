@@ -92,7 +92,7 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
         "server_discovery",
         "resolving selected Router and checking its connection",
     );
-    let server = if args.local {
+    let mut server = if args.local {
         let mut server = crate::managed_server::discovered_local_router()
             .await
             .ok_or("no router is listening on this machine; start one with `router serve`, or drop --local to use the selected server")?;
@@ -110,6 +110,10 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
         )
         .await?
     };
+    if let Some(token) = crate::token_secret::user::local_admin(&server) {
+        server.token = Some(token);
+        server.source = "local launcher credential";
+    }
     crate::launcher_log::add_secret(server.token.as_deref());
     crate::launcher_log::record(
         "server_resolved",

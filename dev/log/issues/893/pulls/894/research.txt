@@ -1,0 +1,11 @@
+https://docs.rs/tempfile/latest/tempfile/struct.NamedTempFile.html
+https://docs.rs/getrandom/latest/getrandom/fn.fill.html
+https://doc.rust-lang.org/cargo/commands/cargo-install.html
+installation root’s
+installation root is determined, in order of precedence:
+installation root directory. This flag tells Cargo not to use or
+https://doc.rust-lang.org/std/fs/struct.File.html
+
+Retrieved in an earlier request to the tempfile documentation:
+persist replaces an existing target atomically. persist_noclobber fails on an existing target.
+The getrandom and standard library File documentation requests failed during TLS negotiation.

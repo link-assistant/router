@@ -144,12 +144,12 @@ export class RouterCore {
     }
     return options?.admin ? this.tokens.validate(token,options) : this.tokens.authenticateIncoming(token,options);
   }
-  async withConfig(overrides = {},{env = this.env,cwd = process.cwd()} = {}) {
+  async withConfig(overrides = {},{env = this.env,secretMode,cwd = process.cwd()} = {}) {
     const input = {...this.config,...overrides};
     for (const [environment,field] of Object.entries(nativeConfigEnvironment)) if (!Object.hasOwn(overrides,field) && env[environment] !== this.env[environment]) input[field] = env[environment];
     if (overrides.data_dir != null || overrides.dataDir != null) input.data_dir = resolve(cwd,overrides.data_dir ?? overrides.dataDir);
     if (overrides.home != null) input.home = resolve(cwd,overrides.home);
-    const config = await loadConfig({config:input,env});
+    const config = await loadConfig({config:input,env,secretMode});
     const identity = createHash('sha256').update(JSON.stringify([config.data_dir,config.storage_policy,config.token_secret])).digest('hex');
     const baseIdentity = createHash('sha256').update(JSON.stringify([this.config.data_dir,this.config.storage_policy,this.config.token_secret])).digest('hex');
     if (identity !== baseIdentity) {
@@ -173,9 +173,9 @@ export class RouterCore {
     return context;
   }
 }
-export async function createOperationContext(baseCore,{configOverrides = {},env,cwd = process.cwd(),signal} = {}) {
+export async function createOperationContext(baseCore,{configOverrides = {},env,secretMode,cwd = process.cwd(),signal} = {}) {
   env = {...baseCore.env,...env};
-  const core = await baseCore.withConfig(configOverrides,{env,cwd});
+  const core = await baseCore.withConfig(configOverrides,{env,secretMode,cwd});
   return {core,config:core.config,env,cwd,signal};
 }
 export async function createRouterCore(options = {}) {

@@ -104,19 +104,25 @@ export function normalizeConfig(input = {}, env = process.env) {
   }
   return config;
 }
-export async function loadConfig({ config = {}, configPath, env = process.env } = {}) {
+export async function loadConfig({ secretMode, config = {}, configPath, env = process.env } = {}) {
   let fromFile = {};
   if (configPath) {
     const text = await readFile(configPath,'utf8');
     if (configPath.endsWith('.json') || text.trim().startsWith('{')) fromFile = JSON.parse(text);
     else env = { ...parseLenv(text), ...env };
   }
-  if (!config.token_secret && !env.TOKEN_SECRET && env.TOKEN_SECRET_FILE) {
+  config = { ...fromFile, ...config };
+  if (!config.token_secret && !config.tokenSecret && !env.TOKEN_SECRET && env.TOKEN_SECRET_FILE) {
     let secret = await readFile(env.TOKEN_SECRET_FILE,'utf8');
     secret = secret.replace(/\r?\n$/,''); if (!secret) throw new RouterError('invalid_config','TOKEN_SECRET_FILE is empty');
     config = { ...config, token_secret:secret };
   }
-  return normalizeConfig({ ...fromFile, ...config },env);
+  const result = normalizeConfig(config,env);
+  if (secretMode && result.token_secret == null) {
+    result.token_secret = await (await import('./user-secret.mjs')).userSecret(env,secretMode);
+  }
+  if (secretMode === 'generate') ensureRealSecret(result.token_secret);
+  return result;
 }
 export function encryptProviderSecret(secret, tokenSecret) {
   const key = createHash('sha256').update(ensureRealSecret(tokenSecret)).digest(), nonce = randomBytes(12);

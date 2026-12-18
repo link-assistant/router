@@ -172,6 +172,13 @@ impl ResolvedServer {
         &self,
         timeout: Duration,
     ) -> Result<reqwest::Client, AnyError> {
+        if self.source == "local launcher credential" {
+            return Ok(reqwest::Client::builder()
+                .no_proxy()
+                .redirect(reqwest::redirect::Policy::none())
+                .timeout(timeout)
+                .build()?);
+        }
         http_client(self.management_ca_cert.as_deref(), timeout)
     }
 }

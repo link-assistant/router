@@ -1,0 +1,16 @@
+secrets	Verify Gitleaks and scan every introduced commit	2026-12-18T00:25:14.2510252Z /home/runner/work/_temp/gitleaks.tar.gz: OK
+secrets	Verify Gitleaks and scan every introduced commit	2026-12-18T00:25:14.7597308Z Verified session paths, unrelated IDs, and both Sourcegraph token formats.
+secrets	Verify Gitleaks and scan every introduced commit	2026-12-18T00:25:15.3787361Z ^[[90m12:25AM^[[0m ^[[32mINF^[[0m ^[[1m5 commits scanned.^[[0m
+secrets	Verify Gitleaks and scan every introduced commit	2026-12-18T00:25:15.3788124Z ^[[90m12:25AM^[[0m ^[[32mINF^[[0m ^[[1mscanned ~382614 bytes (382.61 KB) in 392ms^[[0m
+secrets	Verify Gitleaks and scan every introduced commit	2026-12-18T00:25:15.3788868Z ^[[90m12:25AM^[[0m ^[[33mWRN^[[0m ^[[1mleaks found: 6^[[0m
+secrets	Verify Gitleaks and scan every introduced commit	2026-12-18T00:25:15.3827634Z ##[error]Process completed with exit code 1.
+2026-12-18T00:26:26.5712432Z test at test/native-operation-context.test.mjs:9:1
+2026-12-18T00:26:26.5713554Z ✖ per-invocation signing authority isolates stores while repeated identical context shares them (93.511883ms)
+2026-12-18T00:26:26.5714323Z   AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+2026-12-18T00:26:26.5714799Z
+2026-12-18T00:26:26.5715087Z   1 !== 0
+2026-12-18T00:26:26.5715356Z
+2026-12-18T00:26:26.5716052Z       at TestContext.<anonymous> (file:///home/runner/work/router/router/js/test/native-operation-context.test.mjs:13:10)
+2026-12-18T00:26:26.5716754Z       at async Test.run (node:internal/test_runner/test:1409:7)
+2026-12-18T00:27:08.8779505Z 1 tests failed:
+2026-12-18T00:27:08.8780537Z (fail) per-invocation signing authority isolates stores while repeated identical context shares them [19.88ms]

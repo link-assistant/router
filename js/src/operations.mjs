@@ -119,9 +119,9 @@ const find = (records, key, value) => {
   if (!record) throw new NativeRouterError(`Unknown ${key}: ${value}`, { code: 'not-found' });
   return record;
 };
-async function runtimeFor(router) {
+async function runtimeFor(router, secretMode) {
   router.corePromise ??= router.options.core ? Promise.resolve(router.options.core)
-    : import('./core.mjs').then(({ createRouterCore }) => createRouterCore(router.options));
+    : import('./core.mjs').then(({ createRouterCore }) => createRouterCore({...router.options,secretMode}));
   return router.corePromise;
 }
 async function dispatch(router, name, options, invocation) {
@@ -162,10 +162,16 @@ async function dispatch(router, name, options, invocation) {
   const configOverrides = Object.fromEntries(Object.entries(options).filter(([key])=>sharedOptions.has(key)));
   for (const key of Object.keys(configOverrides)) if (!nativeConfigOptions.has(key)) unsupported(`Native configuration does not implement ${key}`);
   if(name==='with'&&!options.global&&!options.undo)requestNativeRunModelPolicy(options.client,options);
-  const baseCore = await runtimeFor(router);let core = baseCore;
-  if (Object.keys(configOverrides).length || invocation.env || invocation.cwd) {
+  // Keep the base runtime independent of invocation-specific credentials.
+  // withConfig applies those overrides before falling back to the user key.
+  const secretMode = name === 'serve' ? 'generate' : /^(tokens|providers|clients)\./.test(name) ? 'read' : undefined;
+  const scopedSecret = invocation.env || Object.hasOwn(configOverrides,'token_secret');
+  const baseCore = await runtimeFor(router,scopedSecret ? undefined : secretMode);
+  let core = baseCore;
+  if (Object.keys(configOverrides).length || invocation.env || invocation.cwd ||
+      (secretMode && !router.options.core && !baseCore.config.token_secret)) {
     if (!baseCore.withConfig) unsupported('Injected runtime cannot apply an operation context');
-    core = (await (await import('./core.mjs')).createOperationContext(baseCore,{configOverrides,env,cwd:invocation.cwd,signal:invocation.signal})).core;
+    core = (await (await import('./core.mjs')).createOperationContext(baseCore,{configOverrides,env,secretMode,cwd:invocation.cwd,signal:invocation.signal})).core;
   }
   if (invocation.signal?.aborted) throw new NativeRouterError('Operation cancelled',{code:'cancelled'});
   if(['configure','with'].includes(name)){localOnly(options,['client','all','undo','global','server','management_server','managed','token','token_stdin','ttl_hours','client_args',...(name==='with'?['non_interactive','interactive','extend_global_config','isolated_config','reset_to_default_configuration','yes','pick_model','model','allowed_models','allow_model_substitution','label','run_ttl_hours','fixed_run_ttl','run_max_requests']:[])]);if(name==='with'&&!options.global&&!options.undo){try{return withContractData(await executeNativeConfigure({name,options,invocation,core,env,fetch:router.options.fetch}));}catch(error){if(Number.isInteger(error?.data?.client_exit_code))error.data=withContractData(error.data);throw error;}}return executeNativeConfigure({name,options,invocation,core,env,fetch:router.options.fetch});}
