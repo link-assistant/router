@@ -426,7 +426,7 @@
         <gson-version>2.15.0</gson-version>
         <commons-lang3-version>3.22.0</commons-lang3-version>
         <commons-beanutils.version>1.11.0</commons-beanutils.version>
-        <plexus-archiver.version>4.16.0</plexus-archiver.version>
+        <plexus-archiver.version>4.16.1</plexus-archiver.version>
         <plexus-utils.version>4.2.0</plexus-utils.version>
         <jackson-databind-nullable-version>0.2.13</jackson-databind-nullable-version>
         <jakarta-annotation-version>3.0.0</jakarta-annotation-version>
