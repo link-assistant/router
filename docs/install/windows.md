@@ -25,7 +25,7 @@ Add `%USERPROFILE%\.cargo\bin` to your user Path if needed. Keep the server runn
 Invoke-RestMethod http://127.0.0.1:8080/api/health
 ```
 
-Expect a successful JSON response. Stop the server with Ctrl+C, restart with `router serve` in the same directory and repeat the check. If the port is busy, choose `router serve --port 8081` and change the test URL accordingly.
+Expect HTTP 200 and the text `ok`. Stop the server with Ctrl+C, restart with `router serve` in the same directory and repeat the check. If the port is busy, choose `router serve --port 8081` and change the test URL accordingly. For that port, set `$env:ROUTER_PORT = "8081"` in terminal 2 before launching the client.
 
 ## Launch Claude Code
 
