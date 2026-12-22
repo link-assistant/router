@@ -83,7 +83,10 @@ class BindingTests(unittest.TestCase):
             self.assertTrue(router.tokens.show(id=token['id'])['data']['revoked'])
             router.providers.add(name='fixture',base_url=upstream.origin,api_key_stdin=True,stdin='fixture-secret\n')
             self.assertEqual(router.providers.show(name='fixture')['data']['name'],'fixture')
-            self.assertEqual(len(router.clients.list()['data']),8)
+            self.assertCountEqual(
+                [row['client'] for row in router.clients.list()['data']],
+                ['agent', 'agy', 'claude', 'codex', 'cursor-agent', 'gemini', 'grok', 'opencode', 'pi', 'qwen'],
+            )
             with self.assertRaises(RouterError) as error: router.providers.add(api_key='secret')
             self.assertEqual(error.exception.code,'secret-argv')
         finally: upstream.close(); home.close()

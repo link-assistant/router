@@ -10,6 +10,7 @@
 /// One assertion over the existing table, so the two cannot drift apart.
 #[test]
 fn the_canonical_name_is_the_real_command() {
+    assert_eq!(super::ClientKind::OpenAiChat as usize, 8);
     for integration in super::CLIENT_INTEGRATIONS {
         let advertised = integration
             .kind

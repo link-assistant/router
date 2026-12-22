@@ -193,9 +193,6 @@ pub enum ClientKind {
     #[value(name = "qwen", alias = "qwen-code")]
     QwenCode,
     Agent,
-    #[value(name = "agy", alias = "antigravity")]
-    Antigravity,
-    Pi,
     /// A server application that speaks plain `OpenAI` Chat Completions over
     /// HTTP (issue #840). It has no CLI to launch, configure or fingerprint, so
     /// it is skipped by every command-line selector (`with`, `setup`, …) and
@@ -204,6 +201,9 @@ pub enum ClientKind {
     /// `client_kind`; its requests are checked by protocol evidence alone.
     #[value(skip)]
     OpenAiChat,
+    #[value(name = "agy", alias = "antigravity")]
+    Antigravity,
+    Pi,
 }
 
 impl ClientKind {
@@ -257,6 +257,8 @@ impl ClientKind {
     pub const fn integration(self) -> &'static ClientIntegration {
         match self {
             Self::OpenAiChat => &OPENAI_CHAT_INTEGRATION,
+            // The public server kind retains discriminant 8 but has no CLI slot.
+            Self::Antigravity | Self::Pi => &CLIENT_INTEGRATIONS[self as usize - 1],
             _ => &CLIENT_INTEGRATIONS[self as usize],
         }
     }
