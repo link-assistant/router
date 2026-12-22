@@ -217,3 +217,28 @@ test('the listener closes on client exit and startup failure', limits, async () 
     await assert.rejects(fetch(catalog));
   }
 });
+
+test('temporary launch uses a healthy local Router before the free-provider fallback', limits, async t => {
+  const {createServer} = await import('node:http');
+  const {once} = await import('node:events');
+  const {mkdtemp,rm} = await import('node:fs/promises');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const {withSelectedNativeClientTarget} = await import('../src/client-configure.mjs');
+  const directory = await mkdtemp(join(tmpdir(),'router-discovery-'));
+  t.after(() => rm(directory,{recursive:true,force:true}));
+  const requests = [];
+  const server = createServer((request,response) => {
+    requests.push(request.url);
+    response.end('ok');
+  });
+  server.listen(0,'127.0.0.1');
+  t.after(() => { server.close(); server.closeAllConnections(); });
+  await once(server,'listening');
+  const port = server.address().port;
+  const target = await withSelectedNativeClientTarget({
+    core:{config:{data_dir:directory}},env:{HOME:directory,ROUTER_PORT:String(port)},retainOnSuccess:false,
+  },value => value,() => assert.fail('provider discovery must not run'));
+  assert.equal(target.server,'http://127.0.0.1:'+port);
+  assert.deepEqual(requests,['/api/health']);
+});
