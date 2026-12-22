@@ -219,13 +219,12 @@ async fn handle(
     let inference = session.request(path, body);
     drop(session);
     match inference {
-        Ok(call) => match call.send().await {
-            Ok(reply) => reply,
-            Err(_) => error(
+        Ok(call) => call.send().await.unwrap_or_else(|_| {
+            error(
                 StatusCode::BAD_GATEWAY,
                 "invalid response from free provider",
-            ),
-        },
+            )
+        }),
         Err(reply) => reply,
     }
 }
@@ -347,16 +346,18 @@ fn stream_response(upstream: reqwest::Response, id: &str, dialect: &Dialect) -> 
                 Some(part) => messages.push(&part?),
                 None => messages.finish(),
             };
-            Ok(match responses.as_mut() {
-                Some(translator) => translator.push(frames.concat().as_bytes()).concat(),
-                None => frames.concat(),
-            })
+            Ok(responses.as_mut().map_or_else(
+                || frames.concat(),
+                |translator| translator.push(frames.concat().as_bytes()).concat(),
+            ))
         });
     (SSE, Body::from_stream(stream)).into_response()
 }
 
 fn rpc(id: &Value, result: Value) -> Value {
-    json!({"jsonrpc":"2.0","id":id,"result":result})
+    let mut reply = json!({"jsonrpc":"2.0","id":id});
+    reply["result"] = result;
+    reply
 }
 
 /// Cursor retains its own account. Only explicit MCP calls reach a free provider.

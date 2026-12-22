@@ -296,7 +296,7 @@ pub struct WithArgs {
     pub run_max_requests: Option<u64>,
     /// Client integration to launch or configure.
     /// Without a selected server, local launches use a disposable Router and free
-    /// providers that may retain code for training. Set ROUTER_FREE_PROVIDERS=0 to disable.
+    /// providers that may retain code for training. Set `ROUTER_FREE_PROVIDERS=0` to disable.
     #[arg(value_enum)]
     pub client: ClientKind,
     /// Arguments forwarded to the client. Use `--` to make the boundary explicit.

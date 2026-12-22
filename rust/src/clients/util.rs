@@ -61,7 +61,7 @@ pub(super) fn read_claude_base_url(path: &Path) -> Result<Option<String>, Client
         .map(str::to_string))
 }
 
-pub(crate) fn command_exists(command: &str) -> bool {
+pub fn command_exists(command: &str) -> bool {
     crate::operation_context::var_os("PATH").is_some_and(|path| {
         std::env::split_paths(&path).any(|directory| {
             let path = directory.join(command);
