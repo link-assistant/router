@@ -279,3 +279,30 @@ test('temporary streams finish in the selected dialect and MCP discovery spends 
     assert.deepEqual(sent,Array(3).fill(['chat/completions','kilo-auto/free']));
   });
 });
+
+test('temporary listener authenticates before bounded Codex request decompression', limits, async () => {
+  const {withTemporaryListener} = await import('../src/local-gateway.mjs');
+  const zlib = await import('node:zlib');
+  const sent = [];
+  const routes = [{id:'kilo-free', owned_by:'kilo', display_name:'kilo-auto/free', async send(path,body) {
+    sent.push([path,body.model]);
+    return new Response(JSON.stringify({choices:[{message:{role:'assistant',content:'Hi'},finish_reason:'stop'}]})).body;
+  }}];
+  await withTemporaryListener({routes, selectedModel:'kilo-free', options:{run_max_requests:1},
+    controller:new AbortController()}, async ({server},{token}) => {
+    const path = '/api/services/codex/v1/responses';
+    const post = (body,key=token,url=path) => fetch(server+url, {
+      method:'POST', headers:{authorization:'Bearer '+key,'content-encoding':'zstd'},body,
+    });
+    assert.equal((await post('invalid','wrong')).status,401);
+    assert.equal((await post('invalid',token,'/api/services/openai/v1/responses')).status,415);
+    if (typeof zlib.zstdDecompressSync !== 'function') {
+      assert.equal((await post('invalid')).status,415);
+      return;
+    }
+    assert.equal((await post('invalid')).status,400);
+    const body = JSON.stringify({model:'kilo-free',input:'hello',store:false});
+    assert.equal((await post(zlib.zstdCompressSync(body))).status,200);
+    assert.deepEqual(sent,[['chat/completions','kilo-auto/free']]);
+  });
+});

@@ -621,3 +621,47 @@ async fn missing_clients_disabled_discovery_and_unknown_models_stop_before_spawn
     let failure = launch(&invocation, client, routes).await.unwrap_err();
     assert!(failure.to_string().contains("unlisted"));
 }
+
+#[tokio::test]
+async fn temporary_codex_requests_use_authenticated_bounded_decoding() {
+    let app = Router::new().route("/chat/completions", post(async || answer()));
+    let (base, upstream) = fixture(app).await;
+    let client = providers::transport().unwrap();
+    let session = Arc::new(
+        gateway::Session::new(
+            &args("codex"),
+            client.clone(),
+            "private".into(),
+            vec![route(base)],
+            "kilo-free".into(),
+        )
+        .unwrap(),
+    );
+    let (url, server) = fixture(gateway::router(Arc::downgrade(&session))).await;
+    let send = |service: &str, key: &str, bytes: Vec<u8>| {
+        client
+            .post(format!("{url}/api/services/{service}/v1/responses"))
+            .bearer_auth(key)
+            .header("content-encoding", "zstd")
+            .body(bytes)
+            .send()
+    };
+    for (service, key, status) in [
+        ("codex", "wrong", StatusCode::UNAUTHORIZED),
+        ("openai", "private", StatusCode::UNSUPPORTED_MEDIA_TYPE),
+        ("codex", "private", StatusCode::BAD_REQUEST),
+    ] {
+        let response = send(service, key, vec![1]).await.unwrap();
+        assert_eq!(response.status(), status);
+    }
+    let body = br#"{"model":"kilo-free","input":"hello","store":false}"#;
+    let encoded = zstd::encode_all(body.as_slice(), 1).unwrap();
+    let response = send("codex", "private", encoded).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let reply: Value = response.json().await.unwrap();
+    assert_eq!(reply["output"][0]["content"][0]["text"], "Hi");
+    for task in [server, upstream] {
+        task.abort();
+        let _ = task.await;
+    }
+}

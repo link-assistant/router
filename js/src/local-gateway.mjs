@@ -4,6 +4,7 @@ import {once} from 'node:events';
 import {pipeline} from 'node:stream/promises';
 import {createHash, randomUUID} from 'node:crypto';
 import {join} from 'node:path';
+import * as zlib from 'node:zlib';
 import {clientCommandExists, clientFailure, clientPaths} from './client-files.mjs';
 import {atomicWrite, readOptional} from './storage.mjs';
 import {withAdvisoryFileLock} from './file-lock.mjs';
@@ -21,7 +22,7 @@ export function automaticSession({options, env}) {
   return true;
 }
 
-async function boundedJSON(stream, limit = 16 << 20) {
+async function boundedJSON(stream, limit = 16 << 20, compressed = false) {
   let size = 0;
   const chunks = [];
   for await (const chunk of stream) {
@@ -29,7 +30,11 @@ async function boundedJSON(stream, limit = 16 << 20) {
     if (size > limit) throw clientFailure('Oversized message');
     chunks.push(chunk);
   }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  const bytes = Buffer.concat(chunks);
+  const json = compressed
+    ? zlib.zstdDecompressSync(bytes,{maxOutputLength:Math.min(limit,bytes.length*200)})
+    : bytes;
+  return JSON.parse(json.toString('utf8'));
 }
 
 async function discover(context, signal) {
@@ -102,7 +107,13 @@ export function localHandler({routes, token, selectedModel, options}) {
     const gemini = /^\/api\/services\/gemini\/v1(?:beta)?\/models\/([^/:]+):(streamGenerateContent|generateContent)$/u.exec(path);
     const protocol = gemini ? 'gemini' : protocolByPath.get(path);
     if (req.method !== 'POST' || !protocol) return json({},404);
-    const body = await boundedJSON(req);
+    const encoding = (headers['content-encoding'] ?? 'identity').toLowerCase();
+    const compressed = encoding === 'zstd' && path === '/api/services/codex/v1/responses'
+      && typeof zlib.zstdDecompressSync === 'function';
+    if (encoding !== 'identity' && !compressed) return json({},415);
+    let body;
+    try { body = await boundedJSON(req,16 << 20,compressed); }
+    catch { return json({},400); }
     const rpc = result => json({jsonrpc:'2.0',id:body.id,result});
     if (protocol === 'mcp') {
       if (body.method === 'initialize') return rpc({protocolVersion:'2025-03-26',capabilities:{tools:{}},serverInfo:{name:'link-assistant-router',version:'1'}});

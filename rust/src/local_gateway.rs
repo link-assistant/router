@@ -4,8 +4,8 @@ use std::sync::Weak;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use axum::body::{Body, Bytes};
-use axum::extract::{DefaultBodyLimit, State};
+use axum::body::Body;
+use axum::extract::State;
 use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 use axum::{Json, Router};
@@ -182,10 +182,7 @@ fn error(status: StatusCode, message: &str) -> Response {
 }
 
 pub(super) fn router(session: Weak<Session>) -> Router {
-    Router::new()
-        .fallback(handle)
-        .layer(DefaultBodyLimit::max(16 << 20))
-        .with_state(session)
+    Router::new().fallback(handle).with_state(session)
 }
 
 async fn handle(
@@ -193,7 +190,7 @@ async fn handle(
     method: Method,
     uri: Uri,
     headers: HeaderMap,
-    bytes: Bytes,
+    encoded: Body,
 ) -> Response {
     let Some(session) = active.upgrade() else {
         return StatusCode::GONE.into_response();
@@ -208,9 +205,20 @@ async fn handle(
     if method != Method::POST {
         return StatusCode::METHOD_NOT_ALLOWED.into_response();
     }
-    let Ok(body) = serde_json::from_slice::<Value>(&bytes) else {
-        return StatusCode::BAD_REQUEST.into_response();
+    // Slow uploads must not keep the client session alive.
+    drop(session);
+    let codex = path == "/api/services/codex/v1/responses";
+    let decoded = crate::encoded_request_body::read_native_json(&headers, encoded, 16 << 20, codex);
+    let body = match decoded.await {
+        Ok(parsed) => parsed.value,
+        Err(response) => return response,
     };
+    let Some(session) = active.upgrade() else {
+        return StatusCode::GONE.into_response();
+    };
+    if !session.accepts(&headers) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
     if path == "/mcp"
         && let Some(reply) = mcp(&body)
     {
