@@ -32,7 +32,7 @@ export async function fetchNativeClientCatalog(client,baseURL,token,{fetch:fetch
   const cancelled=new Promise((_,reject)=>controller.signal.addEventListener('abort',()=>reject(clientFailure('Client catalog operation cancelled')),{once:true}));
   const bounded=promise=>Promise.race([promise,deadline,cancelled]);let reader;
   try {
-    const response=await bounded(Promise.resolve().then(()=>fetcher(url,{headers:{'x-link-assistant-client':info.client,...(info.client==='gemini' ? {'x-goog-api-key':token} : {authorization:`Bearer ${token}`})},redirect:'error',signal:controller.signal})));
+    const response=await bounded(Promise.resolve().then(()=>fetcher(url,{headers:{'x-link-assistant-client':info.client,...(['gemini','agy'].includes(info.client) ? {'x-goog-api-key':token} : {authorization:`Bearer ${token}`})},redirect:'error',signal:controller.signal})));
     if(!response.ok || response.url && new URL(response.url).origin!==new URL(url).origin) throw clientFailure(`Client catalog request failed (${response.status})`);
     const declared=response.headers.get('content-length');if(declared!==null && Number(declared)>maxBytes) throw clientFailure('Client catalog exceeds its byte budget');
     reader=response.body?.getReader();const chunks=[];let total=0;

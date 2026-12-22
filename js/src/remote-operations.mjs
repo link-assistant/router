@@ -113,8 +113,10 @@ export async function sendRemoteManagement(target,call,{fetch = globalThis.fetch
   try {
     if (combined.aborted) await aborted;
     const url = target.managementServer+call.path;
+    const googleCatalog = call.path === '/api/models' && ['gemini','agy'].includes(call.client);
+    const auth = googleCatalog ? {'x-goog-api-key':target.token} : {authorization:`Bearer ${target.token}`};
     const request = {method:call.method,redirect:'error',signal:combined,
-      headers:{accept:'application/json',...(call.client ? {'x-link-assistant-client':call.client} : {}),...(target.token ? {authorization:`Bearer ${target.token}`} : {}),...(call.body !== undefined ? {'content-type':'application/json'} : {})},
+      headers:{accept:'application/json',...(call.client ? {'x-link-assistant-client':call.client} : {}),...(target.token ? auth : {}),...(call.body !== undefined ? {'content-type':'application/json'} : {})},
       ...(call.body !== undefined ? {body:JSON.stringify(call.body)} : {})};
     const response = await within(target.managementCaCert ? trustedFetch(url,request,target.managementCaCert,cwd) : fetch(url,request));
     if (response.url && new URL(response.url).origin !== target.managementServer) throw error('Remote management response changed origin');

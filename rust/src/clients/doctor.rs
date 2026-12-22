@@ -138,13 +138,13 @@ pub fn probe_headers(
     use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderValue};
 
     let mut headers = HeaderMap::new();
-    let credential = if client == ClientKind::GeminiCli {
+    let credential = if matches!(client, ClientKind::GeminiCli | ClientKind::Antigravity) {
         HeaderValue::from_str(token)
     } else {
         HeaderValue::from_str(&format!("Bearer {token}"))
     }
     .map_err(|_| ClientError::message("managed client credential is not a valid HTTP header"))?;
-    if client == ClientKind::GeminiCli {
+    if matches!(client, ClientKind::GeminiCli | ClientKind::Antigravity) {
         headers.insert("x-goog-api-key", credential);
     } else {
         headers.insert(AUTHORIZATION, credential);

@@ -145,3 +145,23 @@ test('all ten local profiles isolate configuration and clean up after the client
     await assert.rejects(stat(directory),{code:'ENOENT'});
   }
 });
+
+test('both catalog paths send Antigravity the Gemini credential and Pi a bearer token', limits, async () => {
+  const {fetchNativeClientCatalog} = await import('../src/client-catalog.mjs');
+  const {sendRemoteManagement} = await import('../src/remote-operations.mjs');
+  for (const client of ['agy','pi']) {
+    const seen = [];
+    const origin = 'https://fixture.invalid';
+    const fetch = async (url,{headers}) => {
+      assert.equal(url,origin+'/api/models');
+      assert.equal(headers['x-link-assistant-client'],client);
+      seen.push([headers['x-goog-api-key'],headers.authorization]);
+      return Response.json({data:[{id:'choice'}]});
+    };
+    await fetchNativeClientCatalog(client,origin,'test',{fetch});
+    await sendRemoteManagement({managementServer:origin,token:'test'},
+      {path:'/api/models',method:'GET',client},{fetch});
+    const expected = client === 'agy' ? ['test',undefined] : [undefined,'Bearer test'];
+    assert.deepEqual(seen,[expected,expected]);
+  }
+});
