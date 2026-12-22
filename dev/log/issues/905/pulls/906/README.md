@@ -67,3 +67,28 @@ availability and real vendor launches unverified. A mock completion cannot
 establish real-world availability or interactive compatibility. The inventory
 distinguishes upstream listings from implemented routes. This work makes no
 translation parity claim.
+
+## First hosted regression run
+
+On December 22, 2026 the first published head was
+`fdd9bd40b34e118196cc8682e6db0360dc29b2be`. The following excerpts use
+line numbers from the individual Actions job downloads, which include setup.
+
+- [Bun](https://github.com/link-assistant/router/actions/runs/51158206223/job/157996713758)
+  lines 546–570 and [Node](https://github.com/link-assistant/router/actions/runs/51158206223/job/157996713743)
+  lines 793–798 reported `10 !== 8` at
+  `js/test/native-operation-fixtures.mjs:145:64`. The fixture counted the old
+  registry. Commit `ae3370abe` checks the ten names. Both runners passed the
+  initial discovery, opt-out, pricing and listener tests (lines 906–909 and
+  568–571 respectively). Lint and TypeScript passed in that workflow.
+- [Another Bun job](https://github.com/link-assistant/router/actions/runs/51158275617/job/157997589179)
+  lines 457–459 reported `killed 1 dangling process` and a 5000 ms timeout in
+  the independent persistence case at `js/test/native-core.test.mjs:100`.
+  It submits 20 concurrent admissions to two disk-backed managers.
+  Each serialized transaction acquires a lock via a helper process.
+  Other runners passed this case on the same head, including the first
+  Bun job above. The logs do not establish which transaction stalled.
+  The deadline and concurrency case remain unchanged.
+
+These failures blocked native verification on that head. All new listener
+tests use in-process loopback fixtures, without sending prompts to providers.
