@@ -92,3 +92,26 @@ line numbers from the individual Actions job downloads, which include setup.
 
 These failures blocked native verification on that head. All new listener
 tests use in-process loopback fixtures, without sending prompts to providers.
+
+## Second hosted regression run
+
+Head `39881fd73a753cf6e84986763b567a1530fdef75` passed the JavaScript
+stages. [Bun](https://github.com/link-assistant/router/actions/runs/51162040106/job/158009697325)
+lines 454, 535 and 871–878 and [Node](https://github.com/link-assistant/router/actions/runs/51162040106/job/158009697138)
+lines 509, 570–577 and 616 include the persistence test, corrected client
+fixture and eight session cases. The separate [real client capture](https://github.com/link-assistant/router/actions/runs/51162040580/job/158014991025)
+passed for Claude Code, Codex, Gemini, Qwen and OpenCode against an offline
+mock. This covers native requests, without proving full interactive sessions.
+
+- [Bindings](https://github.com/link-assistant/router/actions/runs/51162040580/job/158013829986)
+  lines 2201–2206 located a second count of eight in the binary integration
+  suite. The Python binding contained the same assumption. Both now compare
+  the client names.
+- [Semver](https://github.com/link-assistant/router/actions/runs/51162040580/job/158013829964)
+  lines 1661–1669 caught the change to the numeric value of the server-only
+  kind. Keep `OpenAiChat` at 8 and account for its absence from the CLI table.
+- [Formatting](https://github.com/link-assistant/router/actions/runs/51162040354/job/158018612622)
+  reported differences from line 901. [Tests](https://github.com/link-assistant/router/actions/runs/51162040354/job/158019818990)
+  line 1658 and coverage stopped on the deprecated atomic update method.
+  The next patch applies the hosted formatting and uses `try_update` as in
+  the existing WebSocket recorder.
