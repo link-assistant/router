@@ -225,3 +225,12 @@ offline test sources. Commit `83113fa16` incorporates these diffs. The
 and [Bun](https://github.com/link-assistant/router/actions/runs/51199112743/job/158137491218)
 jobs passed the request decoding cases at lines 581 and 882. The follow-up
 Claude changes have no local execution evidence.
+
+[Native tests](https://github.com/link-assistant/router/actions/runs/51199112743/job/158141374046)
+passed the verification selector at line 7312 and request decoding at line
+7375. The [coverage job](https://github.com/link-assistant/router/actions/runs/51199112743/job/158141374059)
+at lines 12464–12508 measured 92,516 of 106,656 lines and required the
+baseline increase from 86.724303 to 86.742424. Record the measured value.
+Additional opt-in vendor cases cover installed Agent, Grok, Antigravity,
+Pi and Cursor. Missing clients must produce visible skips. These additions
+are locally unverified.
