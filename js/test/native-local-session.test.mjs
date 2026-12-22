@@ -165,3 +165,18 @@ test('both catalog paths send Antigravity the Gemini credential and Pi a bearer 
     assert.deepEqual(seen,[expected,expected]);
   }
 });
+
+test('free gateway keys stay on their configured origin and out of client environments', limits, async () => {
+  const {localProviders,freeModel} = await import('../src/local-session.mjs');
+  const {clientProcessEnvironment} = await import('../src/client-process-profile.mjs');
+  const env = {OPENROUTER_API_KEY:'standard', ROUTER_FREE_INFRON_KEY:'separate', ROUTER_FREE_XKIRO_KEY:'   '};
+  const providers = localProviders(env,false);
+  assert.deepEqual(providers.map(p => p.name),['kilo','naga-ac','infron','llm7']);
+  assert.deepEqual(providers.filter(p => p.key),[
+    {name:'infron',base:'https://llm.onerouter.pro/v1',key:'separate'},
+  ]);
+  assert.equal(clientProcessEnvironment(env).ROUTER_FREE_INFRON_KEY,undefined);
+  assert.equal(freeModel('naga-ac','demo:free'),true);
+  assert.equal(freeModel('naga-ac','openrouter/free'),false);
+  assert.equal(freeModel('openrouter','openrouter/free'),true);
+});

@@ -8,7 +8,7 @@ import {clientCommandExists, clientFailure, clientPaths} from './client-files.mj
 import {selectedManagedTarget} from './managed-server.mjs';
 import {atomicWrite, readOptional} from './storage.mjs';
 import {withAdvisoryFileLock} from './file-lock.mjs';
-import {discoverLocalModels} from './local-session.mjs';
+import {discoverLocalModels, localProviders} from './local-session.mjs';
 import {forwardedClientModel} from './client-launch-plan.mjs';
 import {translateRequest, translateResponse, projectModels} from './protocols.mjs';
 import {translateStream} from './streams.mjs';
@@ -37,12 +37,7 @@ async function discover(context, signal) {
   const {options, env, invocation} = context;
   const fetch = context.fetch ?? globalThis.fetch;
   const {configHome,info} = clientPaths(options.client,{env,home:options.home,cwd:invocation.cwd});
-  const providers = [{name:'kilo', base:'https://api.kilo.ai/api/gateway'}];
-  if (env.ROUTER_FREE_OPENROUTER_KEY?.trim()) providers.push({
-    name:'openrouter', base:'https://openrouter.ai/api/v1', key:env.ROUTER_FREE_OPENROUTER_KEY,
-  });
-  providers.push({name:'llm7', base:'https://api.llm7.io/v1'});
-  if (info.client === 'cursor-agent') providers.push({name:'aihorde',base:'https://oai.aihorde.net/v1',key:'0000000000'});
+  const providers = localProviders(env, info.client === 'cursor-agent');
   const routes = [];
   for (const {name, base, key} of providers) {
     const scope = createHash('sha256').update(key ?? '').digest('hex');

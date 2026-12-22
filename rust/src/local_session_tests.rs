@@ -159,7 +159,10 @@ impl ProcessRunner for FakeChild {
         let env = command.get_envs().collect::<std::collections::HashMap<_, _>>();
         let home = Path::new(env[OsStr::new("HOME")].unwrap());
         assert!(home.is_dir());
-        assert!(env.get(OsStr::new("ROUTER_FREE_OPENROUTER_KEY")).copied().flatten().is_none());
+        for (name, _) in crate::operation_context::KEYED_GATEWAYS {
+            let key = format!("ROUTER_FREE_{}_KEY", name.to_ascii_uppercase());
+            assert!(env.get(OsStr::new(&key)).copied().flatten().is_none());
+        }
         let client = command.get_program().to_str().unwrap();
         let argv = command.get_args().collect::<Vec<_>>();
         assert!(!argv.iter().any(|arg| *arg == "--print" || *arg == "exec"));
@@ -196,7 +199,10 @@ async fn every_bare_terminal_launch_has_an_isolated_home_until_child_exit() {
     let child = Arc::new(FakeChild::default());
     let mut context = OperationContext::isolated(home.path());
     context.process_runner = Some(child.clone());
-    context.set_env("ROUTER_FREE_OPENROUTER_KEY", "never-inherit");
+    for (name, _) in crate::operation_context::KEYED_GATEWAYS {
+        let key = format!("ROUTER_FREE_{}_KEY", name.to_ascii_uppercase());
+        context.set_env(key, "never-inherit");
+    }
     assert_eq!(args("antigravity").client, ClientKind::Antigravity);
     for kind in ClientKind::ALL {
         let invocation = args(kind.command());

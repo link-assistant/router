@@ -172,14 +172,32 @@ pub fn command(program: impl AsRef<OsStr>) -> Command {
     command
 }
 
+/// Origins and names for dedicated credentials withheld from vendor clients.
+pub(crate) const KEYED_GATEWAYS: &[(&str, &str)] = &[
+    ("openrouter", "https://openrouter.ai/api/v1"),
+    ("anyapi", "https://api.anyapi.ai/v1"),
+    ("bazaarlink", "https://bazaarlink.ai/api/v1"),
+    ("gizmo", "https://api.gizmoplatforms.com/api/v1"),
+    ("infron", "https://llm.onerouter.pro/v1"),
+    ("kenari", "https://kenari.id/v1"),
+    ("lucidity", "https://composite.lucidity.sh/v1"),
+    ("meldport", "https://api.meldport.com/v1"),
+    ("routeway", "https://api.routeway.ai/v1"),
+    ("tokenharbor", "https://tokenharbor.ai/v1"),
+    ("unorouter", "https://api.unorouter.com/v1"),
+    ("xkiro", "https://api.xkiro.com/v1"),
+];
+
 /// Build a vendor-client command without Router administrative authority.
 ///
 /// Callers install only their freshly prepared client credential afterwards.
 /// The scoped operation environment itself remains unchanged for cleanup.
 pub fn client_command(program: impl AsRef<OsStr>) -> Command {
     let mut command = command(program);
+    for (name, _) in KEYED_GATEWAYS {
+        command.env_remove(format!("ROUTER_FREE_{}_KEY", name.to_ascii_uppercase()));
+    }
     command
-        .env_remove("ROUTER_FREE_OPENROUTER_KEY")
         .env_remove("LINK_ASSISTANT_ROUTER_TOKEN")
         .env_remove("LINK_ASSISTANT_TOKEN")
         .env_remove("TOKEN_SECRET");

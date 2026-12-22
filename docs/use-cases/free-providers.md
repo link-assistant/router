@@ -18,9 +18,18 @@ candidate fails, the launcher reports an error. It never silently buys tokens.
 | Provider | Session ID | Discovery policy |
 | --- | --- | --- |
 | [Kilo Gateway](https://github.com/cheaper-inference/OmniRoute/blob/860e774e9a954d732fac05124ed30257ebf5a9ab/open-sse/config/providers/registry/kilo-gateway/index.ts) | `kilo-free` | Anonymous. Prefer listed `kilo-auto/free`, then `openrouter/free`, then a listed `:free` route. Reject explicit nonzero prices. |
+| [Naga](https://github.com/cheaper-inference/OmniRoute/blob/860e774e9a954d732fac05124ed30257ebf5a9ab/open-sse/config/providers/registry/naga-ac/index.ts) | `naga-ac-free` | Optional authentication. Use anonymous access for listed `:free` models only. |
 | [OpenRouter](https://openrouter.ai/openrouter/free) | `openrouter-free` | Only with a dedicated `ROUTER_FREE_OPENROUTER_KEY`. Accept the free router or a free suffix, subject to the same price check. |
 | [LLM7](https://github.com/mnfst/awesome-free-llm-apis/blob/6e244868c39cc2b2bad6006959caa4f32472a2fc/README.md) | `llm7-free` | Conflicting accounts of anonymous availability. Require the current list to price both input and output explicitly at zero. |
 | [AI Horde](https://github.com/tashfeenahmed/freellmapi/blob/88b1b3744dad085f68b519da785e9ad5f83a09cb/server/src/providers/aihorde.ts) | `aihorde-free` | Anonymous sentinel, queued text only. Offered for Cursor's `ask_router` MCP tool. Volunteers may see the prompt. No agent tool calling. |
+
+For a gateway marked **dedicated key** in the comparison below, set
+`ROUTER_FREE_<NAME>_KEY` using its uppercase name, e.g.
+`ROUTER_FREE_ANYAPI_KEY` for `anyapi-free`. Use a separate key with billing
+disabled. Each goes only to its own fixed origin. Router checks these gateways
+automatically when configured and accepts only listed `:free` models or the
+specific OpenRouter alias above. A paid price disqualifies a model even if
+its name suggests otherwise.
 
 All entries are candidates. A provider must return a usable OpenAI-style
 `GET /models` list first. No list, no generation. Router probes **one** listed
@@ -81,7 +90,7 @@ Other different names can describe the same service.
 | aisense | — | — | — | — | — |
 | — | alibaba (one-time-initial) | — | — | — | — |
 | — | alibaba-cn (one-time-initial) | — | — | — | — |
-| anyapi | anyapi (recurring-uncapped) | — | — | — | — |
+| anyapi | anyapi (recurring-uncapped) | — | — | — | dedicated key |
 | — | api-airforce (discontinued) | — | — | — | — |
 | apify | — | — | — | — | — |
 | apinex | — | — | — | — | — |
@@ -91,7 +100,7 @@ Other different names can describe the same service.
 | bai | — | — | — | — | — |
 | — | baichuan (discontinued) | — | — | — | — |
 | — | baidu (discontinued) | — | — | — | — |
-| bazaarlink | bazaarlink (discontinued, recurring-daily) | — | — | — | — |
+| bazaarlink | bazaarlink (discontinued, recurring-daily) | — | — | — | dedicated key |
 | beatapi | — | — | — | — | — |
 | — | bee-heossi (recurring-monthly) | — | — | — | — |
 | — | bigmodel (recurring-uncapped) | — | — | — | — |
@@ -139,7 +148,7 @@ Other different names can describe the same service.
 | — | gemini (recurring-uncapped) | — | — | — | — |
 | — | gigachat (recurring-monthly) | — | — | — | — |
 | — | gitlawb (recurring-daily) | — | — | — | — |
-| gizmo | gizmo (recurring-uncapped) | — | — | — | — |
+| gizmo | gizmo (recurring-uncapped) | — | — | — | dedicated key |
 | — | — | — | Glhf.chat (permanent) | — | — |
 | — | — | — | — | glhf.chat (Free Beta) | — |
 | — | glm (discontinued) | — | — | — | — |
@@ -162,14 +171,14 @@ Other different names can describe the same service.
 | — | iflytek (discontinued, recurring-uncapped) | — | — | — | — |
 | inferbase | inferbase (recurring-daily) | — | — | — | — |
 | — | inference-net (discontinued) | — | — | — | — |
-| — | infron (recurring-uncapped) | — | — | — | — |
+| — | infron (recurring-uncapped) | — | — | — | dedicated key |
 | — | — | Inpherio | — | — | — |
 | iteracompute | — | — | — | — | — |
 | jamai | — | — | — | — | — |
 | — | jamaibase (recurring-monthly) | — | — | — | — |
 | kado | — | — | — | — | — |
 | keenable | — | — | — | — | — |
-| kenari | kenari (recurring-daily) | — | — | — | — |
+| kenari | kenari (recurring-daily) | — | — | — | dedicated key |
 | kilo | kilo-gateway (discontinued, recurring-uncapped), kilocode (recurring-uncapped) | Kilo Code | Kilo Code (permanent) | — | anonymous |
 | kiosapi | kiosapi (recurring-daily) | — | — | — | — |
 | — | kiro (recurring-monthly) | — | — | — | — |
@@ -180,10 +189,10 @@ Other different names can describe the same service.
 | llmtr | — | — | — | — | — |
 | logfare | — | — | — | — | — |
 | longcat | longcat (discontinued) | — | — | — | — |
-| lucidity | lucidity (recurring-daily, recurring-uncapped) | — | — | — | — |
+| lucidity | lucidity (recurring-daily, recurring-uncapped) | — | — | — | dedicated key |
 | meganova | — | — | — | — | — |
 | — | meganova-ai (recurring-daily) | — | — | — | — |
-| meldport | meldport (recurring-monthly) | — | — | — | — |
+| meldport | meldport (recurring-monthly) | — | — | — | dedicated key |
 | — | merkium (recurring-uncapped) | — | — | — | — |
 | — | miapi (recurring-monthly) | — | — | — | — |
 | mistral | mistral (discontinued) | — | — | — | — |
@@ -197,7 +206,7 @@ Other different names can describe the same service.
 | — | muse-spark-web (keyless) | — | — | — | — |
 | nabh | — | — | — | — | — |
 | — | nabh-cloud (recurring-daily) | — | — | — | — |
-| — | naga-ac (recurring-daily) | — | — | — | — |
+| — | naga-ac (recurring-daily) | — | — | — | anonymous |
 | nara | nara (discontinued, recurring-daily) | — | — | — | — |
 | navy | navy (recurring-daily) | — | — | — | — |
 | — | nebius (discontinued) | — | — | — | — |
@@ -238,7 +247,7 @@ Other different names can describe the same service.
 | rime | — | — | — | — | — |
 | roboflow | — | — | — | — | — |
 | router9 | — | — | — | — | — |
-| routeway | routeway (discontinued, recurring-daily) | — | — | — | — |
+| routeway | routeway (discontinued, recurring-daily) | — | — | — | dedicated key |
 | — | — | Runcrate | — | — | — |
 | sail | — | — | — | — | — |
 | sambanova | sambanova (discontinued, recurring-daily) | — | — | — | — |
@@ -262,12 +271,12 @@ Other different names can describe the same service.
 | tanod | — | — | — | — | — |
 | tavily | — | — | — | — | — |
 | tinyfish | — | — | — | — | — |
-| — | tokenharbor (recurring-uncapped) | — | — | — | — |
+| — | tokenharbor (recurring-uncapped) | — | — | — | dedicated key |
 | tokenreply | — | — | — | — | — |
 | typecast | — | — | — | — | — |
 | typhoon | typhoon (recurring-uncapped) | — | — | — | — |
 | — | uncloseai (discontinued) | — | — | — | — |
-| unorouter | — | — | — | — | — |
+| unorouter | — | — | — | — | dedicated key |
 | — | — | Vaaya | — | — | — |
 | varosity | — | — | — | — | — |
 | — | vertex (discontinued, one-time-initial) | — | — | — | — |
@@ -275,7 +284,7 @@ Other different names can describe the same service.
 | volcengine | — | — | — | — | — |
 | waterfall | — | — | — | — | — |
 | xfyun | — | — | — | — | — |
-| xkiro | xkiro (discontinued, recurring-daily) | — | — | — | — |
+| xkiro | xkiro (discontinued, recurring-daily) | — | — | — | dedicated key |
 | — | zai (recurring-uncapped) | — | — | — | — |
 | — | — | Z AI (Zhipu AI) | Z AI (Zhipu AI) (permanent) | — | — |
 | zhipu | — | — | — | — | — |

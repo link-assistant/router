@@ -37,19 +37,29 @@ pub(super) fn enabled() -> bool {
 }
 
 fn providers(text_only: bool) -> Vec<Provider> {
-    let mut list = vec![Provider {
-        name: "kilo",
-        base: "https://api.kilo.ai/api/gateway".into(),
-        key: None,
-    }];
-    if let Ok(key) = crate::operation_context::var("ROUTER_FREE_OPENROUTER_KEY")
-        && !key.trim().is_empty()
-    {
-        list.push(Provider {
-            name: "openrouter",
-            base: "https://openrouter.ai/api/v1".into(),
-            key: Some(key),
-        });
+    let mut list = vec![
+        Provider {
+            name: "kilo",
+            base: "https://api.kilo.ai/api/gateway".into(),
+            key: None,
+        },
+        Provider {
+            name: "naga-ac",
+            base: "https://api.naga.ac/v1".into(),
+            key: None,
+        },
+    ];
+    for &(name, base) in crate::operation_context::KEYED_GATEWAYS {
+        let variable = format!("ROUTER_FREE_{}_KEY", name.to_ascii_uppercase());
+        if let Ok(key) = crate::operation_context::var(variable)
+            && !key.trim().is_empty()
+        {
+            list.push(Provider {
+                name,
+                base: base.into(),
+                key: Some(key.trim().to_owned()),
+            });
+        }
     }
     list.push(Provider {
         name: "llm7",
@@ -109,7 +119,7 @@ impl Provider {
             && !id.contains("..")
             && (matches!(self.name, "llm7" | "aihorde")
                 || id.ends_with(":free")
-                || id == "openrouter/free"
+                || (matches!(self.name, "openrouter" | "kilo") && id == "openrouter/free")
                 || (self.name == "kilo" && id == "kilo-auto/free"))
     }
 

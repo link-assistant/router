@@ -78,6 +78,6 @@ export async function withClientProcessProfile(context,operation){
 
 import {normalizeManagedOrigin} from './managed-server.mjs';
 
-export function clientProcessEnvironment(env){const result={...env};delete result.ROUTER_FREE_OPENROUTER_KEY;delete result.LINK_ASSISTANT_ROUTER_TOKEN;delete result.LINK_ASSISTANT_TOKEN;delete result.TOKEN_SECRET;return result;}
+export function clientProcessEnvironment(env){const result={...env};for(const key of Object.keys(result))if(/^ROUTER_FREE_.*_KEY$/iu.test(key))delete result[key];delete result.LINK_ASSISTANT_ROUTER_TOKEN;delete result.LINK_ASSISTANT_TOKEN;delete result.TOKEN_SECRET;return result;}
 
 import {withClaudeProcessSession} from './claude-process-session.mjs';
