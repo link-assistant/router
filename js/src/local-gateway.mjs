@@ -162,6 +162,10 @@ export async function withLocalSession(context, run) {
     if (allowed.some(id => !routes.some(r => r.id === id))) throw clientFailure('Unavailable temporary model');
     routes = routes.filter(row => allowed.includes(row.id));
   }
+  return withTemporaryListener({routes,selectedModel,options,controller},run);
+}
+
+export async function withTemporaryListener({routes,selectedModel,options,controller},run) {
   const token = 'la_sk_'+randomUUID().replaceAll('-','');
   const handler = localHandler({routes,token,selectedModel,options});
   const server = createServer((req,res) => handler(req,res).catch(() => {

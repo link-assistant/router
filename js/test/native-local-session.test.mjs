@@ -180,3 +180,25 @@ test('free gateway keys stay on their configured origin and out of client enviro
   assert.equal(freeModel('naga-ac','openrouter/free'),false);
   assert.equal(freeModel('openrouter','openrouter/free'),true);
 });
+
+test('the listener closes on client exit and startup failure', limits, async () => {
+  const {withTemporaryListener} = await import('../src/local-gateway.mjs');
+  for (const fail of [false,true]) {
+    const controller = new AbortController();
+    const routes = [{id:'kilo-free',owned_by:'kilo',display_name:'kilo-auto/free'}];
+    let catalog;
+    const run = withTemporaryListener({routes,selectedModel:routes[0].id,options:{},controller},
+      async ({server},{token}) => {
+        catalog = server+'/api/models';
+        const response = await fetch(catalog,{headers:{authorization:'Bearer '+token,connection:'close'}});
+        assert.equal(response.status,200);
+        assert.equal((await response.json()).data[0].id,'kilo-free');
+        if (fail) throw new Error('client spawn failed');
+        return 17;
+      });
+    if (fail) await assert.rejects(run,/client spawn failed/u);
+    else assert.equal(await run,17);
+    assert.ok(controller.signal.aborted);
+    await assert.rejects(fetch(catalog));
+  }
+});

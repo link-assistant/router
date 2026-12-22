@@ -152,7 +152,10 @@ async fn session_authenticates_all_dialects_and_rejects_unprobed_models() {
 }
 
 #[derive(Default)]
-struct FakeChild(Mutex<Vec<std::path::PathBuf>>);
+struct FakeChild {
+    homes: Mutex<Vec<std::path::PathBuf>>,
+    endpoint: Mutex<Option<std::net::SocketAddr>>,
+}
 
 impl ProcessRunner for FakeChild {
     fn output(&self, command: &mut Command, _: Duration) -> std::io::Result<std::process::Output> {
@@ -168,7 +171,27 @@ impl ProcessRunner for FakeChild {
         assert!(!argv.iter().any(|arg| *arg == "--print" || *arg == "exec"));
         match client {
             "cursor-agent" => assert!(home.join(".cursor/mcp.json").is_file()),
-            "pi" => assert!(home.join(".pi/agent/models.json").is_file()),
+            "pi" => {
+                use std::io::{Read as _, Write as _};
+
+                let source = fs::read(home.join(".pi/agent/models.json"))?;
+                let config: Value = serde_json::from_slice(&source).unwrap();
+                let base = config["providers"]["link-assistant"]["baseUrl"].as_str().unwrap();
+                let url = reqwest::Url::parse(base).unwrap();
+                let address = url.socket_addrs(|| None).unwrap()[0];
+                assert!(address.ip().is_loopback());
+                let token = env[OsStr::new("LINK_ASSISTANT_TOKEN")].unwrap().to_str().unwrap();
+                let timeout = Duration::from_secs(5);
+                let mut stream = std::net::TcpStream::connect_timeout(&address, timeout)?;
+                stream.set_read_timeout(Some(timeout))?;
+                stream.set_write_timeout(Some(timeout))?;
+                write!(stream, "GET /api/models HTTP/1.1\r\nHost: {address}\r\nAuthorization: Bearer {token}\r\nConnection: close\r\n\r\n")?;
+                let mut response = String::new();
+                stream.take(16384).read_to_string(&mut response)?;
+                assert!(response.starts_with("HTTP/1.1 200"));
+                assert!(response.contains("kilo-free"));
+                *self.endpoint.lock().unwrap() = Some(address);
+            }
             "agy" => assert!(argv.contains(&OsStr::new("--settings"))),
             "agent" => assert!(argv.contains(&OsStr::new("--interactive"))),
             "codex" => assert!(home.join(".codex/config.toml").is_file()),
@@ -184,7 +207,7 @@ impl ProcessRunner for FakeChild {
             }
             _ => panic!("unexpected program {client}"),
         }
-        self.0.lock().unwrap().push(home.to_owned());
+        self.homes.lock().unwrap().push(home.to_owned());
         Ok(std::process::Output {
             status: std::process::ExitStatus::default(),
             stdout: Vec::new(),
@@ -209,7 +232,11 @@ async fn every_bare_terminal_launch_has_an_isolated_home_until_child_exit() {
         let routes = vec![route("http://127.0.0.1:1".into())];
         let result = context.scope_async(launch(&invocation, providers::transport().unwrap(), routes)).await;
         assert_eq!(result.unwrap(), ExitCode::SUCCESS, "{kind}");
-        let directory = child.0.lock().unwrap().pop().unwrap();
+        let directory = child.homes.lock().unwrap().pop().unwrap();
         assert!(!directory.exists(), "{kind}");
+        if kind == ClientKind::Pi {
+            let address = child.endpoint.lock().unwrap().take().unwrap();
+            assert!(std::net::TcpStream::connect_timeout(&address, Duration::from_secs(1)).is_err());
+        }
     }
 }
