@@ -1,0 +1,6 @@
+2026-12-18 c5377bf08 Create and reuse a private signing key for manual servers and authenticate local launches
+2026-12-03 05e304367 feat(clients): add the openai-chat server-application client kind
+2026-11-15 001eb23d2 Apply the rustfmt layout reported by CI to drafted Rust sources
+2026-10-28 d03b6f857 Draft native bridge CA trust and validated HTTP upgrades
+2026-10-28 5862a935d Draft matching native client command environment boundary
+2026-10-19 cfb62019d refactor: establish js ts and rust source trees

@@ -23,7 +23,7 @@ router serve
 
 ```sh
 curl -fsS http://127.0.0.1:8080/api/health
-router with claude
+router with --local claude
 ```
 
 Keep the server running. Save the first admin token privately. Router creates

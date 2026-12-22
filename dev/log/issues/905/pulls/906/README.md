@@ -1,0 +1,69 @@
+# Why a bare client launch could immediately return to the shell
+
+[Issue #905](https://github.com/link-assistant/router/issues/905) ·
+[PR #906](https://github.com/link-assistant/router/pull/906)
+
+## Timeline and limits of the evidence
+
+- The [history extract](history.txt) shows the December 18 local credential
+  change. It supplied a way to authenticate to a running Router. Starting a
+  session with no server or upstream credentials remained a separate problem.
+- On December 22, 2026 at 19:41:42 UTC the reporter supplied a [terminal
+  transcript](issues-905.json) from Router 1.33.0. Two Claude commands returned
+  to the prompt, Clap rejected `agy` and listed eight client names, then Qwen,
+  Gemini, Cursor and Agent returned to the prompt. The last command reported
+  the version. There are no per-command times, exit codes, machine logs,
+  screenshots, installed vendor versions or saved configuration in the report.
+- The [draft PR](pr.json) opened at 19:45:23 UTC. The adjacent issue comment,
+  sub-issue, PR conversation, inline comment and review JSON files capture the
+  initial empty collections. No separate crash log or workflow run was linked.
+  No installation or Docker failure on the reporter's computer can be proved
+  from those records.
+- Registry review identified one missing upstream integration. The
+  [Agent Commander report](agent-commander-99.json) includes reproduction,
+  a direct Pi workaround and proposed registry changes.
+
+## Reproduction and fault boundaries
+
+In a terminal with no selected server and no working Docker service, invoke
+`router with claude`, `router with qwen`, `router with gemini`, `router with agent`
+and `router with cursor-agent` on 1.33.0. Record the status immediately after
+each command. Compare `router with --verbose claude` and `with-router --verbose qwen`.
+Try `router with agy` and `router with pi`. Repeat with Codex, Grok and OpenCode
+to cover the other three accepted names.
+
+The two launch binaries share `rust/src/with_command.rs`. Before spawning a
+client, the previous path could reject an unsupported client (Cursor), reject
+an incompatible Claude version, discover a deployment, acquire managed Docker,
+authenticate and check the catalog. Any failure there ended the launch.
+The Claude log interceptor and quiet process diagnostic path could consume
+the error before the terminal saw it. This explains silent **reporting**.
+The transcript alone cannot identify which preflight failed on each invocation.
+The CLI enum independently explains the deterministic parser rejection.
+An empty configuration also had no built-in source of tested inference routes.
+
+For the next occurrence, capture the failing command, exit code and redacted
+`--verbose` output. Correlate Claude's launch ID in
+`$DATA_DIR/launcher/launcher.log` with `$DATA_DIR/logs/operational.log`.
+Look for provider availability/cache status, the loopback endpoint, client
+startup and exit. Never attach credentials, raw configuration or user prompts.
+The fix keeps ordinary startup diagnostics in the log and exposes redacted
+terminal failures. A privacy notice precedes free discovery.
+
+## Requirements, design and verification map
+
+| Request | Implementation and evidence to collect |
+| --- | --- |
+| Restore interactive launches across the registry | Retain vendor argv, use an interactive Agent launch and disposable homes. `rust/src/local_session_tests.rs` exercises all ten entries with an injected runner. Check actual vendor TUIs and terminal restoration separately. |
+| Temporary configuration and Router lifetime | Follow [formal-ai client integrations](https://github.com/link-assistant/formal-ai/blob/f59a3198c10300ad25e8589bae98c527ebca0f01/data/seed/client-integrations.lino). Own the listener in the launch future, bind only loopback, require a fresh token and drop the home and listener at child exit. Keep explicit server, managed, local and permanent choices. Verify cleanup on success and failure. |
+| Cursor | The native Connect API has no Router adapter. Use formal-ai's HTTP MCP approach with a disposable Cursor configuration. Native login remains necessary. The mock gateway checks tool requests. |
+| Add Antigravity and Pi, inspect and report upstream gaps | [Hive Mind](https://github.com/link-assistant/hive-mind/blob/20981b9bf5e44527d869702c2ffbe7c98fdb94f6/src/lib/tools/antigravity.mjs) supplies the Gemini settings pattern. [Agent Commander](https://github.com/link-assistant/agent-commander/blob/39451b3010facb9d924f9caafe809b5d8d2ab236/js/src/tools/index.mjs) already registers agy. Use [Pi custom model configuration](https://github.com/badlogic/pi-mono/blob/9df9d5dfa92bc2dfec393969a0f74efcf26d4213/packages/coding-agent/docs/models.md) directly. Pi registry support was requested in [Agent Commander #99](https://github.com/link-assistant/agent-commander/issues/99). |
+| Find and compare free sources, use eligible local defaults, avoid wasting tokens | [Five-project inventory and exclusions](../../../../../../docs/use-cases/free-providers.md). Require a list and a minimal successful completion. Existing Router protocol adapters translate requests. Account-only offers need credentials and some can bill after a grant. No common guaranteed free ping was found. |
+| Cache both outcomes for seven days, never use free discovery in Actions | The JavaScript and native tests cover synthetic provider results, expiration and CI guards. Native cases also exercise concurrent launches and failed listings. Hosted tests must never send a real probe. |
+| Confirm routing and useful errors | `js/test/native-local-session.test.mjs`, `rust/src/local_session_tests.rs` and `rust/src/logging.rs` cover authentication, selected models, request budgets, protocol conversion and diagnostic selection. |
+
+Source-draft status at publication: local tests, compilation, live model
+availability and real vendor launches unverified. A mock completion cannot
+establish real-world availability or interactive compatibility. The inventory
+distinguishes upstream listings from implemented routes. This work makes no
+translation parity claim.

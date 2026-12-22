@@ -1,5 +1,7 @@
 # Complete requirement draft for issues #759 and #772
 
+Issue [#905](../../dev/log/issues/905/pulls/906/README.md) tracks unverified disposable sessions, provider discovery and launcher regressions separately.
+
 Issue [#893](../../dev/log/issues/893/pulls/894/README.md) tracks the separate manual installation draft, tests and remaining verification. All runtime changes remain unverified locally.
 
 Use the [70-item source-draft checklist](issue-759-draft-checklist.md) for

@@ -1,9 +1,12 @@
-# CLI: Cursor CLI (`cursor-agent`) — not implemented
+# Cursor CLI (`cursor-agent`)
 
-**Status: not implemented.** No router version routes Cursor CLI natively, and
-`with cursor-agent` fails before launch. This is a statement about what exists, not a
-prediction: the adapter below is scoped and buildable, it has simply not been
-built, and a contributor is welcome to take it (issue #207).
+With no selected server, `router with cursor-agent` creates a disposable
+`.cursor/mcp.json` for the [temporary Router](with-router.md). Sign in to
+Cursor for native chat. Invoke `ask_router` explicitly to send text to a
+[free provider](free-providers.md). The disposable profile may require a new
+login and MCP approval each time. Router cannot replace the Cursor model
+backend. Selecting a regular Router still gives the native adapter limitation
+tracked in issue #207.
 
 An advanced, opt-in TLS-proxy route is described under
 [If you want to try it anyway](#if-you-want-to-try-it-anyway). It is unverified
@@ -150,10 +153,8 @@ it does not translate it, so the router still has no matching route.
 
 ## Wrapper argument boundary
 
-Cursor is rejected before launch regardless of argument placement. For
-supported clients, router wrapper flags may appear before or after the client;
-an explicit `--` forwards every later token verbatim. See
-[with-router.md](with-router.md#arguments-interaction-and-models).
+Place wrapper options before `cursor-agent`. Arguments after the client name
+belong to Cursor. See [the launch guide](with-router.md#arguments-interaction-and-models).
 
 ## What to do instead
 
