@@ -219,7 +219,10 @@ fn full_capture_runs_the_disposable_client_cases_serially() {
         let mut commands = Vec::new();
         verify_with(area, directory.path(), filter, |args| {
             commands.push(args.join(" "));
-            (true, "test result: ok. 1 passed; 0 failed; 0 ignored\n".into())
+            (
+                true,
+                "test result: ok. 1 passed; 0 failed; 0 ignored\n".into(),
+            )
         });
         assert!(commands.iter().all(|c| c.ends_with("--test-threads=1")));
         if filter.is_some() {

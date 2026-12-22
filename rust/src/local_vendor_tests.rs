@@ -48,7 +48,8 @@ fn context(home: &Path) -> OperationContext {
         }
     }
     context.working_directory = home.join("workspace");
-    git.args(["init", "--quiet"]).arg(&context.working_directory);
+    git.args(["init", "--quiet"])
+        .arg(&context.working_directory);
     let output = crate::bounded_process::output(&mut git, Duration::from_secs(10)).unwrap();
     assert!(output.status.success());
     context
@@ -61,7 +62,10 @@ fn enabled(name: &str) -> bool {
     }
     if !crate::clients::command_exists(name) {
         let variable = format!("ROUTER_REAL_CLIENT_{}_VERSION", name.to_ascii_uppercase());
-        assert!(tiers::protected(&variable).is_none(), "missing pinned {name}");
+        assert!(
+            tiers::protected(&variable).is_none(),
+            "missing pinned {name}"
+        );
         tiers::unavailable(tier, &tiers::current_test(), &format!("{name} missing"));
         return false;
     }
@@ -78,14 +82,16 @@ async fn exchange(name: &str) {
     let observed = received.clone();
     let app = Router::new().route(
         "/chat/completions",
-        post(move |headers: HeaderMap, Json(body): Json<Value>| async move {
-            assert_eq!(body["model"], "kilo-auto/free");
-            assert!(!headers.contains_key("authorization"));
-            if body["messages"].to_string().contains(PROMPT) {
-                observed.store(true, Ordering::Relaxed);
-            }
-            completion(body["stream"] == true)
-        }),
+        post(
+            move |headers: HeaderMap, Json(body): Json<Value>| async move {
+                assert_eq!(body["model"], "kilo-auto/free");
+                assert!(!headers.contains_key("authorization"));
+                if body["messages"].to_string().contains(PROMPT) {
+                    observed.store(true, Ordering::Relaxed);
+                }
+                completion(body["stream"] == true)
+            },
+        ),
     );
     let (base, task) = fixture(app).await;
     let mut invocation = args(name);
