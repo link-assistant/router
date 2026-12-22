@@ -164,3 +164,23 @@ Follow-up source review also extends the Agent interactive flag to selected
 servers, adds OrcaRouter's provider-specific aliases and checks the time
 under each cache lock to avoid spending another token after contention.
 These additions remain locally unverified.
+
+### Fifth hosted run
+
+On `c5906e74ac64b14db1a45d9137b3538c114b9ed5` the [native suite](https://github.com/link-assistant/router/actions/runs/51180124368/job/158080358236)
+passed. The [coverage log](https://github.com/link-assistant/router/actions/runs/51180124368/job/158080358205)
+records all nine session tests at lines 6820–6831 and 92,488 of 106,646
+lines covered at lines 12436–12447. The job required committing the new
+86.724303% baseline (lines 12472–12479). [Lint](https://github.com/link-assistant/router/actions/runs/51180124368/job/158078396364)
+line 901 and both Nix jobs requested the same line wrap for the Agent
+assertion at `rust/src/client_launch_tests.rs:589`. Apply that diff and
+retain the expanded test coverage.
+
+[Node](https://github.com/link-assistant/router/actions/runs/51180124486/job/158072310103)
+and [Bun](https://github.com/link-assistant/router/actions/runs/51180124486/job/158072310551)
+both exercised local discovery precedence and the ten session cases.
+The [security](https://github.com/link-assistant/router/actions/runs/51180123793)
+and [fuzz](https://github.com/link-assistant/router/actions/runs/51180124157)
+workflows passed. Source review also identified an inherited Cursor data
+directory that could bypass the disposable home. Remove that override and
+exercise both Cursor directory variables. Local execution remains unverified.
