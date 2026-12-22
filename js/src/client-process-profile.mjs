@@ -21,6 +21,7 @@ async function prepare(context,directory,extendsUser){
   for(const name of ['CURSOR_CONFIG_DIR','GROK_HOME','GOOGLE_API_KEY','GOOGLE_GENAI_USE_VERTEXAI','GOOGLE_GENAI_USE_GCA','OPENCODE_CONFIG_CONTENT','OPENROUTER_API_KEY','CLAUDE_CODE_USE_BEDROCK','CLAUDE_CODE_USE_VERTEX','CLAUDE_CODE_USE_FOUNDRY','CLAUDE_CODE_OAUTH_TOKEN'])delete environment[name];
  }
  if(context.local&&info.client==='cursor-agent'){
+  delete environment.CURSOR_DATA_DIR;
   await atomicWrite(join(directory,'.cursor/mcp.json'),JSON.stringify({mcpServers:{'link-assistant':{type:'http',url:origin+'/mcp',headers:{Authorization:'Bearer '+token}}}}));
   notes.push('Cursor uses its native login. Use ask_router for temporary Router inference.');
  }else if(context.local&&info.client==='grok'){

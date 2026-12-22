@@ -288,7 +288,12 @@ impl ProcessRunner for FakeChild {
         let argv = command.get_args().collect::<Vec<_>>();
         assert!(!argv.iter().any(|arg| *arg == "--print" || *arg == "exec"));
         match client {
-            "cursor-agent" => assert!(home.join(".cursor/mcp.json").is_file()),
+            "cursor-agent" => {
+                assert!(home.join(".cursor/mcp.json").is_file());
+                for name in ["CURSOR_CONFIG_DIR", "CURSOR_DATA_DIR"] {
+                    assert!(env.get(OsStr::new(name)).copied().flatten().is_none());
+                }
+            }
             "pi" => {
                 use std::io::{Read as _, Write as _};
 
@@ -351,6 +356,8 @@ async fn every_bare_terminal_launch_has_an_isolated_home_until_child_exit() {
     let child = Arc::new(FakeChild::default());
     let mut context = OperationContext::isolated(home.path());
     context.process_runner = Some(child.clone());
+    context.set_env("CURSOR_CONFIG_DIR", "personal-config");
+    context.set_env("CURSOR_DATA_DIR", "personal-data");
     for (name, _) in crate::operation_context::KEYED_GATEWAYS {
         let key = format!("ROUTER_FREE_{}_KEY", name.to_ascii_uppercase());
         context.set_env(key, "never-inherit");

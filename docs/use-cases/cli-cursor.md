@@ -12,10 +12,10 @@ An advanced, opt-in TLS-proxy route is described under
 [If you want to try it anyway](#if-you-want-to-try-it-anyway). It is unverified
 and carries a real security cost, which that section states in full.
 
-## One-line capability check
+## Check the selected-server limitation
 
 ```bash
-router with cursor-agent "hi"
+router with --local cursor-agent "hi"
 ```
 
 This exits nonzero before launching Cursor and explains the missing Connect-RPC

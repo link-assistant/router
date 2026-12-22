@@ -126,6 +126,7 @@ fn prepare(request: &Preparation<'_>, model: &str) -> Result<TemporaryClient, An
         .env("XDG_STATE_HOME", root.join(".local/state"))
         .env("XDG_CACHE_HOME", root.join(".cache"))
         .env_remove("CURSOR_CONFIG_DIR")
+        .env_remove("CURSOR_DATA_DIR")
         .env_remove("GROK_HOME")
         .env_remove("OPENROUTER_API_KEY")
         .env_remove("GOOGLE_GENAI_USE_VERTEXAI")

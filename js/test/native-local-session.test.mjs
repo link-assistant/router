@@ -93,7 +93,8 @@ test('all ten local profiles isolate configuration and clean up after the client
   const {withClientProcessProfile} = await import('../src/client-process-profile.mjs');
   const {readFile,stat} = await import('node:fs/promises');
   const {join} = await import('node:path');
-  const env = {HOME:process.cwd(),ROUTER_FREE_OPENROUTER_KEY:'private',GOOGLE_API_KEY:'other'};
+  const env = {HOME:process.cwd(),ROUTER_FREE_OPENROUTER_KEY:'private',GOOGLE_API_KEY:'other',
+    CURSOR_CONFIG_DIR:'personal-config',CURSOR_DATA_DIR:'personal-data'};
   const origin = 'http://127.0.0.1:8123';
   const token = 'la_sk_fixture';
   const selectedModel = 'kilo-free';
@@ -123,6 +124,8 @@ test('all ten local profiles isolate configuration and clean up after the client
           assert.equal((await document(config)).providers['link-assistant'].models[0].id,selectedModel);
           break;
         case 'cursor-agent':
+          assert.equal(profile.env.CURSOR_CONFIG_DIR,undefined);
+          assert.equal(profile.env.CURSOR_DATA_DIR,undefined);
           assert.equal((await document(join(home,'.cursor/mcp.json'))).mcpServers['link-assistant'].url,origin+'/mcp');
           break;
         case 'gemini':
