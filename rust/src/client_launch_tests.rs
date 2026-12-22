@@ -579,3 +579,15 @@ fn source_draft_model_prefixes_and_flag_only_prompt_modes_remain_native() {
         assert!(launch.note.is_some());
     }
 }
+
+#[test]
+fn bare_agent_opens_the_tui_and_preserves_exact_arguments() {
+    let launch = plan(&args(ClientKind::Agent, &[]), Some("choice"), true);
+    assert!(!launch.one_shot);
+    assert_eq!(
+        rendered(&launch),
+        ["--model", "link-assistant/choice", "--interactive"]
+    );
+    assert!(argv(ClientKind::Agent, &["--"]).is_empty());
+    assert_eq!(argv(ClientKind::Agent, &["--interactive"]), ["--interactive"]);
+}

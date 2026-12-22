@@ -228,8 +228,9 @@ Resolution is deterministic:
 1. `--server` and `--token` / `--token-stdin`;
 2. `LINK_ASSISTANT_ROUTER_URL` (or `ROUTER_URL`) and
    `LINK_ASSISTANT_ROUTER_TOKEN` (or `LINK_ASSISTANT_TOKEN`);
-3. `router server use` configuration;
-4. for a bare local launch, a disposable [free session](free-providers.md).
+3. `router server use` configuration
+4. an existing managed instance or a healthy local Router
+5. for a bare local launch, a disposable [free session](free-providers.md).
 
 Use `--local` for a running local Router or `--managed` for Docker. When
 automatic free sessions are disabled the existing discovery and managed

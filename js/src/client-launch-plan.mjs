@@ -21,6 +21,7 @@ export function planNativeClientLaunch(client,options={},resolvedModel=null,atta
  if(commandMode&&hasMode){const first=forwarded.shift();if(first!==undefined)result.push(first);}else if(commandMode&&oneShot&&rule.mode)result.push(rule.mode);
  if(resolvedModel!==null&&rule.modelFlag&&!forwarded.some(word=>word==='-m'||word==='--model'||word.startsWith('--model='))){result.push(rule.modelFlag,['opencode','agent'].includes(info.client)&&!resolvedModel.includes('/')?'link-assistant/'+resolvedModel:resolvedModel);}
  if(!commandMode&&oneShot&&!hasMode){if(rule.modeTakesValue&&!prompt)note=rules.noPromptNote;else if(rule.mode)result.push(rule.mode);}
+ if(info.client==='agent'&&!native&&!oneShot&&!forwarded.length)result.push('--interactive');
  result.push(...forwarded);return {arguments:result,one_shot:oneShot,note};
 }
 export function preflightNativeClientLaunch(client,options={}){

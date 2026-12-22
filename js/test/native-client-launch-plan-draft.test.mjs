@@ -34,3 +34,11 @@ test('model requirements and bounded Unicode argv are detached input data withou
  for(const client of ['opencode','qwen','agent'])assert.equal(nativeClientRequiresModel(client),true);for(const client of ['claude','codex','gemini','grok','cursor-agent'])assert.equal(nativeClientRequiresModel(client),false);
  const args=['$(must-remain-literal)','🦀'],result=planNativeClientLaunch('claude',{client_args:args},null,true);args[0]='changed';assert.deepEqual(result.arguments,['--print','$(must-remain-literal)','🦀']);for(const args of [['bad\0arg'],Array(10001).fill('x'),['x'.repeat(2097153)]])assert.throws(()=>planNativeClientLaunch('claude',{client_args:args}),/bounded/);
 });
+
+test('bare Agent starts its TUI on any Router and preserves exact argv',limits,()=>{
+ const plan=planNativeClientLaunch('agent',{},'choice',true);
+ assert.deepEqual(plan.arguments,['--model','link-assistant/choice','--interactive']);
+ assert.equal(plan.one_shot,false);
+ assert.deepEqual(planNativeClientLaunch('agent',{client_args:['--']},null,true).arguments,[]);
+ assert.deepEqual(planNativeClientLaunch('agent',{client_args:['--interactive']},null,true).arguments,['--interactive']);
+});

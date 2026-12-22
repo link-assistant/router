@@ -427,6 +427,9 @@ pub fn plan(
             result.push(mode.into());
         }
     }
+    if args.client == ClientKind::Agent && !non_interactive && args.client_args.is_empty() {
+        result.push("--interactive".into());
+    }
     result.extend(forwarded);
     Launch {
         arguments: result,

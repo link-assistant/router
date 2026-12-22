@@ -242,9 +242,6 @@ async fn launch(
         Some(&model),
         crate::client_launch::attached_to_a_terminal(),
     );
-    if args.client_args.is_empty() && !plan.one_shot && args.client == ClientKind::Agent {
-        plan.arguments.push("--interactive".into());
-    }
     if args.client == ClientKind::Cursor {
         crate::operation_output::write_passthrough(
             true,
