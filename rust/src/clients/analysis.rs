@@ -331,7 +331,9 @@ fn marker_valid(
         ClientKind::Cursor
         | ClientKind::GeminiCli
         | ClientKind::GrokCli
-        | ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => Ok(true),
+        | ClientKind::Antigravity
+        | ClientKind::Pi
+        | ClientKind::OpenAiChat => Ok(true),
     };
     if matches!(valid, Ok(true)) {
         true
@@ -468,7 +470,9 @@ fn critical_conflicts(
         ClientKind::Cursor
         | ClientKind::GeminiCli
         | ClientKind::GrokCli
-        | ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => {}
+        | ClientKind::Antigravity
+        | ClientKind::Pi
+        | ClientKind::OpenAiChat => {}
     }
 }
 

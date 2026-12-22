@@ -188,7 +188,9 @@ const fn native_commands(client: ClientKind) -> &'static [&'static crate::transl
         ],
         ClientKind::GrokCli => &["git", "mcp"],
         ClientKind::Agent => &["auth"],
-        ClientKind::Cursor | ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => &[],
+        ClientKind::Cursor | ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => {
+            &[]
+        }
     }
 }
 

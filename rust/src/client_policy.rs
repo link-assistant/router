@@ -223,7 +223,11 @@ impl SubscriptionEntitlementPolicy {
                 .ok_or_else(|| format!("unknown subscription provider in override '{value}'"))?;
             if matches!(
                 client,
-                ClientKind::Agent | ClientKind::Cursor | ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat
+                ClientKind::Agent
+                    | ClientKind::Cursor
+                    | ClientKind::Antigravity
+                    | ClientKind::Pi
+                    | ClientKind::OpenAiChat
             ) {
                 return Err(format!(
                     "{client} has no fixture-tested subscription adapter and cannot be overridden"
@@ -381,7 +385,9 @@ pub const fn protocol_matches_client(client: ClientKind, protocol: ClientProtoco
                 | ClientKind::Pi
                 | ClientKind::OpenAiChat
         ),
-        ClientProtocol::GeminiNative => matches!(client, ClientKind::GeminiCli | ClientKind::Antigravity),
+        ClientProtocol::GeminiNative => {
+            matches!(client, ClientKind::GeminiCli | ClientKind::Antigravity)
+        }
     }
 }
 
@@ -435,7 +441,11 @@ fn doctor_request_evidence(
         ClientKind::QwenCode | ClientKind::Opencode | ClientKind::GrokCli | ClientKind::Agent => {
             protocol == ClientProtocol::OpenAIChat && path.ends_with("/v1/chat/completions")
         }
-        ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => false,
+        ClientKind::Cursor
+        | ClientKind::GeminiCli
+        | ClientKind::Antigravity
+        | ClientKind::Pi
+        | ClientKind::OpenAiChat => false,
     }
 }
 
@@ -547,7 +557,9 @@ fn credential_carrier_matches(client: ClientKind, headers: &HeaderMap) -> bool {
         ClientKind::ClaudeCode => {
             header_present(headers, "authorization") || header_present(headers, "x-api-key")
         }
-        ClientKind::GeminiCli | ClientKind::Antigravity => header_present(headers, "x-goog-api-key"),
+        ClientKind::GeminiCli | ClientKind::Antigravity => {
+            header_present(headers, "x-goog-api-key")
+        }
         _ => header_present(headers, "authorization"),
     }
 }

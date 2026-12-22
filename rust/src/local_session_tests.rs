@@ -17,8 +17,9 @@ fn args(name: &str) -> WithArgs {
         .into_iter()
         .map(OsString::from)
         .collect();
-    let cli = crate::cli::Cli::try_parse_from(crate::cli::protect_client_arguments(invocation, true))
-        .expect("client accepted");
+    let cli =
+        crate::cli::Cli::try_parse_from(crate::cli::protect_client_arguments(invocation, true))
+            .expect("client accepted");
     let Some(crate::cli::Command::With(args)) = cli.command else {
         panic!("with expected");
     };
@@ -34,7 +35,11 @@ async fn fixture(app: Router) -> (String, tokio::task::JoinHandle<()>) {
 
 fn route(base: String) -> Route {
     Route {
-        provider: Provider { name: "kilo", base, key: None },
+        provider: Provider {
+            name: "kilo",
+            base,
+            key: None,
+        },
         model: "kilo-auto/free".into(),
         id: "kilo-free".into(),
     }
@@ -53,32 +58,70 @@ async fn discovery_serializes_parallel_launches_and_caches_negative_results() {
     let calls = Arc::new(Mutex::new(Vec::new()));
     let recorded = calls.clone();
     let app = Router::new()
-        .route("/models", get(|| async { Json(json!({"data":[
-            {"id":"paid"},{"id":"kilo-auto/free"}
-        ]})) }))
+        .route(
+            "/models",
+            get(|| async {
+                Json(json!({"data":[
+                    {"id":"paid"},{"id":"kilo-auto/free"}
+                ]}))
+            }),
+        )
         .route("/empty/models", get(|| async { Json(json!({})) }))
-        .route("/chat/completions", post(move |Json(body): Json<Value>| async move {
-            recorded.lock().unwrap().push(body);
-            answer()
-        }));
+        .route(
+            "/chat/completions",
+            post(move |Json(body): Json<Value>| async move {
+                recorded.lock().unwrap().push(body);
+                answer()
+            }),
+        );
     let (base, task) = fixture(app).await;
     let home = tempfile::tempdir().unwrap();
     let root = home.path();
     let client = providers::transport().unwrap();
     let provider = route(base.clone()).provider;
-    let (a, b) = tokio::join!(provider.cached(root, &client, 10), provider.cached(root, &client, 10));
+    let (a, b) = tokio::join!(
+        provider.cached(root, &client, 10),
+        provider.cached(root, &client, 10)
+    );
     assert_eq!(a.unwrap().as_deref(), Some("kilo-auto/free"));
     assert_eq!(b.unwrap().as_deref(), Some("kilo-auto/free"));
     let week = 7 * 86_400;
-    assert!(provider.cached(root, &client, 9 + week).await.unwrap().is_some());
-    assert_eq!(*calls.lock().unwrap(), [json!({
-        "model":"kilo-auto/free","messages":[{"role":"user","content":"hi"}],
-        "max_tokens":1,"stream":false
-    })]);
+    assert!(
+        provider
+            .cached(root, &client, 9 + week)
+            .await
+            .unwrap()
+            .is_some()
+    );
+    assert_eq!(
+        *calls.lock().unwrap(),
+        [json!({
+            "model":"kilo-auto/free","messages":[{"role":"user","content":"hi"}],
+            "max_tokens":1,"stream":false
+        })]
+    );
     let empty = route(format!("{base}/empty")).provider;
-    assert!(empty.cached(root, &client, 10 + week).await.unwrap().is_none());
-    assert!(provider.cached(root, &client, 11 + week).await.unwrap().is_none());
-    assert!(provider.cached(root, &client, 10 + 2 * week).await.unwrap().is_some());
+    assert!(
+        empty
+            .cached(root, &client, 10 + week)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        provider
+            .cached(root, &client, 11 + week)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        provider
+            .cached(root, &client, 10 + 2 * week)
+            .await
+            .unwrap()
+            .is_some()
+    );
     assert_eq!(calls.lock().unwrap().len(), 2);
     task.abort();
     let _ = task.await;
@@ -86,7 +129,11 @@ async fn discovery_serializes_parallel_launches_and_caches_negative_results() {
 
 #[test]
 fn github_actions_and_opt_out_never_load_cached_or_network_routes() {
-    for (name, value) in [("GITHUB_ACTIONS", "true"), ("CI", "1"), ("ROUTER_FREE_PROVIDERS", "0")] {
+    for (name, value) in [
+        ("GITHUB_ACTIONS", "true"),
+        ("CI", "1"),
+        ("ROUTER_FREE_PROVIDERS", "0"),
+    ] {
         let home = tempfile::tempdir().unwrap();
         let mut context = OperationContext::isolated(home.path());
         context.set_env(name, value);
@@ -97,55 +144,112 @@ fn github_actions_and_opt_out_never_load_cached_or_network_routes() {
 
 #[tokio::test]
 async fn session_authenticates_all_dialects_and_rejects_unprobed_models() {
-    let app = Router::new().route("/chat/completions", post(
-        |headers: axum::http::HeaderMap, Json(body): Json<Value>| async move {
-            assert_eq!(body["model"], "kilo-auto/free");
-            assert!(body.get("models").is_none());
-            assert!(headers.get("authorization").is_none());
-            assert!(headers.get("x-api-key").is_none());
-            answer()
-        }
-    ));
+    let app = Router::new().route(
+        "/chat/completions",
+        post(
+            |headers: axum::http::HeaderMap, Json(body): Json<Value>| async move {
+                assert_eq!(body["model"], "kilo-auto/free");
+                assert!(body.get("models").is_none());
+                assert!(headers.get("authorization").is_none());
+                assert!(headers.get("x-api-key").is_none());
+                answer()
+            },
+        ),
+    );
     let (base, upstream) = fixture(app).await;
     let client = providers::transport().unwrap();
     let mut launch = args("pi");
     launch.run_max_requests = Some(5);
-    let session = Arc::new(gateway::Session::new(
-        &launch, client.clone(), "private".into(), vec![route(base)], "kilo-free".into(),
-    ).unwrap());
+    let session = Arc::new(
+        gateway::Session::new(
+            &launch,
+            client.clone(),
+            "private".into(),
+            vec![route(base)],
+            "kilo-free".into(),
+        )
+        .unwrap(),
+    );
     let (url, server) = fixture(gateway::router(Arc::downgrade(&session))).await;
     let catalog = format!("{url}/api/models");
-    assert_eq!(client.get(&catalog).send().await.unwrap().status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        client.get(&catalog).send().await.unwrap().status(),
+        StatusCode::UNAUTHORIZED
+    );
     let chat = format!("{url}/api/services/openai/v1/chat/completions");
-    let send = |model| client.post(&chat).bearer_auth("private").json(&json!({
-        "model":model, "messages":[{"role":"user","content":"hello"}]
-    })).send();
+    let send = |model| {
+        client
+            .post(&chat)
+            .bearer_auth("private")
+            .json(&json!({
+                "model":model, "messages":[{"role":"user","content":"hello"}]
+            }))
+            .send()
+    };
     assert_eq!(send("paid").await.unwrap().status(), StatusCode::FORBIDDEN);
     let messages = json!([{"role":"user","content":"hello"}]);
     for (path, body, pointer) in [
-        ("/api/services/openai/v1/chat/completions", json!({
-            "model":"kilo-free","models":["paid"],"messages":messages
-        }), "/choices/0/message/content"),
-        ("/api/services/anthropic/v1/messages", json!({
-            "model":"kilo-free","max_tokens":20,"messages":messages
-        }), "/content/0/text"),
-        ("/api/services/codex/v1/responses", json!({
-            "model":"kilo-free","input":"hello","store":false
-        }), "/output/0/content/0/text"),
-        ("/api/services/gemini/v1beta/models/kilo-free:generateContent", json!({
-            "contents":[{"role":"user","parts":[{"text":"hello"}]}]
-        }), "/candidates/0/content/parts/0/text"),
-        ("/mcp", json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
-            "params":{"name":"ask_router","arguments":{"prompt":"hello"}}
-        }), "/result/content/0/text"),
+        (
+            "/api/services/openai/v1/chat/completions",
+            json!({
+                "model":"kilo-free","models":["paid"],"messages":messages
+            }),
+            "/choices/0/message/content",
+        ),
+        (
+            "/api/services/anthropic/v1/messages",
+            json!({
+                "model":"kilo-free","max_tokens":20,"messages":messages
+            }),
+            "/content/0/text",
+        ),
+        (
+            "/api/services/codex/v1/responses",
+            json!({
+                "model":"kilo-free","input":"hello","store":false
+            }),
+            "/output/0/content/0/text",
+        ),
+        (
+            "/api/services/gemini/v1beta/models/kilo-free:generateContent",
+            json!({
+                "contents":[{"role":"user","parts":[{"text":"hello"}]}]
+            }),
+            "/candidates/0/content/parts/0/text",
+        ),
+        (
+            "/mcp",
+            json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                "params":{"name":"ask_router","arguments":{"prompt":"hello"}}
+            }),
+            "/result/content/0/text",
+        ),
     ] {
-        let reply: Value = client.post(format!("{url}{path}")).header("x-api-key", "private")
-            .json(&body).send().await.unwrap().json().await.unwrap();
-        assert_eq!(reply.pointer(pointer).and_then(Value::as_str), Some("Hi"), "{path}: {reply}");
+        let reply: Value = client
+            .post(format!("{url}{path}"))
+            .header("x-api-key", "private")
+            .json(&body)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(
+            reply.pointer(pointer).and_then(Value::as_str),
+            Some("Hi"),
+            "{path}: {reply}"
+        );
     }
-    assert_eq!(send("kilo-free").await.unwrap().status(), StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(
+        send("kilo-free").await.unwrap().status(),
+        StatusCode::TOO_MANY_REQUESTS
+    );
     drop(session);
-    assert_eq!(client.get(catalog).send().await.unwrap().status(), StatusCode::GONE);
+    assert_eq!(
+        client.get(catalog).send().await.unwrap().status(),
+        StatusCode::GONE
+    );
     server.abort();
     upstream.abort();
     let _ = tokio::join!(server, upstream);
@@ -159,7 +263,9 @@ struct FakeChild {
 
 impl ProcessRunner for FakeChild {
     fn output(&self, command: &mut Command, _: Duration) -> std::io::Result<std::process::Output> {
-        let env = command.get_envs().collect::<std::collections::HashMap<_, _>>();
+        let env = command
+            .get_envs()
+            .collect::<std::collections::HashMap<_, _>>();
         let home = Path::new(env[OsStr::new("HOME")].unwrap());
         assert!(home.is_dir());
         for (name, _) in crate::operation_context::KEYED_GATEWAYS {
@@ -176,16 +282,24 @@ impl ProcessRunner for FakeChild {
 
                 let source = fs::read(home.join(".pi/agent/models.json"))?;
                 let config: Value = serde_json::from_slice(&source).unwrap();
-                let base = config["providers"]["link-assistant"]["baseUrl"].as_str().unwrap();
+                let base = config["providers"]["link-assistant"]["baseUrl"]
+                    .as_str()
+                    .unwrap();
                 let url = reqwest::Url::parse(base).unwrap();
                 let address = url.socket_addrs(|| None).unwrap()[0];
                 assert!(address.ip().is_loopback());
-                let token = env[OsStr::new("LINK_ASSISTANT_TOKEN")].unwrap().to_str().unwrap();
+                let token = env[OsStr::new("LINK_ASSISTANT_TOKEN")]
+                    .unwrap()
+                    .to_str()
+                    .unwrap();
                 let timeout = Duration::from_secs(5);
                 let mut stream = std::net::TcpStream::connect_timeout(&address, timeout)?;
                 stream.set_read_timeout(Some(timeout))?;
                 stream.set_write_timeout(Some(timeout))?;
-                write!(stream, "GET /api/models HTTP/1.1\r\nHost: {address}\r\nAuthorization: Bearer {token}\r\nConnection: close\r\n\r\n")?;
+                write!(
+                    stream,
+                    "GET /api/models HTTP/1.1\r\nHost: {address}\r\nAuthorization: Bearer {token}\r\nConnection: close\r\n\r\n"
+                )?;
                 let mut response = String::new();
                 stream.take(16384).read_to_string(&mut response)?;
                 assert!(response.starts_with("HTTP/1.1 200"));
@@ -200,7 +314,10 @@ impl ProcessRunner for FakeChild {
             "qwen" => assert!(home.join(".qwen/settings.json").is_file()),
             "opencode" => assert!(home.join(".config/opencode/opencode.json").is_file()),
             "claude" => {
-                assert_eq!(env[OsStr::new("ANTHROPIC_MODEL")], Some(OsStr::new("kilo-free")));
+                assert_eq!(
+                    env[OsStr::new("ANTHROPIC_MODEL")],
+                    Some(OsStr::new("kilo-free"))
+                );
                 let settings: Value = serde_json::from_str(argv[1].to_str().unwrap()).unwrap();
                 assert_eq!(settings["modelPicker"]["options"][0]["model"], "kilo-free");
                 assert_eq!(settings["modelPicker"]["replaceBuiltInOptions"], true);
@@ -230,13 +347,17 @@ async fn every_bare_terminal_launch_has_an_isolated_home_until_child_exit() {
     for kind in ClientKind::ALL {
         let invocation = args(kind.command());
         let routes = vec![route("http://127.0.0.1:1".into())];
-        let result = context.scope_async(launch(&invocation, providers::transport().unwrap(), routes)).await;
+        let result = context
+            .scope_async(launch(&invocation, providers::transport().unwrap(), routes))
+            .await;
         assert_eq!(result.unwrap(), ExitCode::SUCCESS, "{kind}");
         let directory = child.homes.lock().unwrap().pop().unwrap();
         assert!(!directory.exists(), "{kind}");
         if kind == ClientKind::Pi {
             let address = child.endpoint.lock().unwrap().take().unwrap();
-            assert!(std::net::TcpStream::connect_timeout(&address, Duration::from_secs(1)).is_err());
+            assert!(
+                std::net::TcpStream::connect_timeout(&address, Duration::from_secs(1)).is_err()
+            );
         }
     }
 }

@@ -115,7 +115,9 @@ impl Provider {
     fn eligible(&self, id: &str) -> bool {
         id.len() <= 200
             && id.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
-            && id.bytes().all(|c| c.is_ascii_alphanumeric() || b"_.:/-".contains(&c))
+            && id
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"_.:/-".contains(&c))
             && !id.contains("..")
             && (matches!(self.name, "llm7" | "aihorde")
                 || id.ends_with(":free")
@@ -124,17 +126,20 @@ impl Provider {
     }
 
     fn free_price(&self, row: &Value) -> bool {
-        row["isFree"] != false && ["prompt", "completion"].iter().all(|field| {
-            let price = &row["pricing"][*field];
-            if price.is_null() {
-                return self.name != "llm7";
-            }
-            price.as_f64() == Some(0.0) || price.as_str().is_some_and(|text| {
-                text == "0" || text.strip_prefix("0.").is_some_and(|digits| {
-                    !digits.is_empty() && digits.bytes().all(|c| c == b'0')
-                })
+        row["isFree"] != false
+            && ["prompt", "completion"].iter().all(|field| {
+                let price = &row["pricing"][*field];
+                if price.is_null() {
+                    return self.name != "llm7";
+                }
+                price.as_f64() == Some(0.0)
+                    || price.as_str().is_some_and(|text| {
+                        text == "0"
+                            || text.strip_prefix("0.").is_some_and(|digits| {
+                                !digits.is_empty() && digits.bytes().all(|c| c == b'0')
+                            })
+                    })
             })
-        })
     }
 
     async fn probe(&self, client: &Client) -> Result<String, AnyError> {
@@ -174,9 +179,13 @@ impl Provider {
         let message = &reply["choices"][0]["message"];
         if !reply["error"].is_null()
             || message["role"] != "assistant"
-            || !["content", "reasoning", "reasoning_content"].iter().any(|key| {
-                message[*key].as_str().is_some_and(|text| !text.trim().is_empty())
-            })
+            || !["content", "reasoning", "reasoning_content"]
+                .iter()
+                .any(|key| {
+                    message[*key]
+                        .as_str()
+                        .is_some_and(|text| !text.trim().is_empty())
+                })
         {
             return Err("empty or invalid chat completion".into());
         }
@@ -226,7 +235,10 @@ impl Provider {
                 Ok(Some(id))
             }
             Err(error) => {
-                crate::logging::event(format_args!("free_provider={} unavailable: {error}", self.name));
+                crate::logging::event(format_args!(
+                    "free_provider={} unavailable: {error}",
+                    self.name
+                ));
                 Ok(None)
             }
         }
@@ -237,8 +249,8 @@ pub(super) async fn discover(client: &Client, text_only: bool) -> Result<Vec<Rou
     if !enabled() {
         return Ok(Vec::new());
     }
-    let root = crate::env_paths::router_client_config_root()?
-        .join("link-assistant-router/free-providers");
+    let root =
+        crate::env_paths::router_client_config_root()?.join("link-assistant-router/free-providers");
     fs::create_dir_all(&root)?;
     super::super::set_directory_owner_only(&root)?;
     let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
@@ -247,7 +259,11 @@ pub(super) async fn discover(client: &Client, text_only: bool) -> Result<Vec<Rou
         if let Some(model) = provider.cached(&root, client, now).await? {
             // Stable, slash-free client selectors also fit Gemini model paths.
             let id = format!("{}-free", provider.name);
-            routes.push(Route { provider, model, id });
+            routes.push(Route {
+                provider,
+                model,
+                id,
+            });
         }
     }
     Ok(routes)

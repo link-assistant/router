@@ -220,7 +220,10 @@ pub async fn run(
         Err(error) => {
             // An unwritable destination must never allow an unlogged launch.
             // Structured callers still receive an inspectable error result.
-            if verbose || io::stderr().is_terminal() || crate::operation_context::current().is_some() {
+            if verbose
+                || io::stderr().is_terminal()
+                || crate::operation_context::current().is_some()
+            {
                 eprintln!(
                     "error: could not open launcher log {}: {error}",
                     directory.display()

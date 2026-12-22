@@ -67,7 +67,9 @@ pub(crate) fn command_exists(command: &str) -> bool {
             let path = directory.join(command);
             path.is_file()
                 || (cfg!(windows)
-                    && ["exe", "cmd", "bat"].iter().any(|ext| path.with_extension(ext).is_file()))
+                    && ["exe", "cmd", "bat"]
+                        .iter()
+                        .any(|ext| path.with_extension(ext).is_file()))
         })
     })
 }

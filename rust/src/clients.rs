@@ -494,7 +494,9 @@ impl ClientManager {
             ClientKind::Cursor
             | ClientKind::GeminiCli
             | ClientKind::GrokCli
-            | ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => None,
+            | ClientKind::Antigravity
+            | ClientKind::Pi
+            | ClientKind::OpenAiChat => None,
         }
     }
 
@@ -527,7 +529,10 @@ impl ClientManager {
                         .flatten()
                 }))
             }
-            ClientKind::Cursor | ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => Ok(None),
+            ClientKind::Cursor
+            | ClientKind::Antigravity
+            | ClientKind::Pi
+            | ClientKind::OpenAiChat => Ok(None),
         };
         let (base_url, unreadable) = match read {
             Ok(base_url) => (base_url, None),
@@ -630,7 +635,11 @@ impl ClientManager {
             }
             ClientKind::QwenCode => self.setup_qwen(&endpoint, models),
             ClientKind::GrokCli => Ok(unchanged(self.config_path(client))),
-            ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => unreachable!(),
+            ClientKind::Cursor
+            | ClientKind::GeminiCli
+            | ClientKind::Antigravity
+            | ClientKind::Pi
+            | ClientKind::OpenAiChat => unreachable!(),
         }
     }
 
@@ -643,7 +652,9 @@ impl ClientManager {
             ClientKind::GrokCli
             | ClientKind::Cursor
             | ClientKind::GeminiCli
-            | ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => Ok(unchanged(self.config_path(client))),
+            | ClientKind::Antigravity
+            | ClientKind::Pi
+            | ClientKind::OpenAiChat => Ok(unchanged(self.config_path(client))),
         }?;
         let environment = self.environment_path(client);
         if environment.exists() {

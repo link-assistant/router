@@ -77,7 +77,10 @@ pub(crate) fn apply_with_manager_and_codex_backend(
     models: &[RouterModel],
     codex_backend_base_url: Option<&str>,
 ) -> Result<PathBuf, AnyError> {
-    if matches!(client, ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::Antigravity | ClientKind::Pi) {
+    if matches!(
+        client,
+        ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::Antigravity | ClientKind::Pi
+    ) {
         return Err(client
             .setup_limitation()
             .unwrap_or("client cannot be configured globally")
