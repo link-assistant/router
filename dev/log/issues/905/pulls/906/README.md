@@ -115,3 +115,10 @@ mock. This covers native requests, without proving full interactive sessions.
   line 1658 and coverage stopped on the deprecated atomic update method.
   The next patch applies the hosted formatting and uses `try_update` as in
   the existing WebSocket recorder.
+- [JavaScript CodeQL](https://github.com/link-assistant/router/actions/runs/51162040106/job/158013687038)
+  lines 30798–30800 reported the existing token fingerprint and JWT signature
+  checks. The new client names changed the two whole-file checksums. The
+  [credential fingerprint](https://github.com/link-assistant/router/blob/39881fd73a753cf6e84986763b567a1530fdef75/js/src/emergency-auth.mjs#L12)
+  and [JWT verification](https://github.com/link-assistant/router/blob/39881fd73a753cf6e84986763b567a1530fdef75/js/src/tokens.mjs#L121)
+  lines are unchanged. Only the two source hashes and evidence URLs in the
+  existing review records change.
