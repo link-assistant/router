@@ -162,6 +162,9 @@ async fn session_authenticates_all_dialects_and_rejects_unprobed_models() {
             |headers: axum::http::HeaderMap, Json(body): Json<Value>| async move {
                 assert_eq!(body["model"], "kilo-auto/free");
                 assert!(body.get("models").is_none());
+                assert!(body.get("metadata").is_none());
+                assert!(body.get("safety_identifier").is_none());
+                assert!(!body.to_string().contains("private-device"));
                 assert!(headers.get("authorization").is_none());
                 assert!(headers.get("x-api-key").is_none());
                 answer()
@@ -211,7 +214,9 @@ async fn session_authenticates_all_dialects_and_rejects_unprobed_models() {
         (
             "/api/services/anthropic/v1/messages",
             json!({
-                "model":"kilo-free","max_tokens":20,"messages":messages
+                "model":"kilo-free","max_tokens":20,"messages":messages,
+                "system":[{"type":"text","text":"Test","cache_control":{"type":"ephemeral"}}],
+                "metadata":{"user_id":"private-device".repeat(10)}
             }),
             "/content/0/text",
         ),

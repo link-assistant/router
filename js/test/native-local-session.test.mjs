@@ -250,6 +250,9 @@ test('temporary streams finish in the selected dialect and MCP discovery spends 
   const {withTemporaryListener} = await import('../src/local-gateway.mjs');
   const sent = [];
   const routes = [{id:'kilo-free', owned_by:'kilo', display_name:'kilo-auto/free', async send(path,body) {
+    assert.equal(body.metadata,undefined);
+    assert.equal(body.safety_identifier,undefined);
+    assert.ok(!JSON.stringify(body).includes('private-device'));
     sent.push([path,body.model]);
     const data = {object:'chat.completion.chunk', choices:[{index:0,delta:{content:'Hi'},finish_reason:'stop'}]};
     return new Response('data: '+JSON.stringify(data)+'\n\ndata: [DONE]\n\n').body;
@@ -268,7 +271,10 @@ test('temporary streams finish in the selected dialect and MCP discovery spends 
     const messages = [{role:'user',content:'hello'}];
     for (const [path,body,end] of [
       ['openai/v1/chat/completions',{messages},'[DONE]'],
-      ['anthropic/v1/messages',{messages,max_tokens:10},'message_stop'],
+      ['anthropic/v1/messages',{
+        messages,max_tokens:10,metadata:{user_id:'private-device'.repeat(10)},
+        system:[{type:'text',text:'Test',cache_control:{type:'ephemeral'}}],
+      },'message_stop'],
       ['codex/v1/responses',{input:'hello',store:false},'response.completed'],
     ]) {
       const response = await post('/api/services/'+path,{model:'kilo-free',stream:true,...body});

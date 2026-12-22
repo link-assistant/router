@@ -246,10 +246,18 @@ enum Dialect {
 }
 
 impl Dialect {
-    fn translate(&self, body: Value, model: &str) -> Result<Value, String> {
+    fn translate(&self, mut body: Value, model: &str) -> Result<Value, String> {
         match self {
             Self::Chat => Ok(body),
             Self::Messages => {
+                // Claude includes a long device/account/session identifier.
+                // The disposable gateway excludes it from every upstream
+                // request, so do not project it onto the shorter Chat field.
+                if let Some(metadata) = body.get_mut("metadata").and_then(Value::as_object_mut)
+                    && metadata.get("user_id").is_some_and(Value::is_string)
+                {
+                    metadata.remove("user_id");
+                }
                 bridge_request::validate_anthropic_request(
                     &body,
                     bridge_request::BridgeTarget::Chat,

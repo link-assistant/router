@@ -202,3 +202,26 @@ answer. A live first-run screen proves startup only. Leave trust decisions
 to the user. Source review also identified missing bounded decoding for
 compressed Codex requests. Exercise the supported route and refusals in
 JavaScript and Rust. These additions are locally unverified.
+
+### First disposable vendor capture
+
+On `a7c1123f269aa57c3e8e61aed4e9bb3f284efb3c` the
+[capture](https://github.com/link-assistant/router/actions/runs/51199112621/artifacts/17607132603)
+reported [nine successes and one failure](disposable-cases-a7c1123f2.txt)
+at lines 118–144 of `real-clients.log`. All five pseudo-terminals reached
+a live prompt. Codex, Gemini, OpenCode and Qwen completed a synthetic
+exchange. Claude Code 2.1.332 exited with HTTP 400 before inference.
+Its metadata identifier exceeded the 64-character Chat field limit.
+The bridge validated that field before the temporary gateway discarded it.
+Omit the private identifier before conversion on this route, preserve
+strict validation on the general bridge, and test that no identifier
+reaches the fixture. The JavaScript adapter also strips ephemeral cache
+placement hints from Claude text blocks in this disposable session.
+
+[Lint](https://github.com/link-assistant/router/actions/runs/51199112743/job/158140405478)
+lines 902–960 and both Nix jobs requested four formatting changes in the
+offline test sources. Commit `83113fa16` incorporates these diffs. The
+[Node](https://github.com/link-assistant/router/actions/runs/51199112743/job/158137491153)
+and [Bun](https://github.com/link-assistant/router/actions/runs/51199112743/job/158137491218)
+jobs passed the request decoding cases at lines 581 and 882. The follow-up
+Claude changes have no local execution evidence.

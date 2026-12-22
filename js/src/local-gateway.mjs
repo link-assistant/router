@@ -127,6 +127,15 @@ export function localHandler({routes, token, selectedModel, options}) {
     const id = protocol === 'mcp' ? selectedModel : gemini?.[1] ?? body.model;
     const route = routes.find(row => row.id === id);
     if (!route) return json({},403);
+    // Keep Claude's device/account/session identifier local. It can exceed
+    // the Chat identifier limit and is never part of a free-provider request.
+    if (protocol === 'anthropic') {
+      if (typeof body.metadata?.user_id === 'string') delete body.metadata.user_id;
+      for (const parts of [body.system,...(body.messages ?? []).map(message => message.content)]) {
+        if (!Array.isArray(parts)) continue;
+        for (const part of parts) if (part?.cache_control?.type === 'ephemeral') delete part.cache_control;
+      }
+    }
     const request = protocol === 'mcp'
       ? {model:route.display_name,messages:[{role:'user',content:body.params.arguments.prompt}]}
       : translateRequest(body,protocol,'chat',route.display_name);
