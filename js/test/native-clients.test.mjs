@@ -17,15 +17,15 @@ test('client paths canonicalize aliases and honor explicit isolated home over am
   const status=await nativeClientStatus('claude',{home,env});assert.equal(status.token_env_set,false);assert.equal(status.ownership_state,'unconfigured');
   assert.throws(()=>clientPaths('codex',{env:{HOME:''}}),/absolute/);
 });
-test('all eight rows survive a malformed JSON configuration and show the matching error',async t=>{
+test('all ten rows survive a malformed JSON configuration and show the matching error',async t=>{
   const home=await root(t);await put(clientPaths('claude',{home}).config,'{broken');
   const router=createNativeRouter({env:{HOME:home,PATH:''}}),list=await router.execute('clients.list');
-  assert.equal(list.success,false);assert.equal(list.data.length,8);const claude=list.data.find(row=>row.client==='claude');
+  assert.equal(list.success,false);assert.equal(list.data.length,10);const claude=list.data.find(row=>row.client==='claude');
   assert.equal(claude.ownership_state,'ambiguous');assert.match(claude.unreadable,/invalid JSON/);
   assert.equal(list.data.find(row=>row.client==='agent').ownership_state,'unconfigured');assert(!JSON.stringify(list).includes('{broken'));
   const show=await router.execute('clients.show',{client:'claude'});assert.equal(show.success,false);assert.equal(show.data.client,'claude');
   await put(clientPaths('qwen',{home}).config,{modelProviders:{openai:'foreign vendor shape'}});
-  const later=await router.execute('clients.list');assert.equal(later.data.length,8);assert.equal(later.data.find(row=>row.client==='qwen').ownership_state,'foreign');
+  const later=await router.execute('clients.list');assert.equal(later.data.length,10);assert.equal(later.data.find(row=>row.client==='qwen').ownership_state,'foreign');
 });
 test('Codex reads real TOML quoted keys inline tables and rejects malformed grammar',async t=>{
   const home=await root(t),paths=clientPaths('codex',{home});

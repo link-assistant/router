@@ -32,6 +32,9 @@ use claude_settings::{
 #[path = "with_command_model_policy.rs"]
 mod model_policy;
 
+#[path = "local_session.rs"]
+mod local_session;
+
 pub(crate) type AnyError = Box<dyn std::error::Error + Send + Sync>;
 
 const CLAUDE_PRIVACY_DEFAULT_ENV: [&str; 3] = [
@@ -68,7 +71,8 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
     if args.reset_to_default_configuration {
         confirm_claude_profile_reset(args.yes)?;
     }
-    if args.client.integration().isolation == ClientIsolation::Unsupported {
+    let local_session = local_session::automatic(args)?;
+    if !local_session && args.client.integration().isolation == ClientIsolation::Unsupported {
         return Err(args
             .client
             .setup_limitation()
@@ -81,6 +85,9 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
     }
     if let Some(error) = crate::client_launch::unsupported_native_command(args) {
         return Err(error.into());
+    }
+    if local_session {
+        return Box::pin(local_session::run(args)).await;
     }
     let explicit_token = if args.token_stdin {
         Some(crate::server_command::read_token()?)
@@ -362,7 +369,7 @@ const fn extends_user_configuration(
 /// written where the client never looks, and the run silently keeps whatever
 /// the user's own settings said (issue #227).
 const fn needs_a_written_configuration(client: ClientKind) -> bool {
-    matches!(client, ClientKind::GeminiCli)
+    matches!(client, ClientKind::GeminiCli | ClientKind::Antigravity)
 }
 
 /// Everything one launch needs to be set up.
@@ -449,7 +456,7 @@ impl TemporaryClient {
             // A Router-directed Claude launch is configured entirely through its
             // process environment and CLI settings. The profile belongs to
             // Claude itself; Router creates only its directory (issue #536).
-            ClientKind::ClaudeCode => {}
+            ClientKind::ClaudeCode | ClientKind::Antigravity | ClientKind::Pi => {}
             ClientKind::GeminiCli => write_gemini_settings(&manager.config_path(client))?,
             ClientKind::Cursor | ClientKind::OpenAiChat => {
                 return Err(client
@@ -635,6 +642,9 @@ impl TemporaryClient {
                         crate::clients::codex_supports_websockets(models, model_override),
                     )?;
                 }
+            }
+            ClientKind::Pi | ClientKind::Antigravity => {
+                local_session::configure_extra(&mut command, directory.path(), request)?;
             }
             ClientKind::GrokCli
             | ClientKind::Opencode

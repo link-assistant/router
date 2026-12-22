@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { discoverLocalModels, week } from '../src/local-session.mjs';
+
+const limits = {timeout: 5000};
+test('temporary launch admits only a listed and answering free route for seven days', limits, async () => {
+  const calls = [];
+  const input = {
+    env: {}, now: 100, cache: new Map(), providers: ['missing', 'paid', 'kilo', 'broken'],
+    async request(provider, path, body) {
+      calls.push([provider, path]);
+      if (path === 'models') {
+        if (provider === 'missing') return {};
+        return {data: [{id: 'paid'}, {id: 'kilo-auto/free'}, {id: provider === 'broken' ? 'x:free' : '../x:free'}]};
+      }
+      assert.equal(body.max_tokens, 1);
+      assert.deepEqual(body.messages, [{role: 'user', content: 'hi'}]);
+      return provider === 'broken' ? {error: 'limited'} : {choices: [{message: {role: 'assistant', content: 'Hi'}}]};
+    },
+  };
+  const expected = [{provider: 'kilo', id: 'kilo-auto/free'}];
+  assert.deepEqual(await discoverLocalModels(input), expected);
+  assert.deepEqual(calls.filter(([, path]) => path !== 'models'), [['kilo', 'chat/completions'], ['broken', 'chat/completions']]);
+  calls.length = 0;
+  input.now += week - 1;
+  assert.deepEqual(await discoverLocalModels(input), expected);
+  assert.equal(calls.length, 0);
+  input.now++;
+  assert.deepEqual(await discoverLocalModels(input), expected);
+  assert.equal(calls.length, 6);
+});
+
+test('CI and opt-out skip discovery and cached routes', limits, async () => {
+  let count = 0;
+  for (const env of [{CI: 'true'}, {GITHUB_ACTIONS: 'true'}, {ROUTER_FREE_PROVIDERS: '0'}]) {
+    const cache = new Map([['kilo', {at: 10, id: 'kilo-auto/free'}]]);
+    assert.deepEqual(await discoverLocalModels({env, providers: ['kilo', 'another'], cache, now: 11,
+      request() { count++; }}), []);
+  }
+  assert.equal(count, 0);
+});
+
+test('avoid priced or unverifiable offers and use the volunteer queue minimum only for Horde', limits, async () => {
+  const calls = [];
+  const models = await discoverLocalModels({
+    env:{}, providers:['llm7','aihorde','kilo'],cache:new Map(),now:1,
+    async request(provider,path,body) {
+      if (path === 'models') return {data:[
+        {id:'paid:free',pricing:{prompt:'0.03',completion:'0'}},
+        {id:'chat',pricing:{prompt:'0.0',completion:0}},
+      ]};
+      calls.push([provider,body.model,body.max_tokens]);
+      return {choices:[{message:{role:'assistant',content:'hi'}}]};
+    },
+  });
+  assert.deepEqual(calls,[['llm7','chat',1],['aihorde','chat',16]]);
+  assert.equal(models.length,2);
+});
+
+test('temporary listener enforces credentials, catalog and budget before forwarding', limits, async t => {
+  const {createServer} = await import('node:http');
+  const {once} = await import('node:events');
+  const {localHandler} = await import('../src/local-gateway.mjs');
+  const calls = [];
+  const handler = localHandler({
+    token:'session', selectedModel:'kilo-free', options:{run_max_requests:1},
+    routes:[{id:'kilo-free',owned_by:'kilo',display_name:'kilo-auto/free',async send(path, body) {
+      calls.push({path,body});
+      return new Response(JSON.stringify({choices:[{message:{role:'assistant',content:'Hello'}}]})).body;
+    }}],
+  });
+  const server = createServer(handler);
+  server.listen(0,'127.0.0.1');
+  t.after(() => { server.close(); server.closeAllConnections(); });
+  await once(server,'listening');
+  const url = 'http://127.0.0.1:'+server.address().port+'/api/services/openai/v1/chat/completions';
+  const chat = (model, token='session') => fetch(url,{
+    method:'POST', headers:{authorization:'Bearer '+token},
+    body:JSON.stringify({model, api_key:'secret', messages:[{role:'user',content:'test'}]}),
+  });
+  assert.equal((await chat('kilo-free','invalid')).status,401);
+  assert.equal((await chat('paid')).status,403);
+  const answer = await chat('kilo-free');
+  assert.equal((await answer.json()).choices[0].message.content,'Hello');
+  assert.equal((await chat('kilo-free')).status,429);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].body.model,'kilo-auto/free');
+  assert.equal(calls[0].body.api_key,undefined);
+});

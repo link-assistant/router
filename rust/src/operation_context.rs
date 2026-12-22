@@ -179,6 +179,7 @@ pub fn command(program: impl AsRef<OsStr>) -> Command {
 pub fn client_command(program: impl AsRef<OsStr>) -> Command {
     let mut command = command(program);
     command
+        .env_remove("ROUTER_FREE_OPENROUTER_KEY")
         .env_remove("LINK_ASSISTANT_ROUTER_TOKEN")
         .env_remove("LINK_ASSISTANT_TOKEN")
         .env_remove("TOKEN_SECRET");

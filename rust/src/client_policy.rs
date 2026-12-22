@@ -223,7 +223,7 @@ impl SubscriptionEntitlementPolicy {
                 .ok_or_else(|| format!("unknown subscription provider in override '{value}'"))?;
             if matches!(
                 client,
-                ClientKind::Agent | ClientKind::Cursor | ClientKind::OpenAiChat
+                ClientKind::Agent | ClientKind::Cursor | ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat
             ) {
                 return Err(format!(
                     "{client} has no fixture-tested subscription adapter and cannot be overridden"
@@ -378,9 +378,10 @@ pub const fn protocol_matches_client(client: ClientKind, protocol: ClientProtoco
             ClientKind::Opencode
                 | ClientKind::GrokCli
                 | ClientKind::QwenCode
+                | ClientKind::Pi
                 | ClientKind::OpenAiChat
         ),
-        ClientProtocol::GeminiNative => matches!(client, ClientKind::GeminiCli),
+        ClientProtocol::GeminiNative => matches!(client, ClientKind::GeminiCli | ClientKind::Antigravity),
     }
 }
 
@@ -434,7 +435,7 @@ fn doctor_request_evidence(
         ClientKind::QwenCode | ClientKind::Opencode | ClientKind::GrokCli | ClientKind::Agent => {
             protocol == ClientProtocol::OpenAIChat && path.ends_with("/v1/chat/completions")
         }
-        ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::OpenAiChat => false,
+        ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => false,
     }
 }
 
@@ -479,7 +480,7 @@ pub fn request_evidence(
                 && (header_present(headers, "x-openai-internal-codex-responses-lite")
                     || header_present(headers, "x-codex-turn-metadata"))
         }
-        ClientKind::GeminiCli => {
+        ClientKind::GeminiCli | ClientKind::Antigravity => {
             path.contains("/api/services/gemini/")
                 && header_present(headers, "x-goog-api-key")
                 && (header_present(headers, "x-goog-api-client")
@@ -502,7 +503,7 @@ pub fn request_evidence(
         // A server application has no CLI fingerprint to record, so its only
         // evidence is the protocol: Bearer-authenticated Chat Completions on
         // the `OpenAI` service (issue #840).
-        ClientKind::OpenAiChat => {
+        ClientKind::Pi | ClientKind::OpenAiChat => {
             header_present(headers, "authorization") && is_openai_chat_completions_path(path)
         }
         ClientKind::Cursor | ClientKind::Agent => false,
@@ -546,7 +547,7 @@ fn credential_carrier_matches(client: ClientKind, headers: &HeaderMap) -> bool {
         ClientKind::ClaudeCode => {
             header_present(headers, "authorization") || header_present(headers, "x-api-key")
         }
-        ClientKind::GeminiCli => header_present(headers, "x-goog-api-key"),
+        ClientKind::GeminiCli | ClientKind::Antigravity => header_present(headers, "x-goog-api-key"),
         _ => header_present(headers, "authorization"),
     }
 }
@@ -557,13 +558,13 @@ fn path_belongs_to_client(client: ClientKind, path: &str) -> bool {
     }
     match client {
         ClientKind::Codex => path.starts_with("/api/services/codex/v1/models"),
-        ClientKind::GeminiCli => {
+        ClientKind::GeminiCli | ClientKind::Antigravity => {
             path == "/api/services/gemini/v1beta/models"
                 || path.starts_with("/api/services/gemini/v1beta/models/")
         }
         ClientKind::QwenCode => path.starts_with("/api/services/qwen/v1/models"),
         ClientKind::ClaudeCode => path.starts_with("/api/services/anthropic/v1/models"),
-        ClientKind::Opencode | ClientKind::GrokCli | ClientKind::OpenAiChat => {
+        ClientKind::Opencode | ClientKind::GrokCli | ClientKind::Pi | ClientKind::OpenAiChat => {
             path.starts_with("/api/services/openai/v1/models")
         }
         ClientKind::Cursor | ClientKind::Agent => false,

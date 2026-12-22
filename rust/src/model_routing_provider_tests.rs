@@ -44,7 +44,7 @@ fn catalog_identity_for(
             headers.insert("x-api-key", HeaderValue::from_static("redacted"));
             "/api/services/anthropic/v1/models"
         }
-        crate::clients::ClientKind::GeminiCli => {
+        crate::clients::ClientKind::GeminiCli | crate::clients::ClientKind::Antigravity => {
             headers.insert("x-goog-api-key", HeaderValue::from_static("redacted"));
             "/api/services/gemini/v1beta/models"
         }
@@ -60,6 +60,7 @@ fn catalog_identity_for(
         | crate::clients::ClientKind::GrokCli
         | crate::clients::ClientKind::Cursor
         | crate::clients::ClientKind::Agent
+        | crate::clients::ClientKind::Pi
         | crate::clients::ClientKind::OpenAiChat => {
             headers.insert("authorization", HeaderValue::from_static("Bearer redacted"));
             "/api/services/openai/v1/models"

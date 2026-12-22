@@ -61,9 +61,14 @@ pub(super) fn read_claude_base_url(path: &Path) -> Result<Option<String>, Client
         .map(str::to_string))
 }
 
-pub(super) fn command_exists(command: &str) -> bool {
+pub(crate) fn command_exists(command: &str) -> bool {
     crate::operation_context::var_os("PATH").is_some_and(|path| {
-        std::env::split_paths(&path).any(|directory| directory.join(command).is_file())
+        std::env::split_paths(&path).any(|directory| {
+            let path = directory.join(command);
+            path.is_file()
+                || (cfg!(windows)
+                    && ["exe", "cmd", "bat"].iter().any(|ext| path.with_extension(ext).is_file()))
+        })
     })
 }
 

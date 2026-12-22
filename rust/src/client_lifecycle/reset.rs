@@ -36,7 +36,7 @@ fn settings_paths(profile: &Profile) -> Vec<PathBuf> {
                 }
             }
             // A server application keeps no local client store (issue #840).
-            ClientKind::OpenAiChat => &[],
+            ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => &[],
         };
         for name in names {
             paths.push(root.join(name));
@@ -91,7 +91,7 @@ fn ambient(client: ClientKind) -> Vec<&'static str> {
         ClientKind::Opencode => &["OPENCODE_CONFIG", "OPENCODE_CONFIG_DIR", "XDG_CONFIG_HOME"],
         ClientKind::Cursor => &["CURSOR_CONFIG_DIR", "CURSOR_API_ENDPOINT"],
         ClientKind::Agent => &["XDG_CONFIG_HOME", "OPENAI_API_KEY"],
-        ClientKind::OpenAiChat => &[],
+        ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => &[],
     };
     names
         .iter()
