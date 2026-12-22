@@ -122,3 +122,24 @@ mock. This covers native requests, without proving full interactive sessions.
   and [JWT verification](https://github.com/link-assistant/router/blob/39881fd73a753cf6e84986763b567a1530fdef75/js/src/tokens.mjs#L121)
   lines are unchanged. Only the two source hashes and evidence URLs in the
   existing review records change.
+
+### Third hosted run
+
+On `ed14e3631a76470c05cf43d289146025f7e2138d`, the [security workflow](https://github.com/link-assistant/router/actions/runs/51168077085)
+and [policy workflow](https://github.com/link-assistant/router/actions/runs/51168077517)
+passed, including bindings and semver. [Native tests](https://github.com/link-assistant/router/actions/runs/51168077603/job/158036467784)
+lines 5747 and 7335–7368 passed the terminal and session regressions.
+Line 8527 and [coverage](https://github.com/link-assistant/router/actions/runs/51168077603/job/158036467966)
+line 8012 exposed an ordering error at `management_security_test.rs:793`.
+The fixture starts a local listener, locks a launcher credential and clears
+PATH. The draft checked for a client before discovering that listener, so
+the management endpoint received zero requests. Restore selection, recorded
+managed state and bounded local health discovery before the disposable
+fallback. Reuse the discovered origin and keep the original single-request
+redirect and credential assertions. The JavaScript discovery test also
+asserts that a healthy listener prevents a free-provider lookup.
+
+[Clippy](https://github.com/link-assistant/router/actions/runs/51168077603/job/158034241350)
+lines 1361–1438 identified five diagnostics. The follow-up narrows JSON
+ownership, uses option combinators, fixes module visibility and corrects
+documentation formatting. These follow-ups are unverified locally.

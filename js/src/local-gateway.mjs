@@ -5,7 +5,6 @@ import {pipeline} from 'node:stream/promises';
 import {createHash, randomUUID} from 'node:crypto';
 import {join} from 'node:path';
 import {clientCommandExists, clientFailure, clientPaths} from './client-files.mjs';
-import {selectedManagedTarget} from './managed-server.mjs';
 import {atomicWrite, readOptional} from './storage.mjs';
 import {withAdvisoryFileLock} from './file-lock.mjs';
 import {discoverLocalModels, localProviders} from './local-session.mjs';
@@ -13,13 +12,13 @@ import {forwardedClientModel} from './client-launch-plan.mjs';
 import {translateRequest, translateResponse, projectModels} from './protocols.mjs';
 import {translateStream} from './streams.mjs';
 
-export async function automaticSession({options, env, invocation, core}) {
+export function automaticSession({options, env}) {
   if ([process.env, env].some(e => e.CI !== undefined || e.GITHUB_ACTIONS !== undefined)
     || env.ROUTER_FREE_PROVIDERS === '0' || options.managed || options.local || options.server
     || options.management_server || options.token || options.token_stdin || options.extend_global_config
     || options.reset_to_default_configuration || env.LINK_ASSISTANT_ROUTER_MANAGEMENT_URL
     || env.ROUTER_MANAGEMENT_URL || env.LINK_ASSISTANT_TOKEN || env.LINK_ASSISTANT_ROUTER_TOKEN) return false;
-  return !await selectedManagedTarget({name:'with',options,env,config:core.config,cwd:invocation.cwd});
+  return true;
 }
 
 async function boundedJSON(stream, limit = 16 << 20) {

@@ -54,11 +54,7 @@ use launcher::{confirm_claude_profile_reset, exit_code};
 pub use launcher::{run, run_with_logging};
 
 async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
-    // `--global` and `--undo` are permanent client setup, which now has its
-    // own name. Delegating rather than reimplementing is what keeps the two
-    // spellings from drifting apart again — the address, the credential, the
-    // reversal and the client list were four separate disagreements between
-    // them (issue #296).
+    // Keep permanent setup and undo identical to `configure` (issue #296).
     if args.global || args.undo {
         return Ok(crate::configure::run(&args.as_configure()).await);
     }
@@ -71,7 +67,13 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
     if args.reset_to_default_configuration {
         confirm_claude_profile_reset(args.yes)?;
     }
-    let local_session = local_session::automatic(args)?;
+    let automatic = local_session::automatic(args)?;
+    let discovered = if automatic || args.local {
+        crate::managed_server::discovered_local_router().await
+    } else {
+        None
+    };
+    let local_session = automatic && discovered.is_none();
     if !local_session && args.client.integration().isolation == ClientIsolation::Unsupported {
         return Err(args
             .client
@@ -99,10 +101,11 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
         "server_discovery",
         "resolving selected Router and checking its connection",
     );
-    let mut server = if args.local {
-        let mut server = crate::managed_server::discovered_local_router()
-            .await
-            .ok_or("no router is listening on this machine; start one with `router serve`, or drop --local to use the selected server")?;
+    let mut server = if args.local || discovered.is_some() {
+        let mut server = discovered.ok_or(concat!(
+            "no router is listening on this machine; start one with `router serve`, ",
+            "or drop --local to use the selected server"
+        ))?;
         if let Some(token) = explicit_token {
             server.token = Some(token);
         }

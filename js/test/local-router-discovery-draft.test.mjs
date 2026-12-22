@@ -3,7 +3,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {createServer} from 'node:http';import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';import {join} from 'node:path';import {tmpdir} from 'node:os';
 import {discoverLocalRouter,publishedLocalRouterPorts} from '../src/local-router-discovery.mjs';
 import {withNativeManagedConfigureTarget,executeManagedOperation} from '../src/managed-server.mjs';
-import {executeNativeConfigure} from '../src/client-configure.mjs';
+import {executeNativeConfigure,withSelectedNativeClientTarget} from '../src/client-configure.mjs';
 const limits={timeout:60000};
 async function listener(t,handler){const server=createServer(handler);await new Promise(done=>server.listen(0,'127.0.0.1',done));t.after(()=>new Promise(done=>{server.close(done);server.closeAllConnections();}));return server.address().port;}
 async function managed(t){const directory=await mkdtemp(join(tmpdir(),'router-discovery-managed-')),config={data_dir:directory,providers:[],accounts:[]},state=join(directory,'native-managed/state.json');t.after(async()=>{try{const row=JSON.parse(await readFile(state,'utf8'));if(row.pid)await executeManagedOperation({name:'server.stop',config});}finally{await rm(directory,{recursive:true,force:true});}});return {directory,config,state};}
@@ -42,4 +42,14 @@ test('pre-existing managed daemon and foreign registry are preserved on a failed
 });
 test('contradictory temporary and managed targets refuse before selection or discovery',limits,async()=>{
  const core={config:{}};await assert.rejects(executeNativeConfigure({name:'with',options:{client:'claude',isolated_config:true,extend_global_config:true},core}),/conflict/);await assert.rejects(executeNativeConfigure({options:{client:'claude',managed:true,server:'https://example.invalid'},core}),/conflicts/);
+});
+
+test('temporary launch uses a healthy local Router before the free-provider fallback',limits,async t=>{
+ const {config,directory}=await managed(t);
+ const requests=[],port=await listener(t,(request,response)=>{requests.push(request.url);response.end('ok');});
+ const target=await withSelectedNativeClientTarget({
+  core:{config},env:{HOME:directory,ROUTER_PORT:String(port)},retainOnSuccess:false
+ },value=>value,()=>assert.fail('provider discovery must not run'));
+ assert.equal(target.server,'http://127.0.0.1:'+port);
+ assert.deepEqual(requests,['/api/health']);
 });

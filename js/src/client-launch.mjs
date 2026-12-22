@@ -31,18 +31,17 @@ export async function executeNativeWith(context={}){
    });
    return local?start(null):withProcessBridge(info.client,target.server,start,target.caCert??null,invocation.cwd??process.cwd());
  };
- if(await automaticSession(current)){
+ const onMissing=automaticSession(current)?()=>{
   const warning='Free providers may retain prompts and code for training. Set ROUTER_FREE_PROVIDERS=0 to opt out.';
   notes.push(warning);
   if(process.stderr.isTTY)process.stderr.write(warning+'\n');
   return withLocalSession(current,(target,credential)=>run(target,credential,true));
- }
- if(info.client==='cursor-agent')throw clientFailure(info.unsupported);
+ }:undefined;
  return withSelectedNativeClientTarget({...current,retainOnSuccess:false},async target=>{
+  if(info.client==='cursor-agent')throw clientFailure(info.unsupported);
   const suppliedToken=options.token_stdin?String(invocation.stdin??'').trim():options.token??target.token;if(typeof suppliedToken!=='string'||!suppliedToken.trim())throw clientFailure('Selected Router requires a token for temporary launch');
   return withNativeRunCredential({client:info.client,options,origin:target.server,managementServer:target.managementServer,suppliedToken,config:context.core.config,env,invocation,fetch:context.fetch,notes},credential=>run(target,credential));
-
- });
+ },onMissing);
 }
 
 import {confirmClaudeProcessReset} from './claude-process-session.mjs';

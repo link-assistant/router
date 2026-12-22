@@ -1,6 +1,7 @@
 # Launch agentic CLIs temporarily with `with`
 
-With no selected server, Router starts a private loopback listener for the
+Router first checks for a selected server, a managed instance or a healthy
+local Router. If none exists, it starts a private loopback listener for the
 lifetime of the installed client and uses a disposable home. **Free providers
 may store prompts and code for training.** Set `ROUTER_FREE_PROVIDERS=0` to
 disable this behavior. Check [provider eligibility, privacy and caching](free-providers.md)

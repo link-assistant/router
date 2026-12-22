@@ -5,7 +5,8 @@ pool may use them for training. Run `ROUTER_FREE_PROVIDERS=0 router with claude`
 to disable automatic discovery, or explicitly choose a trusted Router with
 `--local`, `--managed` or `--server`. Put Router options before the client.
 
-On a machine with no selected Router, both `router with pi` and `with-router pi`
+Both launchers prefer an explicit selection, a recorded managed instance or
+an already-running local Router. Otherwise `router with pi` and `with-router pi`
 check for an installed client, discover available routes and start a private
 HTTP listener on an OS-assigned IPv4 loopback port. A random run token and a
 disposable home connect just that launch to the listener. Closing the TUI ends

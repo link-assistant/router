@@ -38,7 +38,8 @@ pub(super) fn automatic(args: &WithArgs) -> Result<bool, AnyError> {
         ]
         .iter()
         .any(|name| crate::operation_context::var_os(name).is_some())
-        && crate::managed_server::selected_server()?.is_none())
+        && crate::managed_server::selected_server()?.is_none()
+        && !crate::managed_server::has_managed_server()?)
 }
 
 pub(super) fn configure_extra(
