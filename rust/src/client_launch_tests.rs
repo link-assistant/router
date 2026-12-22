@@ -589,5 +589,8 @@ fn bare_agent_opens_the_tui_and_preserves_exact_arguments() {
         ["--model", "link-assistant/choice", "--interactive"]
     );
     assert!(argv(ClientKind::Agent, &["--"]).is_empty());
-    assert_eq!(argv(ClientKind::Agent, &["--interactive"]), ["--interactive"]);
+    assert_eq!(
+        argv(ClientKind::Agent, &["--interactive"]),
+        ["--interactive"]
+    );
 }
