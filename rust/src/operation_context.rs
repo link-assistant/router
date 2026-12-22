@@ -182,6 +182,7 @@ pub(crate) const KEYED_GATEWAYS: &[(&str, &str)] = &[
     ("kenari", "https://kenari.id/v1"),
     ("lucidity", "https://composite.lucidity.sh/v1"),
     ("meldport", "https://api.meldport.com/v1"),
+    ("orcarouter", "https://api.orcarouter.ai/v1"),
     ("routeway", "https://api.routeway.ai/v1"),
     ("tokenharbor", "https://tokenharbor.ai/v1"),
     ("unorouter", "https://api.unorouter.com/v1"),

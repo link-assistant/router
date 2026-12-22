@@ -5,7 +5,8 @@ export function freeModel(provider, id) {
   return typeof id === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,199}$/u.test(id)
     && !id.includes('..') && (provider === 'aihorde' || provider === 'llm7' || id.endsWith(':free')
       || (['openrouter', 'kilo'].includes(provider) && id === 'openrouter/free')
-      || (provider === 'kilo' && id === 'kilo-auto/free'));
+      || (provider === 'kilo' && id === 'kilo-auto/free')
+      || (provider === 'orcarouter' && (id === 'orcarouter/free' || id.endsWith('-free'))));
 }
 
 function eligible(provider, row) {
@@ -29,7 +30,7 @@ export async function discoverLocalModels({ env, providers, cache, now, request 
     try {
       const {data} = await request(provider, 'models');
       const candidates = Array.isArray(data) ? data.filter(row => eligible(provider, row)) : [];
-      const model = (candidates.find(row => row.id === 'kilo-auto/free') ?? candidates.find(row => row.id === 'openrouter/free') ?? candidates[0])?.id;
+      const model = (candidates.find(row => row.id === 'kilo-auto/free') ?? candidates.find(row => row.id === 'openrouter/free') ?? candidates.find(row => row.id === 'orcarouter/free') ?? candidates[0])?.id;
       if (model) {
         const reply = await request(provider, 'chat/completions', {
           model, messages: [{role: 'user', content: 'hi'}], ...(provider === 'aihorde' ? {max_tokens:16} : {max_tokens:1,stream:false}),
@@ -58,6 +59,7 @@ const keyedGateways = [
   ['kenari', 'https://kenari.id/v1'],
   ['lucidity', 'https://composite.lucidity.sh/v1'],
   ['meldport', 'https://api.meldport.com/v1'],
+  ['orcarouter', 'https://api.orcarouter.ai/v1'],
   ['routeway', 'https://api.routeway.ai/v1'],
   ['tokenharbor', 'https://tokenharbor.ai/v1'],
   ['unorouter', 'https://api.unorouter.com/v1'],

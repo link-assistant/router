@@ -62,7 +62,8 @@ async fn discovery_serializes_parallel_launches_and_caches_negative_results() {
             "/models",
             get(|| async {
                 Json(json!({"data":[
-                    {"id":"paid"},{"id":"kilo-auto/free"}
+                    {"id":"paid"},{"id":"kilo-auto/free"},
+                    {"id":"orcarouter/free"},{"id":"example-free"}
                 ]}))
             }),
         )
@@ -123,6 +124,11 @@ async fn discovery_serializes_parallel_launches_and_caches_negative_results() {
             .is_some()
     );
     assert_eq!(calls.lock().unwrap().len(), 2);
+    let mut orca = route(base).provider;
+    orca.name = "orcarouter";
+    let selected = orca.cached(root, &client, 10).await.unwrap();
+    assert_eq!(selected.as_deref(), Some("orcarouter/free"));
+    assert_eq!(calls.lock().unwrap().len(), 3);
     task.abort();
     let _ = task.await;
 }

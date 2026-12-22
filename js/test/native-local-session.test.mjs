@@ -179,6 +179,21 @@ test('free gateway keys stay on their configured origin and out of client enviro
   assert.equal(freeModel('naga-ac','demo:free'),true);
   assert.equal(freeModel('naga-ac','openrouter/free'),false);
   assert.equal(freeModel('openrouter','openrouter/free'),true);
+  assert.equal(freeModel('openrouter','orcarouter/free'),false);
+  assert.equal(freeModel('openrouter','example-free'),false);
+  assert.equal(freeModel('orcarouter','example-free'),true);
+  const gateway = localProviders({ROUTER_FREE_ORCAROUTER_KEY:'dedicated'},false).find(row => row.name === 'orcarouter');
+  assert.equal(gateway.base,'https://api.orcarouter.ai/v1');
+  const models = await discoverLocalModels({
+    env:{}, providers:[gateway.name], cache:new Map(), now:1,
+    async request(_,path) {
+      if (path === 'models') return {data:[
+        {id:'paid-free',pricing:{completion:'1'}},{id:'other-free'},{id:'orcarouter/free'},
+      ]};
+      return {choices:[{message:{role:'assistant',content:'Hi'}}]};
+    },
+  });
+  assert.deepEqual(models,[{provider:'orcarouter',id:'orcarouter/free'}]);
 });
 
 test('the listener closes on client exit and startup failure', limits, async () => {

@@ -122,7 +122,9 @@ impl Provider {
             && (matches!(self.name, "llm7" | "aihorde")
                 || id.ends_with(":free")
                 || (matches!(self.name, "openrouter" | "kilo") && id == "openrouter/free")
-                || (self.name == "kilo" && id == "kilo-auto/free"))
+                || (self.name == "kilo" && id == "kilo-auto/free")
+                || (self.name == "orcarouter"
+                    && (id == "orcarouter/free" || id.ends_with("-free"))))
     }
 
     fn free_price(&self, row: &Value) -> bool {
@@ -158,7 +160,7 @@ impl Provider {
             .filter(|id| self.eligible(id))
             .min_by_key(|id| match *id {
                 "kilo-auto/free" => 0,
-                "openrouter/free" => 1,
+                "openrouter/free" | "orcarouter/free" => 1,
                 _ => 2,
             })
             .ok_or("no free chat model listed")?;

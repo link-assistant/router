@@ -28,9 +28,10 @@ For a gateway marked **dedicated key** in the comparison below, set
 `ROUTER_FREE_<NAME>_KEY` using its uppercase name, e.g.
 `ROUTER_FREE_ANYAPI_KEY` for `anyapi-free`. Use a separate key with billing
 disabled. Each goes only to its own fixed origin. Router checks these gateways
-automatically when configured and accepts only listed `:free` models or the
-specific OpenRouter alias above. A paid price disqualifies a model even if
-its name suggests otherwise.
+automatically when configured and accepts listed `:free` models and the
+specific OpenRouter alias above. [OrcaRouter](https://github.com/tashfeenahmed/freellmapi/blob/88b1b3744dad085f68b519da785e9ad5f83a09cb/server/src/providers/index.ts#L614-L625)
+also recognizes `orcarouter/free` and `-free` aliases on its own origin only.
+A paid price disqualifies a model even if its name suggests otherwise.
 
 All entries are candidates. A provider must return a usable OpenAI-style
 `GET /models` list first. No list, no generation. Router probes **one** listed
@@ -63,7 +64,7 @@ browser sessions for probing. Supply those through a deliberately configured
 server if appropriate.
 
 - [freellmapi platform types](https://github.com/tashfeenahmed/freellmapi/blob/88b1b3744dad085f68b519da785e9ad5f83a09cb/shared/types.ts) and [authentication table](https://github.com/tashfeenahmed/freellmapi/blob/88b1b3744dad085f68b519da785e9ad5f83a09cb/docs/en/providers/01-supported-platforms.md) include custom, local and non-chat platforms. Kilo, OVH and Horde have optional credentials.
-- [OmniRoute model budgets](https://github.com/cheaper-inference/OmniRoute/blob/860e774e9a954d732fac05124ed30257ebf5a9ab/open-sse/config/freeModelCatalog.data.ts) classify individual offers. A discontinued row supplies no entitlement. Their OVH evidence reports one anonymous request per model per year. A probe could consume that entire allowance, so OVH is excluded despite more generous older listings. Web-client emulation such as DuckDuckGo and Muse Spark lacks a supported model-list and chat API contract here.
+- [OmniRoute model budgets](https://github.com/cheaper-inference/OmniRoute/blob/860e774e9a954d732fac05124ed30257ebf5a9ab/open-sse/config/freeModelCatalog.data.ts) classify individual offers. A discontinued row supplies no entitlement. Their OVH evidence reports one anonymous request per model per year. A probe could consume that entire allowance, so OVH is excluded despite more generous older listings. The [OpenCode Zen adapter notes](https://github.com/tashfeenahmed/freellmapi/blob/88b1b3744dad085f68b519da785e9ad5f83a09cb/server/src/providers/index.ts#L429-L438) report that the free tier rejects third-party clients. Web-client emulation such as DuckDuckGo and Muse Spark lacks a supported model-list and chat API contract here.
 - The [Manifest list](https://github.com/mnfst/awesome-free-llm-apis/blob/6e244868c39cc2b2bad6006959caa4f32472a2fc/README.md), [Open Free LLM API tables](https://github.com/open-free-llm-api/awesome-freellm-apis/blob/d2a83b6be2da4f84dd34f03787a308cd035e8d22/README.md) and [Free LLM API resources](https://github.com/jtig37/free-llm-api-resources/blob/d7f1c86c8d59d04117fdc248a321444dc7f5de44/README.md) provide additional discovery leads. Registration, trial and no-card offers alone do not establish anonymous inference.
 
 The columns cover freellmapi Platform members, OmniRoute provider IDs with
@@ -225,7 +226,7 @@ Other different names can describe the same service.
 | — | — | — | OpenCode Zen (permanent) | — | — |
 | openrouter | openrouter (discontinued, recurring-daily) | OpenRouter | OpenRouter (renewable) | OpenRouter | dedicated key |
 | — | opper (recurring-uncapped) | — | — | — | — |
-| orcarouter | — | — | — | — | — |
+| orcarouter | — | — | — | — | dedicated key |
 | outcrawl | — | — | — | — | — |
 | ovh | ovhcloud (discontinued) | OVHcloud AI Endpoints | OVHcloud AI Endpoints (permanent) | — | — |
 | — | — | — | — | OVH AI Endpoints (Free Alpha) | — |
