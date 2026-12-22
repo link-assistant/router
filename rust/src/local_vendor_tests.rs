@@ -134,9 +134,10 @@ impl ProcessRunner for Terminal {
         let ready = pty.wait_for_screen(
             |text| {
                 let screen = text.to_ascii_lowercase();
-                ["kilo-free", "trust", "theme", "type your", "ask anything"]
-                    .iter()
-                    .any(|marker| screen.contains(marker))
+                let prompts = ["kilo-free", "trust", "theme", "type your", "ask anything"];
+                prompts.iter().any(|marker| screen.contains(marker))
+                    || (command.get_program() == "cursor-agent"
+                        && (screen.contains("log in") || screen.contains("sign in")))
             },
             Duration::ZERO,
             deadline,
@@ -196,3 +197,14 @@ vendor!("codex", codex_request, codex_tui);
 vendor!("gemini", gemini_request, gemini_tui);
 vendor!("qwen", qwen_request, qwen_tui);
 vendor!("opencode", opencode_request, opencode_tui);
+vendor!("agent", agent_request, agent_tui);
+vendor!("grok", grok_request, grok_tui);
+vendor!("agy", agy_request, agy_tui);
+vendor!("pi", pi_request, pi_tui);
+
+// Cursor requires a native account for chat. Never automate a login or
+// submit a prompt to its proprietary service in the offline tier.
+#[tokio::test]
+async fn cursor_tui() {
+    terminal("cursor-agent").await;
+}

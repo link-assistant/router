@@ -25,9 +25,19 @@ Tiers 1–3 are the default. A checkout with no credentials runs them and passes
 cargo test
 ```
 
-Tier 3 additionally needs the vendor binaries installed; `.github/workflows/real-clients.yml`
-installs them and runs the same tests against a loopback-only Router mock, with
-no vendor credential and no paid inference.
+Tier 3 needs real vendor binaries. `.github/workflows/real-clients.yml`
+installs Claude Code, Codex, Gemini, Qwen and OpenCode. The full
+`real-clients` area also checks Agent, Grok, Antigravity, Pi and Cursor
+when installed. Missing optional binaries produce recorded skips.
+Use a disposable Linux environment with only the intended executables on
+`PATH`, especially for ambiguous names such as `agent` and `pi`.
+Set `ROUTER_REAL_CLIENT_TESTS=1` and run `router verify -- --area real-clients`.
+
+The disposable session tests inject a loopback route and never run free
+discovery. Each installed client must open a terminal prompt. The request
+cases also require the synthetic prompt to reach the fixture and the reply
+to reach stdout. Cursor uses its own chat service, so only terminal startup
+is exercised with its binary. Separate fixtures check its MCP calls.
 
 Tier 4 is opt-in, and each test is enabled by its own protected variable:
 
@@ -163,7 +173,7 @@ rust-script scripts/verify-contracts.rs --require-parity # exit 3 unless every a
 | Area | Covers |
 | --- | --- |
 | `catalogs` | token-authorized `/api/models` and `/v1/models`, entitlement filtering, synthetic and namespaced rows, live provider catalogs |
-| `real-clients` | every supported wrapper launched as its real vendor binary, and the host CLI lifecycle |
+| `real-clients` | installed vendor binaries, disposable sessions and the separately gated host CLI lifecycle |
 | `zai-only-entitlements` | a z.ai-only token: catalog rows, Claude and Codex launch profiles, pinned selection, usage |
 | `anthropic-entitlements` | Anthropic-enabled and mixed entitlements, cross-vendor translation, Claude picker rows |
 | `request-logs` | request and denied-request logging, `router logs`, format migration, conversation records |
