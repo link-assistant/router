@@ -56,39 +56,13 @@ Complete source-family records and their open limitations are retained in
 [history part five](bulk-draft-source-history-5.md). These records were split
 without removing their source obligations or verification limitations.
 
-Current source drafts include paired JSON/text/callback operations, bounded
-repeated-stage packets and guarded adoption, ordinary local alias candidates,
-shared arithmetic/logical/conditional source composition and lazy Option errors.
-All implementation and independent case source remains unrun. Macro/attribute/
-Span/visitor/export/type-prefix closure, wider production language and parity,
-reverse/synchronization/freshness, CI repairs and receiving qualification remain
-unfinished. Every table requirement stays open; no current completion percentage
-or newly executable coverage is claimed.
+Current source drafts include paired JSON/text/callback operations, bounded repeated-stage packets and guarded adoption, ordinary local alias candidates, shared arithmetic/logical/conditional source composition and lazy Option errors. All implementation and independent case source remains unrun. Macro/attribute/ Span/visitor/export/type-prefix closure, wider production language and parity, reverse/synchronization/freshness, CI repairs and receiving qualification remain unfinished. Every table requirement stays open; no current completion percentage or newly executable coverage is claimed.
 
-The [filtered JSON field draft](json-filtered-field-source-draft.md) adds16 paired
-borrowed/owned optional/default interfaces, two exact nonempty/nonblank predicate
-modes, full original whitespace declaration provenance and retained61-interface
-histories. Eight compiler equations and independent unrun ABI/two-API/40-caller/
-bulk/JS/strict TS/two-reverse-lane/native storage/lifetime/export source are
-drafted. Every wider source/native/production/sync/freshness/parity/delivery
-requirement remains OPEN and all verification remains UNRUN.
+The [filtered JSON field draft](json-filtered-field-source-draft.md) adds16 paired borrowed/owned optional/default interfaces, two exact nonempty/nonblank predicate modes, full original whitespace declaration provenance and retained61-interface histories. Eight compiler equations and independent unrun ABI/two-API/40-caller/ bulk/JS/strict TS/two-reverse-lane/native storage/lifetime/export source are drafted. Every wider source/native/production/sync/freshness/parity/delivery requirement remains OPEN and all verification remains UNRUN.
 
-The [owned JSON value field draft](json-owned-value-field-source-draft.md) adds15
-paired copy/optional/null-default interfaces across keys, nested paths and
-indices, retains76-interface histories and composes selected local receivers
-within one source operation. Ten compiler equations and independent unrun ABI/
-two-API/bulk/JS/strict TS/two-reverse-lane/native storage/lifetime/export source
-are drafted. Every wider source/native/production/sync/freshness/parity/delivery
-requirement remains OPEN and all verification remains UNRUN.
+The [owned JSON value field draft](json-owned-value-field-source-draft.md) adds15 paired copy/optional/null-default interfaces across keys, nested paths and indices, retains76-interface histories and composes selected local receivers within one source operation. Ten compiler equations and independent unrun ABI/ two-API/bulk/JS/strict TS/two-reverse-lane/native storage/lifetime/export source are drafted. Every wider source/native/production/sync/freshness/parity/delivery requirement remains OPEN and all verification remains UNRUN.
 
-The [optional text draft](optional-text-source-draft.md) adds10 paired consuming
-String/Option<String> and borrowed-filter interfaces, retains116 finite Option
-APIs and composes unchanged generic identity through complete old/current
-three-language source histories. Sixteen compiler equations and independent
-unrun runtime/two-API/bulk/JS/strict TS/resource-reverse/native/history/export
-source are drafted. Older restricted reverse lanes, wider callbacks/shared
-inspection and all source/native/production/sync/freshness/parity/delivery
-requirements remain OPEN; all verification remains UNRUN.
+The [optional text draft](optional-text-source-draft.md) adds10 paired consuming String/Option<String> and borrowed-filter interfaces, retains116 finite Option APIs and composes unchanged generic identity through complete old/current three-language source histories. Sixteen compiler equations and independent unrun runtime/two-API/bulk/JS/strict TS/resource-reverse/native/history/export source are drafted. Older restricted reverse lanes, wider callbacks/shared inspection and all source/native/production/sync/freshness/parity/delivery requirements remain OPEN; all verification remains UNRUN.
 
 The [shared core call draft](core-carrier-call-source-draft.md) separates bounded
 qualified-call language syntax from actual repository integer/text/Option operand

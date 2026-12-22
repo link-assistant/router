@@ -142,7 +142,7 @@ export async function runOperationFixtures() {
     assert.equal(childExit, 0);
     await record('server.reap', { pid: child.pid }, async () => { assert.equal((await router.server.status()).data.managed.state, 'stopped'); });
     await record('server.remove', { yes: true }, async () => { assert.equal((await router.server.status()).data.managed.present, false); });
-    await record('clients.list',{home:directory},rows=>{assert.equal(rows.length,8);assert.equal(rows.find(row=>row.client==='codex').ownership_state,'unconfigured');assert(rows.some(row=>row.client==='gemini' && row.unsupported));});
+    await record('clients.list',{home:directory},rows=>{assert.deepEqual(rows.map(row=>row.client).sort(),['agent','agy','claude','codex','cursor-agent','gemini','grok','opencode','pi','qwen']);assert.equal(rows.find(row=>row.client==='codex').ownership_state,'unconfigured');assert(rows.some(row=>row.client==='gemini' && row.unsupported));});
     await record('clients.show',{home:directory,client:'opencode'},row=>{assert.equal(row.client,'opencode');assert.equal(row.configured,false);assert.equal(row.config_path,join(directory,'.config/opencode/opencode.json'));});
     const clientFetch=router.options.fetch;let clientTokenID;
     router.options.fetch=async(url,options)=>{assert.equal(url,'https://client-fixture.invalid/api/models');assert.equal(options.headers['x-link-assistant-client'],'opencode');const core=await router.corePromise;const claims=await core.tokens.validate(options.headers.authorization.slice(7));assert.equal(claims.client_kind,'opencode');assert.equal(claims.principal_id,'primary');clientTokenID=claims.sub;return Response.json({data:[{id:'fixture-live-client-model',owned_by:'openai'}]});};
