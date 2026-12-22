@@ -111,3 +111,16 @@ mod tests {
         );
     }
 }
+
+/// Show only failures from quiet launches on a terminal. The surrounding
+/// logger applies the same redaction used for file diagnostics.
+pub(crate) fn terminal_error(message: &str) -> bool {
+    message.starts_with("error: ")
+}
+
+#[test]
+fn quiet_launches_surface_preflight_failures_without_narrating_normal_startup() {
+    assert!(terminal_error("error: client executable missing"));
+    assert!(!terminal_error("note: configuration is isolated"));
+    assert!(!terminal_error("server discovery"));
+}

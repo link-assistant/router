@@ -1,5 +1,6 @@
 //! Process adapter for persistent diagnostics and explicit console mirroring.
 use std::fmt::Arguments;
+use std::io::IsTerminal as _;
 use std::path::{Path, PathBuf};
 use std::process::{ExitCode, ExitStatus};
 use std::sync::OnceLock;
@@ -58,7 +59,13 @@ pub fn install(data_dir: &Path, verbose: bool, mut secrets: Vec<String>) -> std:
 pub fn diagnostic(arguments: Arguments<'_>, quiet: bool) {
     if let Some(log) = LOG.get() {
         let record = format!("{} WARN {}", chrono::Utc::now().to_rfc3339(), arguments);
-        let result = if quiet {
+        let result = if quiet
+            && std::io::stderr().is_terminal()
+            && super::terminal_error(&arguments.to_string())
+        {
+            // Terminal launch failures still pass through the usual secret and URL redaction.
+            log.record_with_console(&record, true)
+        } else if quiet {
             log.record(&record)
         } else {
             // Explicit command diagnostics already retain their console channel.
