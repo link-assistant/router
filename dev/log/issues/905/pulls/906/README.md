@@ -100,8 +100,8 @@ stages. [Bun](https://github.com/link-assistant/router/actions/runs/51162040106/
 lines 454, 535 and 871–878 and [Node](https://github.com/link-assistant/router/actions/runs/51162040106/job/158009697138)
 lines 509, 570–577 and 616 include the persistence test, corrected client
 fixture and eight session cases. The separate [real client capture](https://github.com/link-assistant/router/actions/runs/51162040580/job/158014991025)
-passed for Claude Code, Codex, Gemini, Qwen and OpenCode against an offline
-mock. This covers native requests, without proving full interactive sessions.
+passed against an offline mock. Its installation list includes five clients.
+The original capture cases exercise Claude Code, Codex and OpenCode.
 
 - [Bindings](https://github.com/link-assistant/router/actions/runs/51162040580/job/158013829986)
   lines 2201–2206 located a second count of eight in the binary integration
@@ -184,3 +184,21 @@ and [fuzz](https://github.com/link-assistant/router/actions/runs/51180124157)
 workflows passed. Source review also identified an inherited Cursor data
 directory that could bypass the disposable home. Remove that override and
 exercise both Cursor directory variables. Local execution remains unverified.
+
+### Offline coverage review
+
+On `72b116a5295c14edf456be14c886cff69568bcbd` all five workflows passed.
+The [capture artifact](https://github.com/link-assistant/router/actions/runs/51190919156/artifacts/17604671585)
+lists [14 offline cases and one separate host skip](offline-cases-72b116a52.txt).
+The job installed Gemini and Qwen without running either binary. The other
+three clients used a mock server with an explicit target. That leaves the
+disposable listener and startup on a terminal untested with real binaries.
+
+Extend the same offline tier with one request and one pseudo-terminal case
+for each installed client. Inject only a loopback route after discovery,
+use a disposable Git workspace and clear vendor credentials. Require the
+fixture to receive the prompt and the executable to print the synthetic
+answer. A live first-run screen proves startup only. Leave trust decisions
+to the user. Source review also identified missing bounded decoding for
+compressed Codex requests. Exercise the supported route and refusals in
+JavaScript and Rust. These additions are locally unverified.

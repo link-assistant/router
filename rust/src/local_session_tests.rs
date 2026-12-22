@@ -665,3 +665,7 @@ async fn temporary_codex_requests_use_authenticated_bounded_decoding() {
         let _ = task.await;
     }
 }
+
+#[cfg(unix)]
+#[path = "local_vendor_tests.rs"]
+mod disposable_vendor;
