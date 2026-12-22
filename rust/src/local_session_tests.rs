@@ -26,7 +26,7 @@ fn args(name: &str) -> WithArgs {
     args
 }
 
-async fn fixture(app: Router) -> (String, tokio::task::JoinHandle<()>) {
+pub(super) async fn fixture(app: Router) -> (String, tokio::task::JoinHandle<()>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let task = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
@@ -372,4 +372,245 @@ async fn every_bare_terminal_launch_has_an_isolated_home_until_child_exit() {
             );
         }
     }
+}
+
+#[tokio::test]
+async fn temporary_streams_finish_in_the_client_dialect() {
+    use axum::response::IntoResponse as _;
+
+    let app = Router::new().route(
+        "/chat/completions",
+        post(|Json(body): Json<Value>| async move {
+            if body["stream"] == false {
+                return answer().into_response();
+            }
+            let chunk = json!({
+                "object":"chat.completion.chunk",
+                "choices":[{"index":0,"delta":{"content":"Hi"},"finish_reason":"stop"}]
+            });
+            format!("data: {chunk}\n\ndata: [DONE]\n\n").into_response()
+        }),
+    );
+    let (base, upstream) = fixture(app).await;
+    let client = providers::transport().unwrap();
+    let mut launch = args("codex");
+    launch.fixed_run_ttl = true;
+    launch.run_ttl_hours = 1;
+    let session = Arc::new(
+        gateway::Session::new(
+            &launch,
+            client.clone(),
+            "private".into(),
+            vec![route(base)],
+            "kilo-free".into(),
+        )
+        .unwrap(),
+    );
+    let (url, server) = fixture(gateway::router(Arc::downgrade(&session))).await;
+    let messages = json!([{"role":"user","content":"hello"}]);
+    for (path, body, end) in [
+        (
+            "openai/v1/chat/completions",
+            json!({"model":"kilo-free","messages":messages,"stream":true}),
+            "[DONE]",
+        ),
+        (
+            "anthropic/v1/messages",
+            json!({"model":"kilo-free","messages":messages,"max_tokens":20,"stream":true}),
+            "message_stop",
+        ),
+        (
+            "codex/v1/responses",
+            json!({"model":"kilo-free","input":"hello","store":false,"stream":true}),
+            "response.completed",
+        ),
+        (
+            "gemini/v1beta/models/kilo-free:streamGenerateContent",
+            json!({"contents":[{"role":"user","parts":[{"text":"hello"}]}]}),
+            "candidates",
+        ),
+    ] {
+        let reply = client
+            .post(format!("{url}/api/services/{path}"))
+            .header("x-goog-api-key", "private")
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(reply.status(), StatusCode::OK, "{path}");
+        assert_eq!(reply.headers()["content-type"], "text/event-stream");
+        let text = reply.text().await.unwrap();
+        assert!(text.contains("Hi") && text.contains(end), "{path}: {text}");
+    }
+    let models: Value = client
+        .get(format!("{url}/api/services/gemini/v1beta/models"))
+        .bearer_auth("private")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(models["models"][0]["name"], "models/kilo-free");
+    server.abort();
+    upstream.abort();
+    let _ = tokio::join!(server, upstream);
+}
+
+#[tokio::test]
+async fn cursor_control_messages_are_free_and_horde_serves_only_text_tools() {
+    let app = Router::new().route(
+        "/chat/completions",
+        post(|Json(body): Json<Value>| async move {
+            assert!(body.get("stream").is_none());
+            assert_eq!(body["max_tokens"], 512);
+            assert_eq!(body["messages"][0]["content"], "question");
+            answer()
+        }),
+    );
+    let (base, upstream) = fixture(app).await;
+    let client = providers::transport().unwrap();
+    let mut launch = args("cursor-agent");
+    launch.run_max_requests = Some(1);
+    let mut horde = route(base);
+    horde.provider.name = "aihorde";
+    horde.id = "aihorde-free".into();
+    let session = Arc::new(
+        gateway::Session::new(
+            &launch,
+            client.clone(),
+            "private".into(),
+            vec![horde],
+            "aihorde-free".into(),
+        )
+        .unwrap(),
+    );
+    let (url, server) = fixture(gateway::router(Arc::downgrade(&session))).await;
+    let send = |path: &str, body: Value| {
+        client
+            .post(format!("{url}{path}"))
+            .bearer_auth("private")
+            .json(&body)
+            .send()
+    };
+    for (method, pointer, expected) in [
+        ("initialize", "/result/capabilities/tools", json!({})),
+        ("ping", "/result", json!({})),
+        ("tools/list", "/result/tools/0/name", json!("ask_router")),
+        ("other", "/error/code", json!(-32601)),
+    ] {
+        let body = json!({"jsonrpc":"2.0","id":2,"method":method});
+        let reply: Value = send("/mcp", body).await.unwrap().json().await.unwrap();
+        assert_eq!(reply["id"], 2);
+        assert_eq!(reply.pointer(pointer), Some(&expected));
+    }
+    let ready = json!({"jsonrpc":"2.0","method":"notifications/initialized"});
+    let status = send("/mcp", ready).await.unwrap().status();
+    assert_eq!(status, StatusCode::ACCEPTED);
+    let chat = json!({"model":"aihorde-free","messages":[]});
+    let rejected = send("/api/services/openai/v1/chat/completions", chat).await;
+    assert_eq!(rejected.unwrap().status(), StatusCode::BAD_REQUEST);
+    let call = json!({"id":3,"method":"tools/call","params":{
+        "name":"ask_router","arguments":{"prompt":"question"}
+    }});
+    let reply: Value = send("/mcp", call).await.unwrap().json().await.unwrap();
+    assert_eq!(reply["result"]["content"][0]["text"], "Hi");
+    server.abort();
+    upstream.abort();
+    let _ = tokio::join!(server, upstream);
+}
+
+#[tokio::test]
+async fn invalid_input_and_provider_errors_stay_local_and_redacted() {
+    use axum::response::IntoResponse as _;
+
+    let app = Router::new().route(
+        "/chat/completions",
+        post(|Json(body): Json<Value>| async move {
+            if body["model"] == "rate-limited" {
+                let status = StatusCode::TOO_MANY_REQUESTS;
+                return (status, "private upstream detail").into_response();
+            }
+            Json(json!({"unexpected":"private upstream detail"})).into_response()
+        }),
+    );
+    let (base, upstream) = fixture(app).await;
+    let client = providers::transport().unwrap();
+    let mut limited = route(base.clone());
+    limited.id = "limited".into();
+    limited.model = "rate-limited".into();
+    let session = Arc::new(
+        gateway::Session::new(
+            &args("pi"),
+            client.clone(),
+            "private".into(),
+            vec![limited, route(base)],
+            "kilo-free".into(),
+        )
+        .unwrap(),
+    );
+    let (url, server) = fixture(gateway::router(Arc::downgrade(&session))).await;
+    let chat = format!("{url}/api/services/openai/v1/chat/completions");
+    let read = client.get(&chat).bearer_auth("private");
+    let reply = read.send().await.unwrap();
+    assert_eq!(reply.status(), StatusCode::METHOD_NOT_ALLOWED);
+    let invalid = client
+        .post(&chat)
+        .bearer_auth("private")
+        .body("invalid")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(invalid.status(), StatusCode::BAD_REQUEST);
+    for (path, body, expected) in [
+        (
+            "openai/v1/chat/completions",
+            json!({"model":"limited"}),
+            StatusCode::TOO_MANY_REQUESTS,
+        ),
+        (
+            "openai/v1/chat/completions",
+            json!({"model":"kilo-free"}),
+            StatusCode::BAD_GATEWAY,
+        ),
+        (
+            "codex/v1/responses",
+            json!({"model":"kilo-free","previous_response_id":"old"}),
+            StatusCode::BAD_REQUEST,
+        ),
+        ("other", json!({}), StatusCode::NOT_FOUND),
+    ] {
+        let reply = client
+            .post(format!("{url}/api/services/{path}"))
+            .bearer_auth("private")
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(reply.status(), expected);
+        assert!(!reply.text().await.unwrap().contains("private upstream"));
+    }
+    server.abort();
+    upstream.abort();
+    let _ = tokio::join!(server, upstream);
+}
+
+#[tokio::test]
+async fn missing_clients_disabled_discovery_and_unknown_models_stop_before_spawn() {
+    let home = tempfile::tempdir().unwrap();
+    let mut context = OperationContext::isolated(home.path());
+    context.set_env("PATH", home.path());
+    context.set_env("GITHUB_ACTIONS", "true");
+    let mut invocation = args("pi");
+    let missing = context.scope_async(run(&invocation)).await.unwrap_err();
+    assert!(missing.to_string().contains("install pi"));
+    fs::write(home.path().join("pi"), []).unwrap();
+    let empty = context.scope_async(run(&invocation)).await.unwrap_err();
+    assert!(empty.to_string().contains("no free model"));
+    assert!(!home.path().join(".config").exists());
+    invocation.model = Some("unlisted".into());
+    let client = providers::transport().unwrap();
+    let routes = vec![route("http://127.0.0.1:1".into())];
+    let failure = launch(&invocation, client, routes).await.unwrap_err();
+    assert!(failure.to_string().contains("unlisted"));
 }

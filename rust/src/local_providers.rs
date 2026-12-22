@@ -255,12 +255,16 @@ pub(super) async fn discover(client: &Client, text_only: bool) -> Result<Vec<Rou
     if !enabled() {
         return Ok(Vec::new());
     }
+    discover_from(client, providers(text_only)).await
+}
+
+async fn discover_from(client: &Client, list: Vec<Provider>) -> Result<Vec<Route>, AnyError> {
     let root =
         crate::env_paths::router_client_config_root()?.join("link-assistant-router/free-providers");
     fs::create_dir_all(&root)?;
     super::super::set_directory_owner_only(&root)?;
     let mut routes = Vec::new();
-    for provider in providers(text_only) {
+    for provider in list {
         if let Some(model) = provider.cached(&root, client).await? {
             // Stable, slash-free client selectors also fit Gemini model paths.
             let id = format!("{}-free", provider.name);
@@ -273,3 +277,7 @@ pub(super) async fn discover(client: &Client, text_only: bool) -> Result<Vec<Rou
     }
     Ok(routes)
 }
+
+#[cfg(test)]
+#[path = "local_provider_tests.rs"]
+mod tests;

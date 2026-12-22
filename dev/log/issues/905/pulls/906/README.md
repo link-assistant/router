@@ -143,3 +143,24 @@ asserts that a healthy listener prevents a free-provider lookup.
 lines 1361–1438 identified five diagnostics. The follow-up narrows JSON
 ownership, uses option combinators, fixes module visibility and corrects
 documentation formatting. These follow-ups are unverified locally.
+
+### Fourth hosted run
+
+On `bef63e2e434ba7748db64bc412f84e6ff617b9dd`, [native tests](https://github.com/link-assistant/router/actions/runs/51173903203/job/158055414102)
+and [lint](https://github.com/link-assistant/router/actions/runs/51173903203/job/158054152848)
+passed. The [coverage job](https://github.com/link-assistant/router/actions/runs/51173903203/job/158055414101)
+confirmed the redirect case at line 7996. Lines 12431–12447 reported
+92,310 of 106,640 lines covered (86.56% against 86.64%). Its LCOV artifact
+showed 196/278 lines in the temporary gateway, 143/219 in discovery and
+212/243 in session setup. Add offline tests for stream completion, MCP
+control traffic, error redaction, invalid models and mixed provider outcomes.
+Keep the baseline unchanged.
+
+[Node](https://github.com/link-assistant/router/actions/runs/51173902871/job/158050761948)
+lines 569–576 and [Bun](https://github.com/link-assistant/router/actions/runs/51173902871/job/158050761995)
+lines 872–879 ran eight session cases. The discovery precedence test was
+outside the active `native-*` selection. Move it into the session suite.
+Follow-up source review also extends the Agent interactive flag to selected
+servers, adds OrcaRouter's provider-specific aliases and checks the time
+under each cache lock to avoid spending another token after contention.
+These additions remain locally unverified.

@@ -242,3 +242,37 @@ test('temporary launch uses a healthy local Router before the free-provider fall
   assert.equal(target.server,'http://127.0.0.1:'+port);
   assert.deepEqual(requests,['/api/health']);
 });
+
+test('temporary streams finish in the selected dialect and MCP discovery spends no tokens', limits, async () => {
+  const {withTemporaryListener} = await import('../src/local-gateway.mjs');
+  const sent = [];
+  const routes = [{id:'kilo-free', owned_by:'kilo', display_name:'kilo-auto/free', async send(path,body) {
+    sent.push([path,body.model]);
+    const data = {object:'chat.completion.chunk', choices:[{index:0,delta:{content:'Hi'},finish_reason:'stop'}]};
+    return new Response('data: '+JSON.stringify(data)+'\n\ndata: [DONE]\n\n').body;
+  }}];
+  await withTemporaryListener({routes, selectedModel:'kilo-free', options:{run_max_requests:3},
+    controller:new AbortController()}, async ({server},{token}) => {
+    const post = (path,body) => fetch(server+path, {
+      method:'POST', headers:{authorization:'Bearer '+token}, body:JSON.stringify(body),
+    });
+    const rpc = method => post('/mcp',{jsonrpc:'2.0',id:1,method});
+    assert.ok((await (await rpc('initialize')).json()).result.capabilities.tools);
+    assert.equal((await rpc('notifications/initialized')).status,202);
+    assert.equal((await (await rpc('tools/list')).json()).result.tools[0].name,'ask_router');
+    assert.equal((await rpc('tools/call')).status,400);
+    assert.equal(sent.length,0);
+    const messages = [{role:'user',content:'hello'}];
+    for (const [path,body,end] of [
+      ['openai/v1/chat/completions',{messages},'[DONE]'],
+      ['anthropic/v1/messages',{messages,max_tokens:10},'message_stop'],
+      ['codex/v1/responses',{input:'hello',store:false},'response.completed'],
+    ]) {
+      const response = await post('/api/services/'+path,{model:'kilo-free',stream:true,...body});
+      assert.equal(response.status,200,path);
+      const events = await response.text();
+      assert.ok(events.includes('Hi') && events.includes(end),events);
+    }
+    assert.deepEqual(sent,Array(3).fill(['chat/completions','kilo-auto/free']));
+  });
+});
