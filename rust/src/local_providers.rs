@@ -1,7 +1,7 @@
 //! A fixed origin per provider. Neither the child nor a cache entry supplies a URL.
 use std::fs::{self, OpenOptions};
 use std::path::Path;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, UNIX_EPOCH};
 
 use reqwest::{Client, RequestBuilder, Response};
 use serde::{Deserialize, Serialize};
@@ -198,7 +198,6 @@ impl Provider {
         &self,
         root: &Path,
         client: &Client,
-        now: u64,
     ) -> Result<Option<String>, AnyError> {
         let scope = Sha256::digest(self.key.as_deref().unwrap_or_default().as_bytes());
         let path = root.join(format!("{}-{}.json", self.name, hex::encode(scope)));
@@ -214,6 +213,11 @@ impl Provider {
             Ok(file)
         })
         .await??;
+        // A second launcher can finish probing this provider while we are
+        // waiting on another one. Compare against the clock under the lock.
+        let now = crate::operation_context::system_time()
+            .duration_since(UNIX_EPOCH)?
+            .as_secs();
         if let Ok(bytes) = fs::read(&path)
             && let Ok(saved) = serde_json::from_slice::<Cached>(&bytes)
             && now.checked_sub(saved.at).is_some_and(|age| age < WEEK)
@@ -255,10 +259,9 @@ pub(super) async fn discover(client: &Client, text_only: bool) -> Result<Vec<Rou
         crate::env_paths::router_client_config_root()?.join("link-assistant-router/free-providers");
     fs::create_dir_all(&root)?;
     super::super::set_directory_owner_only(&root)?;
-    let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
     let mut routes = Vec::new();
     for provider in providers(text_only) {
-        if let Some(model) = provider.cached(&root, client, now).await? {
+        if let Some(model) = provider.cached(&root, client).await? {
             // Stable, slash-free client selectors also fit Gemini model paths.
             let id = format!("{}-free", provider.name);
             routes.push(Route {

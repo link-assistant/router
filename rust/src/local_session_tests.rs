@@ -80,16 +80,22 @@ async fn discovery_serializes_parallel_launches_and_caches_negative_results() {
     let root = home.path();
     let client = providers::transport().unwrap();
     let provider = route(base.clone()).provider;
+    let at = |seconds| {
+        let mut context = OperationContext::isolated(root);
+        context.now = Some(chrono::DateTime::from_timestamp(seconds, 0).unwrap());
+        context
+    };
+    let start = at(10);
     let (a, b) = tokio::join!(
-        provider.cached(root, &client, 10),
-        provider.cached(root, &client, 10)
+        start.scope_async(provider.cached(root, &client)),
+        start.scope_async(provider.cached(root, &client))
     );
     assert_eq!(a.unwrap().as_deref(), Some("kilo-auto/free"));
     assert_eq!(b.unwrap().as_deref(), Some("kilo-auto/free"));
     let week = 7 * 86_400;
     assert!(
-        provider
-            .cached(root, &client, 9 + week)
+        at(9 + week)
+            .scope_async(provider.cached(root, &client))
             .await
             .unwrap()
             .is_some()
@@ -103,22 +109,22 @@ async fn discovery_serializes_parallel_launches_and_caches_negative_results() {
     );
     let empty = route(format!("{base}/empty")).provider;
     assert!(
-        empty
-            .cached(root, &client, 10 + week)
+        at(10 + week)
+            .scope_async(empty.cached(root, &client))
             .await
             .unwrap()
             .is_none()
     );
     assert!(
-        provider
-            .cached(root, &client, 11 + week)
+        at(11 + week)
+            .scope_async(provider.cached(root, &client))
             .await
             .unwrap()
             .is_none()
     );
     assert!(
-        provider
-            .cached(root, &client, 10 + 2 * week)
+        at(10 + 2 * week)
+            .scope_async(provider.cached(root, &client))
             .await
             .unwrap()
             .is_some()
@@ -126,7 +132,7 @@ async fn discovery_serializes_parallel_launches_and_caches_negative_results() {
     assert_eq!(calls.lock().unwrap().len(), 2);
     let mut orca = route(base).provider;
     orca.name = "orcarouter";
-    let selected = orca.cached(root, &client, 10).await.unwrap();
+    let selected = start.scope_async(orca.cached(root, &client)).await.unwrap();
     assert_eq!(selected.as_deref(), Some("orcarouter/free"));
     assert_eq!(calls.lock().unwrap().len(), 3);
     task.abort();
