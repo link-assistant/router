@@ -588,7 +588,8 @@ fn bare_agent_opens_the_tui_and_preserves_exact_arguments() {
         rendered(&launch),
         ["--model", "link-assistant/choice", "--interactive"]
     );
-    assert!(argv(ClientKind::Agent, &["--"]).is_empty());
+    let exact = argv(ClientKind::Agent, &["--"]);
+    assert_eq!(exact, Vec::<String>::new());
     assert_eq!(
         argv(ClientKind::Agent, &["--interactive"]),
         ["--interactive"]
