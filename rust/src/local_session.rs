@@ -98,7 +98,7 @@ fn prepare(request: &Preparation<'_>, model: &str) -> Result<TemporaryClient, An
     let mut temporary = if request.client == ClientKind::Cursor {
         cursor(request)?
     } else {
-        TemporaryClient::prepare(request)?
+        TemporaryClient::prepare_for_session(request, true)?
     };
     let root = temporary.directory.path();
     let command = &mut temporary.command;

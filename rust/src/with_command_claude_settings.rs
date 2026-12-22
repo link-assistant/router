@@ -101,8 +101,16 @@ pub(super) fn validate_claude_model_selection(
 pub(super) fn append_claude_model_picker(
     command: &mut Command,
     models: &[RouterModel],
+    local: bool,
 ) -> Result<(), AnyError> {
-    let (options, has_anthropic) = claude_model_picker_options(models);
+    // Disposable sessions serve every admitted alias through the Messages
+    // translator. A selected deployment retains its own provider restrictions.
+    let usable = if local {
+        models.to_vec()
+    } else {
+        crate::clients::usable_models(ClientKind::ClaudeCode, models)
+    };
+    let (options, has_anthropic) = claude_model_picker_options(usable);
     // Keeping a completed thinking trace on screen is a presentation default,
     // and the Router-owned profile starts empty by design (issue #536) — so it
     // carries none of the preferences the user's normal Claude profile has.
@@ -143,10 +151,9 @@ pub(super) fn append_claude_model_picker(
 /// Built-in family names are left to Claude's own rows. Duplicate catalog rows
 /// for one exact ID collapse into one picker row; their capability metadata
 /// is kept only when every row agrees, since a disagreement is not evidence.
-fn claude_model_picker_options(models: &[RouterModel]) -> (Vec<Value>, bool) {
+fn claude_model_picker_options(usable: Vec<RouterModel>) -> (Vec<Value>, bool) {
     const BUILT_INS: [&str; 4] = ["default", "opus", "sonnet", "haiku"];
 
-    let usable = crate::clients::usable_models(ClientKind::ClaudeCode, models);
     let has_anthropic = usable
         .iter()
         .any(|model| model.owned_by == crate::clients::ANTHROPIC_MODEL_OWNER);

@@ -75,7 +75,7 @@ async function discover(context, signal) {
       const [model] = await discoverLocalModels({env,providers:[name],cache,now,request});
       if (changed) await atomicWrite(path, JSON.stringify(cache.get(name)));
       if (model) routes.push({id:name+'-free',owned_by:name,display_name:model.id,send});
-    }, 135000);
+    }, {timeout:135000});
   }
   return routes;
 }

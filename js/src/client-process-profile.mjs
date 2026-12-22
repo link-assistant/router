@@ -18,7 +18,7 @@ async function prepare(context,directory,extendsUser){
  if(context.caCert){await readNativeText(context.caCert,{cwd,maxBytes:1048576});environment.NODE_EXTRA_CA_CERTS=resolve(cwd,context.caCert);}
  if(context.local){
   Object.assign(environment,{HOME:directory,USERPROFILE:directory,XDG_CONFIG_HOME:join(directory,'.config'),XDG_DATA_HOME:join(directory,'.local/share'),XDG_CACHE_HOME:join(directory,'.cache'),XDG_STATE_HOME:join(directory,'.local/state')});
-  for(const name of ['CURSOR_CONFIG_DIR','GOOGLE_API_KEY','GOOGLE_GENAI_USE_VERTEXAI','GOOGLE_GENAI_USE_GCA','OPENCODE_CONFIG_CONTENT','OPENROUTER_API_KEY','CLAUDE_CODE_USE_BEDROCK','CLAUDE_CODE_USE_VERTEX','CLAUDE_CODE_USE_FOUNDRY','CLAUDE_CODE_OAUTH_TOKEN'])delete environment[name];
+  for(const name of ['CURSOR_CONFIG_DIR','GROK_HOME','GOOGLE_API_KEY','GOOGLE_GENAI_USE_VERTEXAI','GOOGLE_GENAI_USE_GCA','OPENCODE_CONFIG_CONTENT','OPENROUTER_API_KEY','CLAUDE_CODE_USE_BEDROCK','CLAUDE_CODE_USE_VERTEX','CLAUDE_CODE_USE_FOUNDRY','CLAUDE_CODE_OAUTH_TOKEN'])delete environment[name];
  }
  if(context.local&&info.client==='cursor-agent'){
   await atomicWrite(join(directory,'.cursor/mcp.json'),JSON.stringify({mcpServers:{'link-assistant':{type:'http',url:origin+'/mcp',headers:{Authorization:'Bearer '+token}}}}));
@@ -32,7 +32,7 @@ async function prepare(context,directory,extendsUser){
  }else if(context.local&&info.client==='claude'){
   Object.assign(environment,claudeProcessEnvironment({},models,selectedModel));
   for(const name of ['ANTHROPIC_MODEL','CLAUDE_CODE_SUBAGENT_MODEL','ANTHROPIC_DEFAULT_OPUS_MODEL','ANTHROPIC_DEFAULT_SONNET_MODEL','ANTHROPIC_DEFAULT_HAIKU_MODEL'])environment[name]=selectedModel;
-  prefix.push('--settings',JSON.stringify({modelPicker:{replaceBuiltInOptions:true,options:models.map(({id})=>({model:id,label:id}))}}));
+  prefix.push('--settings',JSON.stringify({verbose:true,modelPicker:{replaceBuiltInOptions:true,options:models.map(({id})=>({model:id,label:id}))}}));
  }else if(context.local&&info.client==='codex'){
   const catalog=join(directory,'router-codex-models.json');
   await atomicWrite(catalog,JSON.stringify(codexProcessCatalog(models,null,selectedModel).document));

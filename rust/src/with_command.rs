@@ -406,6 +406,10 @@ struct Preparation<'a> {
 
 impl TemporaryClient {
     fn prepare(request: &Preparation<'_>) -> Result<Self, AnyError> {
+        Self::prepare_for_session(request, false)
+    }
+
+    fn prepare_for_session(request: &Preparation<'_>, local: bool) -> Result<Self, AnyError> {
         let &Preparation {
             client,
             base_url,
@@ -517,7 +521,7 @@ impl TemporaryClient {
         // through the inherited environment as it would without the router.
         match client {
             ClientKind::ClaudeCode => {
-                append_claude_model_picker(&mut command, models)?;
+                append_claude_model_picker(&mut command, models, local)?;
                 // Emptied rather than left alone: an inherited API key
                 // outranks the auth token, so the run would leave the router.
                 command

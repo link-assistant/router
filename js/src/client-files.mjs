@@ -78,7 +78,9 @@ export async function writeClientEnvironment(paths,origin,token) {
 }
 export async function clientCommandExists(command,env=process.env) {
   for(const directory of String(env.PATH ?? '').split(delimiter).filter(Boolean)) {
-    try {if((await stat(join(directory,command))).isFile()) return true;}catch{}
+    for (const ext of process.platform === 'win32' ? ['', '.exe', '.cmd', '.bat'] : ['']) {
+      try {if((await stat(join(directory,command+ext))).isFile()) return true;}catch{}
+    }
   }return false;
 }
 export const sameClientValue=isDeepStrictEqual;

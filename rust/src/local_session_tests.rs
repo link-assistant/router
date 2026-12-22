@@ -173,7 +173,12 @@ impl ProcessRunner for FakeChild {
             "gemini" => assert!(home.join(".gemini/settings.json").is_file()),
             "qwen" => assert!(home.join(".qwen/settings.json").is_file()),
             "opencode" => assert!(home.join(".config/opencode/opencode.json").is_file()),
-            "claude" => assert_eq!(env[OsStr::new("ANTHROPIC_MODEL")], Some(OsStr::new("kilo-free"))),
+            "claude" => {
+                assert_eq!(env[OsStr::new("ANTHROPIC_MODEL")], Some(OsStr::new("kilo-free")));
+                let settings: Value = serde_json::from_str(argv[1].to_str().unwrap()).unwrap();
+                assert_eq!(settings["modelPicker"]["options"][0]["model"], "kilo-free");
+                assert_eq!(settings["modelPicker"]["replaceBuiltInOptions"], true);
+            }
             _ => panic!("unexpected program {client}"),
         }
         self.0.lock().unwrap().push(home.to_owned());

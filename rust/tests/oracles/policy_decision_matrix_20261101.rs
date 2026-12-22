@@ -61,7 +61,7 @@ fn actual_complete_policy_cells_match_independent_empty_and_full_tables() {
             .map(|provider| provider.as_str())
             .collect::<Vec<_>>()
     );
-    assert_eq!(clients.len(), 8);
+    assert_eq!(clients.len(), 10);
     assert_eq!(providers.len(), 4);
     assert_eq!(protocols.len(), 5);
     let defaults = SubscriptionEntitlementPolicy::default();
@@ -105,7 +105,7 @@ fn actual_complete_policy_cells_match_independent_empty_and_full_tables() {
         }
     }
     assert_eq!(seen.len(), clients.len() * protocols.len());
-    assert_eq!(cell_count, 480);
+    assert_eq!(cell_count, 600);
     assert_eq!(defaults.overrides().len(), 0);
     assert_eq!(empty.overrides().len(), 0);
     assert_eq!(full.proxied_clients().len(), 0);

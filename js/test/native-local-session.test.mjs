@@ -87,3 +87,61 @@ test('temporary listener enforces credentials, catalog and budget before forward
   assert.equal(calls[0].body.model,'kilo-auto/free');
   assert.equal(calls[0].body.api_key,undefined);
 });
+
+test('all ten local profiles isolate configuration and clean up after the client exits', limits, async () => {
+  const {clientIntegrations,clientPaths} = await import('../src/client-files.mjs');
+  const {withClientProcessProfile} = await import('../src/client-process-profile.mjs');
+  const {readFile,stat} = await import('node:fs/promises');
+  const {join} = await import('node:path');
+  const env = {HOME:process.cwd(),ROUTER_FREE_OPENROUTER_KEY:'private',GOOGLE_API_KEY:'other'};
+  const origin = 'http://127.0.0.1:8123';
+  const token = 'la_sk_fixture';
+  const selectedModel = 'kilo-free';
+  const catalog = [{id:selectedModel,owned_by:'kilo'}];
+  assert.equal(clientIntegrations.length,10);
+  for (const {client} of clientIntegrations) {
+    const directory = await withClientProcessProfile({
+      client,local:true,options:{isolated_config:true},env,origin,token,catalog,selectedModel,
+    },async profile => {
+      const home = profile.directory;
+      assert.equal(profile.env.HOME,home);
+      assert.notEqual(home,env.HOME);
+      assert.equal(profile.env.ROUTER_FREE_OPENROUTER_KEY,undefined);
+      assert.equal(profile.env.GOOGLE_API_KEY,undefined);
+      const config = clientPaths(client,{home}).config;
+      const document = async path => JSON.parse(await readFile(path,'utf8'));
+      switch (client) {
+        case 'claude':
+          assert.equal(JSON.parse(profile.argsPrefix[1]).modelPicker.options[0].model,selectedModel);
+          assert.equal(profile.env.ANTHROPIC_AUTH_TOKEN,token);
+          break;
+        case 'agy':
+          assert.equal(JSON.parse(profile.argsPrefix[1]).customModelsConfig.customModels[selectedModel].modelName,selectedModel);
+          assert.equal(profile.env.GOOGLE_GEMINI_BASE_URL,origin+'/api/services/gemini');
+          break;
+        case 'pi':
+          assert.equal((await document(config)).providers['link-assistant'].models[0].id,selectedModel);
+          break;
+        case 'cursor-agent':
+          assert.equal((await document(join(home,'.cursor/mcp.json'))).mcpServers['link-assistant'].url,origin+'/mcp');
+          break;
+        case 'gemini':
+          assert.equal((await document(config)).security.auth.selectedType,'gemini-api-key');
+          break;
+        case 'codex':
+          assert.ok((await readFile(config,'utf8')).includes(origin+'/api/services/codex/v1'));
+          break;
+        case 'grok':
+          assert.ok((await readFile(join(home,'.grok/config.toml'),'utf8')).includes(origin+'/api/services/openai/v1'));
+          break;
+        case 'qwen':
+          assert.equal((await document(config)).modelProviders.openai[0].id,selectedModel);
+          break;
+        default:
+          assert.equal((await document(config)).model,'link-assistant/'+selectedModel);
+      }
+      return home;
+    });
+    await assert.rejects(stat(directory),{code:'ENOENT'});
+  }
+});
