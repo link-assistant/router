@@ -161,7 +161,7 @@ impl Session {
             chat["max_tokens"] = json!(512);
         }
         self.remaining
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
             .map_err(|_| {
                 error(
                     StatusCode::TOO_MANY_REQUESTS,
