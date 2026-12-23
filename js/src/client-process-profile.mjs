@@ -55,7 +55,7 @@ async function prepare(context,directory,extendsUser){
  }else if(info.client==='gemini'){await atomicWrite(paths.config,JSON.stringify({security:{auth:{selectedType:'gemini-api-key'}}})+'\n');environment.GEMINI_DEFAULT_AUTH_TYPE='gemini-api-key';}
  else if(info.client==='pi'){
   environment.PI_CODING_AGENT_DIR=resolve(paths.config,'..');
-  await atomicWrite(paths.config,JSON.stringify({providers:{'link-assistant':{baseUrl:origin+info.suffix,api:'openai-completions',apiKey:info.token,models:models.map(({id})=>({id}))}}})+'\n');
+  await atomicWrite(paths.config,JSON.stringify({providers:{'link-assistant':{baseUrl:origin+info.suffix,api:'openai-completions',apiKey:'$'+info.token,models:models.map(({id})=>({id}))}}})+'\n');
   prefix.push('--provider','link-assistant');
  }else if(info.client==='agy'){
   environment.AGY_CLI_DISABLE_AUTO_UPDATE='true';

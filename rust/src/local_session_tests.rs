@@ -306,18 +306,20 @@ impl ProcessRunner for FakeChild {
             "pi" => {
                 use std::io::{Read as _, Write as _};
 
-                let source = fs::read(home.join(".pi/agent/models.json"))?;
+                let directory = Path::new(env[OsStr::new("PI_CODING_AGENT_DIR")].unwrap());
+                assert_eq!(directory, home.join(".pi/agent"));
+                let source = fs::read(directory.join("models.json"))?;
                 let config: Value = serde_json::from_slice(&source).unwrap();
-                let base = config["providers"]["link-assistant"]["baseUrl"]
-                    .as_str()
-                    .unwrap();
+                let provider = &config["providers"]["link-assistant"];
+                let reference = provider["apiKey"].as_str().unwrap();
+                assert_eq!(reference, "$LINK_ASSISTANT_TOKEN");
+                let key = reference.strip_prefix('$').unwrap();
+                let base = provider["baseUrl"].as_str().unwrap();
                 let url = reqwest::Url::parse(base).unwrap();
                 let address = url.socket_addrs(|| None).unwrap()[0];
                 assert!(address.ip().is_loopback());
-                let token = env[OsStr::new("LINK_ASSISTANT_TOKEN")]
-                    .unwrap()
-                    .to_str()
-                    .unwrap();
+                let token = env[OsStr::new(key)].unwrap().to_str().unwrap();
+                assert!(!config.to_string().contains(token));
                 let timeout = Duration::from_secs(5);
                 let mut stream = std::net::TcpStream::connect_timeout(&address, timeout)?;
                 stream.set_read_timeout(Some(timeout))?;
@@ -373,6 +375,7 @@ async fn every_bare_terminal_launch_has_an_isolated_home_until_child_exit() {
     context.process_runner = Some(child.clone());
     context.set_env("CURSOR_CONFIG_DIR", "personal-config");
     context.set_env("CURSOR_DATA_DIR", "personal-data");
+    context.set_env("PI_CODING_AGENT_DIR", "personal-pi");
     for (name, _) in crate::operation_context::KEYED_GATEWAYS {
         let key = format!("ROUTER_FREE_{}_KEY", name.to_ascii_uppercase());
         context.set_env(key, "never-inherit");

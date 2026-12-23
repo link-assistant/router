@@ -54,7 +54,7 @@ pub(super) fn configure_extra(
         let config = json!({"providers":{"link-assistant":{
             "api":"openai-completions",
             "baseUrl":super::endpoint(request.base_url, request.client.integration().endpoint_suffix),
-            "apiKey":"LINK_ASSISTANT_TOKEN",
+            "apiKey":"$LINK_ASSISTANT_TOKEN",
             "models":models.iter().map(|m| json!({"id":m.id})).collect::<Vec<_>>()
         }}});
         crate::durable_file::atomic_write_owner_only(

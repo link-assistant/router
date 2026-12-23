@@ -299,3 +299,21 @@ Nine skips cover missing Agent, Grok, Antigravity, Pi and Cursor binaries.
 One covers the separate credentialed host test. Actual behavior of these five
 clients, the reporter's environment and live provider availability remain
 unverified. There was no local execution or free-provider traffic in CI.
+
+### Pi credential lookup
+
+[Agent Commander #100](https://github.com/link-assistant/agent-commander/pull/100)
+merged at 21:49:23 UTC on 2026-12-22. Its [report](agent-commander-100.json)
+records a fixture executable and both launchers using an environment reference.
+Comparing that change with [Pi's model configuration](https://github.com/earendil-works/pi/blob/44b229acaec99398e1dc98a2dc7e63a7d53fd8cc/packages/coding-agent/docs/models.md#configure-a-compatible-endpoint)
+and [template parser](https://github.com/earendil-works/pi/blob/44b229acaec99398e1dc98a2dc7e63a7d53fd8cc/packages/coding-agent/src/core/resolve-config-value.ts#L25-L87)
+revealed a defect in the Router draft. A bare variable name is literal text.
+Sending it as a bearer token would fail listener authentication.
+
+Write `$LINK_ASSISTANT_TOKEN` to Pi's private `models.json` in both launchers.
+The earlier native test read the token directly from the child environment,
+bypassing the faulty reference. It now opens the file under the child's
+`PI_CODING_AGENT_DIR`, resolves the reference there and uses it to request
+the loopback catalog. Both languages check that an inherited directory is
+overridden and the token value stays out of the file. Locally unverified.
+The real Pi executable remains a separate verification prerequisite.

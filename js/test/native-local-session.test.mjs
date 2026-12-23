@@ -94,7 +94,7 @@ test('all ten local profiles isolate configuration and clean up after the client
   const {readFile,stat} = await import('node:fs/promises');
   const {join} = await import('node:path');
   const env = {HOME:process.cwd(),ROUTER_FREE_OPENROUTER_KEY:'private',GOOGLE_API_KEY:'other',
-    CURSOR_CONFIG_DIR:'personal-config',CURSOR_DATA_DIR:'personal-data'};
+    CURSOR_CONFIG_DIR:'personal-config',CURSOR_DATA_DIR:'personal-data',PI_CODING_AGENT_DIR:'personal-pi'};
   const origin = 'http://127.0.0.1:8123';
   const token = 'la_sk_fixture';
   const selectedModel = 'kilo-free';
@@ -122,9 +122,15 @@ test('all ten local profiles isolate configuration and clean up after the client
           assert.equal(JSON.parse(profile.argsPrefix[1]).customModelsConfig.customModels[selectedModel].modelName,selectedModel);
           assert.equal(profile.env.GOOGLE_GEMINI_BASE_URL,origin+'/api/services/gemini');
           break;
-        case 'pi':
-          assert.equal((await document(config)).providers['link-assistant'].models[0].id,selectedModel);
+        case 'pi': {
+          assert.equal(profile.env.PI_CODING_AGENT_DIR,join(home,'.pi','agent'));
+          const provider = (await document(config)).providers['link-assistant'];
+          assert.equal(provider.apiKey,'$LINK_ASSISTANT_TOKEN');
+          assert.equal(profile.env[provider.apiKey.slice(1)],token);
+          assert.equal(provider.models[0].id,selectedModel);
+          assert.ok(!JSON.stringify(provider).includes(token));
           break;
+        }
         case 'cursor-agent':
           assert.equal(profile.env.CURSOR_CONFIG_DIR,undefined);
           assert.equal(profile.env.CURSOR_DATA_DIR,undefined);
