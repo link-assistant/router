@@ -1,6 +1,6 @@
 //! Codex 0.180 renders a display name in the footer. Cursor movements can
 //! remove spaces between words. The captured request still needs the exact ID.
-pub(super) fn ready(text: &str) -> bool {
+pub fn ready(text: &str) -> bool {
     if text.contains(super::CODEX.model) {
         return true;
     }
