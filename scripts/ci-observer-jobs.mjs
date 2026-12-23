@@ -72,7 +72,7 @@ export function isCiObserverJob(workflow, id, job) {
       if: "${{ !cancelled() && github.event_name == 'schedule' && github.ref_name == github.event.repository.default_branch }}",
       'runs-on': 'ubuntu-24.04',
       'timeout-minutes': 5,
-      permissions: { actions: 'read', contents: 'read', issues: 'write' },
+      permissions: { actions: 'read', checks: 'read', contents: 'read', issues: 'write' },
       steps: [checkout, {
         env: {
           GH_TOKEN: '${{ github.token }}',

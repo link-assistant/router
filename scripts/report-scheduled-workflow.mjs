@@ -42,7 +42,30 @@ async function newerHealthyRun({ workflow, branch, runNumber, request }) {
   }
 }
 
-export async function reportSchedule({ workflow, name, branch, runUrl, runNumber, attempt, results, request }) {
+// A cancelled job alone cannot distinguish a superseded run from a hosted
+// capacity incident. Attribute only an explicit annotation on an unstarted job.
+export async function unacquiredJobs(request, runId, attempt) {
+  const ids = [];
+  for (let page = 1; ; page++) {
+    const { jobs } = await request('GET', `/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100&page=${page}`);
+    for (const job of jobs) {
+      if (!Number.isSafeInteger(job.id) || !['cancelled', 'failure', 'timed_out'].includes(job.conclusion) ||
+          job.runner_name || !Array.isArray(job.steps) || job.steps.length) continue;
+      for (let index = 1; ; index++) {
+        const notes = await request('GET', `/check-runs/${job.id}/annotations?per_page=100&page=${index}`);
+        if (notes.some(note => note.annotation_level === 'failure' &&
+            note.message === 'The job was not acquired by Runner of type hosted even after multiple attempts')) {
+          ids.push(job.id);
+          break;
+        }
+        if (notes.length < 100) break;
+      }
+    }
+    if (jobs.length < 100) return ids;
+  }
+}
+
+export async function reportSchedule({ workflow, name, branch, runUrl, runId, runNumber, attempt, results, request }) {
   if (!workflowPaths.has(workflow) || !Number.isSafeInteger(runNumber) || runNumber < 1 ||
       !Number.isSafeInteger(attempt) || attempt < 1 || !Object.keys(results).length) {
     throw new Error('Invalid scheduled workflow result');
@@ -60,6 +83,15 @@ export async function reportSchedule({ workflow, name, branch, runUrl, runNumber
     return policy.pending;
   }
   const healthy = !incomplete.length && jobsPassed && (!policy || Boolean(prerequisitesReported && observation === policy.verified));
+  let unacquired = [];
+  if (!jobsPassed && runId) {
+    try {
+      unacquired = await unacquiredJobs(request, runId, attempt);
+    } catch {
+      // Supplementary diagnostics must never prevent reporting the failure.
+      console.warn('Could not read runner acquisition evidence for this attempt.');
+    }
+  }
   const body = [
     marker,
     `<!-- run: ${runNumber}.${attempt} -->`,
@@ -67,6 +99,7 @@ export async function reportSchedule({ workflow, name, branch, runUrl, runNumber
     `The latest observed scheduled run [${runNumber}, attempt ${attempt}](${runUrl}) ${healthy ? 'passed' : 'did not pass'}.`,
     '',
     ...Object.entries(results).map(([job, { result }]) => `- \`${job}\` — \`${result}\``),
+    ...unacquired.map(id => `- [Job ${id}](${runUrl}/job/${id}) could not acquire a hosted runner. No steps ran. Retry the job when capacity returns.`),
     ...(incomplete.length ? [
       '',
       'Historical releases with missing uploads',
@@ -131,6 +164,7 @@ async function main(env) {
     name: env.GITHUB_WORKFLOW,
     branch: env.GITHUB_REF_NAME,
     runUrl: `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`,
+    runId: env.GITHUB_RUN_ID,
     runNumber: Number(env.GITHUB_RUN_NUMBER),
     attempt: Number(env.GITHUB_RUN_ATTEMPT),
     results: JSON.parse(env.CHECK_RESULTS),

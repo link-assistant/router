@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { reportSchedule } from '../../scripts/report-scheduled-workflow.mjs';
+import { reportSchedule, unacquiredJobs } from '../../scripts/report-scheduled-workflow.mjs';
 
 function fixture() {
   const items = [{
@@ -213,4 +213,24 @@ test('report missing historical uploads even alongside an optimistic receipt', {
   await assert.rejects(verifyReleases(request, 3, 'failed', { tags: 'v1.0.0\n@all' }), /Invalid incomplete/);
   await verifyReleases(request, 4, 'verified');
   assert.equal(items[1].state, 'closed');
+});
+
+test('only identify an unstarted hosted job with explicit acquisition evidence', { timeout: 1000 }, async () => {
+  const neverStarted = { conclusion: 'cancelled', runner_name: '', steps: [] };
+  const request = async (method, endpoint) => {
+    assert.equal(method, 'GET');
+    if (endpoint.startsWith('/actions/runs/47872204909/attempts/1/jobs?')) return { jobs: [
+      { ...neverStarted, id: 146853690038 },
+      { ...neverStarted, id: 2 },
+      { ...neverStarted, id: 3, steps: [{ name: 'Test' }] },
+      { ...neverStarted, id: 4, runner_name: 'hosted' },
+    ] };
+    if (endpoint.startsWith('/check-runs/2/')) return [{ annotation_level: 'notice', message: 'Capacity constraints' }];
+    assert.match(endpoint, /^\/check-runs\/146853690038\/annotations/);
+    return [{
+      annotation_level: 'failure',
+      message: 'The job was not acquired by Runner of type hosted even after multiple attempts',
+    }];
+  };
+  assert.deepEqual(await unacquiredJobs(request, 47872204909, 1), [146853690038]);
 });
