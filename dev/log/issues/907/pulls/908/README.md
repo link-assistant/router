@@ -1,0 +1,49 @@
+# CI/CD investigation for Router 907
+
+[Issue](https://github.com/link-assistant/router/issues/907) · [Pull request](https://github.com/link-assistant/router/pull/908)
+
+## Scope and evidence
+
+The issue asked for a review of false positive and false negative results, warnings and errors across 21 runs, comparison of every template tree and CI file, adoption of applicable template and Hive Mind practices, and upstream reports for shared problems. It requested one PR. The initial snapshots contain no additional issue comments, required sub-issues, reviews or inline requests. The snapshot of the draft PR predates the changes. No credentials, paid inference, release edits or tag moves are necessary to replay the regression cases.
+
+| Requirement | Evidence and decision |
+| --- | --- |
+| Inspect every run and identify failed and skipped work | `runs.tsv` contains IDs, UTC times, SHA, event, workflow, conclusion and attempt. `raw/` contains the 210 job outcomes and failing step names. There were 16 successful, four failed and one skipped workflow. |
+| Inspect warnings, errors and false alarms | `annotations.tsv` records job, severity, step and message. `diagnostics.txt` indexes the two test streams and failure markers. There were no warning annotations. The six deployment/model fixture warnings in each of the test and coverage jobs are intentional. The cache notices report zero errors. |
+| Detect false passes | Require named client cases, matching installed versions, selected SHA, target and skip evidence. Require nonempty uploads in recovery, delivery and release checks. Keep release inventory failure independent of a successful latest provenance job. |
+| Address false failures | Remove cold connection setup from the lockout interval, accept the observed display name, recheck suspect inventory rows, identify confirmed runner starvation separately from executed failures. |
+| Compare all six templates and apply the guide | See [comparison](templates.md) and `trees/`. Prior related reports and newly filed issues are indexed in `template-issues.tsv` and `upstream.txt`. |
+| Verify and preserve the fix on one branch | See `focused.txt`, the workflow policy tests and the gated native tests. Historical recovery is blocked as detailed below. |
+
+### Reading the logs
+
+Run `zcat runs/51233775441-*.log.gz | sed -n '9537,9540p'` in this directory, substituting a run number and inclusive line range from `streams.tsv`. The table records the SHA-256 of each original job file and its name. Streams are in archive order, which can differ from timestamp order. Numbered gzip parts keep individual files below the repository limit. The job-level text includes the steps. Per-step duplicates and runner system metadata are excluded. Credential-shaped headers and signed query strings are filtered. Run 51236995977 has an empty archive. Its only job correctly skipped because the upstream event was a main push and the controller handles failed tagged dispatches.
+
+The real-client artifact IDs and sizes are in `artifacts.tsv`. The matching result JSON and compressed capture logs retain the observed versions and outcomes. `codex.txt` is a readable rendering of the failing capture. The TypeScript deadline archive contributes its raw TAP and error logs. The older source run 36764352534 is included separately from the 21 issue runs. GitHub returned 410 for 32949273299.
+
+## Sequence, reproduction and resolution
+
+1. **August 14–September 30, 2026.** Seven stable pages were published. The September v1.15.0 run 36764352534 reached upload, where all four runners lacked `rust-script` (lines 3512, 5534, 7547 and 9556). Current native packaging installs that tool explicitly. The retained v0.116.0 receipt identifies release creation as the failing prerequisite. Its log expired. No source receipt establishes the precise original failures for v0.72.0 through v0.76.0.
+2. **December 7.** Run 47872204909 passed the JavaScript gate. The Keychain job was cancelled without a runner or any steps. GitHub recorded capacity notices and an explicit acquisition failure. See `keychain.json` and `keychain.txt`. Commit a1778343f subsequently retired this macOS check from active CI. Keep Linux validation and protected Darwin packaging. Scheduled incidents now link a job only when an empty runner, zero steps and the exact failure annotation agree. Retain all other failures and avoid retrying executed jobs or cancelled work blindly.
+3. **December 22.** Run 51078379360 failed inventory at lines 3112 and 3158. Latest provenance succeeded. Reconciliation reported seven blocked stable releases, recorded in `blocked.txt`. Exact tag reads in `history.tsv` confirmed zero assets for every page. Reproduce with `gh api repos/link-assistant/router/releases/tags/v1.15.0 --jq '.assets | length'` and repeat for the other six tags. The legacy matrices require 54 files (two sets of 12 and five of six). Recovery and verification now use positive integer sizes. Suspect list rows receive bounded exact-tag reads. A 404 cannot clear an existing gap. The scheduled incident includes affected tags and the remediation.
+4. **December 23, 03:02 UTC.** Main 84e446206 started the client and pipeline runs. Run 51233775160 failed at line 4050. In `codex.txt` lines 84–85 the 0.180.0 TUI had already loaded but displayed `GPT-5.6Codex` beside its prompt. The predicate waited for a wire slug. [Codex display-name tests](https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/tui/src/chatwidget/tests/model_display_name_tests.rs) separate rendering from model identity. Pin this regression alongside the earlier workspace-discovery release. Accept either footer, then require the exact alternate model and xhigh in the actual loopback request. Keep the moving-version lane.
+5. **03:20 UTC.** Run 51233775441 lines 9527, 9537–9540 and 13912 show a 401 instead of 429 on the second unauthenticated attempt. The coverage run passed the same test. The first HTTP failure started a one-second window before the first TLS handshake. An expired window explains the result and is reproduced with the JavaScript clock. The original log lacks per-request timing, so this explanation remains an inference. Warm and drain both authenticated requests before the two failures. Keep the same threshold, expiry and retry header assertions. Set `ROUTER_LOCKOUT_TEST_TRACE=1` for elapsed times in the native regression. No production authorization change.
+6. **03:22 UTC.** Publication was correctly gated by the failing prerequisite. The subsequent controller skip is expected. The other 16 successful workflows and event/commit boundaries are in the run index. None establishes that these two failed targets passed.
+
+### Remaining historical evidence
+
+[Scheduled incident 839](https://github.com/link-assistant/router/issues/839) remains actionable. Neither the empty artifact collection for 32949273299 nor the Docker build records and coverage for 36764352534 provide the required platform archives, SBOMs and checksums. The recorded lockfile findings prohibit replaying those immutable sources under the current audit. [GitHub limits reruns to 30 days](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs). A new patch can deliver current code but cannot establish historical provenance. Recovery requires original verifiable payloads from a trusted archive, validation against the exact tagged commit and publication receipts, upload of only missing files, then another full inventory and provenance pass. Do not waive these tags, substitute today's builds or close the incident based on the latest tag.
+
+## Regression evidence
+
+The focused Node command below passed 82 cases, including all seven original client artifacts, six accepted and one rejected. The pinned full job has 21 required offline captures. Filtered Claude and Codex jobs each require five. Host credential checks and absent optional tools are separate. A green process exit alone cannot establish that the named tests ran.
+
+```sh
+node --test --test-concurrency=1 experiments/issue-907/*.test.mjs \
+  experiments/issue-857/{historical-releases,release-run-receipts}.test.mjs \
+  experiments/issue-760/report-scheduled-workflow.test.mjs \
+  experiments/issue-865/release-recovery.test.mjs \
+  js/test/native-management-access.test.mjs scripts/test/ci-scope.test.mjs
+```
+
+The existing gated jobs run the native management test, Codex selector and Rust release-script cases. No Rust tool was run locally. The focused result does not certify CI, translation parity, historical release recovery or a credentialed tier.
