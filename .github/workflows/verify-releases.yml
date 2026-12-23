@@ -41,6 +41,7 @@ jobs:
     outputs:
       observation: ${{ steps.inventory.outputs.observation }}
       pending_tag: ${{ steps.inventory.outputs.pending_tag }}
+      incomplete_tags: ${{ steps.inventory.outputs.incomplete_tags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

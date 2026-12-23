@@ -152,7 +152,7 @@ test('surfaces API failures instead of losing the result silently', async () => 
   await assert.rejects(observe(async () => { throw new Error('API outage'); }, 3, fail), /API outage/);
 });
 
-function verifyReleases(request, runNumber, observation, { inventory = 'success', provenance = 'success', attempt = 1 } = {}) {
+function verifyReleases(request, runNumber, observation, { inventory = 'success', provenance = 'success', attempt = 1, tags = '' } = {}) {
   return reportSchedule({
     workflow: 'verify-releases.yml',
     name: 'Verify GitHub Releases',
@@ -161,7 +161,7 @@ function verifyReleases(request, runNumber, observation, { inventory = 'success'
     runNumber, attempt, request,
     results: {
       javascript: { result: 'success' },
-      'verify-github-releases': { result: inventory, outputs: { observation } },
+      'verify-github-releases': { result: inventory, outputs: { observation, incomplete_tags: tags } },
       'verify-release-provenance': { result: provenance },
     },
   });
@@ -201,4 +201,16 @@ test('a newer pending inventory does not suppress an older release incident', { 
   };
   await verifyReleases(api, 4, 'failed', { inventory: 'failure', attempt: 2 });
   assert.equal(items[1].state, 'open');
+});
+
+test('report missing historical uploads even alongside an optimistic receipt', { timeout: 1000 }, async () => {
+  const { items, request } = fixture();
+  await verifyReleases(request, 1, 'failed', { inventory: 'failure', tags: 'v1.15.0,v0.76.0' });
+  assert.match(items[1].body, /https:\/\/github.com\/example\/router\/releases\/tag\/v1\.15\.0/);
+  assert.match(items[1].body, /v0\.76\.0/);
+  await verifyReleases(request, 2, 'verified', { tags: 'v0.76.0' });
+  assert.equal(items[1].state, 'open');
+  await assert.rejects(verifyReleases(request, 3, 'failed', { tags: 'v1.0.0\n@all' }), /Invalid incomplete/);
+  await verifyReleases(request, 4, 'verified');
+  assert.equal(items[1].state, 'closed');
 });

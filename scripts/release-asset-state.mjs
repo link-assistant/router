@@ -1,6 +1,6 @@
 import { appendFileSync } from 'node:fs';
 import { githubRecoveryApi } from './release-recovery-api.mjs';
-import { requiredAssetGroup } from './release-recovery-state.mjs';
+import { missingUploadedAssets, requiredAssetGroup } from './release-recovery-state.mjs';
 import { stableVersionTag } from './select-stable-release.mjs';
 
 const { RELEASE_VERSION: version, RELEASE_COMMIT: sha, GITHUB_OUTPUT: output } = process.env;
@@ -17,7 +17,7 @@ if (release?.tag_name !== tag || release.draft !== false || !Number.isSafeIntege
   throw new Error(`The established release for ${tag} could not be resolved`);
 }
 const assets = await pages(`releases/${release.id}/assets`);
-const missing = expected.filter(name => !assets.some(asset => asset.name === name && asset.state === 'uploaded' && asset.size > 0));
+const missing = missingUploadedAssets(assets, expected);
 const needsBuild = missing.some(name => !name.endsWith('.sha256'));
 appendFileSync(output, `complete=${missing.length === 0}\nneeds_build=${needsBuild}\n`);
 console.log(missing.length ? `Assets still required for ${tag}: ${missing.join(', ')}` : `Complete ${group} upload already exists for ${tag}. The provenance job revalidates it.`);

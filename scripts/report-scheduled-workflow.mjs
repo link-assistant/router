@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { stableVersionTag } from './select-stable-release.mjs';
 import { fileURLToPath } from 'node:url';
 
 const bot = 'github-actions[bot]';
@@ -50,12 +51,15 @@ export async function reportSchedule({ workflow, name, branch, runUrl, runNumber
   const jobsPassed = Object.values(results).every(({ result }) => result === 'success');
   const policy = observationPolicies[workflow];
   const observation = policy && results[policy.jobId]?.outputs?.observation;
+  const tags = workflow === 'verify-releases.yml' && results[policy.jobId]?.outputs?.incomplete_tags;
+  const incomplete = tags ? tags.split(',') : [];
+  if (!incomplete.every(tag => stableVersionTag.test(tag))) throw new Error('Invalid incomplete release tags');
   const prerequisitesReported = results.javascript &&
     (workflow !== 'verify-releases.yml' || results['verify-release-provenance']);
-  if (policy && jobsPassed && prerequisitesReported && observation === 'pending') {
+  if (!incomplete.length && policy && jobsPassed && prerequisitesReported && observation === 'pending') {
     return policy.pending;
   }
-  const healthy = jobsPassed && (!policy || Boolean(prerequisitesReported && observation === policy.verified));
+  const healthy = !incomplete.length && jobsPassed && (!policy || Boolean(prerequisitesReported && observation === policy.verified));
   const body = [
     marker,
     `<!-- run: ${runNumber}.${attempt} -->`,
@@ -63,7 +67,14 @@ export async function reportSchedule({ workflow, name, branch, runUrl, runNumber
     `The latest observed scheduled run [${runNumber}, attempt ${attempt}](${runUrl}) ${healthy ? 'passed' : 'did not pass'}.`,
     '',
     ...Object.entries(results).map(([job, { result }]) => `- \`${job}\` — \`${result}\``),
-    ...(policy && jobsPassed && !healthy ? ['', policy.missing] : []),
+    ...(incomplete.length ? [
+      '',
+      'Historical releases with missing uploads',
+      ...incomplete.map(tag => `- [${tag}](${new URL(`../../releases/tag/${tag}`, runUrl)})`),
+      '',
+      'See the run summary for filenames and reconciliation results. For blocked versions, verify the original artifacts against the tagged source and provenance before restoring them. Keep tags unchanged.',
+    ] : []),
+    ...(policy && jobsPassed && !healthy && !incomplete.length ? ['', policy.missing] : []),
     '',
     policy?.footer ?? 'GitHub Actions updates this issue after each scheduled run.',
   ].join('\n');

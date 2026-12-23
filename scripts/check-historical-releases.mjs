@@ -100,12 +100,27 @@ export function observeReleaseInventory({
   return { outstanding, publication, pending, incompleteAssets };
 }
 
+// A list page can lag a completed upload. Confirm only suspect rows with
+// the same bounded exact-tag reads used for absent and staged pages.
+export async function refreshInventory({ pages, tags, lookup, expected = expectedReleaseAssets }) {
+  const cache = new Map();
+  function requiredAssets(tag) {
+    if (!cache.has(tag)) cache.set(tag, expected(tag));
+    return cache.get(tag);
+  }
+  const refreshed = await refreshReleasePages({
+    pages, tags, lookup, includeStaged: true,
+    needsRefresh: release => missingUploadedAssets(release.assets, requiredAssets(release.tag_name)).length > 0,
+  });
+  return { pages: refreshed, requiredAssets };
+}
+
 async function main(env) {
   const repository = env.GITHUB_REPOSITORY;
   const git = args => execFileSync('git', args, { encoding: 'utf8', timeout: 15_000 }).trimEnd();
   const tags = git(['tag', '--merged', 'origin/main', '--list', 'v*']).split('\n');
-  const pages = await refreshReleasePages({
-    pages: readReleasePages(repository), tags, includeStaged: true,
+  const { pages, requiredAssets } = await refreshInventory({
+    pages: readReleasePages(repository), tags,
     lookup: tag => readExactRelease({
       repository, tag, api: env.GITHUB_API_URL, token: env.GH_TOKEN, missing: 'absent',
     }),
@@ -119,7 +134,7 @@ async function main(env) {
       const run = parent && readReleaseCreationRun(githubReleaseApi, repository, parent);
       if (run) return { run, parent };
     },
-    requiredAssets: expectedReleaseAssets,
+    requiredAssets,
     coreFirst: tag => publishesCoreFirst(readReleaseWorkflow(tag)),
   });
   const releaseUrl = tag => `https://github.com/${repository}/releases/tag/${tag}`;
@@ -128,7 +143,8 @@ async function main(env) {
   if (env.GITHUB_OUTPUT) {
     const observation = actionable ? 'failed' : publication ? 'pending' : 'verified';
     const allowance = publication ? `pending_tag=${publication.tag}\n` : '';
-    appendFileSync(env.GITHUB_OUTPUT, `observation=${observation}\n${allowance}`);
+    const incomplete = incompleteAssets.map(row => row.tag).join(',');
+    appendFileSync(env.GITHUB_OUTPUT, `observation=${observation}\nincomplete_tags=${incomplete}\n${allowance}`);
   }
   if (publication || actionable) {
     const report = [

@@ -140,9 +140,13 @@ export function missingReleaseAssets(assets, version, includeCrate) {
   return missingUploadedAssets(assets, requiredReleaseAssets(version, includeCrate));
 }
 
+export function completeUpload(asset) {
+  return asset?.state === 'uploaded' && Number.isSafeInteger(asset.size) && asset.size > 0;
+}
+
 export function missingUploadedAssets(assets, required) {
   if (!Array.isArray(assets)) throw new Error('GitHub omitted the release asset inventory');
-  const complete = new Set(assets.filter(asset => asset.state === 'uploaded' && asset.size > 0).map(asset => asset.name));
+  const complete = new Set(assets.filter(completeUpload).map(asset => asset.name));
   return required.filter(asset => !complete.has(asset));
 }
 

@@ -4,7 +4,7 @@ import { copyFileSync, createReadStream, mkdirSync, mkdtempSync, readdirSync, re
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { githubRecoveryApi } from './release-recovery-api.mjs';
-import { requiredAssetGroup } from './release-recovery-state.mjs';
+import { completeUpload as complete, requiredAssetGroup } from './release-recovery-state.mjs';
 import { stableVersionTag } from './select-stable-release.mjs';
 
 const { RELEASE_VERSION: version, RELEASE_COMMIT: sha, GITHUB_REPOSITORY: repository } = process.env;
@@ -22,7 +22,6 @@ if (release?.tag_name !== tag || release.draft !== false || !Number.isSafeIntege
 }
 const assets = await pages(`releases/${release.id}/assets`);
 const gh = args => execFileSync('gh', args, { stdio: 'inherit', timeout: 240_000 });
-const complete = asset => asset?.state === 'uploaded' && asset.size > 0;
 const recognizedIncomplete = asset => asset?.state === 'starter' || (asset?.state === 'uploaded' && asset.size === 0);
 const existing = name => assets.find(asset => asset.name === name);
 
