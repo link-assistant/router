@@ -24,12 +24,14 @@ type AnyError = Box<dyn std::error::Error + Send + Sync>;
 /// told which ones cannot is more useful than stopping at the first.
 fn unconfigurable(client: ClientKind) -> crate::translation_core::Maybe<String> {
     match client {
-        ClientKind::Cursor | ClientKind::GeminiCli => Some(
-            client
-                .setup_limitation()
-                .unwrap_or("this client cannot be configured through a file")
-                .to_string(),
-        ),
+        ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::Antigravity | ClientKind::Pi => {
+            Some(
+                client
+                    .setup_limitation()
+                    .unwrap_or("this client cannot be configured through a file")
+                    .to_string(),
+            )
+        }
         _ => None,
     }
 }

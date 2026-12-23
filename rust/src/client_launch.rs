@@ -188,7 +188,9 @@ const fn native_commands(client: ClientKind) -> &'static [&'static crate::transl
         ],
         ClientKind::GrokCli => &["git", "mcp"],
         ClientKind::Agent => &["auth"],
-        ClientKind::Cursor | ClientKind::OpenAiChat => &[],
+        ClientKind::Cursor | ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => {
+            &[]
+        }
     }
 }
 
@@ -424,6 +426,9 @@ pub fn plan(
         } else if let Some(mode) = mode {
             result.push(mode.into());
         }
+    }
+    if args.client == ClientKind::Agent && !non_interactive && args.client_args.is_empty() {
+        result.push("--interactive".into());
     }
     result.extend(forwarded);
     Launch {

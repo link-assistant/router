@@ -167,7 +167,7 @@ pub struct WithArgs {
     pub interactive: bool,
     /// Extend the client's normal user configuration for this launch.
     ///
-    /// Claude uses a dedicated persistent Router-owned profile by default.
+    /// With a selected server, Claude uses a dedicated persistent Router-owned profile by default.
     /// This explicitly restores the older process-overlay behavior, without
     /// writing the user's Claude files. Other extensible clients already use
     /// their normal configuration and accept this for compatibility (#536).
@@ -295,6 +295,8 @@ pub struct WithArgs {
     #[arg(long)]
     pub run_max_requests: Option<u64>,
     /// Client integration to launch or configure.
+    /// Without a selected server, local launches use a disposable Router and free
+    /// providers that may retain code for training. Set `ROUTER_FREE_PROVIDERS=0` to disable.
     #[arg(value_enum)]
     pub client: ClientKind,
     /// Arguments forwarded to the client. Use `--` to make the boundary explicit.

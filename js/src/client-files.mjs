@@ -16,6 +16,8 @@ export const clientIntegrations=Object.freeze([
   {client:'opencode',legacy:'opencode',dialect:'OpenAI Chat',token:'LINK_ASSISTANT_TOKEN',base:null,suffix:'/api/services/openai/v1',owners:[],strict:false},
   {client:'qwen',legacy:'qwen-code',dialect:'OpenAI Chat',token:'LINK_ASSISTANT_TOKEN',base:'OPENAI_BASE_URL',suffix:'/api/services/qwen/v1',owners:['qwen'],strict:false},
   {client:'agent',legacy:'agent',dialect:'OpenAI Chat',token:'LINK_ASSISTANT_TOKEN',base:null,suffix:'/api/services/openai/v1',owners:[],strict:false},
+  {client:'agy',legacy:'antigravity',dialect:'Gemini native',token:'GEMINI_API_KEY',base:'GOOGLE_GEMINI_BASE_URL',suffix:'/api/services/gemini',owners:['google'],strict:false,unsupported:'Use a temporary Antigravity session'},
+  {client:'pi',legacy:'pi',dialect:'OpenAI Chat',token:'LINK_ASSISTANT_TOKEN',base:null,suffix:'/api/services/openai/v1',owners:[],strict:false,unsupported:'Use a temporary Pi session'},
 ]);
 export function clientIntegration(name) {
   const found=clientIntegrations.find(client=>client.client===name || client.legacy===name);
@@ -28,8 +30,8 @@ export function clientPaths(name,{home,env=process.env,cwd=process.cwd()}={}) {
   const configHome=directory('XDG_CONFIG_HOME',join(root,'.config'));
   const roots={codex:directory('CODEX_HOME',join(root,'.codex')),claude:directory('CLAUDE_CONFIG_DIR',join(root,'.claude')),
     'cursor-agent':directory('CURSOR_CONFIG_DIR',join(root,'.cursor')),gemini:join(directory('GEMINI_CLI_HOME',root),'.gemini'),grok:join(root,'.grok'),
-    opencode:join(configHome,'opencode'),qwen:home===undefined && env.QWEN_HOME?.startsWith('~/') ? join(root,env.QWEN_HOME.slice(2)) : directory('QWEN_HOME',join(root,'.qwen')),agent:join(configHome,'link-assistant-agent')};
-  const filenames={codex:'config.toml',claude:'settings.json','cursor-agent':'cli-config.json',gemini:'settings.json',grok:'user-settings.json',opencode:'opencode.json',qwen:'settings.json',agent:'opencode.json'};
+    opencode:join(configHome,'opencode'),qwen:home===undefined && env.QWEN_HOME?.startsWith('~/') ? join(root,env.QWEN_HOME.slice(2)) : directory('QWEN_HOME',join(root,'.qwen')),agent:join(configHome,'link-assistant-agent'),agy:join(root,'.gemini','antigravity-cli'),pi:directory('PI_CODING_AGENT_DIR',join(root,'.pi','agent'))};
+  const filenames={codex:'config.toml',claude:'settings.json','cursor-agent':'cli-config.json',gemini:'settings.json',grok:'user-settings.json',opencode:'opencode.json',qwen:'settings.json',agent:'opencode.json',agy:'settings.json',pi:'models.json'};
   const owned=join(configHome,'link-assistant-router','clients');
   return {info,home:root,configHome,config:join(roots[info.client],filenames[info.client]),environment:join(owned,`${info.client}.env`),metadata:join(owned,`${info.client}.credential.json`),
     legacyEnvironment:join(owned,`${info.legacy}.env`),legacyMetadata:join(owned,`${info.legacy}.credential.json`),
@@ -76,7 +78,9 @@ export async function writeClientEnvironment(paths,origin,token) {
 }
 export async function clientCommandExists(command,env=process.env) {
   for(const directory of String(env.PATH ?? '').split(delimiter).filter(Boolean)) {
-    try {if((await stat(join(directory,command))).isFile()) return true;}catch{}
+    for (const ext of process.platform === 'win32' ? ['', '.exe', '.cmd', '.bat'] : ['']) {
+      try {if((await stat(join(directory,command+ext))).isFile()) return true;}catch{}
+    }
   }return false;
 }
 export const sameClientValue=isDeepStrictEqual;

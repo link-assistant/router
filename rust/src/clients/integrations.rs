@@ -12,7 +12,7 @@ use super::{
 };
 
 /// Single source of truth for supported client launch mechanics.
-pub const CLIENT_INTEGRATIONS: [ClientIntegration; 8] = [
+pub const CLIENT_INTEGRATIONS: [ClientIntegration; 10] = [
     ClientIntegration {
         kind: ClientKind::Codex,
         name: "Codex CLI",
@@ -174,6 +174,46 @@ pub const CLIENT_INTEGRATIONS: [ClientIntegration; 8] = [
         non_interactive_arg_takes_a_value: true,
         isolation: ClientIsolation::ConfigFile,
         setup_limitation: None,
+    },
+    ClientIntegration {
+        kind: ClientKind::Antigravity,
+        name: "Antigravity CLI",
+        command: "agy",
+        dialect: "Gemini native",
+        token_env: Some("GEMINI_API_KEY"),
+        base_url_env: Some("GOOGLE_GEMINI_BASE_URL"),
+        endpoint_suffix: crate::route_contract::service_base_path(
+            crate::route_contract::ServiceKind::Gemini,
+        ),
+        model_owners: &[GOOGLE_MODEL_OWNER],
+        strict_owner: false,
+        default_reasoning_effort: "",
+        model_arg: Some("--model"),
+        non_interactive_arg: Some("--print"),
+        non_interactive_aliases: &["-p"],
+        non_interactive_arg_takes_a_value: true,
+        isolation: ClientIsolation::Home,
+        setup_limitation: Some("use router with agy for a temporary Antigravity session"),
+    },
+    ClientIntegration {
+        kind: ClientKind::Pi,
+        name: "Pi coding agent",
+        command: "pi",
+        dialect: "OpenAI Chat",
+        token_env: Some(ROUTER_TOKEN_ENV),
+        base_url_env: None,
+        endpoint_suffix: crate::route_contract::service_base_path(
+            crate::route_contract::ServiceKind::OpenAi,
+        ),
+        model_owners: &[],
+        strict_owner: false,
+        default_reasoning_effort: "",
+        model_arg: Some("--model"),
+        non_interactive_arg: Some("--print"),
+        non_interactive_aliases: &["-p"],
+        non_interactive_arg_takes_a_value: false,
+        isolation: ClientIsolation::Home,
+        setup_limitation: Some("use router with pi for a temporary Pi session"),
     },
 ];
 

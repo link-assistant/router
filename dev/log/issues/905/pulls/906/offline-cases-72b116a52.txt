@@ -1,0 +1,18 @@
+test anthropic_mock::only_provider_accepted_thinking_can_receive_a_synthetic_trace ... ok
+test claude_default::current_claude_fresh_saved_and_failed_flagship_requests_are_exact ... ok
+test claude_privacy::claude_2_1_265_privacy_matrix_keeps_monitor_when_feature_evaluation_is_enabled ... ok
+test claude_privacy::deferred_tool_names_read_the_tool_search_list ... ok
+test claude_selector::current_claude_model_selector_keeps_exact_provider_models_distinct ... ok
+test claude_selector::current_claude_refuses_a_saved_choice_the_changed_catalog_no_longer_authorizes ... ok
+test codex_zai::current_codex_launches_on_a_zai_only_catalog_without_reasoning_metadata ... ok
+test codex_zai::current_codex_tui_starts_on_a_zai_only_catalog_without_reasoning_metadata ... ok
+test current_claude_code_reaches_the_native_anthropic_surface_offline ... ok
+test current_codex_reaches_the_native_responses_surface_offline ... ok
+test current_codex_tui_model_selector_preserves_reasoning_effort ... ok
+test current_opencode_reaches_the_native_chat_surface_offline ... ok
+test history_notes::current_codex_activates_history_notes_through_the_router_identity ... ok
+test offline_capture_contracts_are_distinct_and_exact ... ok
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 95.03s
+SKIP [tier4-live-credentialed] host_clients_complete_setup_doctor_launch_and_remove: ROUTER_HOST_CLI_TESTS=1 is not set; this property is not proven by this run. See docs/testing-tiers.md.
+test host_clients_complete_setup_doctor_launch_and_remove ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

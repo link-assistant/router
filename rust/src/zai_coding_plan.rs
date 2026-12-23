@@ -175,7 +175,11 @@ pub fn registry_for_client(
             ClientProtocol::OpenAIChat
         }
         ClientKind::GeminiCli => ClientProtocol::GeminiNative,
-        ClientKind::Cursor | ClientKind::Agent | ClientKind::OpenAiChat => {
+        ClientKind::Cursor
+        | ClientKind::Agent
+        | ClientKind::Antigravity
+        | ClientKind::Pi
+        | ClientKind::OpenAiChat => {
             return Err(crate::translation_core::format!(
                 "{} has no z.ai Coding Plan adapter",
                 client.canonical_name()

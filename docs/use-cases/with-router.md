@@ -1,12 +1,18 @@
 # Launch agentic CLIs temporarily with `with`
 
-The safe default is a one-command, one-run configuration that never edits the
-client's normal files:
+Router first checks for a selected server, a managed instance or a healthy
+local Router. If none exists, it starts a private loopback listener for the
+lifetime of the installed client and uses a disposable home. **Free providers
+may store prompts and code for training.** Set `ROUTER_FREE_PROVIDERS=0` to
+disable this behavior. Check [provider eligibility, privacy and caching](free-providers.md)
+before working with sensitive data.
 
 ```bash
-router with codex "explain this repository"
+router with codex
+router with agy
+router with pi
 # Equivalent standalone entry point:
-with-router codex "explain this repository"
+with-router codex
 ```
 
 The wrapper creates an owner-only temporary directory, configures the selected
@@ -15,10 +21,17 @@ then removes the directory. Client failure and `Ctrl-C` still run cleanup. A
 later invocation sweeps directories left behind by a wrapper killed with
 `SIGKILL`.
 
+The local session also supports Claude, Gemini, Grok, Qwen, OpenCode, Agent
+and Cursor. `antigravity` aliases `agy`. Pi reads `models.json` in a temporary
+`PI_CODING_AGENT_DIR`. Cursor requires a native account and uses the Router
+through the `ask_router` MCP tool. Its normal chat stays with Cursor.
+The profile and Docker defaults below describe explicitly selected deployments
+or launches with automatic free discovery disabled.
+
 ## Launcher diagnostics
 
-`router with claude` and `with-router claude` write no Router launcher messages
-to stdout or stderr by default. Claude inherits stdin, stdout, and stderr and
+`router with claude` and `with-router claude` keep ordinary launcher diagnostics
+in the log by default. Claude inherits stdin, stdout, and stderr and
 controls its terminal normally. Router opens its persistent diagnostic log
 before discovery, version/authentication/catalog validation, run registration,
 or vendor startup. Model-launch context, saved-model decisions, unavailable
@@ -51,14 +64,14 @@ Process launches also retain these sanitized records in Router's shared
 `$DATA_DIR/logs/operational.log`, alongside process startup, shutdown signals,
 and child termination records. Its separate rotation keeps five files of up to
 2 MiB each. The launcher log opens first, so it can record an operational-log
-initialization failure without writing to Claude's terminal.
+initialization failure before Claude starts.
 
 `--verbose` (or `VERBOSE=1`) also sends Router diagnostics to stderr.
 `RUST_LOG` controls tracing detail in the file, including `debug` and `trace`;
 use `--verbose` to show that tracing in the terminal. Put wrapper options
 before `claude`; `claude --verbose` is Claude's own option.
 
-A failure before vendor startup remains silent by default, records
+A failure before vendor startup prints a redacted error on a terminal, records
 `launch_failed`, and returns a nonzero exit status. An unavailable or
 unwritable log destination prevents launching an unlogged vendor; use
 `--verbose` to inspect that destination error. Help/version, permanent
@@ -70,7 +83,7 @@ quiet default; explicit command results and confirmations stay visible.
 
 ## Clients and configuration surfaces
 
-A temporary run either **extends** the client's own configuration — adding
+On a selected deployment, a temporary run either **extends** the client's own configuration — adding
 process-local connection variables or Codex CLI config overlays and nothing
 else — or gives the client a **router profile**, when routing it depends on a
 file the router writes. A profile is kept between runs under
@@ -87,14 +100,16 @@ disposable instead (issues #277, #298).
 | `opencode` | Chat Completions, `URL/api/services/openai/v1` | router profile | `$XDG_CONFIG_HOME/opencode/opencode.json` |
 | `qwen` (`qwen-code`) | Chat Completions, `URL/api/services/qwen/v1` | extends your own | `$QWEN_HOME/settings.json` or `~/.qwen/settings.json` |
 | `agent` | Chat Completions, `URL/api/services/openai/v1` | router profile | `$XDG_CONFIG_HOME/link-assistant-agent/opencode.json` |
-| `cursor-agent` (`cursor`) | Cursor Connect-RPC (`agent.v1` / `aiserver.v1`) | not implemented: router RPC adapter does not exist | none |
+| `agy` (`antigravity`) | Gemini native, `URL/api/services/gemini` | temporary Gemini settings | none |
+| `pi` | Chat Completions, `URL/api/services/openai/v1` | temporary models file | none |
+| `cursor-agent` (`cursor`) | local MCP | automatic session only, native Connect-RPC unsupported | none |
 
 Each name is the command the client installs as, which is what your shell
 already has; the descriptive form in parentheses is kept as an alias, so
 `with claude-code` and `configure qwen-code` continue to work.
 
 Each client-specific document keeps a binary-free manual path with the exact
-environment variables or config fields. Cursor deliberately fails before
+environment variables or config fields. On selected servers Cursor fails before
 launch with the verified limitation instead of pretending a private protocol
 can use an OpenAI URL.
 
@@ -213,9 +228,13 @@ Resolution is deterministic:
 1. `--server` and `--token` / `--token-stdin`;
 2. `LINK_ASSISTANT_ROUTER_URL` (or `ROUTER_URL`) and
    `LINK_ASSISTANT_ROUTER_TOKEN` (or `LINK_ASSISTANT_TOKEN`);
-3. `router server use` configuration;
-4. a running local Router found by discovery,
-5. the shared managed local Docker container.
+3. `router server use` configuration
+4. an existing managed instance or a healthy local Router
+5. for a bare local launch, a disposable [free session](free-providers.md).
+
+Use `--local` for a running local Router or `--managed` for Docker. When
+automatic free sessions are disabled the existing discovery and managed
+fallback still apply. In CI, automatic free discovery is always disabled.
 
 On a fresh [manual installation](../install/README.md), `router with claude`
 can use the [local launcher credential](../install/secrets.md) for the running
@@ -267,7 +286,7 @@ stops before client launch; a one-hour default TTL is the crash backstop.
 
 ## Managed local Docker server
 
-With no configured URL, one locked, shared container named
+In managed mode, one locked, shared container named
 `link-assistant-router-managed` is created from
 `ghcr.io/link-assistant/router:latest`. Its state lives in the named volume
 `link-assistant-router-managed-data`. Concurrent wrappers register their PIDs;

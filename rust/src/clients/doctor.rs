@@ -138,13 +138,13 @@ pub fn probe_headers(
     use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderValue};
 
     let mut headers = HeaderMap::new();
-    let credential = if client == ClientKind::GeminiCli {
+    let credential = if matches!(client, ClientKind::GeminiCli | ClientKind::Antigravity) {
         HeaderValue::from_str(token)
     } else {
         HeaderValue::from_str(&format!("Bearer {token}"))
     }
     .map_err(|_| ClientError::message("managed client credential is not a valid HTTP header"))?;
-    if client == ClientKind::GeminiCli {
+    if matches!(client, ClientKind::GeminiCli | ClientKind::Antigravity) {
         headers.insert("x-goog-api-key", credential);
     } else {
         headers.insert(AUTHORIZATION, credential);
@@ -250,7 +250,11 @@ pub fn probe_request(
                 "messages": [{"role":"user", "content":"Reply OK"}]
             }),
         ),
-        ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::OpenAiChat => unreachable!(),
+        ClientKind::Cursor
+        | ClientKind::GeminiCli
+        | ClientKind::Antigravity
+        | ClientKind::Pi
+        | ClientKind::OpenAiChat => unreachable!(),
     }
 }
 
@@ -265,7 +269,13 @@ mod tests {
     fn every_probe_asks_at_the_floor_not_the_ceiling() {
         assert_eq!(DOCTOR_MAX_TOKENS, 64, "a reachability check is not a task");
         for client in ClientKind::ALL {
-            if matches!(client, ClientKind::Cursor | ClientKind::GeminiCli) {
+            if matches!(
+                client,
+                ClientKind::Cursor
+                    | ClientKind::GeminiCli
+                    | ClientKind::Antigravity
+                    | ClientKind::Pi
+            ) {
                 continue;
             }
             let (url, body) = probe_request(client, "https://router.example/", "a-model");

@@ -102,7 +102,9 @@ test('actual binary, isolated state, version, token lifecycle and providers', { 
     await router.providers.add({ name: 'fixture', baseUrl: upstream.origin, apiKeyStdin: true }, { stdin: 'fixture-secret\n' });
     assert.equal((await router.providers.show({ name: 'fixture' })).data.name, 'fixture');
     const clients = await router.clients.list();
-    assert.equal(clients.data.length, 8);
+    assert.deepEqual(clients.data.map(row => row.client).sort(), [
+      'agent', 'agy', 'claude', 'codex', 'cursor-agent', 'gemini', 'grok', 'opencode', 'pi', 'qwen',
+    ]);
     assert.ok(!(JSON.stringify(clients).includes('fixture-secret')));
     await assert.rejects(router.providers.add({ apiKey: 'secret' }), error => error instanceof RouterError && error.code === 'secret-argv');
   } finally { await upstream.close(); await home.close(); }

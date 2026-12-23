@@ -169,7 +169,7 @@ fn inventory(
             store("data", data.join("link-assistant-agent")),
         ],
         // A server application keeps no local client store (issue #840).
-        ClientKind::OpenAiChat => Vec::new(),
+        ClientKind::Antigravity | ClientKind::Pi | ClientKind::OpenAiChat => Vec::new(),
     };
     let router = if matches!(client, ClientKind::ClaudeCode | ClientKind::GeminiCli) {
         let router_config = if home.is_some() {

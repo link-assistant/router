@@ -210,3 +210,27 @@ fn areas_that_never_ran_are_named_in_the_summary() {
         "verification parity=false failed=false skipped=2 areas_not_run=2 (real-clients, staging) targets_not_run=0 result=r.json"
     );
 }
+
+#[test]
+fn full_capture_runs_the_disposable_client_cases_serially() {
+    let area = AREAS.iter().find(|a| a.name == "real-clients").unwrap();
+    let directory = tempfile::tempdir().unwrap();
+    for filter in [None, Some("claude")] {
+        let mut commands = Vec::new();
+        verify_with(area, directory.path(), filter, |args| {
+            commands.push(args.join(" "));
+            (
+                true,
+                "test result: ok. 1 passed; 0 failed; 0 ignored\n".into(),
+            )
+        });
+        assert!(commands.iter().all(|c| c.ends_with("--test-threads=1")));
+        if filter.is_some() {
+            assert_eq!(commands.len(), 2);
+            assert!(commands.iter().all(|c| c.contains(" claude -- ")));
+        } else {
+            assert_eq!(commands.len(), 3);
+            assert!(commands[2].contains("--lib local_session::tests::disposable_vendor:: -- "));
+        }
+    }
+}

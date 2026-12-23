@@ -77,14 +77,20 @@ const AREAS: &[Area] = &[
     },
     Area {
         name: "real-clients",
-        covers: "Claude Code, Codex and OpenCode real binaries against a loopback Router, plus the separately gated host CLI lifecycle",
+        covers: "Claude Code, Codex, Gemini, Qwen and OpenCode real binaries against a loopback Router, plus the separately gated host CLI lifecycle",
         enable: "ROUTER_REAL_CLIENT_TESTS=1 with the vendor CLIs on PATH; ROUTER_HOST_CLI_TESTS=1 with ROUTER_HOST_CLI_URL and ROUTER_HOST_CLI_TOKEN",
-        runs: &[Run {
-            targets: &["real_clients_test", "host_client_lifecycle_test"],
-            unit: &[],
-            filter: None,
-            serial: true,
-        }],
+        runs: &[
+            Run {
+                targets: &["real_clients_test", "host_client_lifecycle_test"],
+                unit: &[],
+                filter: None,
+                serial: true,
+            },
+            Run {
+                serial: true,
+                ..unit(&["--lib"], "local_session::tests::disposable_vendor::")
+            },
+        ],
     },
     Area {
         name: "zai-only-entitlements",
@@ -345,6 +351,11 @@ fn verify_with(
     let mut targets = Vec::new();
     let mut not_run = Vec::new();
     for run in area.runs {
+        // Compatibility jobs install one binary. The disposable suite uses
+        // its own module filter and runs in the full offline capture.
+        if area.name == "real-clients" && client_filter.is_some() && run.filter.is_some() {
+            continue;
+        }
         for (target, mut args) in invocations(run) {
             if let Some(filter) = client_filter.filter(|_| area.name == "real-clients") {
                 args.insert(

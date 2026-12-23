@@ -726,6 +726,10 @@ pub fn stop_managed() -> Result<(), AnyError> {
     Ok(())
 }
 
+pub(crate) fn has_managed_server() -> Result<bool, AnyError> {
+    Ok(load_managed()?.is_some())
+}
+
 pub fn remove_managed(yes: bool) -> Result<(), AnyError> {
     if !yes {
         return Err(format!(
@@ -734,7 +738,7 @@ pub fn remove_managed(yes: bool) -> Result<(), AnyError> {
         .into());
     }
     let lock = lock_state()?;
-    if load_managed()?.is_none() {
+    if !has_managed_server()? {
         return Err("managed router is absent; no owned state was removed".into());
     }
     ensure_docker()?;
@@ -969,7 +973,6 @@ mod state;
 /// itself rather than operating on whoever ran it (issue #343).
 #[cfg(test)]
 pub(crate) use state::claim_state_root;
-
 use state::{load_managed, lock_state, save_managed, state_directory};
 
 #[cfg(test)]

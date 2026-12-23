@@ -32,6 +32,9 @@ use claude_settings::{
 #[path = "with_command_model_policy.rs"]
 mod model_policy;
 
+#[path = "local_session.rs"]
+mod local_session;
+
 pub(crate) type AnyError = Box<dyn std::error::Error + Send + Sync>;
 
 const CLAUDE_PRIVACY_DEFAULT_ENV: [&str; 3] = [
@@ -51,11 +54,7 @@ use launcher::{confirm_claude_profile_reset, exit_code};
 pub use launcher::{run, run_with_logging};
 
 async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
-    // `--global` and `--undo` are permanent client setup, which now has its
-    // own name. Delegating rather than reimplementing is what keeps the two
-    // spellings from drifting apart again — the address, the credential, the
-    // reversal and the client list were four separate disagreements between
-    // them (issue #296).
+    // Keep permanent setup and undo identical to `configure` (issue #296).
     if args.global || args.undo {
         return Ok(crate::configure::run(&args.as_configure()).await);
     }
@@ -68,7 +67,14 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
     if args.reset_to_default_configuration {
         confirm_claude_profile_reset(args.yes)?;
     }
-    if args.client.integration().isolation == ClientIsolation::Unsupported {
+    let automatic = local_session::automatic(args)?;
+    let discovered = if automatic || args.local {
+        crate::managed_server::discovered_local_router().await
+    } else {
+        None
+    };
+    let local_session = automatic && discovered.is_none();
+    if !local_session && args.client.integration().isolation == ClientIsolation::Unsupported {
         return Err(args
             .client
             .setup_limitation()
@@ -82,6 +88,9 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
     if let Some(error) = crate::client_launch::unsupported_native_command(args) {
         return Err(error.into());
     }
+    if local_session {
+        return Box::pin(local_session::run(args)).await;
+    }
     let explicit_token = if args.token_stdin {
         Some(crate::server_command::read_token()?)
     } else {
@@ -92,10 +101,11 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
         "server_discovery",
         "resolving selected Router and checking its connection",
     );
-    let mut server = if args.local {
-        let mut server = crate::managed_server::discovered_local_router()
-            .await
-            .ok_or("no router is listening on this machine; start one with `router serve`, or drop --local to use the selected server")?;
+    let mut server = if args.local || discovered.is_some() {
+        let mut server = discovered.ok_or(concat!(
+            "no router is listening on this machine; start one with `router serve`, ",
+            "or drop --local to use the selected server"
+        ))?;
         if let Some(token) = explicit_token {
             server.token = Some(token);
         }
@@ -362,7 +372,7 @@ const fn extends_user_configuration(
 /// written where the client never looks, and the run silently keeps whatever
 /// the user's own settings said (issue #227).
 const fn needs_a_written_configuration(client: ClientKind) -> bool {
-    matches!(client, ClientKind::GeminiCli)
+    matches!(client, ClientKind::GeminiCli | ClientKind::Antigravity)
 }
 
 /// Everything one launch needs to be set up.
@@ -399,6 +409,10 @@ struct Preparation<'a> {
 
 impl TemporaryClient {
     fn prepare(request: &Preparation<'_>) -> Result<Self, AnyError> {
+        Self::prepare_for_session(request, false)
+    }
+
+    fn prepare_for_session(request: &Preparation<'_>, local: bool) -> Result<Self, AnyError> {
         let &Preparation {
             client,
             base_url,
@@ -449,7 +463,7 @@ impl TemporaryClient {
             // A Router-directed Claude launch is configured entirely through its
             // process environment and CLI settings. The profile belongs to
             // Claude itself; Router creates only its directory (issue #536).
-            ClientKind::ClaudeCode => {}
+            ClientKind::ClaudeCode | ClientKind::Antigravity | ClientKind::Pi => {}
             ClientKind::GeminiCli => write_gemini_settings(&manager.config_path(client))?,
             ClientKind::Cursor | ClientKind::OpenAiChat => {
                 return Err(client
@@ -510,7 +524,7 @@ impl TemporaryClient {
         // through the inherited environment as it would without the router.
         match client {
             ClientKind::ClaudeCode => {
-                append_claude_model_picker(&mut command, models)?;
+                append_claude_model_picker(&mut command, models, local)?;
                 // Emptied rather than left alone: an inherited API key
                 // outranks the auth token, so the run would leave the router.
                 command
@@ -635,6 +649,9 @@ impl TemporaryClient {
                         crate::clients::codex_supports_websockets(models, model_override),
                     )?;
                 }
+            }
+            ClientKind::Pi | ClientKind::Antigravity => {
+                local_session::configure_extra(&mut command, directory.path(), request)?;
             }
             ClientKind::GrokCli
             | ClientKind::Opencode

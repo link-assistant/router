@@ -1,0 +1,21 @@
+SKIP [tier3-real-client-offline] with_command::local_session::tests::disposable_vendor::agent_request: agent missing; this property is not proven by this run. See docs/testing-tiers.md.
+SKIP [tier3-real-client-offline] with_command::local_session::tests::disposable_vendor::agent_tui: agent missing; this property is not proven by this run. See docs/testing-tiers.md.
+SKIP [tier3-real-client-offline] with_command::local_session::tests::disposable_vendor::agy_request: agy missing; this property is not proven by this run. See docs/testing-tiers.md.
+SKIP [tier3-real-client-offline] with_command::local_session::tests::disposable_vendor::agy_tui: agy missing; this property is not proven by this run. See docs/testing-tiers.md.
+assertion `left == right` failed: claude {"client_exit_code":1,"stderr":"Claude Code doesn't recognize the model \"kilo-free\", so it assumes a context window of 1m tokens. Update Claude Code, or see https://code.claude.com/docs/en/model-config#correct-the-window-for-a-gateway-or-custom-model-id to set the window.\n[claude-code:unrecognized_model] {\"model\":\"kilo-free\",\"query_source\":\"sdk\"}\n","stdout":"API Error: 400 messages[1] has unsupported role system\n"}
+SKIP [tier3-real-client-offline] with_command::local_session::tests::disposable_vendor::cursor_tui: cursor-agent missing; this property is not proven by this run. See docs/testing-tiers.md.
+SKIP [tier3-real-client-offline] with_command::local_session::tests::disposable_vendor::grok_request: grok missing; this property is not proven by this run. See docs/testing-tiers.md.
+SKIP [tier3-real-client-offline] with_command::local_session::tests::disposable_vendor::grok_tui: grok missing; this property is not proven by this run. See docs/testing-tiers.md.
+SKIP [tier3-real-client-offline] with_command::local_session::tests::disposable_vendor::pi_request: pi missing; this property is not proven by this run. See docs/testing-tiers.md.
+SKIP [tier3-real-client-offline] with_command::local_session::tests::disposable_vendor::pi_tui: pi missing; this property is not proven by this run. See docs/testing-tiers.md.
+test with_command::local_session::tests::disposable_vendor::claude_request ... FAILED
+test with_command::local_session::tests::disposable_vendor::claude_tui ... ok
+test with_command::local_session::tests::disposable_vendor::codex_request ... ok
+test with_command::local_session::tests::disposable_vendor::codex_tui ... ok
+test with_command::local_session::tests::disposable_vendor::gemini_request ... ok
+test with_command::local_session::tests::disposable_vendor::gemini_tui ... ok
+test with_command::local_session::tests::disposable_vendor::opencode_request ... ok
+test with_command::local_session::tests::disposable_vendor::opencode_tui ... ok
+test with_command::local_session::tests::disposable_vendor::qwen_request ... ok
+test with_command::local_session::tests::disposable_vendor::qwen_tui ... ok
+test result: FAILED. 18 passed; 1 failed; 0 ignored; 0 measured; 2527 filtered out; finished in 14.11s

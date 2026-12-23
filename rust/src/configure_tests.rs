@@ -27,7 +27,10 @@ fn clients_that_cannot_be_configured_by_file_are_named() {
     }
     // Everything else is configurable, so a skip list cannot silently grow.
     for client in ClientKind::ALL {
-        if matches!(client, ClientKind::Cursor | ClientKind::GeminiCli) {
+        if matches!(
+            client,
+            ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::Antigravity | ClientKind::Pi
+        ) {
             continue;
         }
         assert!(

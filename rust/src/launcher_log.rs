@@ -1,7 +1,7 @@
 //! Scoped, private diagnostics for ordinary Claude launches (issue #717).
 
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Seek as _, SeekFrom, Write};
+use std::io::{self, IsTerminal as _, Seek as _, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
@@ -220,7 +220,10 @@ pub async fn run(
         Err(error) => {
             // An unwritable destination must never allow an unlogged launch.
             // Structured callers still receive an inspectable error result.
-            if verbose || crate::operation_context::current().is_some() {
+            if verbose
+                || io::stderr().is_terminal()
+                || crate::operation_context::current().is_some()
+            {
                 eprintln!(
                     "error: could not open launcher log {}: {error}",
                     directory.display()
@@ -234,7 +237,7 @@ pub async fn run(
     }
     log.record("launch_started", "Claude launcher diagnostics opened");
     if let Err(error) = log.check() {
-        if verbose || crate::operation_context::current().is_some() {
+        if verbose || io::stderr().is_terminal() || crate::operation_context::current().is_some() {
             eprintln!("error: {error}");
         }
         return ExitCode::from(1);
@@ -290,7 +293,10 @@ pub fn capture(arguments: std::fmt::Arguments<'_>) -> bool {
         .try_with(|log| {
             let original = arguments.to_string();
             log.record("diagnostic", &original);
-            if log.terminal || crate::operation_context::current().is_some() {
+            if log.terminal
+                || (io::stderr().is_terminal() && crate::logging::terminal_error(&original))
+                || crate::operation_context::current().is_some()
+            {
                 let message = log.sanitize(&original);
                 crate::operation_output::write_passthrough(true, format_args!("{message}"));
             }

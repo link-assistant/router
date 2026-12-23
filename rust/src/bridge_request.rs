@@ -137,7 +137,8 @@ pub fn validate_anthropic_request(body: &Value, target: BridgeTarget) -> Result<
                 "messages[{message_index}] is missing a string role"
             ));
         };
-        if !matches!(role, "user" | "assistant") {
+        let allows_system = target == BridgeTarget::Chat && message["output_config"].is_null();
+        if !(matches!(role, "user" | "assistant") || (role == "system" && allows_system)) {
             return Err(format!(
                 "messages[{message_index}] has unsupported role {role}"
             ));

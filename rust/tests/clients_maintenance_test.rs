@@ -20,7 +20,7 @@ fn maintenance_dry_run_reports_each_client_without_mutation() {
     assert!(!output.status.success());
     let plans: serde_json::Value =
         link_assistant_router::contracts::validation::cli_payload(&output.stdout).unwrap();
-    assert_eq!(plans.as_array().unwrap().len(), 8);
+    assert_eq!(plans.as_array().unwrap().len(), 10);
     assert!(
         plans
             .as_array()

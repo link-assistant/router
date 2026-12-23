@@ -1,5 +1,5 @@
 import { stripTrailingSlashes } from './url-text.mjs';
-/** Secret-free observations and routing precedence for all eight client integrations. */
+/** Secret-free observations and routing precedence for all client integrations. */
 import {parseClientTomlSource} from './client-toml-cst.mjs';
 import {clientPaths,optionalClientText,preferredClientPath,clientObject,readClientEnvironment,clientCommandExists,clientFailure} from './client-files.mjs';
 const modelKeys=['ANTHROPIC_MODEL','ANTHROPIC_DEFAULT_OPUS_MODEL','ANTHROPIC_DEFAULT_SONNET_MODEL','ANTHROPIC_DEFAULT_HAIKU_MODEL','CLAUDE_CODE_SUBAGENT_MODEL'];

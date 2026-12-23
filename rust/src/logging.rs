@@ -88,6 +88,12 @@ pub(crate) const fn http_failure(status: u16) -> &'static crate::translation_cor
     }
 }
 
+/// Show only failures from quiet launches on a terminal. The surrounding
+/// logger applies the same redaction used for file diagnostics.
+pub(crate) fn terminal_error(message: &str) -> bool {
+    message.starts_with("error: ") || message.starts_with("cannot initialize operational log at ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,5 +115,12 @@ mod tests {
             env_filter(true, Some("not a valid directive[[")).max_level_hint(),
             Some(LevelFilter::DEBUG)
         );
+    }
+
+    #[test]
+    fn quiet_launches_surface_preflight_failures_without_narrating_normal_startup() {
+        assert!(terminal_error("error: client executable missing"));
+        assert!(!terminal_error("note: configuration is isolated"));
+        assert!(!terminal_error("server discovery"));
     }
 }

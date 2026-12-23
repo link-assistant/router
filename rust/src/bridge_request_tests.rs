@@ -7,6 +7,35 @@ use crate::bridge_request::{
 };
 
 #[test]
+fn chat_keeps_claude_system_reminders_in_order_without_per_turn_controls() {
+    let mut body = json!({
+        "system": "setup",
+        "messages": [
+            {"role":"user","content":"question"},
+            {"role":"system","content":[
+                {"type":"text","text":"reminder","cache_control":{"type":"ephemeral"}}
+            ]}
+        ]
+    });
+    for target in [BridgeTarget::Responses, BridgeTarget::Gemini] {
+        assert!(validate_anthropic_request(&body, target).is_err());
+    }
+    validate_anthropic_request(&body, BridgeTarget::Chat).unwrap();
+    assert_eq!(
+        anthropic_to_chat_request(&body, "chat")["messages"],
+        json!([
+            {"role":"system","content":"setup"},
+            {"role":"user","content":"question"},
+            {"role":"system","content":"reminder"}
+        ])
+    );
+    body["messages"][1]["output_config"] = json!({"effort":"low"});
+    assert!(validate_anthropic_request(&body, BridgeTarget::Chat).is_err());
+    body["messages"][1] = json!({"role":"system","content":[{"type":"tool_use"}]});
+    assert!(validate_anthropic_request(&body, BridgeTarget::Chat).is_err());
+}
+
+#[test]
 fn anthropic_user_id_maps_to_both_openai_request_shapes() {
     let body = json!({
         "messages": [{"role": "user", "content": "answer"}],

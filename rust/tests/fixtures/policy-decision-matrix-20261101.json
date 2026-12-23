@@ -20,7 +20,9 @@
     "grok",
     "opencode",
     "qwen",
-    "agent"
+    "agent",
+    "agy",
+    "pi"
   ],
   "protocols": [
     "catalog",
@@ -65,6 +67,8 @@
     "YYNN",
     "YYNN",
     "YYNN",
+    "NNNN",
+    "NNNN",
     "NNNN"
   ],
   "rows": [
@@ -304,6 +308,66 @@
     },
     {
       "client": "agent",
+      "protocol": "gemini_native",
+      "empty": "DDDD",
+      "full": "DDDD"
+    },
+    {
+      "client": "agy",
+      "protocol": "catalog",
+      "empty": "DDDD",
+      "full": "DDDD"
+    },
+    {
+      "client": "agy",
+      "protocol": "anthropic_messages",
+      "empty": "DDDD",
+      "full": "DDDD"
+    },
+    {
+      "client": "agy",
+      "protocol": "openai_chat",
+      "empty": "DDDD",
+      "full": "DDDD"
+    },
+    {
+      "client": "agy",
+      "protocol": "openai_responses",
+      "empty": "DDDD",
+      "full": "DDDD"
+    },
+    {
+      "client": "agy",
+      "protocol": "gemini_native",
+      "empty": "DDDD",
+      "full": "DDDD"
+    },
+    {
+      "client": "pi",
+      "protocol": "catalog",
+      "empty": "DDDD",
+      "full": "DDDD"
+    },
+    {
+      "client": "pi",
+      "protocol": "anthropic_messages",
+      "empty": "DDDD",
+      "full": "DDDD"
+    },
+    {
+      "client": "pi",
+      "protocol": "openai_chat",
+      "empty": "DDDD",
+      "full": "DDDD"
+    },
+    {
+      "client": "pi",
+      "protocol": "openai_responses",
+      "empty": "DDDD",
+      "full": "DDDD"
+    },
+    {
+      "client": "pi",
       "protocol": "gemini_native",
       "empty": "DDDD",
       "full": "DDDD"

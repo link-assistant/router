@@ -201,13 +201,16 @@ pub enum ClientKind {
     /// `client_kind`; its requests are checked by protocol evidence alone.
     #[value(skip)]
     OpenAiChat,
+    #[value(name = "agy", alias = "antigravity")]
+    Antigravity,
+    Pi,
 }
 
 impl ClientKind {
     /// Every CLI adapter the router can launch, set up or diagnose. The
     /// server-application kind [`ClientKind::OpenAiChat`] is deliberately not
     /// listed: it has no launch mechanics (issue #840).
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 10] = [
         Self::Codex,
         Self::ClaudeCode,
         Self::Cursor,
@@ -216,6 +219,8 @@ impl ClientKind {
         Self::Opencode,
         Self::QwenCode,
         Self::Agent,
+        Self::Antigravity,
+        Self::Pi,
     ];
 
     #[must_use]
@@ -252,6 +257,8 @@ impl ClientKind {
     pub const fn integration(self) -> &'static ClientIntegration {
         match self {
             Self::OpenAiChat => &OPENAI_CHAT_INTEGRATION,
+            // The public server kind retains discriminant 8 but has no CLI slot.
+            Self::Antigravity | Self::Pi => &CLIENT_INTEGRATIONS[self as usize - 1],
             _ => &CLIENT_INTEGRATIONS[self as usize],
         }
     }
@@ -274,6 +281,8 @@ impl ClientKind {
             "opencode" => Some(Self::Opencode),
             "qwen" | "qwen-code" => Some(Self::QwenCode),
             "agent" => Some(Self::Agent),
+            "agy" | "antigravity" => Some(Self::Antigravity),
+            "pi" => Some(Self::Pi),
             "openai-chat" => Some(Self::OpenAiChat),
             _ => None,
         }
@@ -309,6 +318,8 @@ impl ClientKind {
             Self::Opencode => "opencode",
             Self::QwenCode => "qwen-code",
             Self::Agent => "agent",
+            Self::Antigravity => "antigravity",
+            Self::Pi => "pi",
             Self::OpenAiChat => "openai-chat",
         }
     }
@@ -399,6 +410,8 @@ impl ClientManager {
         match client {
             ClientKind::Codex => self.codex_home.join("config.toml"),
             ClientKind::ClaudeCode => self.claude_home.join("settings.json"),
+            ClientKind::Antigravity => self.gemini_home.join("antigravity-cli/settings.json"),
+            ClientKind::Pi => self.home.join(".pi/agent/models.json"),
             ClientKind::Cursor => self.cursor_home.join("cli-config.json"),
             ClientKind::GeminiCli => self.gemini_home.join("settings.json"),
             ClientKind::GrokCli => self.home.join(".grok/user-settings.json"),
@@ -483,6 +496,8 @@ impl ClientManager {
             ClientKind::Cursor
             | ClientKind::GeminiCli
             | ClientKind::GrokCli
+            | ClientKind::Antigravity
+            | ClientKind::Pi
             | ClientKind::OpenAiChat => None,
         }
     }
@@ -516,7 +531,10 @@ impl ClientManager {
                         .flatten()
                 }))
             }
-            ClientKind::Cursor | ClientKind::OpenAiChat => Ok(None),
+            ClientKind::Cursor
+            | ClientKind::Antigravity
+            | ClientKind::Pi
+            | ClientKind::OpenAiChat => Ok(None),
         };
         let (base_url, unreadable) = match read {
             Ok(base_url) => (base_url, None),
@@ -619,7 +637,11 @@ impl ClientManager {
             }
             ClientKind::QwenCode => self.setup_qwen(&endpoint, models),
             ClientKind::GrokCli => Ok(unchanged(self.config_path(client))),
-            ClientKind::Cursor | ClientKind::GeminiCli | ClientKind::OpenAiChat => unreachable!(),
+            ClientKind::Cursor
+            | ClientKind::GeminiCli
+            | ClientKind::Antigravity
+            | ClientKind::Pi
+            | ClientKind::OpenAiChat => unreachable!(),
         }
     }
 
@@ -632,6 +654,8 @@ impl ClientManager {
             ClientKind::GrokCli
             | ClientKind::Cursor
             | ClientKind::GeminiCli
+            | ClientKind::Antigravity
+            | ClientKind::Pi
             | ClientKind::OpenAiChat => Ok(unchanged(self.config_path(client))),
         }?;
         let environment = self.environment_path(client);
@@ -856,9 +880,8 @@ impl ClientManager {
     }
 }
 mod util;
-use util::{
-    command_exists, compact_body, normalize_base_url, read_claude_base_url, read_codex_base_url,
-};
+pub(crate) use util::command_exists;
+use util::{compact_body, normalize_base_url, read_claude_base_url, read_codex_base_url};
 #[cfg(test)]
 #[path = "clients_tests.rs"]
 mod tests;
