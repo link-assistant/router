@@ -32,6 +32,16 @@ function failedPrerequisite(jobs) {
   return first ? `; first failed prerequisite: ${first.name}${step ? ` / ${step.name}` : ''}` : '';
 }
 
+// GitHub can retain job conclusions after it drops the version step records.
+// This is a lead for investigating missing files, never a publication receipt.
+function interruptedParentJob(run, jobs) {
+  if (run.event !== 'push' || run.status !== 'completed' || !['failure', 'cancelled'].includes(run.conclusion)) return;
+  if (!jobs.some(job => job.name === 'Auto Release' && job.status === 'completed' &&
+    job.conclusion === 'success' && Array.isArray(job.steps) && job.steps.length === 0)) return;
+  return jobs.find(job => job.status === 'completed' && ['failure', 'cancelled'].includes(job.conclusion) &&
+    (job.name === 'Create GitHub Release' || job.name?.startsWith('Publish attested binaries (')));
+}
+
 export async function reconcilePublications({
   service, repository, server, ownRun, exactRun,
   git = runGit, inspectCore = inspectCorePublication, inspectDocker = dockerMirrorMissing,
@@ -113,6 +123,8 @@ export async function reconcilePublications({
           job.name === 'Auto Release' && step.name === 'Collect changelog and bump version' ||
           job.name === 'Instant Release' && step.name === 'Version and commit'
         )))) return { run, jobs };
+        const interrupted = candidates.length === 1 && interruptedParentJob(run, jobs);
+        if (interrupted) return { jobs: [], related: { id: run.id, job: interrupted } };
       }
     }
     return { jobs: [] };
@@ -267,15 +279,18 @@ export async function reconcilePublications({
   const audited = new Map();
   const failures = [];
   async function reportBlocked(current, missing, defect, taggedRun) {
-    const { run, jobs } = await originalPublication(current, taggedRun);
+    const { run, jobs, related } = await originalPublication(current, taggedRun);
     const { tag, sha } = current;
     const source = run ? ` [Source run ${run.id}](${runLink(run.id)}).` : ' No verified original publication run found.';
+    const lead = related
+      ? ` [Related parent run ${related.id}](${runLink(related.id)}) had no version step records. ${related.job.name} ${related.job.conclusion === 'cancelled' ? 'was cancelled' : 'failed'}.`
+      : '';
     const historicalAssets = !current.taggedPublish && current.release.prerelease === false
       ? ' Restoring the historical files requires the original verifiable payloads.' : '';
     const change = defect
       ? `${defect}. Upgrade the lock in a new patch on main. The immutable tag cannot pass today's source audit.${historicalAssets}`
       : 'The immutable workflow has no tagged publication mode. An assets-only recovery path must verify the exact tag and artifact provenance.';
-    const message = `${tag} at ${sha}: missing ${missing.join(', ')}${failedPrerequisite(jobs)}.${source} ${change}`;
+    const message = `${tag} at ${sha}: missing ${missing.join(', ')}${failedPrerequisite(jobs)}.${source}${lead} ${change}`;
     await reportTerminal(tag, sha, message);
     report(message);
     // The historical verifier owns asset completeness for superseded stable
