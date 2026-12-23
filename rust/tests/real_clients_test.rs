@@ -1,12 +1,10 @@
-//! Offline acceptance tests for the actual Claude Code, Codex, and `OpenCode`
-//! binaries.
+//! Offline acceptance tests for Claude Code, Codex, and `OpenCode`.
 //!
 //! Recorded fixtures remain the fast compatibility suite. This tier catches
 //! the other half of client drift: whether the current executable still reads
 //! the configuration written by `with-router` and emits the native request we
 //! expect. Every model and Router endpoint used here is a loopback mock and
-//! every answer is synthetic, so this never needs a vendor credential or
-//! performs paid inference.
+//! every answer is synthetic. No vendor credential or paid inference is needed.
 
 #![cfg(unix)]
 
@@ -817,6 +815,8 @@ fn current_codex_reaches_the_native_responses_surface_offline() {
     assert_real_client_capture(CODEX);
 }
 
+#[path = "real_clients/codex_display.rs"]
+mod codex_display;
 #[path = "real_clients/codex_zai.rs"]
 mod codex_zai;
 #[path = "real_clients/history_notes.rs"]
@@ -868,7 +868,7 @@ fn current_codex_tui_model_selector_preserves_reasoning_effort() {
     let session = PtySession::spawn(command).expect("start Codex TUI through Router");
     session
         .wait_for(
-            |text| text.contains(CODEX.model),
+            codex_display::ready,
             Duration::from_millis(250),
             Duration::from_secs(30),
         )
