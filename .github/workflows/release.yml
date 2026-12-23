@@ -2402,7 +2402,7 @@ jobs:
           archive="link-assistant-router-${RELEASE_VERSION}.crate"
           tag="v${RELEASE_VERSION}"
           mkdir -p dist-crate
-          assets="$(gh release view "$tag" --json assets --jq '.assets[] | select(.state == "uploaded" and .size > 0) | .name')"
+          assets="$(gh release view "$tag" --json assets --jq '.assets[] | select(.state == "uploaded" and (.size | type == "number" and . > 0 and . <= 9007199254740991 and . == floor)) | .name')"
           if grep -Fqx "$archive" <<< "$assets"; then
             gh release download "$tag" --pattern "$archive" --dir dist-crate
             echo "new=false" >> "$GITHUB_OUTPUT"

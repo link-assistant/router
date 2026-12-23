@@ -1,0 +1,15 @@
+2026-12-23T09:03:25.4171572Z error: pub(crate) function inside private module
+2026-12-23T09:03:25.4199842Z  --> rust/tests/real_clients/codex_display.rs:3:1
+2026-12-23T09:03:25.4229425Z   |
+2026-12-23T09:03:25.4259546Z 3 | pub(super) fn ready(text: &str) -> bool {
+2026-12-23T09:03:25.4260327Z   | ----------^^^^^^^^^
+2026-12-23T09:03:25.4289485Z   | |
+2026-12-23T09:03:25.4319552Z   | help: consider using: `pub`
+2026-12-23T09:03:25.4349355Z   |
+2026-12-23T09:03:25.4350404Z   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#redundant_pub_crate
+2026-12-23T09:03:25.4386045Z   = note: `-D clippy::redundant-pub-crate` implied by `-D warnings`
+2026-12-23T09:03:25.4409864Z   = help: to override `-D warnings` add `#[allow(clippy::redundant_pub_crate)]`
+2026-12-23T09:03:25.4439403Z
+2026-12-23T09:03:25.4610858Z error: could not compile `link-assistant-router` (test "real_clients_test") due to 1 previous error
+2026-12-23T09:03:25.4611985Z warning: build failed, waiting for other jobs to finish...
+2026-12-23T09:03:44.3338313Z ##[error]Process completed with exit code 101.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { expectedReleaseAssets, inspectHistoricalReleases, observeReleaseInventory } from '../../scripts/check-historical-releases.mjs';
+import { expectedReleaseAssets, inspectHistoricalReleases, observeReleaseInventory, refreshInventory } from '../../scripts/check-historical-releases.mjs';
 
 const release = (tag_name, { draft = false, prerelease = false, assets = [], body } = {}) => ({
   tag_name, draft, prerelease, assets, body,
@@ -214,5 +214,23 @@ test('a direct stable page defers scheduled verification only for active exact-t
     const observed = observe({ ...setup, ...change });
     assert.equal(observed.publication, undefined);
     assert.deepEqual(observed.pending, [{ tag: 'v1.30.1', draft: false, assetCount: 0 }]);
+  }
+});
+
+test('refresh suspect uploads once and keep unresolved historical gaps fatal', { timeout: 1000 }, async () => {
+  const tags = ['v1.15.0', 'v1.16.0'];
+  const uploaded = { name: 'router.tar.gz', state: 'uploaded', size: 31 };
+  const latest = release(tags[1], { assets: [uploaded] });
+  const historical = release(tags[0], { assets: [{ ...uploaded, size: '31' }] });
+  for (const exact of [null, historical, release(tags[0], { assets: [uploaded] })]) {
+    const calls = [];
+    const { pages, requiredAssets } = await refreshInventory({
+      pages: [[latest], [historical]], tags, expected: () => [uploaded.name],
+      lookup: tag => { calls.push(tag); return exact; },
+    });
+    assert.deepEqual(calls, [tags[0]]);
+    const { incompleteAssets } = inspectHistoricalReleases(pages, tags, requiredAssets);
+    assert.deepEqual(incompleteAssets, exact?.assets[0] === uploaded ? [] :
+      [{ tag: tags[0], missing: [uploaded.name] }]);
   }
 });

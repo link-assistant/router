@@ -41,6 +41,7 @@ jobs:
     outputs:
       observation: ${{ steps.inventory.outputs.observation }}
       pending_tag: ${{ steps.inventory.outputs.pending_tag }}
+      incomplete_tags: ${{ steps.inventory.outputs.incomplete_tags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -149,7 +150,7 @@ jobs:
           RELEASE_VERSION: ${{ steps.latest.outputs.version }}
         run: |
           tag="v${RELEASE_VERSION}"
-          asset_count="$(gh release view "$tag" --repo "$RELEASE_REPOSITORY" --json assets --jq '.assets | length')"
+          asset_count="$(gh release view "$tag" --repo "$RELEASE_REPOSITORY" --json assets --jq '[.assets[] | select(.state == "uploaded" and (.size | type == "number" and . > 0 and . <= 9007199254740991 and . == floor))] | length')"
           if [ "$asset_count" -eq 0 ]; then
             echo "::error::Release $tag has no uploaded assets. Check its tagged dependency audit and registry preflight."
             echo 'The Reconcile unfinished releases job starts automatic recovery and names any exhausted prerequisite.'
@@ -223,6 +224,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: read
+      checks: read
       contents: read
       issues: write
     steps:

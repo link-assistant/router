@@ -302,7 +302,7 @@ fn github_release_published(record: Option<Value>, tag: &str) -> Result<bool, St
     let version = tag.strip_prefix('v').ok_or("Expected a tag starting with v")?;
     let assets = record["assets"].as_array().ok_or("GitHub omitted release assets")?;
     Ok(release_asset_names::required_release_assets(version).iter().all(|name| {
-        assets.iter().any(|asset| asset["name"] == name.as_str() && asset["state"] == "uploaded")
+        assets.iter().any(|asset| asset["name"] == name.as_str() && release_status::complete_upload(asset))
     }))
 }
 
@@ -455,7 +455,7 @@ mod recovery_tests {
     #[test]
     fn only_the_requested_public_stable_release_is_already_published() {
         let assets: Vec<_> = release_asset_names::required_release_assets("1.2.3").iter()
-            .map(|name| json!({"name": name, "state": "uploaded"}))
+            .map(|name| json!({"name": name, "state": "uploaded", "size": 1}))
             .collect();
         let stable = json!({"tag_name": "v1.2.3", "draft": false, "prerelease": false, "assets": assets});
         let staged = json!({"tag_name": "v1.2.3", "draft": false, "prerelease": true});

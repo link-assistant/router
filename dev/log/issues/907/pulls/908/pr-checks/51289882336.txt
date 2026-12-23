@@ -1,0 +1,4 @@
+8909:Lint and Format Check	Run Clippy	2026-12-23T09:03:25.4171527Z ^[[1m^[[91merror^[[0m^[[1m: pub(crate) function inside private module^[[0m
+8923:Lint and Format Check	Run Clippy	2026-12-23T09:03:44.3338282Z ##[error]Process completed with exit code 101.
+19307:Test Coverage	Run instrumented tests	2026-12-23T09:22:10.7735716Z test real_http_and_https_listeners_supply_peer_addresses_share_bans_and_expire ... ok
+32401:Test (ubuntu-24.04)	Run tests	2026-12-23T09:13:11.3416299Z test real_http_and_https_listeners_supply_peer_addresses_share_bans_and_expire ... ok

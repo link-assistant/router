@@ -154,7 +154,7 @@ fn blocked_by_lifecycle_configuration(runs: &[Value]) -> bool {
 fn complete_assets(assets: &[Value], version: &str) -> Result<(), String> {
     let names: std::collections::BTreeSet<_> = assets
         .iter()
-        .filter(|asset| asset["state"] == "uploaded")
+        .filter(|asset| release_status::complete_upload(asset))
         .filter_map(|asset| asset["name"].as_str())
         .collect();
     for name in required_release_assets(version) {
@@ -549,7 +549,7 @@ mod tests {
         assert!(complete_assets(&[], "1.2.3").is_err());
         let mut assets: Vec<_> = required_release_assets("1.2.3")
             .into_iter()
-            .map(|name| json!({"name":name, "state":"uploaded"}))
+            .map(|name| json!({"name":name, "state":"uploaded", "size":1}))
             .collect();
         assert!(complete_assets(&assets, "1.2.3").is_ok());
         assets[0]["state"] = json!("new");

@@ -1,0 +1,4 @@
+https://github.com/link-foundation/java-ai-driven-development-pipeline-template/issues/52
+https://github.com/link-foundation/python-ai-driven-development-pipeline-template/issues/218
+https://github.com/link-foundation/php-ai-driven-development-pipeline-template/issues/85
+https://github.com/gentoo90/winreg-rs/issues/87

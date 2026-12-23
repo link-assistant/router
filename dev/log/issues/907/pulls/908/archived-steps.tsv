@@ -1,0 +1,21 @@
+run_id	job_id	job_name	conclusion	archived_step	step_result
+31820812402	94836860657	Auto Release	success	Collect changelog and bump version	success
+31820812402	94838706798	Publish attested binaries (arm64)	failure	Package binaries, checksums, and CycloneDX SBOM	failure
+31820812402	94838706857	Publish attested binaries (amd64)	failure	Package binaries, checksums, and CycloneDX SBOM	failure
+31866291060	94969582674	Auto Release	success	Collect changelog and bump version	success
+31867287226	94972042640	Auto Release	success	Collect changelog and bump version	success
+31867287226	94972756842	Publish attested binaries (arm64)	failure	Package binaries, checksums, and CycloneDX SBOM	failure
+31867287226	94972756882	Publish attested binaries (amd64)	failure	Package binaries, checksums, and CycloneDX SBOM	failure
+31873524247	94987622482	Auto Release	success	Collect changelog and bump version	success
+31873524247	94988353504	Publish attested binaries (amd64)	failure	Package binaries, checksums, and CycloneDX SBOM	failure
+31873524247	94988353524	Publish attested binaries (arm64)	failure	Package binaries, checksums, and CycloneDX SBOM	failure
+31883615151	95010521807	Auto Release	success	Collect changelog and bump version	success
+31883615151	95011299724	Publish attested binaries (amd64)	failure	Package binaries, checksums, and CycloneDX SBOM	failure
+31883615151	95011299755	Publish attested binaries (arm64)	failure	Package binaries, checksums, and CycloneDX SBOM	failure
+32949273299	98119547684	Auto Release	success	Collect changelog and bump version	success
+32949273299	98121493155	Create GitHub Release	failure	Create GitHub Release	failure
+36764352534	110062097946	Auto Release	success	Collect changelog and bump version	success
+36764352534	110066536087	Publish attested binaries (linux-arm64)	failure	Upload assets to the GitHub release	failure
+36764352534	110066536164	Publish attested binaries (darwin-arm64)	failure	Upload assets to the GitHub release	failure
+36764352534	110066536171	Publish attested binaries (darwin-amd64)	failure	Upload assets to the GitHub release	failure
+36764352534	110066536279	Publish attested binaries (linux-amd64)	failure	Upload assets to the GitHub release	failure

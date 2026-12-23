@@ -1,0 +1,6 @@
+https://github.com/link-foundation/js-ai-driven-development-pipeline-template/issues/350	closed	Require a stable GitHub page before declaring the npm release complete
+https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/309	closed	A staged GitHub release can satisfy stable release completion
+https://github.com/link-foundation/python-ai-driven-development-pipeline-template/issues/196	closed	A GitHub prerelease can skip stable release recovery
+https://github.com/link-foundation/java-ai-driven-development-pipeline-template/issues/44	closed	Recover existing GitHub releases with missing JAR assets
+https://github.com/link-foundation/go-ai-driven-development-pipeline-template/issues/31	closed	A GitHub release page can suppress the Go proxy recovery check
+https://github.com/link-foundation/php-ai-driven-development-pipeline-template/issues/63	closed	Fail release when the exact Packagist version never becomes available

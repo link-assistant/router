@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { reportSchedule } from '../../scripts/report-scheduled-workflow.mjs';
+import { reportSchedule, unacquiredJobs } from '../../scripts/report-scheduled-workflow.mjs';
 
 function fixture() {
   const items = [{
@@ -152,7 +152,7 @@ test('surfaces API failures instead of losing the result silently', async () => 
   await assert.rejects(observe(async () => { throw new Error('API outage'); }, 3, fail), /API outage/);
 });
 
-function verifyReleases(request, runNumber, observation, { inventory = 'success', provenance = 'success', attempt = 1 } = {}) {
+function verifyReleases(request, runNumber, observation, { inventory = 'success', provenance = 'success', attempt = 1, tags = '' } = {}) {
   return reportSchedule({
     workflow: 'verify-releases.yml',
     name: 'Verify GitHub Releases',
@@ -161,7 +161,7 @@ function verifyReleases(request, runNumber, observation, { inventory = 'success'
     runNumber, attempt, request,
     results: {
       javascript: { result: 'success' },
-      'verify-github-releases': { result: inventory, outputs: { observation } },
+      'verify-github-releases': { result: inventory, outputs: { observation, incomplete_tags: tags } },
       'verify-release-provenance': { result: provenance },
     },
   });
@@ -201,4 +201,36 @@ test('a newer pending inventory does not suppress an older release incident', { 
   };
   await verifyReleases(api, 4, 'failed', { inventory: 'failure', attempt: 2 });
   assert.equal(items[1].state, 'open');
+});
+
+test('report missing historical uploads even alongside an optimistic receipt', { timeout: 1000 }, async () => {
+  const { items, request } = fixture();
+  await verifyReleases(request, 1, 'failed', { inventory: 'failure', tags: 'v1.15.0,v0.76.0' });
+  assert.match(items[1].body, /https:\/\/github.com\/example\/router\/releases\/tag\/v1\.15\.0/);
+  assert.match(items[1].body, /v0\.76\.0/);
+  await verifyReleases(request, 2, 'verified', { tags: 'v0.76.0' });
+  assert.equal(items[1].state, 'open');
+  await assert.rejects(verifyReleases(request, 3, 'failed', { tags: 'v1.0.0\n@all' }), /Invalid incomplete/);
+  await verifyReleases(request, 4, 'verified');
+  assert.equal(items[1].state, 'closed');
+});
+
+test('only identify an unstarted hosted job with explicit acquisition evidence', { timeout: 1000 }, async () => {
+  const neverStarted = { conclusion: 'cancelled', runner_name: '', steps: [] };
+  const request = async (method, endpoint) => {
+    assert.equal(method, 'GET');
+    if (endpoint.startsWith('/actions/runs/47872204909/attempts/1/jobs?')) return { jobs: [
+      { ...neverStarted, id: 146853690038 },
+      { ...neverStarted, id: 2 },
+      { ...neverStarted, id: 3, steps: [{ name: 'Test' }] },
+      { ...neverStarted, id: 4, runner_name: 'hosted' },
+    ] };
+    if (endpoint.startsWith('/check-runs/2/')) return [{ annotation_level: 'notice', message: 'Capacity constraints' }];
+    assert.match(endpoint, /^\/check-runs\/146853690038\/annotations/);
+    return [{
+      annotation_level: 'failure',
+      message: 'The job was not acquired by Runner of type hosted even after multiple attempts',
+    }];
+  };
+  assert.deepEqual(await unacquiredJobs(request, 47872204909, 1), [146853690038]);
 });

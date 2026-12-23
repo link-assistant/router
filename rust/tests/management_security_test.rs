@@ -581,12 +581,38 @@ async fn real_http_and_https_listeners_supply_peer_addresses_share_bans_and_expi
         });
         servers.push((stop, task));
     }
-    assert_eq!(
-        client.get(&endpoints[0]).send().await.unwrap().status(),
-        StatusCode::UNAUTHORIZED
-    );
+    // Both failed attempts must fit in one second. Establish the connections
+    // (especially the cold TLS handshake) before starting that window.
+    for endpoint in &endpoints {
+        let response = client
+            .get(endpoint)
+            .bearer_auth("management-test-admin")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        response.bytes().await.unwrap();
+    }
+    let trace = std::env::var("ROUTER_LOCKOUT_TEST_TRACE").as_deref() == Ok("1");
+    let started = std::time::Instant::now();
+    let first = client.get(&endpoints[0]).send().await.unwrap();
+    assert_eq!(first.status(), StatusCode::UNAUTHORIZED);
+    first.bytes().await.unwrap();
+    let first_elapsed = started.elapsed();
     let response = client.get(&endpoints[1]).send().await.unwrap();
-    assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);
+    if trace {
+        eprintln!(
+            "HTTP failure at {first_elapsed:?}, HTTPS {} at {:?}",
+            response.status(),
+            started.elapsed()
+        );
+    }
+    assert_eq!(
+        response.status(),
+        StatusCode::TOO_MANY_REQUESTS,
+        "two failures across HTTP and HTTPS took {:?}",
+        started.elapsed()
+    );
     assert_eq!(response.headers()["retry-after"], "1");
     assert_eq!(
         client

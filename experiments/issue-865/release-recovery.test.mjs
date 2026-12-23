@@ -126,7 +126,7 @@ function fixture({ releases = [staged], listed = releases, jobs = [], tagged = r
           if (endpoint === 'releases') return listed;
           if (endpoint === 'issues/865/comments') return receipts;
           const original = Object.values(creation).find(entry => endpoint.includes(`/runs/${entry.run.id}/jobs`) || endpoint.includes(`&head_sha=${entry.run.head_sha}`));
-          if (original) return endpoint.includes('/jobs') ? original.jobs : [original.run];
+          if (original) return endpoint.includes('/jobs') ? original.jobs : [original.run, ...(original.others ?? [])];
           if (endpoint.includes('/jobs')) return jobs;
           if (endpoint.includes('/runs?')) return tagged ? [tagged] : [];
           assert.fail(`Unexpected paginated call ${endpoint}`);
@@ -471,6 +471,41 @@ test('a historical stable release with absent native assets reports its original
   const complete = fixture({ releases: [intact], tagged: null, workflows: { [sha]: legacyDefinition }, creation });
   await complete.reconcile();
   assert.deepEqual(complete.receipts, []);
+});
+
+test('expired version steps leave a diagnostic parent link without authorizing historical publication', async () => {
+  const parent = 'b'.repeat(40);
+  const original = { ...run, event: 'push', head_branch: 'main', head_sha: parent };
+  const bump = { ...job('Auto Release', 'success'), head_sha: parent, steps: [] };
+  const publish = { ...job('Publish attested binaries (amd64)', 'failure'), head_sha: parent, steps: [] };
+  const creation = {
+    run: original, jobs: [bump, publish],
+    description: `${parent}\ngithub-actions[bot]@users.noreply.github.com\nchore: release v0.76.0`,
+  };
+  async function diagnose(overrides = {}) {
+    const harness = fixture({
+      tagged: null, releases: [{ ...staged, tag_name: 'v0.76.0', prerelease: false }],
+      creation: { [sha]: { ...creation, ...overrides } }, workflows: { [sha]: legacyDefinition },
+      locks: { [sha]: lockedSerdeJson('1.0.151') },
+    });
+    await assert.rejects(harness.reconcile(), /No verified original publication run found/);
+    assert.deepEqual(harness.actions, []);
+    assert.doesNotMatch(harness.receipts[0].body, /Source run|first failed prerequisite/);
+    return harness.summaries.join('\n');
+  }
+  assert.match(await diagnose(), /Related parent run 42.*no version step records.*Publish attested binaries.*failed/);
+  assert.match(await diagnose({
+    run: { ...original, conclusion: 'cancelled' },
+    jobs: [bump, { ...publish, name: 'Create GitHub Release', conclusion: 'cancelled' }],
+  }), /Related parent run 42.*Create GitHub Release.*cancelled/);
+  for (const overrides of [
+    { others: [{ ...original, id: 43 }] },
+    { run: { ...original, event: 'workflow_dispatch' } },
+    { jobs: [{ ...bump, steps: [{ name: 'Collect changelog and bump version', conclusion: 'failure' }] }, publish] },
+    { jobs: [bump, { ...publish, head_sha: sha }] },
+    { jobs: [bump, { ...publish, run_id: 43 }] },
+    { jobs: [bump, { ...publish, name: 'Unrelated job' }] },
+  ]) assert.doesNotMatch(await diagnose(overrides), /Related parent run/);
 });
 
 test('an unavailable Docker Hub leaves the verified core untouched', async () => {

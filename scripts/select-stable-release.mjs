@@ -41,11 +41,11 @@ export function hasReleaseIdentity(release, tag) {
   return release?.tag_name === tag && typeof release.draft === 'boolean' && typeof release.prerelease === 'boolean';
 }
 
-export async function refreshReleasePages({ pages, tags, includeStaged = false, lookup, wait = sleep }) {
+export async function refreshReleasePages({ pages, tags, includeStaged = false, needsRefresh = () => false, lookup, wait = sleep }) {
   const listed = new Map(pages.flat().map(release => [release?.tag_name, release]));
   const candidates = [...new Set(tags)].filter(tag => {
     const release = listed.get(tag);
-    return stableVersionTag.test(tag) && (!release || release.draft || (includeStaged && release.prerelease));
+    return stableVersionTag.test(tag) && (!release || release.draft || (includeStaged && release.prerelease) || needsRefresh(release));
   });
   const current = new Map();
   const lookupTag = async tag => {
