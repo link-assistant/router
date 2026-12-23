@@ -252,3 +252,23 @@ because the beta switch alone leaves adaptive thinking in the request and
 Chat cannot continue signed thinking history. Preserve the refusal for
 unrepresentable context edits. The new profile assertions and vendor
 exchange remain locally unverified.
+
+### Third disposable vendor capture
+
+On `7fd48ae53b1b26f9a1dac448b1e02b1a959fe74c` the
+[capture](https://github.com/link-assistant/router/actions/runs/51211499513/artifacts/17613158144)
+passed the provider-control checks. In the [filtered log](disposable-cases-7fd48ae53.txt)
+Claude Code stopped at the next check with HTTP 400 and
+`messages[1] has unsupported role system` (original lines 122–125).
+[Claude's protocol](https://code.claude.com/docs/en/llm-gateway-protocol#feature-pass-through)
+uses mid-conversation system entries for reminders and attachments on
+unrecognized gateway aliases, even without experimental betas.
+
+The native Chat converter already preserves the order of text entries.
+Its validator previously allowed only user and assistant roles in the
+history. Allow system text when targeting Chat, keeping the top-level
+system prompt in place. Refuse per-turn effort and non-text system blocks.
+The JavaScript translator already preserved the role but also accepted
+tool calls there. Add positive and negative regression cases to both
+implementations and exercise the full temporary route. These changes
+remain locally unverified.

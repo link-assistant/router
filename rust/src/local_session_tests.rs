@@ -214,7 +214,11 @@ async fn session_authenticates_all_dialects_and_rejects_unprobed_models() {
         (
             "/api/services/anthropic/v1/messages",
             json!({
-                "model":"kilo-free","max_tokens":20,"messages":messages,
+                "model":"kilo-free","max_tokens":20,
+                "messages":[
+                    {"role":"user","content":"hello"},
+                    {"role":"system","content":[{"type":"text","text":"reminder"}]}
+                ],
                 "system":[{"type":"text","text":"Test","cache_control":{"type":"ephemeral"}}],
                 "metadata":{"user_id":"private-device".repeat(10)}
             }),

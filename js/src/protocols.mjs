@@ -40,6 +40,17 @@ export function requestToChat(body, source) {
     out.max_tokens = body.max_tokens;
     if (body.system) out.messages.push({ role: 'system', content: anthropicParts(body.system) });
     for (const message of body.messages) {
+      // Claude sends reminders in the conversation as well as a top-level system prompt.
+      if (message.role === 'system') {
+        const content = message.content;
+        const textBlocks = Array.isArray(content) && content.every(part =>
+          part?.type === 'text' && typeof part.text === 'string');
+        if (message.output_config != null || (typeof content !== 'string' && !textBlocks)) {
+          throw new ProtocolError('Only text system messages can be translated to Chat');
+        }
+        out.messages.push({role:'system', content:anthropicParts(content)});
+        continue;
+      }
       if (typeof message.content === 'string') { out.messages.push(copy(message)); continue; }
       const ordinary = [], tools = [];
       for (const block of message.content ?? []) {

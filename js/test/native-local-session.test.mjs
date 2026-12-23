@@ -248,6 +248,16 @@ test('temporary launch uses a healthy local Router before the free-provider fall
   assert.deepEqual(requests,['/api/health']);
 });
 
+test('Claude reminders stay in order and cannot introduce tools or per-turn effort', limits, async () => {
+  const {translateRequest,ProtocolError} = await import('../src/protocols.mjs');
+  const user = {role:'user',content:'question'};
+  const reminder = {role:'system',content:[{type:'text',text:'reminder'}]};
+  const translate = message => translateRequest({system:'setup',messages:[user,message]},'anthropic','chat');
+  assert.deepEqual(translate(reminder).messages,[{role:'system',content:'setup'},user,reminder]);
+  assert.throws(() => translate({...reminder,output_config:{effort:'low'}}),ProtocolError);
+  assert.throws(() => translate({...reminder,content:[{type:'tool_use'}]}),ProtocolError);
+});
+
 test('temporary streams finish in the selected dialect and MCP discovery spends no tokens', limits, async () => {
   const {withTemporaryListener} = await import('../src/local-gateway.mjs');
   const sent = [];
@@ -274,7 +284,8 @@ test('temporary streams finish in the selected dialect and MCP discovery spends 
     for (const [path,body,end] of [
       ['openai/v1/chat/completions',{messages},'[DONE]'],
       ['anthropic/v1/messages',{
-        messages,max_tokens:10,metadata:{user_id:'private-device'.repeat(10)},
+        messages:[...messages,{role:'system',content:[{type:'text',text:'reminder',cache_control:{type:'ephemeral'}}]}],
+        max_tokens:10,metadata:{user_id:'private-device'.repeat(10)},
         system:[{type:'text',text:'Test',cache_control:{type:'ephemeral'}}],
       },'message_stop'],
       ['codex/v1/responses',{input:'hello',store:false},'response.completed'],
