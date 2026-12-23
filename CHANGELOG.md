@@ -254,6 +254,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.34.0] - 2026-12-23
+
+### Added
+- Launch installed CLIs, including Antigravity (`agy`) and Pi, with a disposable local Router when no server is selected, managed or discovered. Free providers may retain prompts and code for training. Set `ROUTER_FREE_PROVIDERS=0` to opt out. Discovery caches successes and failures for seven days and skips CI.
+- Connect Cursor's `ask_router` MCP tool to the temporary session while keeping native chat on the user's Cursor account.
+
+### Fixed
+- Show redacted launch failures on interactive terminals so a failed preflight no longer silently returns to the shell.
+
+### Fixed
+- Recognize the Codex 0.180 display name in the offline model selector test and require evidence for each selected client capture.
+- Warm HTTP and HTTPS connections before measuring the shared management lockout.
+- Confirm incomplete release uploads by tag and identify missing assets and hosted runner capacity incidents in scheduled reports.
+- Update the CI API compatibility checker to use patched gix 0.90.0.
+
 ## [1.33.0] - 2026-12-18
 
 ### Added
