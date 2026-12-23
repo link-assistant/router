@@ -272,3 +272,30 @@ The JavaScript translator already preserved the role but also accepted
 tool calls there. Add positive and negative regression cases to both
 implementations and exercise the full temporary route. These changes
 remain locally unverified.
+
+### Successful exchanges with five installed clients
+
+On `9b14b0f45a907eb5c9d3a9a78f0c13d8319a0591`, [Node](https://github.com/link-assistant/router/actions/runs/51217584677/job/158199470972)
+lines 569–580 and [Bun](https://github.com/link-assistant/router/actions/runs/51217584677/job/158199470862)
+lines 872–883 passed the disposable-session cases. The native run passed
+the system reminder case at line 1991 and the session protocol and
+ten-client profile cases at lines 6876 and 6880 of the
+[coverage job](https://github.com/link-assistant/router/actions/runs/51217584914/job/158203670631).
+Lines 12486–12531 recorded 92,539 of 106,664 lines covered and required an
+increase to 86.757481%. Apply that measured baseline.
+
+The [offline capture](https://github.com/link-assistant/router/actions/runs/51217584844/artifacts/17614947575)
+at lines 106–148 of `real-clients.log` records
+[ten executed disposable cases and explicit skips](disposable-cases-9b14b0f45.txt).
+Claude Code 2.1.332, Codex 0.172.0, Gemini 0.71.1, OpenCode 1.19.6 and
+Qwen 0.29.1 each reached a terminal or first-run prompt. Each also sent a
+prompt through the temporary listener and printed the synthetic reply in
+a separate one-shot invocation. The fixture injects the route after discovery.
+
+The [job summary](https://github.com/link-assistant/router/actions/runs/51217584844/job/158203146892)
+at lines 1429–1430 reports zero failures and ten skips. The Rust harness
+also counts returning early for a missing prerequisite as a successful exit.
+Nine skips cover missing Agent, Grok, Antigravity, Pi and Cursor binaries.
+One covers the separate credentialed host test. Actual behavior of these five
+clients, the reporter's environment and live provider availability remain
+unverified. There was no local execution or free-provider traffic in CI.
