@@ -47,3 +47,7 @@ node --test --test-concurrency=1 experiments/issue-907/*.test.mjs \
 ```
 
 The existing gated jobs run the native management test, Codex selector and Rust release-script cases. No Rust tool was run locally. The focused result does not certify CI, translation parity, historical release recovery or a credentialed tier.
+
+## Additional dependency warning on push
+
+GitHub reported [GHSA-q54r-jf2p-rfr2](https://github.com/advisories/GHSA-q54r-jf2p-rfr2) for the CI-only cargo-semver-checks lock. The 0.51.0 tool pulled gix 0.85.0. The [published 0.52.0 archive](https://crates.io/crates/cargo-semver-checks/0.52.0) requires patched gix 0.90.0. Its SHA-256 matched the crates.io index (`2f944dd6f5bc545c207bd3380f3175f1ee61e4bcf7a6c363b4bf9c8983422101`). The replacement uses that published lock, retaining compatible refreshed pins from Router's audited CI locks, including the Serde fixes and the existing faster-hex source patch. The unused heapless, hash32 and byteorder entries drop with that patch. Hosted dependency audit and locked installation remain required.
