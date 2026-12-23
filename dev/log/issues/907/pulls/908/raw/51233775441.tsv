@@ -1,0 +1,39 @@
+158253254609	scope / Select checks from the event diff	success
+158253335849	JavaScript first (same commit) / bun-tests	success
+158253335858	JavaScript first (same commit) / node-tests	success
+158253335937	JavaScript first (same commit) / lint	success
+158253336328	JavaScript first (same commit) / typescript	success
+158255412825	JavaScript first (same commit) / JavaScript fully green	success
+158255467228	Detect Changes	success
+158255467462	Tunnel Image Smoke Test	success
+158255469719	Create Changelog PR	skipped
+158255470214	Version Modification Check	skipped
+158255470730	Verify existing release for registry retry	skipped
+158255539002	Lint and Format Check	success
+158255539221	Dependency Audit	success
+158255539936	Test Coverage	success
+158255540016	Test (ubuntu-24.04)	failure	Run tests
+158255542156	Changelog Fragment Check	skipped
+158257536571	Check release credentials before tagged packaging	skipped
+158263316523	Build Package	skipped
+158263318642	Auto Release	skipped
+158263318683	Instant Release	skipped
+158263319406	JavaScript first (immutable release commit)	skipped
+158263319945	Resolve immutable release source (no Rust)	skipped
+158263321511	Dispatch publication from the immutable tag	skipped
+158263321669	Audit exact release source	skipped
+158263322229	Reconcile unfinished releases / reconcile	success
+158263322976	Publish stable GitHub release	skipped
+158263323351	Build Docker Image (${{ matrix.variant }} / ${{ matrix.arch }})	skipped
+158263323392	Publish verified npm package	skipped
+158263323474	Confirm tagged release completed publication	skipped
+158263324184	Publish attested binaries (${{ matrix.os }}-${{ matrix.arch }})	skipped
+158263324423	Publish Multi-Platform Docker Manifests	skipped
+158263324678	Publish verified crate	skipped
+158263325497	Verify macOS client lifecycle	skipped
+158263325619	Build and attest official integrations	skipped
+158263326097	Verify published release provenance	skipped
+158263326131	Publish complete stable release	skipped
+158263326181	Mirror stable release to Docker Hub	skipped
+158263326562	Publish verified Python package	skipped
+158263841718	Report pipeline outcome and prerequisites	success

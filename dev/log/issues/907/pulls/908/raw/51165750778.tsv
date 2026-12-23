@@ -1,0 +1,7 @@
+158022436036	scope / Select checks from the event diff	success
+158022576666	JavaScript first (same commit) / lint	success
+158022576677	JavaScript first (same commit) / typescript	success
+158022576693	JavaScript first (same commit) / bun-tests	success
+158022576812	JavaScript first (same commit) / node-tests	success
+158025648841	JavaScript first (same commit) / JavaScript fully green	success
+158025709485	Check open Dependabot pull requests	success

@@ -1,0 +1,11 @@
+146853690038	failure		The job was not acquired by Runner of type hosted even after multiple attempts
+146853690038	notice		Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+146853690038	notice		Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+157720664568	failure		Process completed with exit code 1.
+157720664568	failure		Incomplete GitHub release publication. Review the affected tags and automatic recovery results.
+158255433640	failure		Process completed with exit code 1.
+158255539002	notice	sccache stats	47% hits (1028 hits, 1173 misses), 0 request errors, 0 read errors, 0 write errors
+158255539221	notice	sccache stats	41% hits (328 hits, 467 misses), 0 request errors, 0 read errors, 0 write errors
+158255540016	notice	sccache stats	100% hits (844 hits, 1 misses), 0 request errors, 0 read errors, 0 write errors
+158255540016	failure		Process completed with exit code 101.
+158263841718	notice		A prerequisite did not pass. The summary lists each job and its result.

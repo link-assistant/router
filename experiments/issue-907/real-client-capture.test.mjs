@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
 import { checkCapture } from '../../scripts/check-real-client-capture.mjs';
 
@@ -32,4 +34,27 @@ test('a green client command must prove the named cases at the selected version 
   assert.throws(() => check({ ...result, skipped: 1, areas: [{ ...area, skipped: [{ test: names[1] }] }] }), /Missing offline capture/);
   area.targets[0].passed = 0;
   assert.throws(() => check(), /Incomplete capture/);
+});
+
+test('replay the seven archived client jobs with the versions installed by run 51233775160', { timeout: 3000 }, () => {
+  const root = new URL('../../dev/log/issues/907/pulls/908/', import.meta.url);
+  const sha = '84e446206b77356b85340be06063708b181f2e0c';
+  const replay = (job, scope, env) => {
+    const name = `verification-${job}`;
+    const report = JSON.parse(readFileSync(new URL(`${name}.json`, root), 'utf8'));
+    const log = gunzipSync(readFileSync(new URL(`captures/${name}.log.gz`, root))).toString();
+    return checkCapture(report, log, scope, sha, env);
+  };
+  assert.equal(replay('real-client-capture-0', 'all', {
+    ROUTER_REAL_CLIENT_CLAUDE_VERSION: '2.1.332',
+    ROUTER_REAL_CLIENT_CODEX_VERSION: '0.172.0',
+    ROUTER_REAL_CLIENT_OPENCODE_VERSION: '1.19.6',
+  }), 21);
+  for (const [index, version] of ['2.1.284', '2.1.291', '2.1.356', '2.1.291'].entries()) {
+    assert.equal(replay(`claude-newer-release-${index}`, 'claude', { ROUTER_REAL_CLIENT_CLAUDE_VERSION: version }), 5);
+  }
+  assert.equal(replay('codex-newer-release-0', 'codex', { ROUTER_REAL_CLIENT_CODEX_VERSION: '0.158.0' }), 5);
+  assert.throws(() => replay('codex-newer-release-1', 'codex', {
+    ROUTER_REAL_CLIENT_CODEX_VERSION: '0.180.0',
+  }), /failed/);
 });

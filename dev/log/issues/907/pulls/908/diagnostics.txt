@@ -1,0 +1,19 @@
+51078379360:3112:2026-12-22T14:17:28.8952436Z ##[error]Incomplete GitHub release publication. Review the affected tags and automatic recovery results.
+51078379360:3158:2026-12-22T14:17:28.9296322Z ##[error]Process completed with exit code 1.
+51233775160:4050:2026-12-23T03:12:27.1883239Z ##[error]Process completed with exit code 1.
+51233775441:6215:2026-12-23T03:17:12.9098089Z warning: local deployment state is inconsistent: router-deploy-relay exists without a durable active deployment record
+51233775441:6230:2026-12-23T03:17:12.9111843Z warning: local deployment state is inconsistent: router-deploy-relay exists without a durable active deployment record
+51233775441:6245:2026-12-23T03:17:12.9123114Z warning: local deployment state is inconsistent: could not parse /tmp/.tmpPPWvnp/state/active: EOF while parsing a string at line 1 column 18
+51233775441:6246:2026-12-23T03:17:12.9124653Z warning: local deployment state is inconsistent: could not parse /tmp/.tmpPPWvnp/state/active: EOF while parsing a string at line 1 column 18
+51233775441:8294:2026-12-23T03:17:59.8653039Z warning: omitted Codex model(s) with inconsistent reasoning metadata: future-reasoning-inconsistent; the other models remain available
+51233775441:8298:2026-12-23T03:17:59.8684276Z warning: omitted Codex model(s) with inconsistent reasoning metadata: future-inconsistent; the other models remain available
+51233775441:9527:2026-12-23T03:20:12.6769783Z test real_http_and_https_listeners_supply_peer_addresses_share_bans_and_expire ... FAILED
+51233775441:9537:2026-12-23T03:20:13.4552292Z thread 'real_http_and_https_listeners_supply_peer_addresses_share_bans_and_expire' (34753) panicked at rust/tests/management_security_test.rs:589:5:
+51233775441:13910:2026-12-23T03:21:21.9389216Z error: 1 target failed:
+51233775441:13912:2026-12-23T03:21:21.9893348Z ##[error]Process completed with exit code 101.
+51233775441:18691:2026-12-23T03:15:39.3489284Z warning: local deployment state is inconsistent: router-deploy-relay exists without a durable active deployment record
+51233775441:18706:2026-12-23T03:15:39.3506236Z warning: local deployment state is inconsistent: router-deploy-relay exists without a durable active deployment record
+51233775441:18721:2026-12-23T03:15:39.3519785Z warning: local deployment state is inconsistent: could not parse /tmp/.tmpkdIkui/state/active: EOF while parsing a string at line 1 column 18
+51233775441:18722:2026-12-23T03:15:39.3521508Z warning: local deployment state is inconsistent: could not parse /tmp/.tmpkdIkui/state/active: EOF while parsing a string at line 1 column 18
+51233775441:20771:2026-12-23T03:16:09.5101324Z warning: omitted Codex model(s) with inconsistent reasoning metadata: future-reasoning-inconsistent; the other models remain available
+51233775441:20774:2026-12-23T03:16:09.5123406Z warning: omitted Codex model(s) with inconsistent reasoning metadata: future-inconsistent; the other models remain available

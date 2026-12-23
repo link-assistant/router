@@ -1,0 +1,59 @@
+{
+  "areas": [
+    {
+      "commands": [
+        "cargo test --locked --no-fail-fast --test real_clients_test claude -- --nocapture --test-threads=1",
+        "cargo test --locked --no-fail-fast --test host_client_lifecycle_test claude -- --nocapture --test-threads=1"
+      ],
+      "covers": "Claude Code, Codex, Gemini, Qwen and OpenCode real binaries against a loopback Router, plus the separately gated host CLI lifecycle",
+      "enable_skipped_with": "ROUTER_REAL_CLIENT_TESTS=1 with the vendor CLIs on PATH; ROUTER_HOST_CLI_TESTS=1 with ROUTER_HOST_CLI_URL and ROUTER_HOST_CLI_TOKEN",
+      "failed": 0,
+      "ignored": 0,
+      "log": "/home/runner/work/router/router/target/verification/real-clients.log",
+      "name": "real-clients",
+      "not_run": [],
+      "passed": 6,
+      "ran": true,
+      "skipped": [],
+      "status": "proven",
+      "targets": [
+        {
+          "failed": 0,
+          "ignored": 0,
+          "passed": 6,
+          "status": "proven",
+          "target": "real_clients_test"
+        },
+        {
+          "failed": 0,
+          "ignored": 0,
+          "passed": 0,
+          "status": "not-proven",
+          "target": "host_client_lifecycle_test"
+        }
+      ]
+    }
+  ],
+  "areas_not_run": [],
+  "client_preparation": [
+    {
+      "client": "claude",
+      "expected": "2.1.284",
+      "host_installed": null,
+      "host_mismatch": false,
+      "observed": "2.1.284",
+      "reason": "installed version discovered before compilation",
+      "source": "ci-pin",
+      "status": "prepared"
+    }
+  ],
+  "commit": "84e446206b77356b85340be06063708b181f2e0c",
+  "complete": false,
+  "failed": false,
+  "generated_at_unix": 1797995550,
+  "parity": false,
+  "router_version": null,
+  "schema": "link-assistant-router/verification/v1",
+  "skipped": 0,
+  "targets_not_run": []
+}

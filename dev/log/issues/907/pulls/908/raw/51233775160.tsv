@@ -1,0 +1,13 @@
+158253252055	scope / Select checks from the event diff	success
+158253332775	JavaScript first (same commit) / typescript	success
+158253332797	JavaScript first (same commit) / node-tests	success
+158253332813	JavaScript first (same commit) / lint	success
+158253332841	JavaScript first (same commit) / bun-tests	success
+158255398015	JavaScript first (same commit) / JavaScript fully green	success
+158255433482	Codex 0.158.0 (workspace discovery)	success
+158255433524	Claude Code, Codex, Gemini, Qwen, and OpenCode	success
+158255433581	Claude Code 2.1.291 (capture 1)	success
+158255433640	Codex latest (workspace discovery)	failure	Capture native Codex requests against the offline mock
+158255433675	Claude Code 2.1.291 (capture 2)	success
+158255433684	Claude Code latest (capture 1)	success
+158255433715	Claude Code 2.1.284 (capture 1)	success
