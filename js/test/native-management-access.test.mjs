@@ -24,6 +24,20 @@ test('successful authentication clears failures, preserves active bans, and wall
   monotonic = 9.1; assert.equal(access.check('192.0.2.1'),1);
   monotonic = 10; assert.equal(access.check('192.0.2.1'),null);
 });
+test('a cold connection may outlive the failure window before two listeners share a ban',async () => {
+  let now = 0;
+  const access = new ManagementAccess({persistent:false,monotonic:() => now,
+    config:{lockout_failures:2,lockout_secs:1,exempt_loopback:false}});
+  const http = '127.0.0.1', https = '::ffff:127.0.0.1';
+  assert.equal(await access.failure(http),null);
+  now = 1;
+  assert.equal(await access.failure(https),null);
+  now = 1.25;
+  assert.equal((await access.failure(http)).client_ip,http);
+  assert.equal(access.check(https),1);
+  now = 2.25;
+  assert.equal(access.check(http),null);
+});
 test('bounded peer tracking backs off new clients until expired failures are pruned',async () => {
   let now = 0;
   const access = new ManagementAccess({persistent:false,maxClients:2,monotonic:() => now,config:{lockout_failures:3,lockout_secs:10}});
