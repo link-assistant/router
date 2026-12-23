@@ -336,6 +336,12 @@ impl ProcessRunner for FakeChild {
             "qwen" => assert!(home.join(".qwen/settings.json").is_file()),
             "opencode" => assert!(home.join(".config/opencode/opencode.json").is_file()),
             "claude" => {
+                for key in [
+                    "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS",
+                    "CLAUDE_CODE_DISABLE_THINKING",
+                ] {
+                    assert_eq!(env[OsStr::new(key)], Some(OsStr::new("1")));
+                }
                 assert_eq!(
                     env[OsStr::new("ANTHROPIC_MODEL")],
                     Some(OsStr::new("kilo-free"))

@@ -14,6 +14,12 @@ the session. No Docker daemon or persistent API server is needed for this path.
 Use `router with --verbose pi` for native discovery diagnostics. When every
 candidate fails, the launcher reports an error. It never silently buys tokens.
 
+For the temporary Chat route, Router uses Claude Code's
+[gateway settings](https://code.claude.com/docs/en/llm-gateway-protocol#disable-pre-release-capabilities)
+to omit pre-release features such as server-side context edits and to omit
+the thinking parameter. Claude may load more tools up front. These settings
+apply only to the disposable child process.
+
 ## What qualifies
 
 | Provider | Session ID | Discovery policy |

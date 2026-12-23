@@ -157,6 +157,10 @@ fn prepare(request: &Preparation<'_>, model: &str) -> Result<TemporaryClient, An
                 .env_remove("OPENAI_API_KEY");
         }
         ClientKind::ClaudeCode => {
+            // Chat cannot apply Anthropic context edits or replay signed thinking.
+            command
+                .env("CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS", "1")
+                .env("CLAUDE_CODE_DISABLE_THINKING", "1");
             for key in crate::clients::CLAUDE_MODEL_ENV {
                 command.env(key, model);
             }

@@ -234,3 +234,21 @@ baseline increase from 86.724303 to 86.742424. Record the measured value.
 Additional opt-in vendor cases cover installed Agent, Grok, Antigravity,
 Pi and Cursor. Missing clients must produce visible skips. These additions
 are locally unverified.
+
+### Second disposable vendor capture
+
+On `c8bcda3805fdcc5aadca129336b5524a2c6d131e` the
+[capture](https://github.com/link-assistant/router/actions/runs/51204408316/artifacts/17609828796)
+reached the next validation step. At lines 122–125 of `real-clients.log`,
+Claude Code 2.1.332 returned HTTP 400 because Chat cannot perform Anthropic
+`context_management` edits. The [filtered results](disposable-cases-c8bcda380.txt)
+show nine successful cases, one failure and nine missing-binary skips in
+this group. There was also a separate host prerequisite skip.
+
+Follow [Claude's gateway guidance](https://code.claude.com/docs/en/llm-gateway-protocol#disable-pre-release-capabilities)
+by setting `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` on that temporary
+process. Also use [`CLAUDE_CODE_DISABLE_THINKING=1`](https://code.claude.com/docs/en/env-vars)
+because the beta switch alone leaves adaptive thinking in the request and
+Chat cannot continue signed thinking history. Preserve the refusal for
+unrepresentable context edits. The new profile assertions and vendor
+exchange remain locally unverified.

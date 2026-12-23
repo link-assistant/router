@@ -115,6 +115,8 @@ test('all ten local profiles isolate configuration and clean up after the client
         case 'claude':
           assert.equal(JSON.parse(profile.argsPrefix[1]).modelPicker.options[0].model,selectedModel);
           assert.equal(profile.env.ANTHROPIC_AUTH_TOKEN,token);
+          assert.equal(profile.env.CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS,'1');
+          assert.equal(profile.env.CLAUDE_CODE_DISABLE_THINKING,'1');
           break;
         case 'agy':
           assert.equal(JSON.parse(profile.argsPrefix[1]).customModelsConfig.customModels[selectedModel].modelName,selectedModel);

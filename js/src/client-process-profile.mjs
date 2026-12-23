@@ -32,6 +32,9 @@ async function prepare(context,directory,extendsUser){
   ].join('\n'));
  }else if(context.local&&info.client==='claude'){
   Object.assign(environment,claudeProcessEnvironment({},models,selectedModel));
+  // The temporary Chat route cannot apply Anthropic context edits or replay signed thinking.
+  environment.CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS='1';
+  environment.CLAUDE_CODE_DISABLE_THINKING='1';
   for(const name of ['ANTHROPIC_MODEL','CLAUDE_CODE_SUBAGENT_MODEL','ANTHROPIC_DEFAULT_OPUS_MODEL','ANTHROPIC_DEFAULT_SONNET_MODEL','ANTHROPIC_DEFAULT_HAIKU_MODEL'])environment[name]=selectedModel;
   prefix.push('--settings',JSON.stringify({verbose:true,modelPicker:{replaceBuiltInOptions:true,options:models.map(({id})=>({model:id,label:id}))}}));
  }else if(context.local&&info.client==='codex'){
