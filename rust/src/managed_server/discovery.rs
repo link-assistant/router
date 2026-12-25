@@ -231,7 +231,7 @@ pub(super) fn local_environment_token(base_url: &str) -> Option<String> {
 
 /// Discover a local launch target without starting Docker or selecting a
 /// saved remote. Only a matching origin can supply a stored run credential.
-pub(crate) async fn launch_router() -> Option<ResolvedServer> {
+pub async fn launch_router() -> Option<ResolvedServer> {
     let base_url = probe_candidates().await?;
     let saved = super::load_persisted()
         .ok()

@@ -115,3 +115,12 @@ The follow-up applies the wraps and cites the same passage in the pinned
 manual source. A [checkout](https://github.com/link-assistant/router/actions/runs/51851065998/job/160306091276)
 timed out during fetch (lines 136–138). The next revision needs a fresh
 run of all checks. No workflow thresholds or deadlines changed.
+
+At `1a9b105f7` the [workflow checks](https://github.com/link-assistant/router/actions/runs/51854324745)
+passed, including documentation links, both Nix platforms and the same five
+installed clients. The [native tests](https://github.com/link-assistant/router/actions/runs/51854324689/job/160317761477)
+and coverage passed. The [Clippy log](https://github.com/link-assistant/router/actions/runs/51854324689/job/160317010639)
+at lines 1358–1514 requested documentation quoting, two visibility changes
+within private modules, a direct boolean result and four diagnostic assertions.
+The follow-up compares exact cache contents at expiry boundaries. Verification
+of that follow-up belongs to its own revision.

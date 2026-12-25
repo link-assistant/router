@@ -6,7 +6,7 @@ use super::AnyError;
 use crate::clients::{ClientKind, RouterModel};
 
 #[derive(Debug)]
-pub(crate) struct EmptyCatalog;
+pub struct EmptyCatalog;
 
 impl std::fmt::Display for EmptyCatalog {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

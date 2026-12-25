@@ -93,12 +93,12 @@ async fn discovery_serializes_parallel_launches_and_caches_negative_results() {
     assert_eq!(a.unwrap(), ["kilo-auto/free"]);
     assert_eq!(b.unwrap(), ["kilo-auto/free"]);
     let week = 7 * 86_400;
-    assert!(
-        !at(9 + week)
+    assert_eq!(
+        at(9 + week)
             .scope_async(provider.cached(root, &client))
             .await
-            .unwrap()
-            .is_empty()
+            .unwrap(),
+        ["kilo-auto/free"]
     );
     assert_eq!(
         *calls.lock().unwrap(),
@@ -108,26 +108,26 @@ async fn discovery_serializes_parallel_launches_and_caches_negative_results() {
         })]
     );
     let empty = route(format!("{base}/empty")).provider;
-    assert!(
+    assert_eq!(
         at(10 + week)
             .scope_async(empty.cached(root, &client))
             .await
-            .unwrap()
-            .is_empty()
+            .unwrap(),
+        Vec::<String>::new()
     );
-    assert!(
+    assert_eq!(
         at(11 + week)
             .scope_async(provider.cached(root, &client))
             .await
-            .unwrap()
-            .is_empty()
+            .unwrap(),
+        Vec::<String>::new()
     );
-    assert!(
-        !at(10 + 2 * week)
+    assert_eq!(
+        at(10 + 2 * week)
             .scope_async(provider.cached(root, &client))
             .await
-            .unwrap()
-            .is_empty()
+            .unwrap(),
+        ["kilo-auto/free"]
     );
     assert_eq!(calls.lock().unwrap().len(), 2);
     let mut orca = route(base).provider;

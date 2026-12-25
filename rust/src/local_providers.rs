@@ -244,19 +244,14 @@ impl Provider {
         }
         let reply = read_json(response, 64 << 10).await?;
         let message = &reply["choices"][0]["message"];
-        if !reply["error"].is_null()
-            || message["role"] != "assistant"
-            || !["content", "reasoning", "reasoning_content"]
-                .iter()
-                .any(|key| {
-                    message[*key]
-                        .as_str()
-                        .is_some_and(|text| !text.trim().is_empty())
-                })
-        {
-            return Ok(false);
-        }
-        Ok(true)
+        let has_text = ["content", "reasoning", "reasoning_content"]
+            .iter()
+            .any(|key| {
+                message[*key]
+                    .as_str()
+                    .is_some_and(|text| !text.trim().is_empty())
+            });
+        Ok(reply["error"].is_null() && message["role"] == "assistant" && has_text)
     }
 
     pub(super) async fn cached(

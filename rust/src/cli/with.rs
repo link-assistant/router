@@ -202,7 +202,7 @@ pub struct WithArgs {
     pub management_server: Option<String>,
     /// Look for a local Router even with a server URL in the environment.
     /// Automatic launches can fall back to a temporary free session.
-    /// Set ROUTER_FREE_PROVIDERS=0 to require a running local Router.
+    /// Set `ROUTER_FREE_PROVIDERS=0` to require a running local Router.
     #[arg(long, conflicts_with_all = ["server", "management_server", "managed"])]
     pub local: bool,
     /// Router token. Prefer the environment or `--token-stdin` to shell history.
