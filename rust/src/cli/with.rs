@@ -175,23 +175,14 @@ pub struct WithArgs {
     pub extend_global_config: bool,
     /// Give the client a configuration directory of its own.
     ///
-    /// Claude uses a persistent profile owned by Router by default, so
+    /// Automatic local launches already use disposable profiles.
+    /// On a selected deployment Claude uses a persistent Router profile, so
     /// onboarding happens once and Router sessions remain resumable without
     /// inheriting the user's theme, permissions, MCP servers, credentials, or
     /// model cache. Other clients retain their existing profile behavior.
     ///
     /// `--extend-global-config` explicitly layers Claude routing onto the real
     /// profile instead. Nothing the user owns is written or modified.
-    ///
-    /// Isolation remains right for CI and clean-room reproductions, where
-    /// passing a flag is normal and cheap.
-    ///
-    /// It is a no-op for `codex`, `gemini`, `opencode` and `agent`: those are
-    /// routed through a file the router writes, so they never use the user's
-    /// own directory with or without it. The run says so rather than accepting
-    /// the flag silently (issue #312). What they get instead is a profile of
-    /// their own that persists between runs, so sessions stay resumable
-    /// (issue #298); `--isolated-config` makes that profile disposable.
     #[arg(long, conflicts_with = "extend_global_config")]
     pub isolated_config: bool,
     /// Replace only the persistent Router-owned Claude profile before launch.
@@ -200,11 +191,7 @@ pub struct WithArgs {
     /// Confirm a requested profile reset without an interactive prompt.
     #[arg(long, requires = "reset_to_default_configuration")]
     pub yes: bool,
-    /// Start a disposable managed container even if a router is already
-    /// listening locally.
-    ///
-    /// The default reuses a running local router (issue #250); CI and
-    /// clean-room reproductions want a fresh instance on purpose.
+    /// Use managed Docker even with a saved URL or a running local Router.
     #[arg(long, conflicts_with_all = ["server", "management_server"])]
     pub managed: bool,
     /// Router origin. No local server is started when this is supplied.
@@ -213,10 +200,9 @@ pub struct WithArgs {
     /// Private management origin when it differs from `--server`.
     #[arg(long, value_name = "URL", conflicts_with = "local")]
     pub management_server: Option<String>,
-    /// Use the router running on this machine, not the selected one.
-    ///
-    /// `with` had `--server` and `--managed` but not `--local`, so it carried
-    /// half the target vocabulary every other family has (issue #314).
+    /// Look for a local Router even with a server URL in the environment.
+    /// Automatic launches can fall back to a temporary free session.
+    /// Set ROUTER_FREE_PROVIDERS=0 to require a running local Router.
     #[arg(long, conflicts_with_all = ["server", "management_server", "managed"])]
     pub local: bool,
     /// Router token. Prefer the environment or `--token-stdin` to shell history.
@@ -227,13 +213,14 @@ pub struct WithArgs {
     pub token_stdin: bool,
     /// Model the client is launched with.
     ///
-    /// Without this the client keeps the model its own configuration selects,
+    /// Automatic sessions supply a default when a model ID is required.
+    /// On a selected deployment the client keeps its configured model,
     /// and `with` changes only how that model is reached — the same rule
     /// `--global` follows. A router that picked one by catalog order replaced
     /// the user's choice silently, and the client's status line then presented
     /// the substitution as though the user had made it (issue #295).
     ///
-    /// A client whose Router-written configuration requires an id —
+    /// On that deployment a client whose configuration requires an id —
     /// `opencode`, `qwen`, `agent` — must receive `--model` or the explicit
     /// `--pick-model` opt-in.
     #[arg(long)]
@@ -295,8 +282,9 @@ pub struct WithArgs {
     #[arg(long)]
     pub run_max_requests: Option<u64>,
     /// Client integration to launch or configure.
-    /// Without a selected server, local launches use a disposable Router and free
-    /// providers that may retain code for training. Set `ROUTER_FREE_PROVIDERS=0` to disable.
+    /// Automatic launches use a temporary profile and prefer a usable local
+    /// Router over a saved URL. Free fallback providers may retain code for
+    /// training. Set `ROUTER_FREE_PROVIDERS=0` to disable automatic discovery.
     #[arg(value_enum)]
     pub client: ClientKind,
     /// Arguments forwarded to the client. Use `--` to make the boundary explicit.

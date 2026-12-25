@@ -9,33 +9,34 @@ with its own expiry, rate limits and budget. [Subscription rules and architectur
 ## Quick Start
 
 Install [Rust and the build tools for your OS](docs/install/README.md).
-For the Claude example, install Claude Code 2.1.255 or newer and sign in with
-`claude` first. The health check works without a vendor login.
+Install your client separately, for example Claude Code 2.1.255 or newer.
 
-**Terminal 1** — install once, then start Router.
+**Free providers may store prompts and code for training.** Set
+`ROUTER_FREE_PROVIDERS=0` to opt out. See the [provider comparison and
+discovery policy](docs/use-cases/free-providers.md).
 
 ```sh
 cargo install link-assistant-router
-router serve
+router with claude
 ```
 
-**Terminal 2** — check the server, then launch Claude Code.
+The same command works with `agy`, `pi` and the [other supported
+clients](docs/use-cases/with-router.md). By default the launcher gives the
+client a temporary profile, reuses a usable local Router or starts a private
+listener that ends when the client exits. A saved `router server use` address
+alone does not select a deployment for this launch. Use `--server URL` to
+choose one explicitly.
+
+To run your own server, start `router serve --host 127.0.0.1`, save the first
+admin token privately and leave the process running. Router creates a private
+signing key and reuses it on restart. The default listener without `--host`
+binds all interfaces. In a second terminal, check health and launch against
+that server without free discovery.
 
 ```sh
 curl -fsS http://127.0.0.1:8080/api/health
-router with --local claude
+ROUTER_FREE_PROVIDERS=0 router with --local claude
 ```
-
-Keep the server running. Save the first admin token privately. Router creates
-a private signing key and reuses it on restart. The default listener binds
-all interfaces. Use `router serve --host 127.0.0.1` for access only from this machine.
-
-For a disposable session, run `router with claude`, `router with agy` or
-`router with pi` with the corresponding CLI installed. When no selected,
-managed or local Router exists, the launcher starts one for the life of the
-client. **Free providers may store prompts and code for training.** Set
-`ROUTER_FREE_PROVIDERS=0` to opt out. See the [provider comparison and
-discovery policy](docs/use-cases/free-providers.md).
 
 **Installation and tests** · [Artix](docs/install/artix.md) · [Arch](docs/install/arch.md) · [Ubuntu](docs/install/ubuntu.md) · [Debian](docs/install/debian.md) · [Fedora](docs/install/fedora.md) · [RHEL](docs/install/rhel.md) · [openSUSE](docs/install/opensuse.md) · [Alpine](docs/install/alpine.md) · [macOS](docs/install/macos.md) · [Windows](docs/install/windows.md) · [WSL](docs/install/wsl.md)
 
