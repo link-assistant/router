@@ -204,7 +204,7 @@ test('free gateway keys stay on their configured origin and out of client enviro
       return {choices:[{message:{role:'assistant',content:'Hi'}}]};
     },
   });
-  assert.deepEqual(models,[{provider:'orcarouter',id:'orcarouter/free'}]);
+  assert.deepEqual(models,[{provider:'orcarouter',id:'orcarouter/free'},{provider:'orcarouter',id:'other-free'}]);
 });
 
 test('the listener closes on client exit and startup failure', limits, async () => {
@@ -330,4 +330,62 @@ test('temporary listener authenticates before bounded Codex request decompressio
     assert.equal((await post(zlib.zstdCompressSync(body))).status,200);
     assert.deepEqual(sent,[['chat/completions','kilo-auto/free']]);
   });
+});
+
+test('one probe per distinct free model, cached siblings and stable Gemini-safe selectors', limits, async () => {
+  const {localSelector} = await import('../src/local-session.mjs');
+  const calls = [];
+  const input = {
+    env:{}, providers:['kilo'], cache:new Map(), now:1,
+    async request(_,path,body) {
+      if (path === 'models') return {data:[
+        {id:'x/y:free'},{id:'failed:free'},{id:'x-y:free'},{id:'x/y:free'},
+        {id:'kilo-auto/free'},{id:'paid:free'},{id:'paid:free',pricing:{request:'1'}},
+        {id:'limited:free'},{id:'after:free'},
+      ]};
+      calls.push(body.model);
+      if (body.model === 'limited:free') throw Object.assign(new Error('quota'),{status:429});
+      if (body.model === 'failed:free') return {choices:[]};
+      return {choices:[{message:{role:'assistant',content:'Hi'}}]};
+    },
+  };
+  const expected = ['kilo-auto/free','x/y:free','x-y:free'].map(id => ({provider:'kilo',id}));
+  assert.deepEqual(await discoverLocalModels(input),expected);
+  assert.deepEqual(await discoverLocalModels(input),expected);
+  assert.deepEqual(calls,['kilo-auto/free','x/y:free','failed:free','x-y:free','limited:free']);
+  const names = expected.map(({provider,id},index) => localSelector(provider,id,index));
+  assert.equal(names[0],'kilo-free');
+  assert.match(names[1],/^kilo-free-x-y-[0-9a-f]{12}$/u);
+  assert.notEqual(names[1],names[2]);
+  input.cache.set('kilo',{at:1,id:'kilo-auto/free'});
+  assert.deepEqual(await discoverLocalModels(input),expected.slice(0,1));
+  assert.equal(calls.length,5);
+});
+
+test('bare and --local discovery ignore stale server use and stopped managed state', limits, async t => {
+  const {mkdtemp,mkdir,writeFile,readFile,rm} = await import('node:fs/promises');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const {withSelectedNativeClientTarget} = await import('../src/client-configure.mjs');
+  const home = await mkdtemp(join(tmpdir(),'router-local-'));
+  t.after(() => rm(home,{recursive:true,force:true}));
+  const config = join(home,'.config','link-assistant-router');
+  await mkdir(config,{recursive:true});
+  const file = join(config,'server.json');
+  const saved = JSON.stringify({server:'http://127.0.0.1:18080',token:'never-forward'});
+  await writeFile(file,saved,{mode:0o600});
+  await mkdir(join(home,'native-managed'));
+  await writeFile(join(home,'native-managed','state.json'),'{}',{mode:0o600});
+  const context = {core:{config:{data_dir:home}},env:{HOME:home,PATH:''},
+    fetch:async () => new Response('unrelated',{status:404})};
+  for (const local of [false,true]) {
+    const value = await withSelectedNativeClientTarget({...context,options:{local}},
+      () => assert.fail('stale server used'),() => 'disposable');
+    assert.equal(value,'disposable');
+  }
+  assert.equal(await readFile(file,'utf8'),saved);
+  const target = await withSelectedNativeClientTarget({...context,options:{server:'http://127.0.0.1:9999'}},
+    value => value,() => assert.fail('explicit target replaced'));
+  assert.equal(target.server,'http://127.0.0.1:9999');
+  assert.equal(target.token,undefined);
 });

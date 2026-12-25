@@ -20,7 +20,7 @@ async function remoteTarget(context){
  const token=suppliedToken||target.token;if(typeof token!=='string'||!token.trim()||/[\r\n]/u.test(token)||Buffer.byteLength(token)>65536)throw clientFailure('Remote client requires an administrative or exact client credential');return {...target,token};
 }
 async function catalog(context,target,token){
- const info=clientIntegration(context.client),answer=await sendRemoteManagement({server:target.server,managementServer:target.server,managementCaCert:target.caCert,token},{method:'GET',path:'/api/models',client:info.client},{fetch:context.fetch,signal:context.invocation?.signal,deadlineMs:15000,cwd:context.invocation?.cwd});return parseNativeClientCatalog(answer.data);
+ const info=clientIntegration(context.client),answer=await sendRemoteManagement({server:target.server,managementServer:target.server,managementCaCert:target.caCert,token},{method:'GET',path:'/api/models',client:info.client},{fetch:context.fetch,signal:context.invocation?.signal,deadlineMs:15000,cwd:context.invocation?.cwd});if(context.automaticLocal&&Array.isArray(answer.data)&&!answer.data.length)throw Object.assign(clientFailure('Empty local catalog'),{emptyRouterCatalog:true});return parseNativeClientCatalog(answer.data);
 }
 function preferred(client,all){const info=clientIntegration(client),rows=info.owners.flatMap(owner=>all.filter(row=>row.owned_by===owner));return info.owners.length&&(rows.length||info.strict)?rows:all;}
 async function revoke(target,id,context){

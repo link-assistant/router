@@ -24,7 +24,7 @@ export async function executeNativeWith(context={}){
  const run=async(target,credential,local=false)=>{
    const attached=invocation.attachedToTerminal??Boolean(process.stdin.isTTY&&process.stdout.isTTY),plan=planNativeClientLaunch(info.client,options,credential.selectedModel,attached);if(plan.note)notes.push(plan.note);
    if(local&&info.client==='cursor-agent'&&plan.one_shot&&!options.client_args.some(arg=>['-p','--print'].includes(arg)))plan.arguments.unshift('-p');
-   const start=backendBaseURL=>withClientProcessProfile({client:info.client,local,options:local?{...options,isolated_config:true}:options,env,cwd:invocation.cwd??process.cwd(),origin:target.server,token:credential.token,catalog:credential.catalog,selectedModel:credential.selectedModel,oneShot:plan.one_shot,backendBaseURL,caCert:target.caCert},async profile=>{
+   const start=backendBaseURL=>withClientProcessProfile({client:info.client,local,options:local||onMissing?{...options,isolated_config:true}:options,env,cwd:invocation.cwd??process.cwd(),origin:target.server,token:credential.token,catalog:credential.catalog,selectedModel:credential.selectedModel,oneShot:plan.one_shot,backendBaseURL,caCert:target.caCert},async profile=>{
     notes.push(...profile.notes);const child=await runOwnedClientProcess({command:profile.command,args:[...profile.argsPrefix,...plan.arguments],cwd:profile.cwd,env:profile.env,onSpawn:profile.commitLaunch,signal:invocation.signal,stdin:options.token_stdin?undefined:invocation.stdin,timeoutMs:invocation.deadlineMs??(local&&attached&&!plan.one_shot?86400000:60000),maxOutputBytes:invocation.maxOutputBytes??8388608,interactive:attached&&!plan.one_shot&&invocation.stdin===undefined,forwardSignals:invocation.forwardSignals??attached}),result={...child,output:[...notes,...(child.stdout?[child.stdout]:[]) ]};
     if(child.client_exit_code!==0){const failure=clientFailure('Client exited with status '+child.client_exit_code);Object.assign(failure,{exitCode:child.client_exit_code,data:result});throw failure;}return result;
    });
@@ -37,9 +37,15 @@ export async function executeNativeWith(context={}){
   return withLocalSession(current,(target,credential)=>run(target,credential,true));
  }:undefined;
  return withSelectedNativeClientTarget({...current,retainOnSuccess:false},async target=>{
+  if(onMissing&&(!target.token||info.client==='cursor-agent'))return onMissing();
   if(info.client==='cursor-agent')throw clientFailure(info.unsupported);
   const suppliedToken=options.token_stdin?String(invocation.stdin??'').trim():options.token??target.token;if(typeof suppliedToken!=='string'||!suppliedToken.trim())throw clientFailure('Selected Router requires a token for temporary launch');
-  return withNativeRunCredential({client:info.client,options,origin:target.server,managementServer:target.managementServer,suppliedToken,config:context.core.config,env,invocation,fetch:context.fetch,notes},credential=>run(target,credential));
+  try {
+   return await withNativeRunCredential({client:info.client,options,automaticLocal:Boolean(onMissing),origin:target.server,managementServer:target.managementServer,suppliedToken,config:context.core.config,env,invocation,fetch:context.fetch,notes},credential=>run(target,credential));
+  } catch(error) {
+   if(onMissing&&error.emptyRouterCatalog&&!invocation.signal?.aborted)return onMissing();
+   throw error;
+  }
  },onMissing);
 }
 

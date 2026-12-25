@@ -1,4 +1,6 @@
 /** Discovery policy for disposable sessions. The caller owns transport and private storage. */
+import {createHash} from 'node:crypto';
+
 export const week = 7 * 24 * 60 * 60;
 
 export function freeModel(provider, id) {
@@ -6,45 +8,73 @@ export function freeModel(provider, id) {
     && !id.includes('..') && (provider === 'aihorde' || provider === 'llm7' || id.endsWith(':free')
       || (['openrouter', 'kilo'].includes(provider) && id === 'openrouter/free')
       || (provider === 'kilo' && id === 'kilo-auto/free')
+      || (provider === 'mixlayer' && id.endsWith('-free'))
       || (provider === 'orcarouter' && (id === 'orcarouter/free' || id.endsWith('-free'))));
 }
 
 function eligible(provider, row) {
-  if (!freeModel(provider, row?.id) || row.isFree === false) return false;
+  if (!freeModel(provider, row?.id) || row.isFree === false || row.is_free === false) return false;
   const prices = [row.pricing?.prompt, row.pricing?.completion];
   const zero = price => price === 0 || (typeof price === 'string' && /^0(?:\.0+)?$/u.test(price));
-  if (provider === 'llm7') return prices.every(zero);
+  if (provider === 'llm7' && !prices.every(zero)) return false;
+  prices.push(row.pricing?.request, row.pricing?.input, row.pricing?.output);
   return prices.every(price => price == null || zero(price));
+}
+
+function rank(id) {
+  if (id === 'kilo-auto/free') return 0;
+  if (id === 'openrouter/free' || id === 'orcarouter/free') return 1;
+  return 2;
+}
+
+// Slash-free selectors work in Gemini paths. Keep the existing default alias.
+export function localSelector(provider, id, index) {
+  if (index === 0) return provider+'-free';
+  const slug = id.replace(/:free$/u,'').replace(/[^a-zA-Z0-9-]/gu,'-').slice(0,48);
+  return provider+'-free-'+slug+'-'+createHash('sha256').update(id).digest('hex').slice(0,12);
+}
+
+async function probeCatalog(provider, request) {
+  const ids = [];
+  let data;
+  try { ({data} = await request(provider, 'models')); } catch { return ids; }
+  if (!Array.isArray(data)) return ids;
+  const candidates = new Set(), excluded = new Set();
+  for (const row of data) {
+    if (eligible(provider, row)) candidates.add(row.id);
+    else if (typeof row?.id === 'string') excluded.add(row.id);
+  }
+  for (const model of [...candidates].sort((a,b) => rank(a)-rank(b))) {
+    if (excluded.has(model)) continue;
+    try {
+      const reply = await request(provider, 'chat/completions', {
+        model, messages: [{role: 'user', content: 'hi'}], ...(provider === 'aihorde' ? {max_tokens:16} : {max_tokens:1,stream:false}),
+      });
+      const message = reply?.choices?.[0]?.message;
+      if (reply?.error == null && message?.role === 'assistant'
+        && [message.content,message.reasoning,message.reasoning_content]
+          .some(value => typeof value === 'string' && value.trim())) ids.push(model);
+    } catch (error) {
+      // A model-specific refusal need not hide its siblings. Respect provider limits.
+      if (![400,403,404,422].includes(error?.status)) break;
+    }
+  }
+  return ids;
 }
 
 export async function discoverLocalModels({ env, providers, cache, now, request }) {
   if (env.GITHUB_ACTIONS !== undefined || env.CI !== undefined || env.ROUTER_FREE_PROVIDERS === '0') return [];
   const models = [];
-  for (const provider of providers) {
+  for (const provider of new Set(providers)) {
     const saved = cache.get(provider);
+    let ids;
     if (saved && Number.isSafeInteger(saved.at) && saved.at <= now && now - saved.at < week) {
-      if (freeModel(provider, saved.id)) models.push({provider, id: saved.id});
-      continue;
+      ids = Array.isArray(saved.ids) ? saved.ids : [saved.id];
+    } else {
+      ids = await probeCatalog(provider, request);
+      cache.set(provider, {at: now, id: ids[0] ?? null, ids});
     }
-    let id = null;
-    try {
-      const {data} = await request(provider, 'models');
-      const candidates = Array.isArray(data) ? data.filter(row => eligible(provider, row)) : [];
-      const model = (candidates.find(row => row.id === 'kilo-auto/free') ?? candidates.find(row => row.id === 'openrouter/free') ?? candidates.find(row => row.id === 'orcarouter/free') ?? candidates[0])?.id;
-      if (model) {
-        const reply = await request(provider, 'chat/completions', {
-          model, messages: [{role: 'user', content: 'hi'}], ...(provider === 'aihorde' ? {max_tokens:16} : {max_tokens:1,stream:false}),
-        });
-        const choice = reply?.choices?.[0];
-        if (!reply.error && choice?.message?.role === 'assistant'
-          && (choice.message.content?.trim() || choice.message.reasoning?.trim()
-            || choice.message.reasoning_content?.trim())) id = model;
-      }
-    } catch {
-      // Unavailable. Never retry a failed probe on another model in this session.
-    }
-    cache.set(provider, {at: now, id});
-    if (id) models.push({provider, id});
+    for (const id of new Set(ids)) if (freeModel(provider, id)) models.push({provider, id});
   }
   return models;
 }
@@ -59,6 +89,7 @@ const keyedGateways = [
   ['kenari', 'https://kenari.id/v1'],
   ['lucidity', 'https://composite.lucidity.sh/v1'],
   ['meldport', 'https://api.meldport.com/v1'],
+  ['mixlayer', 'https://mixlayer.ai/v1'],
   ['orcarouter', 'https://api.orcarouter.ai/v1'],
   ['routeway', 'https://api.routeway.ai/v1'],
   ['tokenharbor', 'https://tokenharbor.ai/v1'],
