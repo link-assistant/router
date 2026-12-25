@@ -5,6 +5,17 @@ use serde_json::Value;
 use super::AnyError;
 use crate::clients::{ClientKind, RouterModel};
 
+#[derive(Debug)]
+pub(crate) struct EmptyCatalog;
+
+impl std::fmt::Display for EmptyCatalog {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("router catalog contains no models authorized for this client token")
+    }
+}
+
+impl std::error::Error for EmptyCatalog {}
+
 pub(super) async fn fetch_models(
     http: &reqwest::Client,
     client: ClientKind,
@@ -38,9 +49,7 @@ pub(super) async fn fetch_models(
             .filter(|model| !model.id.trim().is_empty())
             .collect();
         if models.is_empty() {
-            return Err(
-                "router catalog contains no models authorized for this client token".into(),
-            );
+            return Err(EmptyCatalog.into());
         }
         return Ok(models);
     }

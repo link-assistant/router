@@ -26,8 +26,10 @@ mod run_lease;
 mod selection;
 pub(crate) mod status;
 
+pub(crate) use catalog::EmptyCatalog;
 use diagnostics::compact;
 use discovery::discover_local_router;
+pub(crate) use discovery::launch_router;
 pub use discovery::{discovered_local_router, effective_source};
 use docker::{
     check_docker_output, docker_checked, docker_container_state, docker_subscription_status,
@@ -260,7 +262,9 @@ pub async fn resolve(
     // unreadable. Without an explicit target, persisted state is the target
     // and must fail closed instead of silently starting or selecting another
     // deployment.
-    let persisted = if explicit_server.is_some() {
+    let persisted = if force_managed {
+        None
+    } else if explicit_server.is_some() {
         load_persisted().ok().flatten()
     } else {
         load_persisted()?
@@ -282,7 +286,7 @@ pub async fn resolve(
             .transpose()?
             .unwrap_or_else(|| base_url.clone());
         (base_url, management_url, "flag")
-    } else if let Some(server) = environment_server {
+    } else if let Some(server) = environment_server.filter(|_| !force_managed) {
         let base_url = normalize_server(&server)?;
         let management_url = if let Some(server) = explicit_management_server {
             normalize_server(server)?

@@ -135,6 +135,12 @@ pub(super) async fn discover_local_router(force_managed: bool) -> Option<String>
     if matches!(load_managed(), Ok(Some(_))) {
         return None;
     }
+    probe_candidates().await
+}
+
+// A temporary launch may reuse a live server even if there is also a
+// stopped managed container. Other command families keep their lease policy.
+async fn probe_candidates() -> Option<String> {
     let deadline = std::time::Instant::now() + Duration::from_secs(3);
     let conventional = local_candidate_ports();
     for port in &conventional {
@@ -207,6 +213,23 @@ pub async fn discovered_local_router() -> Option<ResolvedServer> {
         token,
         "already-running local server",
     ))
+}
+
+/// Discover a local launch target without starting Docker or selecting a
+/// saved remote. Only a matching origin can supply a stored run credential.
+pub(crate) async fn launch_router() -> Option<ResolvedServer> {
+    let base_url = probe_candidates().await?;
+    let saved = super::load_persisted()
+        .ok()
+        .flatten()
+        .filter(|entry| super::same_origin(&entry.server, &base_url));
+    let token = crate::operation_context::var("LINK_ASSISTANT_ROUTER_TOKEN")
+        .or_else(|_| crate::operation_context::var("LINK_ASSISTANT_TOKEN"))
+        .ok()
+        .or_else(|| saved.as_ref()?.token.clone());
+    let mut server = ResolvedServer::at(base_url, token, "already-running local server");
+    server.run_max_requests = saved.and_then(|entry| entry.run_max_requests);
+    Some(server)
 }
 
 /// The effective source, including a router already listening locally.

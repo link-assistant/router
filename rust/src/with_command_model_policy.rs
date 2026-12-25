@@ -77,6 +77,7 @@ pub(super) async fn prepare(
     server: &ResolvedServer,
     label: &str,
     request: ModelRequest,
+    automatic: bool,
 ) -> Result<PreparedModel, AnyError> {
     let ModelRequest {
         forwarded,
@@ -98,7 +99,24 @@ pub(super) async fn prepare(
         &policy,
     )
     .await?;
-    let selected = match resolve(args, forwarded.as_deref(), &credential) {
+    let mut local_model = None;
+    if automatic && args.model.is_none() && forwarded.is_none() && !args.pick_model {
+        let available = credential
+            .models()
+            .iter()
+            .filter(|row| row.is_servable())
+            .cloned()
+            .collect::<Vec<_>>();
+        let Some(model) = crate::clients::select_model(args.client, &available) else {
+            crate::managed_server::cleanup_run_credential(credential).await?;
+            return Err(crate::managed_server::EmptyCatalog.into());
+        };
+        if crate::client_launch::requires_a_model(args.client) {
+            local_model = Some(model.to_owned());
+        }
+    }
+    let selection = forwarded.as_deref().or(local_model.as_deref());
+    let selected = match resolve(args, selection, &credential) {
         Ok(selected) => selected,
         Err(error) => {
             cleanup_after_setup_failure(credential).await;
@@ -267,6 +285,8 @@ fn launch_diagnostic(
         "forwarded client model argument"
     } else if args.pick_model {
         "with --pick-model"
+    } else if selected.is_some() {
+        "local Router catalog"
     } else {
         "client configuration"
     };

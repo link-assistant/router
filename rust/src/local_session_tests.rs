@@ -150,7 +150,7 @@ fn github_actions_and_opt_out_never_load_cached_or_network_routes() {
         let mut context = OperationContext::isolated(home.path());
         context.set_env(name, value);
         assert!(!context.scope(providers::enabled));
-        assert!(!context.scope(|| automatic(&args("claude"))).unwrap());
+        assert!(!context.scope(|| automatic(&args("claude"))));
     }
 }
 
@@ -687,3 +687,82 @@ async fn temporary_codex_requests_use_authenticated_bounded_decoding() {
 #[cfg(unix)]
 #[path = "local_vendor_tests.rs"]
 mod disposable_vendor;
+
+#[tokio::test]
+async fn stale_selection_and_managed_state_do_not_mask_a_live_local_router() {
+    use crate::managed_server::{PersistedServer, claim_state_root, save_persisted};
+
+    let home = tempfile::tempdir().unwrap();
+    let _guard = claim_state_root(home.path().to_owned());
+    let mut context = OperationContext::isolated(home.path());
+    context.environment.clear();
+    context.set_env("HOME", home.path());
+    let (base, task) = fixture(Router::new().route("/api/health", get(|| async { "ok" }))).await;
+    context.set_env("ROUTER_PORT", base.rsplit_once(':').unwrap().1);
+    let stale = PersistedServer {
+        server: "http://127.0.0.1:18080".into(),
+        token: Some("never-forward".into()),
+        ..PersistedServer::default()
+    };
+    let path = save_persisted(&stale).unwrap();
+    let original = fs::read(&path).unwrap();
+    fs::write(
+        path.with_file_name("managed-server.json"),
+        r#"{"port":18080}"#,
+    )
+    .unwrap();
+    let mut invocation = args("claude");
+    for local in [false, true] {
+        invocation.local = local;
+        assert!(context.scope(|| local_default(&invocation)));
+        let server = context
+            .scope_async(crate::managed_server::launch_router())
+            .await
+            .unwrap();
+        assert_eq!(server.base_url, base);
+        assert!(server.token.is_none());
+        assert!(
+            context
+                .scope_async(target(&invocation, true))
+                .await
+                .is_none()
+        );
+    }
+    assert_eq!(fs::read(path).unwrap(), original);
+    save_persisted(&PersistedServer {
+        server: base.clone(),
+        token: Some("local-only".into()),
+        ..PersistedServer::default()
+    })
+    .unwrap();
+    let reused = context.scope_async(target(&invocation, true)).await.unwrap();
+    assert_eq!(reused.base_url, base);
+    assert_eq!(reused.token.as_deref(), Some("local-only"));
+    task.abort();
+    let _ = task.await;
+}
+
+#[test]
+fn explicit_targets_and_profile_operations_prevent_free_discovery() {
+    let home = tempfile::tempdir().unwrap();
+    let mut context = OperationContext::isolated(home.path());
+    context.environment.clear();
+    let mut invocation = args("claude");
+    assert!(context.scope(|| local_default(&invocation)));
+    invocation.managed = true;
+    assert!(!context.scope(|| local_default(&invocation)));
+    invocation.managed = false;
+    invocation.server = Some("https://example.test".into());
+    assert!(!context.scope(|| local_default(&invocation)));
+    invocation.server = None;
+    invocation.token_stdin = true;
+    assert!(!context.scope(|| local_default(&invocation)));
+    invocation.token_stdin = false;
+    invocation.extend_global_config = true;
+    assert!(!context.scope(|| local_default(&invocation)));
+    invocation.extend_global_config = false;
+    context.set_env("ROUTER_URL", "https://example.test");
+    assert!(!context.scope(|| local_default(&invocation)));
+    invocation.local = true;
+    assert!(context.scope(|| local_default(&invocation)));
+}
