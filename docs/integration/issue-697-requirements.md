@@ -100,7 +100,7 @@ native spawning returned `ExecutableFileBusy` instead of the registry error.
 [Rust issue #114554](https://github.com/rust-lang/rust/issues/114554) describes
 how an unrelated fork temporarily inherits a newly written executable's writer,
 even after the parent closes it. Linux documents this as
-[`execve`'s ETXTBSY](https://www.man7.org/linux/man-pages/man2/execve.2.html).
+[`execve`'s ETXTBSY](https://github.com/mkerrisk/man-pages/blob/ae6b221882ce71ba82fcdbe02419a225111502f0/man2/execve.2#L559-L560).
 
 Possible repairs were a fixture-only retry, invoking the shell interpreter
 explicitly, or retrying the shared diagnostic command launch. The shared runner

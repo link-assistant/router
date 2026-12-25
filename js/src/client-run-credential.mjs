@@ -30,7 +30,14 @@ async function withLease(credential,context,operation){
 export async function withNativeRunCredential(context,operation){
  const request=requestNativeRunModelPolicy(context.client,context.options),options=context.options??{},held=[];let primary=null;
  try{
-  let credential=await prepareRemoteRunCredential({...context,client:request.client,modelPolicy:request.pick?{allowed_models:[],allow_substitution:false,substitution_source:null}:request.policy,ttlHours:options.run_ttl_hours??1,slidingExpiry:!options.fixed_run_ttl,maxRequests:options.run_max_requests,label:options.label});held.push(credential);const selected=resolveNativeRunModel(request,credential.catalog);
+  let credential=await prepareRemoteRunCredential({...context,client:request.client,modelPolicy:request.pick?{allowed_models:[],allow_substitution:false,substitution_source:null}:request.policy,ttlHours:options.run_ttl_hours??1,slidingExpiry:!options.fixed_run_ttl,maxRequests:options.run_max_requests,label:options.label});held.push(credential);
+  if(context.automaticLocal&&request.selected===null&&!request.pick){
+   const available=credential.catalog.filter(row=>row.router_unavailable_reason==null);
+   const model=selectNativeClientModel(request.client,available);
+   if(!model)throw Object.assign(clientFailure('No compatible local models'),{emptyRouterCatalog:true});
+   if(nativeClientRequiresModel(request.client))request.selected=model;
+  }
+  const selected=resolveNativeRunModel(request,credential.catalog);
   if(request.pick&&selected!==null&&!request.policy.allowed_models.includes(nativeRunBaseSelector(selected))){const policy=validateModelPolicy({...request.policy,allowed_models:[...new Set([nativeRunBaseSelector(selected),...request.policy.allowed_models])].sort()});const replacement=await prepareRemoteRunCredential({...context,client:request.client,modelPolicy:policy,ttlHours:options.run_ttl_hours??1,slidingExpiry:!options.fixed_run_ttl,maxRequests:options.run_max_requests,label:options.label});held.push(replacement);await credential.cleanup();credential=replacement;resolveNativeRunModel({...request,selected,policy},credential.catalog);}
   return await withLease(credential,context,()=>operation({...credential,selectedModel:selected}));
  }catch(error){primary=error;throw error;}

@@ -6,10 +6,19 @@
 ## One-line temporary launch
 
 ```bash
-router with claude "hi"
+router with claude        # interactive
+router with claude "hi"   # one prompt
 ```
 
-The wrapper supplies `ANTHROPIC_BASE_URL` plus `ANTHROPIC_AUTH_TOKEN` and points
+Both commands use a disposable profile by default. A usable local Router
+supplies its authorized catalog. Otherwise the launcher starts a loopback
+Router for this process and lists the responding [free models](free-providers.md)
+in Claude's model picker. Providers may retain code and prompts for training.
+Use `ROUTER_FREE_PROVIDERS=0` to disable discovery or `--server URL` before
+`claude` to choose a deployment. A stale saved URL alone cannot direct the
+automatic session.
+
+On an explicitly selected server, the wrapper supplies `ANTHROPIC_BASE_URL` plus `ANTHROPIC_AUTH_TOKEN` and points
 `CLAUDE_CONFIG_DIR` at a persistent owner-only Router profile. Router creates
 only the directory; Claude owns everything inside it, so onboarding happens
 once and Router sessions stay resumable without importing the normal Claude

@@ -1,8 +1,8 @@
 # Launch agentic CLIs temporarily with `with`
 
-Router first checks for a selected server, a managed instance or a healthy
-local Router. If none exists, it starts a private loopback listener for the
-lifetime of the installed client and uses a disposable home. **Free providers
+By default Router uses a temporary client profile and looks for a working
+local Router. If it cannot use one, it starts a private loopback listener for
+the lifetime of the installed client. **Free providers
 may store prompts and code for training.** Set `ROUTER_FREE_PROVIDERS=0` to
 disable this behavior. Check [provider eligibility, privacy and caching](free-providers.md)
 before working with sensitive data.
@@ -119,7 +119,7 @@ Repeatable global `-c` arguments select only the router provider for that
 process, and `LINK_ASSISTANT_TOKEN` carries the credential. Use
 `--isolated-config` when a disposable Codex home is intentionally required.
 
-For Claude, the default profile persists below
+For Claude on an explicitly selected deployment, the default profile persists below
 `$XDG_CONFIG_HOME/link-assistant-router/clients/claude/home`. Router creates
 only the owner-only directory and lets Claude populate it. The normal settings,
 credentials, shell files, sessions, permissions, theme, account data and model
@@ -207,7 +207,10 @@ router with claude --resume <id>       # a session: --resume is an option
 echo "hi" | router with claude         # one-shot: no terminal
 ```
 
-**Model and effort.** `with` changes how the client reaches the model. Which
+**Model and effort.** In an automatic session Router supplies the first
+compatible model when the client needs an ID. A disposable free session offers
+every model that passed discovery unless you narrow the selection.
+On an explicitly selected deployment, `with` changes how the client reaches the model. Which
 model that is, and how hard it thinks, are the user's own settings and are left
 alone: no `--model`, no `MAX_THINKING_TOKENS`, no `model_reasoning_effort` and
 no `OPENAI_REASONING_EFFORT` is passed unless asked for. The client's own
@@ -223,18 +226,25 @@ unavailable one, listing what the selected server advertises.
 
 ## Selecting a server and token
 
-Resolution is deterministic:
+A bare launch or `--local` probes loopback, starting with `ROUTER_PORT` and
+8080. A saved server or stopped container cannot suppress this search.
+The launcher can reuse a saved token for the same origin. It leaves the
+selection file untouched. A usable existing Router supplies its own authorized
+models. Without a local listener, usable credential or compatible catalog,
+the default is a [disposable free session](free-providers.md). Authentication
+errors and malformed responses remain errors. Cursor uses the disposable MCP
+bridge even when a Router is running.
 
-1. `--server` and `--token` / `--token-stdin`;
-2. `LINK_ASSISTANT_ROUTER_URL` (or `ROUTER_URL`) and
-   `LINK_ASSISTANT_ROUTER_TOKEN` (or `LINK_ASSISTANT_TOKEN`);
-3. `router server use` configuration
-4. an existing managed instance or a healthy local Router
-5. for a bare local launch, a disposable [free session](free-providers.md).
-
-Use `--local` for a running local Router or `--managed` for Docker. When
-automatic free sessions are disabled the existing discovery and managed
-fallback still apply. In CI, automatic free discovery is always disabled.
+- Use `--server URL` or `LINK_ASSISTANT_ROUTER_URL` (alias `ROUTER_URL`) to
+  choose a deployment. `--local` ignores an environment URL.
+- Use `--managed` to request Docker even with a saved or environment URL.
+- Supplying a credential, management URL, profile extension or reset selects
+  the regular deployment workflow. The credential options are `--token`,
+  `--token-stdin`, `LINK_ASSISTANT_ROUTER_TOKEN` and `LINK_ASSISTANT_TOKEN`.
+- With `ROUTER_FREE_PROVIDERS=0`, `CI` or `GITHUB_ACTIONS`, automatic free
+  discovery stays off. Regular selection uses flags, environment, saved
+  selection, then local discovery or managed Docker. In this mode `--local`
+  requires a running listener. Global configuration keeps its own selection.
 
 On a fresh [manual installation](../install/README.md), `router with claude`
 can use the [local launcher credential](../install/secrets.md) for the running

@@ -10,7 +10,7 @@ use serde_json::json;
 
 use crate::cli::WithArgs;
 use crate::clients::{ClientIsolation, ClientKind, ClientManager, RouterModel};
-use crate::managed_server::{cleanup_run_credential, resolve};
+use crate::managed_server::cleanup_run_credential;
 
 #[path = "with_command_sweep.rs"]
 mod sweep;
@@ -67,12 +67,8 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
     if args.reset_to_default_configuration {
         confirm_claude_profile_reset(args.yes)?;
     }
-    let automatic = local_session::automatic(args)?;
-    let discovered = if automatic || args.local {
-        crate::managed_server::discovered_local_router().await
-    } else {
-        None
-    };
+    let automatic = local_session::automatic(args);
+    let discovered = local_session::target(args, automatic).await;
     let local_session = automatic && discovered.is_none();
     if !local_session && args.client.integration().isolation == ClientIsolation::Unsupported {
         return Err(args
@@ -91,39 +87,7 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
     if local_session {
         return Box::pin(local_session::run(args)).await;
     }
-    let explicit_token = if args.token_stdin {
-        Some(crate::server_command::read_token()?)
-    } else {
-        args.token.clone()
-    };
-    crate::launcher_log::add_secret(explicit_token.as_deref());
-    crate::launcher_log::record(
-        "server_discovery",
-        "resolving selected Router and checking its connection",
-    );
-    let mut server = if args.local || discovered.is_some() {
-        let mut server = discovered.ok_or(concat!(
-            "no router is listening on this machine; start one with `router serve`, ",
-            "or drop --local to use the selected server"
-        ))?;
-        if let Some(token) = explicit_token {
-            server.token = Some(token);
-        }
-        server
-    } else {
-        resolve(
-            args.server.as_deref(),
-            args.management_server.as_deref(),
-            explicit_token,
-            args.run_max_requests,
-            args.managed,
-        )
-        .await?
-    };
-    if let Some(token) = crate::token_secret::user::local_admin(&server) {
-        server.token = Some(token);
-        server.source = "local launcher credential";
-    }
+    let server = local_session::resolve_target(args, discovered).await?;
     crate::launcher_log::add_secret(server.token.as_deref());
     crate::launcher_log::record(
         "server_resolved",
@@ -133,12 +97,7 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
         "selected_endpoint endpoint={} source={}",
         server.base_url, server.source
     ));
-    // The label travels to the router and is stored there. It used to be the
-    // name of the directory the run was launched from, so a deployment — which
-    // may be someone else's machine, or a team's, or a provider's —
-    // accumulated a list of the projects its users work in. Directory names are
-    // usually project names (issue #316). The token id already identifies a
-    // run, so the label needs to carry nothing else.
+    // Never use the caller's working directory as a run label.
     let label = args
         .label
         .clone()
@@ -147,7 +106,24 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
         "run_registration",
         "checking authentication and authorized catalog before run registration",
     );
-    let prepared = model_policy::prepare(args, &server, &label, model_request).await?;
+    let isolated;
+    let args = if automatic {
+        isolated = WithArgs {
+            isolated_config: true,
+            ..args.clone()
+        };
+        &isolated
+    } else {
+        args
+    };
+    let prepared = model_policy::prepare(args, &server, &label, model_request, automatic).await;
+    let prepared = match prepared {
+        Err(error) if automatic && error.is::<crate::managed_server::EmptyCatalog>() => {
+            crate::logging::event(format_args!("temporary_router empty_local_catalog"));
+            return Box::pin(local_session::run(args)).await;
+        }
+        other => other?,
+    };
     let credential = prepared.credential;
     let selected = prepared.selected;
     crate::launcher_log::add_secret(Some(&credential.token));
@@ -155,9 +131,6 @@ async fn run_inner(args: &WithArgs) -> Result<ExitCode, AnyError> {
         "run_registered",
         "run credential and authorized model catalog prepared",
     );
-    // Decided before the client is prepared: whether the run is a session or
-    // a task also decides whether the router may answer the client's own
-    // prompts on the user's behalf (issue #310).
     let plan = crate::client_launch::plan(
         args,
         selected.as_deref(),

@@ -20,26 +20,95 @@ mod providers;
 #[path = "local_session_tests.rs"]
 mod tests;
 
-pub(super) fn automatic(args: &WithArgs) -> Result<bool, AnyError> {
-    Ok(!args.managed
-        && !args.local
+pub(super) fn automatic(args: &WithArgs) -> bool {
+    providers::enabled() && local_default(args)
+}
+
+// Only invocation-level selections override the local default. A server.json
+// file or stopped container is not evidence that a Router is listening.
+fn local_default(args: &WithArgs) -> bool {
+    !args.managed
         && args.server.is_none()
         && args.management_server.is_none()
         && args.token.is_none()
         && !args.token_stdin
         && !args.extend_global_config
         && !args.reset_to_default_configuration
-        && providers::enabled()
-        && ![
+        && (args.local
+            || ["LINK_ASSISTANT_ROUTER_URL", "ROUTER_URL"]
+                .iter()
+                .all(|name| crate::operation_context::var_os(name).is_none()))
+        && [
             "LINK_ASSISTANT_ROUTER_TOKEN",
             "LINK_ASSISTANT_TOKEN",
             "LINK_ASSISTANT_ROUTER_MANAGEMENT_URL",
             "ROUTER_MANAGEMENT_URL",
         ]
         .iter()
-        .any(|name| crate::operation_context::var_os(name).is_some())
-        && crate::managed_server::selected_server()?.is_none()
-        && !crate::managed_server::has_managed_server()?)
+        .all(|name| crate::operation_context::var_os(name).is_none())
+}
+
+pub(super) async fn target(
+    args: &WithArgs,
+    automatic: bool,
+) -> Option<crate::managed_server::ResolvedServer> {
+    if !automatic && !args.local {
+        return None;
+    }
+    let mut server = crate::managed_server::launch_router().await?;
+    if automatic && let Some(token) = crate::token_secret::user::local_admin(&server) {
+        server.token = Some(token);
+        server.source = "local launcher credential";
+    }
+    if automatic && (args.client == ClientKind::Cursor || server.token.is_none()) {
+        crate::logging::event(format_args!(
+            "temporary_router local_listener_without_client_access client={}",
+            args.client.command()
+        ));
+        return None;
+    }
+    server.run_max_requests = args.run_max_requests.or(server.run_max_requests);
+    Some(server)
+}
+
+pub(super) async fn resolve_target(
+    args: &WithArgs,
+    discovered: Option<crate::managed_server::ResolvedServer>,
+) -> Result<crate::managed_server::ResolvedServer, AnyError> {
+    let explicit_token = if args.token_stdin {
+        Some(crate::server_command::read_token()?)
+    } else {
+        args.token.clone()
+    };
+    crate::launcher_log::add_secret(explicit_token.as_deref());
+    crate::launcher_log::record(
+        "server_discovery",
+        "resolving selected Router and checking its connection",
+    );
+    let mut server = if args.local || discovered.is_some() {
+        let mut server = discovered.ok_or(concat!(
+            "no router is listening on this machine; start one with `router serve`, ",
+            "or drop --local to use the selected server"
+        ))?;
+        if let Some(token) = explicit_token {
+            server.token = Some(token);
+        }
+        server
+    } else {
+        crate::managed_server::resolve(
+            args.server.as_deref(),
+            args.management_server.as_deref(),
+            explicit_token,
+            args.run_max_requests,
+            args.managed,
+        )
+        .await?
+    };
+    if let Some(token) = crate::token_secret::user::local_admin(&server) {
+        server.token = Some(token);
+        server.source = "local launcher credential";
+    }
+    Ok(server)
 }
 
 pub(super) fn configure_extra(

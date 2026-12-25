@@ -222,6 +222,16 @@ export async function selectedManagedServer({core,config = {},env = {}} = {}) {
   return saved ? normalizeManagedOrigin(saved.server) : null;
 }
 
+// A token supplied alongside a deployment URL belongs to that deployment.
+export function localEnvironmentToken(env={},server) {
+  const configured=env.LINK_ASSISTANT_ROUTER_URL??env.ROUTER_URL;
+  if(configured!==undefined){
+    try { if(normalizeManagedOrigin(configured)!==server)return undefined; }
+    catch { return undefined; }
+  }
+  return env.LINK_ASSISTANT_ROUTER_TOKEN??env.LINK_ASSISTANT_TOKEN;
+}
+
 /** Resolve a state command's selected deployment without touching local stores. */
 export async function selectedManagedTarget({name,options = {},config = {},env = {},cwd = process.cwd()} = {}) {
   if (options.local === true) return null;
@@ -393,7 +403,7 @@ export async function withNativeManagedConfigureTarget(context,operation){
   if(options.local&&!wasRunning)throw fail('--local requires an already-running owned Router');
   if(!wasRunning){validateOptions('server.start',{},config);state=await start(p,state,config,false);}
   try{
-   const identity=await verified(state,!state.claimed);let token=env.LINK_ASSISTANT_ROUTER_TOKEN??env.LINK_ASSISTANT_TOKEN;
+   const identity=await verified(state,!state.claimed);let token=localEnvironmentToken(env,'http://127.0.0.1:'+state.port);
    if(token===undefined&&!state.claimed){if(!identity.bootstrap_valid||typeof state.bootstrap_token!=='string'||identity.bootstrap_fingerprint!==fingerprint(state.bootstrap_token))throw fail('Managed bootstrap administrator is unavailable or expired');token=state.bootstrap_token;}
    if(token!==undefined&&(typeof token!=='string'||!token.trim()||/[\r\n]/u.test(token)))throw fail('Selected Router credential is invalid');
    if(state.references.length>=10000)throw fail('Managed reference budget exhausted');state.references.push({pid:process.pid,owner_boot:OWNER_BOOT,lease_id:lease});validateState(state);await writeJSON(p.state,state);selected={boot:state.boot_id,started:!wasRunning,keepRunning,server:'http://127.0.0.1:'+state.port,token};

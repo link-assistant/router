@@ -26,8 +26,10 @@ mod run_lease;
 mod selection;
 pub(crate) mod status;
 
+pub(crate) use catalog::EmptyCatalog;
 use diagnostics::compact;
 use discovery::discover_local_router;
+pub(crate) use discovery::launch_router;
 pub use discovery::{discovered_local_router, effective_source};
 use docker::{
     check_docker_output, docker_checked, docker_container_state, docker_subscription_status,
@@ -260,16 +262,15 @@ pub async fn resolve(
     // unreadable. Without an explicit target, persisted state is the target
     // and must fail closed instead of silently starting or selecting another
     // deployment.
-    let persisted = if explicit_server.is_some() {
+    let persisted = if force_managed {
+        None
+    } else if explicit_server.is_some() {
         load_persisted().ok().flatten()
     } else {
         load_persisted()?
     };
     let environment_server = crate::operation_context::var("LINK_ASSISTANT_ROUTER_URL")
         .or_else(|_| crate::operation_context::var("ROUTER_URL"))
-        .ok();
-    let environment_token = crate::operation_context::var("LINK_ASSISTANT_ROUTER_TOKEN")
-        .or_else(|_| crate::operation_context::var("LINK_ASSISTANT_TOKEN"))
         .ok();
     let environment_management_server =
         crate::operation_context::var("LINK_ASSISTANT_ROUTER_MANAGEMENT_URL")
@@ -282,7 +283,7 @@ pub async fn resolve(
             .transpose()?
             .unwrap_or_else(|| base_url.clone());
         (base_url, management_url, "flag")
-    } else if let Some(server) = environment_server {
+    } else if let Some(server) = environment_server.filter(|_| !force_managed) {
         let base_url = normalize_server(&server)?;
         let management_url = if let Some(server) = explicit_management_server {
             normalize_server(server)?
@@ -318,6 +319,7 @@ pub async fn resolve(
         let (state, lease) = acquire_managed()?;
         let base_url = format!("http://127.0.0.1:{}", state.port);
         verify_health(&base_url).await?;
+        let environment_token = discovery::local_environment_token(&base_url);
         let token = match explicit_token.or(environment_token) {
             Some(token) => Some(token),
             None if !state.claimed => Some(bootstrap::read_token(CONTAINER)?),
@@ -341,6 +343,9 @@ pub async fn resolve(
     // already run. A router found by discovery got no credential at all, for
     // the same reason, though it is the same listener at the same address
     // (issue #311). Explicit `--token` and the environment still win.
+    let environment_token = crate::operation_context::var("LINK_ASSISTANT_ROUTER_TOKEN")
+        .or_else(|_| crate::operation_context::var("LINK_ASSISTANT_TOKEN"))
+        .ok();
     let token = explicit_token.or(environment_token).or_else(|| {
         persisted
             .as_ref()

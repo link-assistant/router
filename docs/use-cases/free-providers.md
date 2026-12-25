@@ -3,11 +3,14 @@
 **Free inference can expose code and prompts to third parties.** Kilo's free
 pool may use them for training. Run `ROUTER_FREE_PROVIDERS=0 router with claude`
 to disable automatic discovery, or explicitly choose a trusted Router with
-`--local`, `--managed` or `--server`. Put Router options before the client.
+`--managed` or `--server`. Put Router options before the client.
 
-Both launchers prefer an explicit selection, a recorded managed instance or
-an already-running local Router. Otherwise `router with pi` and `with-router pi`
-check for an installed client, discover available routes and start a private
+`router with pi` and `with-router pi` use temporary profiles. They check for
+a usable local Router before starting a listener. A saved URL or stopped
+container alone cannot override that default. `--local` allows the same free
+fallback. A running server with access to compatible models keeps its own
+catalog and access policy. When a disposable Router is needed, the launcher
+checks for an installed client, discovers available routes and starts a private
 HTTP listener on an OS-assigned IPv4 loopback port. A random run token and a
 disposable home connect just that launch to the listener. Closing the TUI ends
 the session. No Docker daemon or persistent API server is needed for this path.
@@ -24,29 +27,40 @@ apply only to the disposable child process.
 
 | Provider | Session ID | Discovery policy |
 | --- | --- | --- |
-| [Kilo Gateway](https://github.com/cheaper-inference/OmniRoute/blob/860e774e9a954d732fac05124ed30257ebf5a9ab/open-sse/config/providers/registry/kilo-gateway/index.ts) | `kilo-free` | Anonymous. Prefer listed `kilo-auto/free`, then `openrouter/free`, then a listed `:free` route. Reject explicit nonzero prices. |
-| [Naga](https://github.com/cheaper-inference/OmniRoute/blob/860e774e9a954d732fac05124ed30257ebf5a9ab/open-sse/config/providers/registry/naga-ac/index.ts) | `naga-ac-free` | Optional authentication. Use anonymous access for listed `:free` models only. |
+| [Kilo Gateway](https://github.com/cheaper-inference/OmniRoute/blob/e46bd2c57b82f51453ffe31d9a48d13c32a608d1/open-sse/config/providers/registry/kilo-gateway/index.ts) | `kilo-free` | Anonymous. Prefer listed `kilo-auto/free`, then `openrouter/free`, then a listed `:free` route. Reject explicit nonzero prices. |
+| [Kilo Code](https://github.com/cheaper-inference/OmniRoute/blob/e46bd2c57b82f51453ffe31d9a48d13c32a608d1/open-sse/config/providers/registry/kilocode/index.ts) | `kilocode-free` | Separate OpenRouter-compatible endpoint with anonymous bearer and editor header. Includes models explicitly marked free with both token prices zero. |
+| [Naga](https://github.com/cheaper-inference/OmniRoute/blob/e46bd2c57b82f51453ffe31d9a48d13c32a608d1/open-sse/config/providers/registry/naga-ac/index.ts) | `naga-ac-free` | Listed `:free` models only. Anonymous unless `ROUTER_FREE_NAGAAI_KEY` is set. |
 | [OpenRouter](https://openrouter.ai/openrouter/free) | `openrouter-free` | Only with a dedicated `ROUTER_FREE_OPENROUTER_KEY`. Accept the free router or a free suffix, subject to the same price check. |
 | [LLM7](https://github.com/mnfst/awesome-free-llm-apis/blob/6e244868c39cc2b2bad6006959caa4f32472a2fc/README.md) | `llm7-free` | Conflicting accounts of anonymous availability. Require the current list to price both input and output explicitly at zero. |
-| [AI Horde](https://github.com/tashfeenahmed/freellmapi/blob/88b1b3744dad085f68b519da785e9ad5f83a09cb/server/src/providers/aihorde.ts) | `aihorde-free` | Anonymous sentinel, queued text only. Offered for Cursor's `ask_router` MCP tool. Volunteers may see the prompt. No agent tool calling. |
+| [AI Horde](https://github.com/tashfeenahmed/freellmapi/blob/13acc91df9319a3911b97bd6b7b0bc68554b21a5/server/src/providers/aihorde.ts) | `aihorde-free` | Anonymous sentinel, queued text only. Offered for Cursor's `ask_router` MCP tool. Volunteers may see the prompt. No agent tool calling. |
 
 For a gateway marked **dedicated key** in the comparison below, set
 `ROUTER_FREE_<NAME>_KEY` using its uppercase name, e.g.
 `ROUTER_FREE_ANYAPI_KEY` for `anyapi-free`. Use a separate key with billing
 disabled. Each goes only to its own fixed origin. Router checks these gateways
 automatically when configured and accepts listed `:free` models and the
-specific OpenRouter alias above. [OrcaRouter](https://github.com/tashfeenahmed/freellmapi/blob/88b1b3744dad085f68b519da785e9ad5f83a09cb/server/src/providers/index.ts#L614-L625)
+specific OpenRouter alias above. [OrcaRouter](https://github.com/tashfeenahmed/freellmapi/blob/13acc91df9319a3911b97bd6b7b0bc68554b21a5/server/src/providers/index.ts#L614-L625)
 also recognizes `orcarouter/free` and `-free` aliases on its own origin only.
-A paid price disqualifies a model even if its name suggests otherwise.
+[Mixlayer](https://github.com/tashfeenahmed/freellmapi/blob/13acc91df9319a3911b97bd6b7b0bc68554b21a5/server/src/providers/index.ts#L174-L176)
+also recognizes `-free`. [Numes](https://github.com/tashfeenahmed/freellmapi/blob/13acc91df9319a3911b97bd6b7b0bc68554b21a5/server/src/providers/numes.ts)
+requires `:free`. [Gonka Broker](https://github.com/tashfeenahmed/freellmapi/blob/13acc91df9319a3911b97bd6b7b0bc68554b21a5/server/src/providers/gonkabroker.ts)
+has an account allowance, so Router requires both token prices to be zero.
+A nonzero price or negative free flag on any duplicate disqualifies the ID.
 
 All entries are candidates. A provider must return a usable OpenAI-style
-`GET /models` list first. No list, no generation. Router probes **one** listed
-candidate per eligible provider using only a single user message, `hi`, and
-one output token (Horde requires at least 16). An HTTP success with no
-nonempty assistant text or reasoning fails. Only that tested model is exposed
-under its session ID. A successful probe cannot guarantee tool support,
-context size, future quota or sustained availability. A failure can hide other
-working models on the same provider for a week.
+`GET /models` list first. No list, no generation. Router checks each distinct eligible ID
+sequentially with one user message, `hi`, and one output token (Horde requires
+at least 16). It requires a nonempty assistant message or reasoning. A model
+refusal can leave siblings usable. A quota error, transport failure or the
+roughly two-minute provider deadline ends that pass and keeps earlier successes.
+Untried models stay out. A reply cannot guarantee tool support, context size
+or future quota. Cold discovery can take several minutes across providers.
+
+The first success retains the session ID above. Additional successes appear
+with a readable model name and a short digest so names like `x/y:free` and
+`x-y:free` stay distinct. Claude's temporary picker includes all of them.
+Use `--model` to choose one and repeat `--allow-model` for additional IDs.
+Older single-model cache entries remain valid until their original expiry.
 
 The surveyed adapters distinguish catalog access from successful inference.
 No shared zero-cost ping contract emerged. A health endpoint can be up while
@@ -69,8 +83,8 @@ spill into paid usage. Router does not import normal vendor credentials or
 browser sessions for probing. Supply those through a deliberately configured
 server if appropriate.
 
-- [freellmapi platform types](https://github.com/tashfeenahmed/freellmapi/blob/88b1b3744dad085f68b519da785e9ad5f83a09cb/shared/types.ts) and [authentication table](https://github.com/tashfeenahmed/freellmapi/blob/88b1b3744dad085f68b519da785e9ad5f83a09cb/docs/en/providers/01-supported-platforms.md) include custom, local and non-chat platforms. Kilo, OVH and Horde have optional credentials.
-- [OmniRoute model budgets](https://github.com/cheaper-inference/OmniRoute/blob/860e774e9a954d732fac05124ed30257ebf5a9ab/open-sse/config/freeModelCatalog.data.ts) classify individual offers. A discontinued row supplies no entitlement. Their OVH evidence reports one anonymous request per model per year. A probe could consume that entire allowance, so OVH is excluded despite more generous older listings. The [OpenCode Zen adapter notes](https://github.com/tashfeenahmed/freellmapi/blob/88b1b3744dad085f68b519da785e9ad5f83a09cb/server/src/providers/index.ts#L429-L438) report that the free tier rejects third-party clients. Web-client emulation such as DuckDuckGo and Muse Spark lacks a supported model-list and chat API contract here.
+- [freellmapi platform types](https://github.com/tashfeenahmed/freellmapi/blob/13acc91df9319a3911b97bd6b7b0bc68554b21a5/shared/types.ts) and [authentication table](https://github.com/tashfeenahmed/freellmapi/blob/13acc91df9319a3911b97bd6b7b0bc68554b21a5/docs/en/providers/01-supported-platforms.md) include custom, local and non-chat platforms. Kilo, OVH and Horde have optional credentials.
+- [OmniRoute model budgets](https://github.com/cheaper-inference/OmniRoute/blob/860e774e9a954d732fac05124ed30257ebf5a9ab/open-sse/config/freeModelCatalog.data.ts) classify individual offers. A discontinued row supplies no entitlement. Their OVH evidence reports one anonymous request per model per year. A probe could consume that entire allowance, so OVH is excluded despite more generous older listings. The [OpenCode Zen adapter notes](https://github.com/tashfeenahmed/freellmapi/blob/13acc91df9319a3911b97bd6b7b0bc68554b21a5/server/src/providers/index.ts) report that the free tier rejects third-party clients. Web-client emulation such as DuckDuckGo and Muse Spark lacks a supported model-list and chat API contract here.
 - The [Manifest list](https://github.com/mnfst/awesome-free-llm-apis/blob/6e244868c39cc2b2bad6006959caa4f32472a2fc/README.md), [Open Free LLM API tables](https://github.com/open-free-llm-api/awesome-freellm-apis/blob/d2a83b6be2da4f84dd34f03787a308cd035e8d22/README.md) and [Free LLM API resources](https://github.com/jtig37/free-llm-api-resources/blob/d7f1c86c8d59d04117fdc248a321444dc7f5de44/README.md) provide additional discovery leads. Registration, trial and no-card offers alone do not establish anonymous inference.
 
 The columns cover freellmapi Platform members, OmniRoute provider IDs with
@@ -161,7 +175,7 @@ Other different names can describe the same service.
 | — | — | — | — | glhf.chat (Free Beta) | — |
 | — | glm (discontinued) | — | — | — | — |
 | — | glm-cn (discontinued) | — | — | — | — |
-| — | gonka-broker (recurring-monthly) | Gonka Broker | Gonka Broker (permanent) | — | — |
+| gonkabroker | gonka-broker (recurring-monthly) | Gonka Broker | Gonka Broker (permanent) | — | dedicated key, zero prices only |
 | — | gonkarouter (one-time-initial) | — | — | — | — |
 | google | — | — | — | — | — |
 | — | — | — | — | Google AI Studio | — |
@@ -195,7 +209,6 @@ Other different names can describe the same service.
 | llm7 | llm7 (discontinued) | LLM7.io | LLM7.io (permanent) | — | zero price only |
 | llmkiwi | llm-kiwi (recurring-uncapped) | — | — | — | — |
 | llmtr | — | — | — | — | — |
-| logfare | — | — | — | — | — |
 | longcat | longcat (discontinued) | — | — | — | — |
 | lucidity | lucidity (recurring-daily, recurring-uncapped) | — | — | — | dedicated key |
 | meganova | — | — | — | — | — |
@@ -205,7 +218,7 @@ Other different names can describe the same service.
 | — | miapi (recurring-monthly) | — | — | — | — |
 | mistral | mistral (discontinued) | — | — | — | — |
 | — | — | — | Mistral AI (permanent) | — | — |
-| — | mixlayer (recurring-uncapped) | — | — | — | — |
+| mixlayer | mixlayer (recurring-uncapped) | — | — | — | dedicated key |
 | modelscope | modelscope (recurring-daily) | ModelScope | ModelScope (permanent) | — | — |
 | — | monsterapi (one-time-initial) | — | — | — | — |
 | moondream | — | — | — | — | — |
@@ -214,13 +227,14 @@ Other different names can describe the same service.
 | — | muse-spark-web (keyless) | — | — | — | — |
 | nabh | — | — | — | — | — |
 | — | nabh-cloud (recurring-daily) | — | — | — | — |
-| — | naga-ac (recurring-daily) | — | — | — | anonymous |
+| nagaai | naga-ac (recurring-daily) | — | — | — | anonymous or dedicated key |
 | nara | nara (discontinued, recurring-daily) | — | — | — | — |
 | navy | navy (recurring-daily) | — | — | — | — |
 | — | nebius (discontinued) | — | — | — | — |
 | — | nlpcloud (recurring-uncapped) | — | — | — | — |
 | novai | — | — | — | — | — |
 | — | nscale (discontinued) | — | — | — | — |
+| numes | — | — | — | — | dedicated key |
 | nutrient | — | — | — | — | — |
 | nvidia | nvidia (discontinued, recurring-uncapped) | — | — | — | — |
 | — | — | NVIDIA NIM | NVIDIA NIM (permanent) | — | — |
@@ -238,6 +252,7 @@ Other different names can describe the same service.
 | — | — | — | — | OVH AI Endpoints (Free Alpha) | — |
 | parallel | — | — | — | — | — |
 | — | — | — | Perch AI (permanent) | — | — |
+| pinecone | — | — | — | — | — |
 | plugsky | plugsky (recurring-daily) | — | — | — | — |
 | pollinations | pollinations (discontinued) | — | — | — | — |
 | powertokens | — | — | — | — | — |
@@ -263,6 +278,7 @@ Other different names can describe the same service.
 | sealion | sealion (recurring-uncapped) | — | — | — | — |
 | — | sensenova (one-time-initial) | — | — | — | — |
 | septor | septor (recurring-daily) | — | — | — | — |
+| serpapi | — | — | — | — | — |
 | serpsearch | — | — | — | — | — |
 | siliconflow | — | SiliconFlow | SiliconFlow (permanent) | — | — |
 | — | siliconflow-cn (one-time-initial, recurring-uncapped) | — | — | — | — |

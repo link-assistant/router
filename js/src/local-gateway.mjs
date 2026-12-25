@@ -8,16 +8,18 @@ import * as zlib from 'node:zlib';
 import {clientCommandExists, clientFailure, clientPaths} from './client-files.mjs';
 import {atomicWrite, readOptional} from './storage.mjs';
 import {withAdvisoryFileLock} from './file-lock.mjs';
-import {discoverLocalModels, localProviders} from './local-session.mjs';
+import {discoverLocalModels, localProviders, localSelector} from './local-session.mjs';
 import {forwardedClientModel} from './client-launch-plan.mjs';
 import {translateRequest, translateResponse, projectModels} from './protocols.mjs';
 import {translateStream} from './streams.mjs';
 
 export function automaticSession({options, env}) {
   if ([process.env, env].some(e => e.CI !== undefined || e.GITHUB_ACTIONS !== undefined)
-    || env.ROUTER_FREE_PROVIDERS === '0' || options.managed || options.local || options.server
+    || env.ROUTER_FREE_PROVIDERS === '0' || options.managed || options.server
     || options.management_server || options.token || options.token_stdin || options.extend_global_config
-    || options.reset_to_default_configuration || env.LINK_ASSISTANT_ROUTER_MANAGEMENT_URL
+    || options.reset_to_default_configuration
+    || (!options.local && (env.LINK_ASSISTANT_ROUTER_URL || env.ROUTER_URL))
+    || env.LINK_ASSISTANT_ROUTER_MANAGEMENT_URL
     || env.ROUTER_MANAGEMENT_URL || env.LINK_ASSISTANT_TOKEN || env.LINK_ASSISTANT_ROUTER_TOKEN) return false;
   return true;
 }
@@ -46,16 +48,17 @@ async function discover(context, signal) {
   for (const {name, base, key} of providers) {
     const scope = createHash('sha256').update(key ?? '').digest('hex');
     const prefix = join(configHome,'link-assistant-router','free-providers',name+'-'+scope);
-    const send = async (path, body, timeout) => {
+    const send = async (path, body, timeout, scopeSignal = signal) => {
       const headers = {'content-type':'application/json'};
+      if (name === 'kilocode') headers['X-KILOCODE-EDITORNAME'] = 'Link.Assistant.Router';
       if (key) headers.authorization = 'Bearer '+key;
       const response = await fetch(base+'/'+path, {
         method:body ? 'POST' : 'GET', headers, redirect:'error', body:JSON.stringify(body),
-        signal:AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
+        signal:AbortSignal.any([scopeSignal, AbortSignal.timeout(timeout)]),
       });
       if (!response.ok) {
         await response.body?.cancel();
-        throw clientFailure('Free provider unavailable');
+        throw Object.assign(clientFailure('Free provider unavailable'),{status:response.status});
       }
       return response.body;
     };
@@ -65,15 +68,20 @@ async function discover(context, signal) {
       if (source) {
         try { cache.set(name, JSON.parse(source)); } catch { /* expired */ }
       }
+      const budget = AbortSignal.timeout(130000);
       let changed = false;
       const request = async (_, pathPart, body) => {
         if (!changed) await atomicWrite(path, JSON.stringify({at:now,id:null}));
         changed = true;
-        return boundedJSON(await send(pathPart,body,body ? (name === 'aihorde' ? 120000 : 20000) : 10000), body ? 65536 : 8 << 20);
+        const timeout = body ? (name === 'aihorde' ? 120000 : 20000) : 10000;
+        const stream = await send(pathPart,body,timeout,AbortSignal.any([signal,budget]));
+        return boundedJSON(stream,body ? 65536 : 8 << 20);
       };
-      const [model] = await discoverLocalModels({env,providers:[name],cache,now,request});
+      const models = await discoverLocalModels({env,providers:[name],cache,now,request});
       if (changed) await atomicWrite(path, JSON.stringify(cache.get(name)));
-      if (model) routes.push({id:name+'-free',owned_by:name,display_name:model.id,send});
+      for (const [index,model] of models.entries()) {
+        routes.push({id:localSelector(name,model.id,index),owned_by:name,display_name:model.id,send});
+      }
     }, {timeout:135000});
   }
   return routes;

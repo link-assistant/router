@@ -45,7 +45,7 @@ fn route(base: String) -> Route {
     }
 }
 
-fn answer() -> Json<Value> {
+pub(super) fn answer() -> Json<Value> {
     Json(json!({
         "id":"completion","object":"chat.completion","model":"kilo-auto/free",
         "choices":[{"index":0,"message":{"role":"assistant","content":"Hi"},"finish_reason":"stop"}],
@@ -90,15 +90,15 @@ async fn discovery_serializes_parallel_launches_and_caches_negative_results() {
         start.scope_async(provider.cached(root, &client)),
         start.scope_async(provider.cached(root, &client))
     );
-    assert_eq!(a.unwrap().as_deref(), Some("kilo-auto/free"));
-    assert_eq!(b.unwrap().as_deref(), Some("kilo-auto/free"));
+    assert_eq!(a.unwrap(), ["kilo-auto/free"]);
+    assert_eq!(b.unwrap(), ["kilo-auto/free"]);
     let week = 7 * 86_400;
-    assert!(
+    assert_eq!(
         at(9 + week)
             .scope_async(provider.cached(root, &client))
             .await
-            .unwrap()
-            .is_some()
+            .unwrap(),
+        ["kilo-auto/free"]
     );
     assert_eq!(
         *calls.lock().unwrap(),
@@ -108,33 +108,33 @@ async fn discovery_serializes_parallel_launches_and_caches_negative_results() {
         })]
     );
     let empty = route(format!("{base}/empty")).provider;
-    assert!(
+    assert_eq!(
         at(10 + week)
             .scope_async(empty.cached(root, &client))
             .await
-            .unwrap()
-            .is_none()
+            .unwrap(),
+        Vec::<String>::new()
     );
-    assert!(
+    assert_eq!(
         at(11 + week)
             .scope_async(provider.cached(root, &client))
             .await
-            .unwrap()
-            .is_none()
+            .unwrap(),
+        Vec::<String>::new()
     );
-    assert!(
+    assert_eq!(
         at(10 + 2 * week)
             .scope_async(provider.cached(root, &client))
             .await
-            .unwrap()
-            .is_some()
+            .unwrap(),
+        ["kilo-auto/free"]
     );
     assert_eq!(calls.lock().unwrap().len(), 2);
     let mut orca = route(base).provider;
     orca.name = "orcarouter";
     let selected = start.scope_async(orca.cached(root, &client)).await.unwrap();
-    assert_eq!(selected.as_deref(), Some("orcarouter/free"));
-    assert_eq!(calls.lock().unwrap().len(), 3);
+    assert_eq!(selected, ["orcarouter/free", "example-free"]);
+    assert_eq!(calls.lock().unwrap().len(), 4);
     task.abort();
     let _ = task.await;
 }
@@ -150,7 +150,7 @@ fn github_actions_and_opt_out_never_load_cached_or_network_routes() {
         let mut context = OperationContext::isolated(home.path());
         context.set_env(name, value);
         assert!(!context.scope(providers::enabled));
-        assert!(!context.scope(|| automatic(&args("claude"))).unwrap());
+        assert!(!context.scope(|| automatic(&args("claude"))));
     }
 }
 
@@ -354,6 +354,10 @@ impl ProcessRunner for FakeChild {
                 );
                 let settings: Value = serde_json::from_str(argv[1].to_str().unwrap()).unwrap();
                 assert_eq!(settings["modelPicker"]["options"][0]["model"], "kilo-free");
+                assert_eq!(
+                    settings["modelPicker"]["options"][1]["model"],
+                    "kilo-free-second"
+                );
                 assert_eq!(settings["modelPicker"]["replaceBuiltInOptions"], true);
             }
             _ => panic!("unexpected program {client}"),
@@ -383,7 +387,13 @@ async fn every_bare_terminal_launch_has_an_isolated_home_until_child_exit() {
     assert_eq!(args("antigravity").client, ClientKind::Antigravity);
     for kind in ClientKind::ALL {
         let invocation = args(kind.command());
-        let routes = vec![route("http://127.0.0.1:1".into())];
+        let mut routes = vec![route("http://127.0.0.1:1".into())];
+        if kind == ClientKind::ClaudeCode {
+            let mut second = route("http://127.0.0.1:1".into());
+            second.id = "kilo-free-second".into();
+            second.model = "another:free".into();
+            routes.push(second);
+        }
         let result = context
             .scope_async(launch(&invocation, providers::transport().unwrap(), routes))
             .await;
@@ -687,3 +697,87 @@ async fn temporary_codex_requests_use_authenticated_bounded_decoding() {
 #[cfg(unix)]
 #[path = "local_vendor_tests.rs"]
 mod disposable_vendor;
+
+#[tokio::test]
+async fn stale_selection_and_managed_state_do_not_mask_a_live_local_router() {
+    use crate::managed_server::{PersistedServer, claim_state_root, save_persisted};
+
+    let home = tempfile::tempdir().unwrap();
+    let _guard = claim_state_root(home.path().to_owned());
+    let mut context = OperationContext::isolated(home.path());
+    context.environment.clear();
+    context.set_env("HOME", home.path());
+    let (base, task) = fixture(Router::new().route("/api/health", get(|| async { "ok" }))).await;
+    context.set_env("ROUTER_PORT", base.rsplit_once(':').unwrap().1);
+    let stale = PersistedServer {
+        server: "http://127.0.0.1:18080".into(),
+        token: Some("never-forward".into()),
+        ..PersistedServer::default()
+    };
+    let path = save_persisted(&stale).unwrap();
+    let original = fs::read(&path).unwrap();
+    fs::write(
+        path.with_file_name("managed-server.json"),
+        r#"{"port":18080}"#,
+    )
+    .unwrap();
+    let mut invocation = args("claude");
+    for local in [false, true] {
+        invocation.local = local;
+        assert!(context.scope(|| local_default(&invocation)));
+        let server = context
+            .scope_async(crate::managed_server::launch_router())
+            .await
+            .unwrap();
+        assert_eq!(server.base_url, base);
+        assert!(server.token.is_none());
+        assert!(
+            context
+                .scope_async(target(&invocation, true))
+                .await
+                .is_none()
+        );
+    }
+    assert_eq!(fs::read(path).unwrap(), original);
+    save_persisted(&PersistedServer {
+        server: base.clone(),
+        token: Some("local-only".into()),
+        ..PersistedServer::default()
+    })
+    .unwrap();
+    context.set_env("ROUTER_URL", "https://remote.invalid");
+    context.set_env("LINK_ASSISTANT_ROUTER_TOKEN", "remote-only");
+    let reused = context
+        .scope_async(target(&invocation, true))
+        .await
+        .unwrap();
+    assert_eq!(reused.base_url, base);
+    assert_eq!(reused.token.as_deref(), Some("local-only"));
+    task.abort();
+    let _ = task.await;
+}
+
+#[test]
+fn explicit_targets_and_profile_operations_prevent_free_discovery() {
+    let home = tempfile::tempdir().unwrap();
+    let mut context = OperationContext::isolated(home.path());
+    context.environment.clear();
+    let mut invocation = args("claude");
+    assert!(context.scope(|| local_default(&invocation)));
+    invocation.managed = true;
+    assert!(!context.scope(|| local_default(&invocation)));
+    invocation.managed = false;
+    invocation.server = Some("https://example.test".into());
+    assert!(!context.scope(|| local_default(&invocation)));
+    invocation.server = None;
+    invocation.token_stdin = true;
+    assert!(!context.scope(|| local_default(&invocation)));
+    invocation.token_stdin = false;
+    invocation.extend_global_config = true;
+    assert!(!context.scope(|| local_default(&invocation)));
+    invocation.extend_global_config = false;
+    context.set_env("ROUTER_URL", "https://example.test");
+    assert!(!context.scope(|| local_default(&invocation)));
+    invocation.local = true;
+    assert!(context.scope(|| local_default(&invocation)));
+}

@@ -98,7 +98,7 @@ test('all ten local profiles isolate configuration and clean up after the client
   const origin = 'http://127.0.0.1:8123';
   const token = 'la_sk_fixture';
   const selectedModel = 'kilo-free';
-  const catalog = [{id:selectedModel,owned_by:'kilo'}];
+  const catalog = [{id:selectedModel,owned_by:'kilo'},{id:'kilo-free-second',owned_by:'kilo'}];
   assert.equal(clientIntegrations.length,10);
   for (const {client} of clientIntegrations) {
     const directory = await withClientProcessProfile({
@@ -113,7 +113,8 @@ test('all ten local profiles isolate configuration and clean up after the client
       const document = async path => JSON.parse(await readFile(path,'utf8'));
       switch (client) {
         case 'claude':
-          assert.equal(JSON.parse(profile.argsPrefix[1]).modelPicker.options[0].model,selectedModel);
+          assert.deepEqual(JSON.parse(profile.argsPrefix[1]).modelPicker.options.map(row => row.model),
+            [selectedModel,'kilo-free-second']);
           assert.equal(profile.env.ANTHROPIC_AUTH_TOKEN,token);
           assert.equal(profile.env.CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS,'1');
           assert.equal(profile.env.CLAUDE_CODE_DISABLE_THINKING,'1');
@@ -182,8 +183,9 @@ test('free gateway keys stay on their configured origin and out of client enviro
   const {clientProcessEnvironment} = await import('../src/client-process-profile.mjs');
   const env = {OPENROUTER_API_KEY:'standard', ROUTER_FREE_INFRON_KEY:'separate', ROUTER_FREE_XKIRO_KEY:'   '};
   const providers = localProviders(env,false);
-  assert.deepEqual(providers.map(p => p.name),['kilo','naga-ac','infron','llm7']);
+  assert.deepEqual(providers.map(p => p.name),['kilo','kilocode','naga-ac','infron','llm7']);
   assert.deepEqual(providers.filter(p => p.key),[
+    {name:'kilocode',base:'https://api.kilo.ai/api/openrouter',key:'anonymous'},
     {name:'infron',base:'https://llm.onerouter.pro/v1',key:'separate'},
   ]);
   assert.equal(clientProcessEnvironment(env).ROUTER_FREE_INFRON_KEY,undefined);
@@ -193,6 +195,10 @@ test('free gateway keys stay on their configured origin and out of client enviro
   assert.equal(freeModel('openrouter','orcarouter/free'),false);
   assert.equal(freeModel('openrouter','example-free'),false);
   assert.equal(freeModel('orcarouter','example-free'),true);
+  assert.equal(freeModel('mixlayer','example-free'),true);
+  assert.equal(freeModel('mixlayer','example'),false);
+  assert.ok(localProviders({ROUTER_FREE_MIXLAYER_KEY:'dedicated'},false)
+    .some(row => row.name === 'mixlayer' && row.base === 'https://mixlayer.ai/v1'));
   const gateway = localProviders({ROUTER_FREE_ORCAROUTER_KEY:'dedicated'},false).find(row => row.name === 'orcarouter');
   assert.equal(gateway.base,'https://api.orcarouter.ai/v1');
   const models = await discoverLocalModels({
@@ -204,7 +210,7 @@ test('free gateway keys stay on their configured origin and out of client enviro
       return {choices:[{message:{role:'assistant',content:'Hi'}}]};
     },
   });
-  assert.deepEqual(models,[{provider:'orcarouter',id:'orcarouter/free'}]);
+  assert.deepEqual(models,[{provider:'orcarouter',id:'orcarouter/free'},{provider:'orcarouter',id:'other-free'}]);
 });
 
 test('the listener closes on client exit and startup failure', limits, async () => {
@@ -330,4 +336,129 @@ test('temporary listener authenticates before bounded Codex request decompressio
     assert.equal((await post(zlib.zstdCompressSync(body))).status,200);
     assert.deepEqual(sent,[['chat/completions','kilo-auto/free']]);
   });
+});
+
+test('one probe per distinct free model, cached siblings and stable Gemini-safe selectors', limits, async () => {
+  const {localSelector} = await import('../src/local-session.mjs');
+  const calls = [];
+  const input = {
+    env:{}, providers:['kilo'], cache:new Map(), now:1,
+    async request(_,path,body) {
+      if (path === 'models') return {data:[
+        {id:'x/y:free'},{id:'failed:free'},{id:'x-y:free'},{id:'x/y:free'},
+        {id:'kilo-auto/free'},{id:'paid:free'},{id:'paid:free',pricing:{request:'1'}},
+        {id:'limited:free'},{id:'after:free'},
+      ]};
+      calls.push(body.model);
+      if (body.model === 'limited:free') throw Object.assign(new Error('quota'),{status:429});
+      if (body.model === 'failed:free') return {choices:[]};
+      return {choices:[{message:{role:'assistant',content:'Hi'}}]};
+    },
+  };
+  const expected = ['kilo-auto/free','x/y:free','x-y:free'].map(id => ({provider:'kilo',id}));
+  assert.deepEqual(await discoverLocalModels(input),expected);
+  assert.deepEqual(await discoverLocalModels(input),expected);
+  assert.deepEqual(calls,['kilo-auto/free','x/y:free','failed:free','x-y:free','limited:free']);
+  const names = expected.map(({provider,id},index) => localSelector(provider,id,index));
+  assert.equal(names[0],'kilo-free');
+  assert.match(names[1],/^kilo-free-x-y-[0-9a-f]{12}$/u);
+  assert.notEqual(names[1],names[2]);
+  input.cache.set('kilo',{at:1,id:'kilo-auto/free'});
+  assert.deepEqual(await discoverLocalModels(input),expected.slice(0,1));
+  assert.equal(calls.length,5);
+});
+
+test('bare and --local discovery ignore stale server use and stopped managed state', limits, async t => {
+  const {mkdtemp,mkdir,writeFile,readFile,rm} = await import('node:fs/promises');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const {withSelectedNativeClientTarget} = await import('../src/client-configure.mjs');
+  const home = await mkdtemp(join(tmpdir(),'router-local-'));
+  t.after(() => rm(home,{recursive:true,force:true}));
+  const config = join(home,'.config','link-assistant-router');
+  await mkdir(config,{recursive:true});
+  const file = join(config,'server.json');
+  const saved = JSON.stringify({server:'http://127.0.0.1:18080',token:'never-forward'});
+  await writeFile(file,saved,{mode:0o600});
+  await mkdir(join(home,'native-managed'));
+  await writeFile(join(home,'native-managed','state.json'),'{}',{mode:0o600});
+  const context = {core:{config:{data_dir:home}},env:{HOME:home,PATH:''},
+    fetch:async () => new Response('unrelated',{status:404})};
+  for (const local of [false,true]) {
+    const value = await withSelectedNativeClientTarget({...context,options:{local}},
+      () => assert.fail('stale server used'),() => 'disposable');
+    assert.equal(value,'disposable');
+  }
+  assert.equal(await readFile(file,'utf8'),saved);
+  const target = await withSelectedNativeClientTarget({...context,options:{server:'http://127.0.0.1:9999'}},
+    value => value,() => assert.fail('explicit target replaced'));
+  assert.equal(target.server,'http://127.0.0.1:9999');
+  assert.equal(target.token,undefined);
+
+  const {createServer} = await import('node:http');
+  const {once} = await import('node:events');
+  const listener = createServer();
+  listener.listen(0,'127.0.0.1');
+  await once(listener,'listening');
+  t.after(() => listener.close());
+  const port = String(listener.address().port);
+  const server = 'http://127.0.0.1:'+port;
+  context.env.ROUTER_PORT = port;
+  context.fetch = async () => Response.json({status:'ok'});
+  const discover = () => withSelectedNativeClientTarget({...context,options:{}},
+    value => value,() => assert.fail('healthy local server missed'));
+  const other = await discover();
+  assert.equal(other.server,server);
+  assert.equal(other.token,undefined);
+  await writeFile(file,JSON.stringify({server,token:'matching-local-token'}));
+  assert.equal((await discover()).token,'matching-local-token');
+});
+
+test('additional gateway catalogs need explicit free evidence for unqualified IDs', limits, async () => {
+  const {localProviders} = await import('../src/local-session.mjs');
+  const providers = localProviders({ROUTER_FREE_NAGAAI_KEY:'naga-only',ROUTER_FREE_NUMES_KEY:'numes-only',
+    ROUTER_FREE_GONKABROKER_KEY:'gonka-only'},false);
+  assert.equal(providers.find(row=>row.name==='naga-ac').key,'naga-only');
+  assert.equal(providers.find(row=>row.name==='numes').base,'https://api.numes.ai/api/v1');
+  const models = await discoverLocalModels({env:{},providers:['kilocode','gonkabroker','numes'],cache:new Map(),now:1,
+    async request(_,path) {
+      if (path === 'models') return {data:[
+        {id:'unsafe'},{id:'free:free'},{id:'priced',isFree:true,pricing:{prompt:0,completion:1}},
+        {id:'marked',isFree:true,pricing:{prompt:0,completion:'0'}},
+      ]};
+      return {choices:[{message:{role:'assistant',content:'hi'}}]};
+    },
+  });
+  assert.deepEqual(models,[
+    {provider:'kilocode',id:'free:free'},{provider:'kilocode',id:'marked'},
+    {provider:'gonkabroker',id:'marked'},{provider:'numes',id:'free:free'},
+  ]);
+});
+
+test('managed launch ignores saved and environment credentials bound to other URLs', {timeout:60000}, async t => {
+  const {mkdtemp,mkdir,writeFile,readFile,rm} = await import('node:fs/promises');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const {withSelectedNativeClientTarget} = await import('../src/client-configure.mjs');
+  const home = await mkdtemp(join(tmpdir(),'router-managed-'));
+  t.after(() => rm(home,{recursive:true,force:true}));
+  const config = join(home,'.config','link-assistant-router');
+  await mkdir(config,{recursive:true});
+  const file = join(config,'server.json');
+  const saved = JSON.stringify({server:'http://127.0.0.1:18080',token:'saved-only'});
+  await writeFile(file,saved,{mode:0o600});
+  const env = {HOME:home,ROUTER_URL:'https://remote.invalid',LINK_ASSISTANT_ROUTER_TOKEN:'remote-only'};
+  const context = {options:{managed:true},env,retainOnSuccess:false,
+    core:{config:{data_dir:home,providers:[],accounts:[]}}};
+  const target = await withSelectedNativeClientTarget(context,value => value,
+    () => assert.fail('managed launch attempted free discovery'));
+  assert.equal(target.source,'managed native Node server');
+  assert.match(target.server,/^http:\/\/127\.0\.0\.1:\d+$/u);
+  assert.equal(typeof target.token,'string');
+  assert.notEqual(target.token,'remote-only');
+  assert.notEqual(target.token,'saved-only');
+  assert.equal(await readFile(file,'utf8'),saved);
+  const state = JSON.parse(await readFile(join(home,'native-managed','state.json'),'utf8'));
+  assert.equal(state.pid,null);
+  assert.deepEqual(state.references,[]);
 });
