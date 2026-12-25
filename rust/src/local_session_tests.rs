@@ -745,7 +745,10 @@ async fn stale_selection_and_managed_state_do_not_mask_a_live_local_router() {
         ..PersistedServer::default()
     })
     .unwrap();
-    let reused = context.scope_async(target(&invocation, true)).await.unwrap();
+    let reused = context
+        .scope_async(target(&invocation, true))
+        .await
+        .unwrap();
     assert_eq!(reused.base_url, base);
     assert_eq!(reused.token.as_deref(), Some("local-only"));
     task.abort();

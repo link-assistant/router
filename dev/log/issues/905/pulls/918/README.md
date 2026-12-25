@@ -96,3 +96,22 @@ specifies the anonymous bearer and editor header. Router identifies itself.
 Registration alone cannot establish entitlement, remaining quota, support
 for tools or a working answer. The discovery loop needs a successful list
 and a real assistant response before offering a model.
+
+## Hosted verification on December 25
+
+At `8b6bcd3b1` the [native run](https://github.com/link-assistant/router/actions/runs/51851065999/job/160307708343)
+passed the stale-selection and multi-model quota regressions (combined log
+lines 17455 and 17507). Coverage passed. The [real-client job](https://github.com/link-assistant/router/actions/runs/51851065998/job/160305811482)
+exercised Claude, Codex, Gemini, OpenCode and Qwen against loopback. Read
+the [skip records alongside the test results](disposable-cases-8b6bcd3b1.txt).
+Nine disposable cases returned early for five missing binaries. This
+artifact cannot establish live provider availability.
+
+The [format job](https://github.com/link-assistant/router/actions/runs/51851065999/job/160306144521)
+at lines 902–930 requested two line-wrap changes in the Rust tests. Both
+Nix checks reported the same diff. The [link checker](https://github.com/link-assistant/router/actions/runs/51851021098/job/160305056267)
+at lines 718–737 reported HTTP 403 for the existing execve manual citation.
+The follow-up applies the wraps and cites the same passage in the pinned
+manual source. A [checkout](https://github.com/link-assistant/router/actions/runs/51851065998/job/160306091276)
+timed out during fetch (lines 136–138). The next revision needs a fresh
+run of all checks. No workflow thresholds or deadlines changed.

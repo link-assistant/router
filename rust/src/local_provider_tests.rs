@@ -20,7 +20,14 @@ async fn catalogs_require_free_prices_and_an_answer_from_the_selected_origin() {
     let names = list.iter().map(|p| p.name).collect::<Vec<_>>();
     assert_eq!(
         names,
-        ["kilo", "kilocode", "naga-ac", "openrouter", "llm7", "aihorde"]
+        [
+            "kilo",
+            "kilocode",
+            "naga-ac",
+            "openrouter",
+            "llm7",
+            "aihorde"
+        ]
     );
     assert_eq!(list[1].key.as_deref(), Some("anonymous"));
     assert_eq!(list[3].key.as_deref(), Some("dedicated"));
