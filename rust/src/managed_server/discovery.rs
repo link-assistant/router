@@ -215,6 +215,20 @@ pub async fn discovered_local_router() -> Option<ResolvedServer> {
     ))
 }
 
+/// Avoid taking an overridden deployment's credential to a local listener.
+pub(super) fn local_environment_token(base_url: &str) -> Option<String> {
+    let configured = crate::operation_context::var("LINK_ASSISTANT_ROUTER_URL")
+        .or_else(|_| crate::operation_context::var("ROUTER_URL"));
+    if let Ok(server) = configured
+        && !super::same_origin(&server, base_url)
+    {
+        return None;
+    }
+    crate::operation_context::var("LINK_ASSISTANT_ROUTER_TOKEN")
+        .or_else(|_| crate::operation_context::var("LINK_ASSISTANT_TOKEN"))
+        .ok()
+}
+
 /// Discover a local launch target without starting Docker or selecting a
 /// saved remote. Only a matching origin can supply a stored run credential.
 pub(crate) async fn launch_router() -> Option<ResolvedServer> {
@@ -223,10 +237,7 @@ pub(crate) async fn launch_router() -> Option<ResolvedServer> {
         .ok()
         .flatten()
         .filter(|entry| super::same_origin(&entry.server, &base_url));
-    let token = crate::operation_context::var("LINK_ASSISTANT_ROUTER_TOKEN")
-        .or_else(|_| crate::operation_context::var("LINK_ASSISTANT_TOKEN"))
-        .ok()
-        .or_else(|| saved.as_ref()?.token.clone());
+    let token = local_environment_token(&base_url).or_else(|| saved.as_ref()?.token.clone());
     let mut server = ResolvedServer::at(base_url, token, "already-running local server");
     server.run_max_requests = saved.and_then(|entry| entry.run_max_requests);
     Some(server)

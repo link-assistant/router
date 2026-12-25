@@ -32,7 +32,8 @@ export async function withNativeRunCredential(context,operation){
  try{
   let credential=await prepareRemoteRunCredential({...context,client:request.client,modelPolicy:request.pick?{allowed_models:[],allow_substitution:false,substitution_source:null}:request.policy,ttlHours:options.run_ttl_hours??1,slidingExpiry:!options.fixed_run_ttl,maxRequests:options.run_max_requests,label:options.label});held.push(credential);
   if(context.automaticLocal&&request.selected===null&&!request.pick){
-   const model=selectNativeClientModel(request.client,credential.catalog);
+   const available=credential.catalog.filter(row=>row.router_unavailable_reason==null);
+   const model=selectNativeClientModel(request.client,available);
    if(!model)throw Object.assign(clientFailure('No compatible local models'),{emptyRouterCatalog:true});
    if(nativeClientRequiresModel(request.client))request.selected=model;
   }

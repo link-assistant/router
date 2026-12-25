@@ -31,3 +31,14 @@ test('cleanup failures preserve a finite-TTL error boundary without printing cre
 test('lease classification matches native status semantics and status-only transport never parses an error body',limits,async()=>{
  for(const [status,state]of [[200,'renewed'],[299,'renewed'],[401,'rejected'],[403,'rejected'],[404,'unsupported'],[405,'unsupported'],[409,'refused'],[500,'transient']])assert.equal(classifyNativeRunLeaseStatus(status),state);let cancelled=0;const answer=await sendRemoteManagement({server:origin,managementServer:origin,token:'run-only'},{method:'POST',path:'/api/run-lease',response:'status-only'},{fetch:async()=>new Response(new ReadableStream({start(controller){controller.enqueue(new TextEncoder().encode('not JSON'));},cancel(){cancelled++;}}),{status:404}),deadlineMs:100});assert.deepEqual(answer,{status:404});assert.equal(cancelled,1);
 });
+
+test('automatic local launch releases the grant before falling back from an exhausted catalog',limits,async t=>{
+ const input=await fixture(t);
+ const fetch=input.fetch;
+ input.fetch=(url,request)=>new URL(url).pathname==='/api/models'
+  ? Response.json({data:[{id:'offline',owned_by:'anthropic',router_unavailable_reason:'quota'}]})
+  : fetch(url,request);
+ await assert.rejects(withNativeRunCredential({...input,automaticLocal:true},()=>assert.fail('unavailable model launched')),
+  error=>error.emptyRouterCatalog===true);
+ assert.deepEqual(input.revoked,['run-1']);
+});

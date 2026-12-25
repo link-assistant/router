@@ -1,5 +1,6 @@
 /** Bounded local discovery: candidate ports are DATA; TCP plus Router health is required. */
 import {spawn} from 'node:child_process';
+import {localEnvironmentToken} from './managed-server.mjs';
 import {connect} from 'node:net';
 import {verifyRemoteClientHealth} from './client-remote-health.mjs';
 const port=(value)=>{if(typeof value!=='number'&&(typeof value!=='string'||!/^\d{1,5}$/u.test(value.trim())))return null;const number=Number(value);return Number.isInteger(number)&&number>0&&number<=65535?number:null;};
@@ -26,6 +27,6 @@ export async function discoverLocalRouter(context={}){
  const deadline=performance.now()+3000,signal=context.invocation?.signal,seen=new Set(),conventional=[];
  const inputs=context.candidatePorts??[context.env?.ROUTER_PORT,8080,context.managedPort];if(!Array.isArray(inputs)||inputs.length>64)throw new TypeError('Bounded local candidate port DATA required');
  for(const value of inputs){const candidate=port(value);if(candidate!==null&&!conventional.includes(candidate))conventional.push(candidate);}
- const probe=async(candidates)=>{for(const candidate of candidates){if(seen.has(candidate))continue;seen.add(candidate);if(signal?.aborted||performance.now()>=deadline)return null;if(!await accepts(candidate,deadline-performance.now(),signal))continue;const server='http://127.0.0.1:'+candidate;try{await verifyRemoteClientHealth({...context,healthDeadlineMs:Math.max(1,Math.min(1000,deadline-performance.now()))},{server});if(signal?.aborted||performance.now()>deadline)return null;const token=context.env?.LINK_ASSISTANT_ROUTER_TOKEN??context.env?.LINK_ASSISTANT_TOKEN;return {server,managementServer:server,source:'already-running local server',...(token?{token}:{})};}catch{if(signal?.aborted)return null;}}return null;};
+ const probe=async(candidates)=>{for(const candidate of candidates){if(seen.has(candidate))continue;seen.add(candidate);if(signal?.aborted||performance.now()>=deadline)return null;if(!await accepts(candidate,deadline-performance.now(),signal))continue;const server='http://127.0.0.1:'+candidate;try{await verifyRemoteClientHealth({...context,healthDeadlineMs:Math.max(1,Math.min(1000,deadline-performance.now()))},{server});if(signal?.aborted||performance.now()>deadline)return null;const token=localEnvironmentToken(context.env,server);return {server,managementServer:server,source:'already-running local server',...(token?{token}:{})};}catch{if(signal?.aborted)return null;}}return null;};
  const conventionalTarget=await probe(conventional);if(conventionalTarget)return conventionalTarget;if(signal?.aborted||performance.now()>=deadline)return null;const candidates=context.dockerListing===undefined?await dockerPorts(deadline,signal):publishedLocalRouterPorts(context.dockerListing);return probe(candidates);
 }

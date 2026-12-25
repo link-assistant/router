@@ -272,9 +272,6 @@ pub async fn resolve(
     let environment_server = crate::operation_context::var("LINK_ASSISTANT_ROUTER_URL")
         .or_else(|_| crate::operation_context::var("ROUTER_URL"))
         .ok();
-    let environment_token = crate::operation_context::var("LINK_ASSISTANT_ROUTER_TOKEN")
-        .or_else(|_| crate::operation_context::var("LINK_ASSISTANT_TOKEN"))
-        .ok();
     let environment_management_server =
         crate::operation_context::var("LINK_ASSISTANT_ROUTER_MANAGEMENT_URL")
             .or_else(|_| crate::operation_context::var("ROUTER_MANAGEMENT_URL"))
@@ -322,6 +319,7 @@ pub async fn resolve(
         let (state, lease) = acquire_managed()?;
         let base_url = format!("http://127.0.0.1:{}", state.port);
         verify_health(&base_url).await?;
+        let environment_token = discovery::local_environment_token(&base_url);
         let token = match explicit_token.or(environment_token) {
             Some(token) => Some(token),
             None if !state.claimed => Some(bootstrap::read_token(CONTAINER)?),
@@ -345,6 +343,9 @@ pub async fn resolve(
     // already run. A router found by discovery got no credential at all, for
     // the same reason, though it is the same listener at the same address
     // (issue #311). Explicit `--token` and the environment still win.
+    let environment_token = crate::operation_context::var("LINK_ASSISTANT_ROUTER_TOKEN")
+        .or_else(|_| crate::operation_context::var("LINK_ASSISTANT_TOKEN"))
+        .ok();
     let token = explicit_token.or(environment_token).or_else(|| {
         persisted
             .as_ref()

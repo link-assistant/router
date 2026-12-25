@@ -43,3 +43,12 @@ test('pre-existing managed daemon and foreign registry are preserved on a failed
 test('contradictory temporary and managed targets refuse before selection or discovery',limits,async()=>{
  const core={config:{}};await assert.rejects(executeNativeConfigure({name:'with',options:{client:'claude',isolated_config:true,extend_global_config:true},core}),/conflict/);await assert.rejects(executeNativeConfigure({options:{client:'claude',managed:true,server:'https://example.invalid'},core}),/conflicts/);
 });
+
+test('managed launch ignores a credential bound to the overridden environment URL',limits,async t=>{
+ const input=await managed(t);
+ const env={ROUTER_URL:'https://remote.invalid',LINK_ASSISTANT_ROUTER_TOKEN:'remote-only'};
+ await withNativeManagedConfigureTarget({...input,options:{managed:true},env,create:true,retainOnSuccess:false},async target=>{
+  assert.equal(typeof target.token,'string');
+  assert.notEqual(target.token,'remote-only');
+ });
+});

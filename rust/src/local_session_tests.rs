@@ -745,6 +745,8 @@ async fn stale_selection_and_managed_state_do_not_mask_a_live_local_router() {
         ..PersistedServer::default()
     })
     .unwrap();
+    context.set_env("ROUTER_URL", "https://remote.invalid");
+    context.set_env("LINK_ASSISTANT_ROUTER_TOKEN", "remote-only");
     let reused = context
         .scope_async(target(&invocation, true))
         .await
