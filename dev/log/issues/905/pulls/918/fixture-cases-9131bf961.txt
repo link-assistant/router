@@ -1,0 +1,50 @@
+Node job 160325926527
+2026-12-25T22:33:11.9806275Z npm notice run node --test --test-concurrency=2 test/native-*.test.*
+2026-12-25T22:33:26.0712479Z ✔ temporary launch admits only a listed and answering free route for seven days (2.622185ms)
+2026-12-25T22:33:26.0715502Z ✔ CI and opt-out skip discovery and cached routes (0.32586ms)
+2026-12-25T22:33:26.0716730Z ✔ avoid priced or unverifiable offers and use the volunteer queue minimum only for Horde (1.463253ms)
+2026-12-25T22:33:26.1165659Z ✔ temporary listener enforces credentials, catalog and budget before forwarding (70.581756ms)
+2026-12-25T22:33:26.1905839Z ✔ all ten local profiles isolate configuration and clean up after the client exits (76.296046ms)
+2026-12-25T22:33:26.1907222Z ✔ both catalog paths send Antigravity the Gemini credential and Pi a bearer token (9.19929ms)
+2026-12-25T22:33:26.1908085Z ✔ free gateway keys stay on their configured origin and out of client environments (1.306949ms)
+2026-12-25T22:33:26.2090559Z ✔ the listener closes on client exit and startup failure (11.13861ms)
+2026-12-25T22:33:26.2160985Z ✔ temporary launch uses a healthy local Router before the free-provider fallback (13.763516ms)
+2026-12-25T22:33:26.2166673Z ✔ Claude reminders stay in order and cannot introduce tools or per-turn effort (0.80379ms)
+2026-12-25T22:33:26.2301842Z ✔ temporary streams finish in the selected dialect and MCP discovery spends no tokens (14.120367ms)
+2026-12-25T22:33:26.2367996Z ✔ temporary listener authenticates before bounded Codex request decompression (6.526786ms)
+2026-12-25T22:33:26.2369333Z ✔ one probe per distinct free model, cached siblings and stable Gemini-safe selectors (0.877816ms)
+2026-12-25T22:33:27.3628017Z ✔ bare and --local discovery ignore stale server use and stopped managed state (1124.646298ms)
+2026-12-25T22:33:27.3629124Z ✔ additional gateway catalogs need explicit free evidence for unqualified IDs (0.581482ms)
+2026-12-25T22:33:42.3896523Z ✔ automatic local launch releases the grant before falling back from an exhausted catalog (1.823009ms)
+Bun job 160325926448
+2026-12-25T22:33:16.3558888Z npm notice run bun test test/native-*.test.*
+2026-12-25T22:33:16.4328649Z (pass) automatic local launch releases the grant before falling back from an exhausted catalog [1.14ms]
+2026-12-25T22:33:45.3550947Z (pass) temporary launch admits only a listed and answering free route for seven days [0.97ms]
+2026-12-25T22:33:45.3552720Z (pass) CI and opt-out skip discovery and cached routes [0.19ms]
+2026-12-25T22:33:45.3555115Z (pass) avoid priced or unverifiable offers and use the volunteer queue minimum only for Horde [0.23ms]
+2026-12-25T22:33:45.3618512Z (pass) temporary listener enforces credentials, catalog and budget before forwarding [6.25ms]
+2026-12-25T22:33:45.3994329Z (pass) all ten local profiles isolate configuration and clean up after the client exits [37.53ms]
+2026-12-25T22:33:45.4003499Z (pass) both catalog paths send Antigravity the Gemini credential and Pi a bearer token [0.94ms]
+2026-12-25T22:33:45.4013122Z (pass) free gateway keys stay on their configured origin and out of client environments [0.65ms]
+2026-12-25T22:33:45.4074895Z (pass) the listener closes on client exit and startup failure [6.42ms]
+2026-12-25T22:33:45.4123024Z (pass) temporary launch uses a healthy local Router before the free-provider fallback [4.78ms]
+2026-12-25T22:33:45.4127386Z (pass) Claude reminders stay in order and cannot introduce tools or per-turn effort [0.49ms]
+2026-12-25T22:33:45.4212211Z (pass) temporary streams finish in the selected dialect and MCP discovery spends no tokens [8.45ms]
+2026-12-25T22:33:45.4263429Z (pass) temporary listener authenticates before bounded Codex request decompression [5.13ms]
+2026-12-25T22:33:45.4270157Z (pass) one probe per distinct free model, cached siblings and stable Gemini-safe selectors [0.72ms]
+2026-12-25T22:33:45.5511698Z (pass) bare and --local discovery ignore stale server use and stopped managed state [124.03ms]
+2026-12-25T22:33:45.5516941Z (pass) additional gateway catalogs need explicit free evidence for unqualified IDs [0.54ms]
+Native test job 160327865421
+2026-12-25T22:47:04.1642697Z test with_command::local_session::providers::tests::catalogs_require_free_prices_and_an_answer_from_the_selected_origin ... ok
+2026-12-25T22:47:04.1873694Z test with_command::local_session::providers::tests::each_free_model_is_checked_once_and_quota_preserves_earlier_successes ... ok
+2026-12-25T22:47:04.2190787Z test with_command::local_session::tests::cursor_control_messages_are_free_and_horde_serves_only_text_tools ... ok
+2026-12-25T22:47:04.2480122Z test with_command::local_session::tests::discovery_serializes_parallel_launches_and_caches_negative_results ... ok
+2026-12-25T22:47:04.3748321Z test with_command::local_session::tests::explicit_targets_and_profile_operations_prevent_free_discovery ... ok
+2026-12-25T22:47:04.4205787Z test with_command::local_session::tests::github_actions_and_opt_out_never_load_cached_or_network_routes ... ok
+2026-12-25T22:47:04.4699554Z test with_command::local_session::tests::invalid_input_and_provider_errors_stay_local_and_redacted ... ok
+2026-12-25T22:47:04.5371802Z test with_command::local_session::tests::missing_clients_disabled_discovery_and_unknown_models_stop_before_spawn ... ok
+2026-12-25T22:47:04.5920702Z test with_command::local_session::tests::session_authenticates_all_dialects_and_rejects_unprobed_models ... ok
+2026-12-25T22:47:04.6124018Z test with_command::local_session::tests::every_bare_terminal_launch_has_an_isolated_home_until_child_exit ... ok
+2026-12-25T22:47:04.6592039Z test with_command::local_session::tests::temporary_codex_requests_use_authenticated_bounded_decoding ... ok
+2026-12-25T22:47:04.6959862Z test with_command::local_session::tests::stale_selection_and_managed_state_do_not_mask_a_live_local_router ... ok
+2026-12-25T22:47:04.7096623Z test with_command::local_session::tests::temporary_streams_finish_in_the_client_dialect ... ok

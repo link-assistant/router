@@ -434,3 +434,31 @@ test('additional gateway catalogs need explicit free evidence for unqualified ID
     {provider:'gonkabroker',id:'marked'},{provider:'numes',id:'free:free'},
   ]);
 });
+
+test('managed launch ignores saved and environment credentials bound to other URLs', {timeout:60000}, async t => {
+  const {mkdtemp,mkdir,writeFile,readFile,rm} = await import('node:fs/promises');
+  const {tmpdir} = await import('node:os');
+  const {join} = await import('node:path');
+  const {withSelectedNativeClientTarget} = await import('../src/client-configure.mjs');
+  const home = await mkdtemp(join(tmpdir(),'router-managed-'));
+  t.after(() => rm(home,{recursive:true,force:true}));
+  const config = join(home,'.config','link-assistant-router');
+  await mkdir(config,{recursive:true});
+  const file = join(config,'server.json');
+  const saved = JSON.stringify({server:'http://127.0.0.1:18080',token:'saved-only'});
+  await writeFile(file,saved,{mode:0o600});
+  const env = {HOME:home,ROUTER_URL:'https://remote.invalid',LINK_ASSISTANT_ROUTER_TOKEN:'remote-only'};
+  const context = {options:{managed:true},env,retainOnSuccess:false,
+    core:{config:{data_dir:home,providers:[],accounts:[]}}};
+  const target = await withSelectedNativeClientTarget(context,value => value,
+    () => assert.fail('managed launch attempted free discovery'));
+  assert.equal(target.source,'managed native Node server');
+  assert.match(target.server,/^http:\/\/127\.0\.0\.1:\d+$/u);
+  assert.equal(typeof target.token,'string');
+  assert.notEqual(target.token,'remote-only');
+  assert.notEqual(target.token,'saved-only');
+  assert.equal(await readFile(file,'utf8'),saved);
+  const state = JSON.parse(await readFile(join(home,'native-managed','state.json'),'utf8'));
+  assert.equal(state.pid,null);
+  assert.deepEqual(state.references,[]);
+});

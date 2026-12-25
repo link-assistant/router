@@ -124,3 +124,15 @@ at lines 1358–1514 requested documentation quoting, two visibility changes
 within private modules, a direct boolean result and four diagnostic assertions.
 The follow-up compares exact cache contents at expiry boundaries. Verification
 of that follow-up belongs to its own revision.
+
+At `9131bf961` all five workflows passed. The [fixture log extracts](fixture-cases-9131bf961.txt)
+preserve the cases that actually ran in [Node](https://github.com/link-assistant/router/actions/runs/51857924675/job/160325926527),
+[Bun](https://github.com/link-assistant/router/actions/runs/51857924675/job/160325926448)
+and [Rust](https://github.com/link-assistant/router/actions/runs/51857924675/job/160327865421).
+The [installed clients](https://github.com/link-assistant/router/actions/runs/51857924622/job/160327262978)
+produced the same disposable results and skips as the first capture.
+A log audit found that the JavaScript commands select `test/native-*.test.*`,
+so the managed credential case in `local-router-discovery-draft.test.mjs`
+was outside both runs. The follow-up moves it into the active local session
+suite and checks the public target selection path with both a saved URL and
+an environment URL. Verify its named result in both runtimes after the push.
