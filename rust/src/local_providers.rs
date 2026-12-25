@@ -1,4 +1,5 @@
 //! A fixed origin per provider. Neither the child nor a cache entry supplies a URL.
+use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
 use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
@@ -12,6 +13,7 @@ use super::AnyError;
 
 const WEEK: u64 = 7 * 24 * 60 * 60;
 
+#[derive(Clone)]
 pub(super) struct Provider {
     pub name: &'static str,
     pub base: String,
@@ -28,6 +30,8 @@ pub(super) struct Route {
 struct Cached {
     at: u64,
     id: Option<String>,
+    #[serde(default)]
+    ids: Option<Vec<String>>,
 }
 
 pub(super) fn enabled() -> bool {
@@ -123,47 +127,84 @@ impl Provider {
                 || id.ends_with(":free")
                 || (matches!(self.name, "openrouter" | "kilo") && id == "openrouter/free")
                 || (self.name == "kilo" && id == "kilo-auto/free")
+                || (self.name == "mixlayer" && id.ends_with("-free"))
                 || (self.name == "orcarouter"
                     && (id == "orcarouter/free" || id.ends_with("-free"))))
     }
 
     fn free_price(&self, row: &Value) -> bool {
+        let zero = |field: &str| {
+            let price = &row["pricing"][field];
+            if price.is_null() {
+                return self.name != "llm7" || !matches!(field, "prompt" | "completion");
+            }
+            price.as_f64() == Some(0.0)
+                || price.as_str().is_some_and(|text| {
+                    text == "0"
+                        || text.strip_prefix("0.").is_some_and(|digits| {
+                            !digits.is_empty() && digits.bytes().all(|c| c == b'0')
+                        })
+                })
+        };
         row["isFree"] != false
-            && ["prompt", "completion"].iter().all(|field| {
-                let price = &row["pricing"][*field];
-                if price.is_null() {
-                    return self.name != "llm7";
-                }
-                price.as_f64() == Some(0.0)
-                    || price.as_str().is_some_and(|text| {
-                        text == "0"
-                            || text.strip_prefix("0.").is_some_and(|digits| {
-                                !digits.is_empty() && digits.bytes().all(|c| c == b'0')
-                            })
-                    })
-            })
+            && row["is_free"] != false
+            && ["prompt", "completion", "request", "input", "output"]
+                .into_iter()
+                .all(zero)
     }
 
-    async fn probe(&self, client: &Client) -> Result<String, AnyError> {
+    async fn probe(&self, client: &Client) -> Result<Vec<String>, AnyError> {
         let response = self
             .authorize(client.get(format!("{}/models", self.base)))
             .timeout(Duration::from_secs(10))
             .send()
             .await?;
         let catalog = read_json(response, 8 << 20).await?;
-        let id = catalog["data"]
-            .as_array()
-            .ok_or("missing model list")?
-            .iter()
-            .filter(|row| self.free_price(row))
-            .filter_map(|row| row["id"].as_str())
-            .filter(|id| self.eligible(id))
-            .min_by_key(|id| match *id {
-                "kilo-auto/free" => 0,
-                "openrouter/free" | "orcarouter/free" => 1,
-                _ => 2,
-            })
-            .ok_or("no free chat model listed")?;
+        let rows = catalog["data"].as_array().ok_or("missing model list")?;
+        let mut seen = HashSet::new();
+        let mut excluded = HashSet::new();
+        let mut candidates = Vec::new();
+        for row in rows {
+            let Some(id) = row["id"].as_str().filter(|id| self.eligible(id)) else {
+                continue;
+            };
+            if !self.free_price(row) {
+                excluded.insert(id);
+            } else if seen.insert(id) {
+                candidates.push(id);
+            }
+        }
+        candidates.retain(|id| !excluded.contains(id));
+        candidates.sort_by_key(|id| match *id {
+            "kilo-auto/free" => 0,
+            "openrouter/free" | "orcarouter/free" => 1,
+            _ => 2,
+        });
+        let mut ids = Vec::new();
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(120);
+        for id in candidates {
+            // Keep previous successes on quota or transport failure. Never
+            // retry the same prompt or fan out concurrent requests to a pool.
+            match tokio::time::timeout_at(deadline, self.check_model(client, id)).await {
+                Ok(Ok(true)) => ids.push(id.to_owned()),
+                Ok(Ok(false)) => {}
+                Ok(Err(error)) => {
+                    crate::logging::event(format_args!(
+                        "free_provider={} stopped: {error}",
+                        self.name
+                    ));
+                    break;
+                }
+                Err(_) => {
+                    crate::logging::event(format_args!("free_provider={} timeout", self.name));
+                    break;
+                }
+            }
+        }
+        Ok(ids)
+    }
+
+    async fn check_model(&self, client: &Client, id: &str) -> Result<bool, AnyError> {
         let horde = self.name == "aihorde";
         let mut body = json!({
             "model": id, "messages": [{"role":"user","content":"hi"}],
@@ -177,6 +218,9 @@ impl Provider {
             .timeout(Duration::from_secs(if horde { 120 } else { 20 }))
             .send()
             .await?;
+        if matches!(response.status().as_u16(), 400 | 403 | 404 | 422) {
+            return Ok(false);
+        }
         let reply = read_json(response, 64 << 10).await?;
         let message = &reply["choices"][0]["message"];
         if !reply["error"].is_null()
@@ -189,16 +233,16 @@ impl Provider {
                         .is_some_and(|text| !text.trim().is_empty())
                 })
         {
-            return Err("empty or invalid chat completion".into());
+            return Ok(false);
         }
-        Ok(id.to_owned())
+        Ok(true)
     }
 
     pub(super) async fn cached(
         &self,
         root: &Path,
         client: &Client,
-    ) -> Result<Option<String>, AnyError> {
+    ) -> Result<Vec<String>, AnyError> {
         let scope = Sha256::digest(self.key.as_deref().unwrap_or_default().as_bytes());
         let path = root.join(format!("{}-{}.json", self.name, hex::encode(scope)));
         let lock_path = path.with_extension("lock");
@@ -223,31 +267,53 @@ impl Provider {
             && now.checked_sub(saved.at).is_some_and(|age| age < WEEK)
         {
             crate::logging::event(format_args!("free_provider={} cache=hit", self.name));
-            return Ok(saved.id.filter(|id| self.eligible(id)));
+            let mut ids = saved.ids.unwrap_or_else(|| saved.id.into_iter().collect());
+            let mut seen = HashSet::new();
+            ids.retain(|id| self.eligible(id) && seen.insert(id.clone()));
+            return Ok(ids);
         }
         // Reserve before spending even a single token. A killed launcher or
         // failed cache update must not cause another process to repeat the probe.
-        let save = |id| -> std::io::Result<()> {
-            crate::durable_file::atomic_write_owner_only(
-                &path,
-                &serde_json::to_vec(&Cached { at: now, id })?,
-            )
+        let save = |ids: &[String]| -> std::io::Result<()> {
+            let record = Cached {
+                at: now,
+                id: ids.first().cloned(),
+                ids: Some(ids.to_vec()),
+            };
+            crate::durable_file::atomic_write_owner_only(&path, &serde_json::to_vec(&record)?)
         };
-        save(None)?;
+        save(&[])?;
         match self.probe(client).await {
-            Ok(id) => {
-                save(Some(id.clone()))?;
-                crate::logging::event(format_args!("free_provider={} available", self.name));
-                Ok(Some(id))
+            Ok(ids) => {
+                save(&ids)?;
+                crate::logging::event(format_args!(
+                    "free_provider={} available_models={}",
+                    self.name,
+                    ids.len()
+                ));
+                Ok(ids)
             }
             Err(error) => {
                 crate::logging::event(format_args!(
                     "free_provider={} unavailable: {error}",
                     self.name
                 ));
-                Ok(None)
+                Ok(Vec::new())
             }
         }
+    }
+
+    fn selector(&self, model: &str, index: usize) -> String {
+        if index == 0 {
+            return format!("{}-free", self.name);
+        }
+        // Slashes and colons delimit Gemini paths. Disambiguate names that
+        // collapse to the same readable slug, including truncated names.
+        let mut slug = model.strip_suffix(":free").unwrap_or(model).to_owned();
+        slug.truncate(48);
+        let slug = slug.replace(|c: char| !c.is_ascii_alphanumeric(), "-");
+        let suffix = hex::encode(&Sha256::digest(model.as_bytes())[..6]);
+        format!("{}-free-{slug}-{suffix}", self.name)
     }
 }
 
@@ -265,13 +331,12 @@ async fn discover_from(client: &Client, list: Vec<Provider>) -> Result<Vec<Route
     super::super::set_directory_owner_only(&root)?;
     let mut routes = Vec::new();
     for provider in list {
-        if let Some(model) = provider.cached(&root, client).await? {
-            // Stable, slash-free client selectors also fit Gemini model paths.
-            let id = format!("{}-free", provider.name);
+        let models = provider.cached(&root, client).await?;
+        for (index, model) in models.into_iter().enumerate() {
             routes.push(Route {
-                provider,
+                id: provider.selector(&model, index),
+                provider: provider.clone(),
                 model,
-                id,
             });
         }
     }

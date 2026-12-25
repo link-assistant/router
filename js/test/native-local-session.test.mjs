@@ -98,7 +98,7 @@ test('all ten local profiles isolate configuration and clean up after the client
   const origin = 'http://127.0.0.1:8123';
   const token = 'la_sk_fixture';
   const selectedModel = 'kilo-free';
-  const catalog = [{id:selectedModel,owned_by:'kilo'}];
+  const catalog = [{id:selectedModel,owned_by:'kilo'},{id:'kilo-free-second',owned_by:'kilo'}];
   assert.equal(clientIntegrations.length,10);
   for (const {client} of clientIntegrations) {
     const directory = await withClientProcessProfile({
@@ -113,7 +113,8 @@ test('all ten local profiles isolate configuration and clean up after the client
       const document = async path => JSON.parse(await readFile(path,'utf8'));
       switch (client) {
         case 'claude':
-          assert.equal(JSON.parse(profile.argsPrefix[1]).modelPicker.options[0].model,selectedModel);
+          assert.deepEqual(JSON.parse(profile.argsPrefix[1]).modelPicker.options.map(row => row.model),
+            [selectedModel,'kilo-free-second']);
           assert.equal(profile.env.ANTHROPIC_AUTH_TOKEN,token);
           assert.equal(profile.env.CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS,'1');
           assert.equal(profile.env.CLAUDE_CODE_DISABLE_THINKING,'1');
@@ -193,6 +194,10 @@ test('free gateway keys stay on their configured origin and out of client enviro
   assert.equal(freeModel('openrouter','orcarouter/free'),false);
   assert.equal(freeModel('openrouter','example-free'),false);
   assert.equal(freeModel('orcarouter','example-free'),true);
+  assert.equal(freeModel('mixlayer','example-free'),true);
+  assert.equal(freeModel('mixlayer','example'),false);
+  assert.ok(localProviders({ROUTER_FREE_MIXLAYER_KEY:'dedicated'},false)
+    .some(row => row.name === 'mixlayer' && row.base === 'https://mixlayer.ai/v1'));
   const gateway = localProviders({ROUTER_FREE_ORCAROUTER_KEY:'dedicated'},false).find(row => row.name === 'orcarouter');
   assert.equal(gateway.base,'https://api.orcarouter.ai/v1');
   const models = await discoverLocalModels({

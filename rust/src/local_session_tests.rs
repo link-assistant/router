@@ -45,7 +45,7 @@ fn route(base: String) -> Route {
     }
 }
 
-fn answer() -> Json<Value> {
+pub(super) fn answer() -> Json<Value> {
     Json(json!({
         "id":"completion","object":"chat.completion","model":"kilo-auto/free",
         "choices":[{"index":0,"message":{"role":"assistant","content":"Hi"},"finish_reason":"stop"}],
@@ -90,15 +90,15 @@ async fn discovery_serializes_parallel_launches_and_caches_negative_results() {
         start.scope_async(provider.cached(root, &client)),
         start.scope_async(provider.cached(root, &client))
     );
-    assert_eq!(a.unwrap().as_deref(), Some("kilo-auto/free"));
-    assert_eq!(b.unwrap().as_deref(), Some("kilo-auto/free"));
+    assert_eq!(a.unwrap(), ["kilo-auto/free"]);
+    assert_eq!(b.unwrap(), ["kilo-auto/free"]);
     let week = 7 * 86_400;
     assert!(
-        at(9 + week)
+        !at(9 + week)
             .scope_async(provider.cached(root, &client))
             .await
             .unwrap()
-            .is_some()
+            .is_empty()
     );
     assert_eq!(
         *calls.lock().unwrap(),
@@ -113,28 +113,28 @@ async fn discovery_serializes_parallel_launches_and_caches_negative_results() {
             .scope_async(empty.cached(root, &client))
             .await
             .unwrap()
-            .is_none()
+            .is_empty()
     );
     assert!(
         at(11 + week)
             .scope_async(provider.cached(root, &client))
             .await
             .unwrap()
-            .is_none()
+            .is_empty()
     );
     assert!(
-        at(10 + 2 * week)
+        !at(10 + 2 * week)
             .scope_async(provider.cached(root, &client))
             .await
             .unwrap()
-            .is_some()
+            .is_empty()
     );
     assert_eq!(calls.lock().unwrap().len(), 2);
     let mut orca = route(base).provider;
     orca.name = "orcarouter";
     let selected = start.scope_async(orca.cached(root, &client)).await.unwrap();
-    assert_eq!(selected.as_deref(), Some("orcarouter/free"));
-    assert_eq!(calls.lock().unwrap().len(), 3);
+    assert_eq!(selected, ["orcarouter/free", "example-free"]);
+    assert_eq!(calls.lock().unwrap().len(), 4);
     task.abort();
     let _ = task.await;
 }
@@ -354,6 +354,10 @@ impl ProcessRunner for FakeChild {
                 );
                 let settings: Value = serde_json::from_str(argv[1].to_str().unwrap()).unwrap();
                 assert_eq!(settings["modelPicker"]["options"][0]["model"], "kilo-free");
+                assert_eq!(
+                    settings["modelPicker"]["options"][1]["model"],
+                    "kilo-free-second"
+                );
                 assert_eq!(settings["modelPicker"]["replaceBuiltInOptions"], true);
             }
             _ => panic!("unexpected program {client}"),
@@ -383,7 +387,13 @@ async fn every_bare_terminal_launch_has_an_isolated_home_until_child_exit() {
     assert_eq!(args("antigravity").client, ClientKind::Antigravity);
     for kind in ClientKind::ALL {
         let invocation = args(kind.command());
-        let routes = vec![route("http://127.0.0.1:1".into())];
+        let mut routes = vec![route("http://127.0.0.1:1".into())];
+        if kind == ClientKind::ClaudeCode {
+            let mut second = route("http://127.0.0.1:1".into());
+            second.id = "kilo-free-second".into();
+            second.model = "another:free".into();
+            routes.push(second);
+        }
         let result = context
             .scope_async(launch(&invocation, providers::transport().unwrap(), routes))
             .await;

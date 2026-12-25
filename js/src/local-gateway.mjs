@@ -48,12 +48,12 @@ async function discover(context, signal) {
   for (const {name, base, key} of providers) {
     const scope = createHash('sha256').update(key ?? '').digest('hex');
     const prefix = join(configHome,'link-assistant-router','free-providers',name+'-'+scope);
-    const send = async (path, body, timeout) => {
+    const send = async (path, body, timeout, scopeSignal = signal) => {
       const headers = {'content-type':'application/json'};
       if (key) headers.authorization = 'Bearer '+key;
       const response = await fetch(base+'/'+path, {
         method:body ? 'POST' : 'GET', headers, redirect:'error', body:JSON.stringify(body),
-        signal:AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
+        signal:AbortSignal.any([scopeSignal, AbortSignal.timeout(timeout)]),
       });
       if (!response.ok) {
         await response.body?.cancel();
@@ -67,11 +67,14 @@ async function discover(context, signal) {
       if (source) {
         try { cache.set(name, JSON.parse(source)); } catch { /* expired */ }
       }
+      const budget = AbortSignal.timeout(130000);
       let changed = false;
       const request = async (_, pathPart, body) => {
         if (!changed) await atomicWrite(path, JSON.stringify({at:now,id:null}));
         changed = true;
-        return boundedJSON(await send(pathPart,body,body ? (name === 'aihorde' ? 120000 : 20000) : 10000), body ? 65536 : 8 << 20);
+        const timeout = body ? (name === 'aihorde' ? 120000 : 20000) : 10000;
+        const stream = await send(pathPart,body,timeout,AbortSignal.any([signal,budget]));
+        return boundedJSON(stream,body ? 65536 : 8 << 20);
       };
       const models = await discoverLocalModels({env,providers:[name],cache,now,request});
       if (changed) await atomicWrite(path, JSON.stringify(cache.get(name)));

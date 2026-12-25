@@ -22,6 +22,15 @@ async fn catalogs_require_free_prices_and_an_answer_from_the_selected_origin() {
     assert_eq!(list[2].key.as_deref(), Some("dedicated"));
     assert_eq!(list[4].key.as_deref(), Some("0000000000"));
     assert!(list[0].key.is_none());
+    context.set_env("ROUTER_FREE_MIXLAYER_KEY", "dedicated");
+    let mixlayer = context
+        .scope(|| providers(false))
+        .into_iter()
+        .find(|p| p.name == "mixlayer")
+        .unwrap();
+    assert_eq!(mixlayer.base, "https://mixlayer.ai/v1");
+    assert!(mixlayer.eligible("example-free"));
+    assert!(!mixlayer.eligible("example"));
 
     let app = Router::new()
         .route("/kilo/models", get(|| async { StatusCode::NOT_FOUND }))
@@ -87,4 +96,69 @@ async fn horde(headers: HeaderMap, Json(body): Json<Value>) -> Json<Value> {
     assert_eq!(body["max_tokens"], 16);
     assert!(body.get("stream").is_none());
     Json(json!({"choices":[{"message":{"role":"assistant","content":"Hi"}}]}))
+}
+
+#[tokio::test]
+async fn each_free_model_is_checked_once_and_quota_preserves_earlier_successes() {
+    let calls = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let recorded = calls.clone();
+    let app = Router::new()
+        .route(
+            "/models",
+            get(|| async {
+                Json(json!({"data":[
+                    {"id":"x/y:free"},{"id":"failed:free"},{"id":"x-y:free"},
+                    {"id":"x/y:free"},{"id":"kilo-auto/free"},{"id":"paid:free"},
+                    {"id":"paid:free","pricing":{"request":"1"}},
+                    {"id":"limited:free"},{"id":"after:free"}
+                ]}))
+            }),
+        )
+        .route(
+            "/chat/completions",
+            post(move |Json(body): Json<Value>| async move {
+                let model = body["model"].as_str().unwrap();
+                recorded.lock().unwrap().push(model.to_owned());
+                let status = match model {
+                    "failed:free" => StatusCode::NOT_FOUND,
+                    "limited:free" => StatusCode::TOO_MANY_REQUESTS,
+                    _ => StatusCode::OK,
+                };
+                (status, super::super::tests::answer())
+            }),
+        );
+    let (base, task) = fixture(app).await;
+    let home = tempfile::tempdir().unwrap();
+    let context = OperationContext::isolated(home.path());
+    let client = transport().unwrap();
+    for _ in 0..2 {
+        let provider = Provider {
+            name: "kilo",
+            base: base.clone(),
+            key: None,
+        };
+        let routes = context
+            .scope_async(discover_from(&client, vec![provider]))
+            .await
+            .unwrap();
+        assert_eq!(routes.len(), 3);
+        assert_eq!(routes[0].id, "kilo-free");
+        assert_eq!(routes[0].model, "kilo-auto/free");
+        assert_eq!(routes[1].model, "x/y:free");
+        assert_eq!(routes[2].model, "x-y:free");
+        assert!(routes[1].id.starts_with("kilo-free-x-y-"));
+        assert_ne!(routes[1].id, routes[2].id);
+    }
+    assert_eq!(
+        *calls.lock().unwrap(),
+        [
+            "kilo-auto/free",
+            "x/y:free",
+            "failed:free",
+            "x-y:free",
+            "limited:free"
+        ]
+    );
+    task.abort();
+    let _ = task.await;
 }
