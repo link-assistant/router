@@ -50,6 +50,7 @@ async function discover(context, signal) {
     const prefix = join(configHome,'link-assistant-router','free-providers',name+'-'+scope);
     const send = async (path, body, timeout, scopeSignal = signal) => {
       const headers = {'content-type':'application/json'};
+      if (name === 'kilocode') headers['X-KILOCODE-EDITORNAME'] = 'Link.Assistant.Router';
       if (key) headers.authorization = 'Bearer '+key;
       const response = await fetch(base+'/'+path, {
         method:body ? 'POST' : 'GET', headers, redirect:'error', body:JSON.stringify(body),

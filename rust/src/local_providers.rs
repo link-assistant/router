@@ -48,9 +48,17 @@ fn providers(text_only: bool) -> Vec<Provider> {
             key: None,
         },
         Provider {
+            name: "kilocode",
+            base: "https://api.kilo.ai/api/openrouter".into(),
+            key: Some("anonymous".into()),
+        },
+        Provider {
             name: "naga-ac",
             base: "https://api.naga.ac/v1".into(),
-            key: None,
+            key: crate::operation_context::var("ROUTER_FREE_NAGAAI_KEY")
+                .ok()
+                .map(|key| key.trim().to_owned())
+                .filter(|key| !key.is_empty()),
         },
     ];
     for &(name, base) in crate::operation_context::KEYED_GATEWAYS {
@@ -105,6 +113,11 @@ pub(super) async fn read_json(mut response: Response, limit: usize) -> Result<Va
 
 impl Provider {
     fn authorize(&self, request: RequestBuilder) -> RequestBuilder {
+        let request = if self.name == "kilocode" {
+            request.header("X-KILOCODE-EDITORNAME", "Link.Assistant.Router")
+        } else {
+            request
+        };
         match &self.key {
             Some(key) => request.bearer_auth(key),
             None => request,
@@ -123,7 +136,7 @@ impl Provider {
                 .bytes()
                 .all(|c| c.is_ascii_alphanumeric() || b"_.:/-".contains(&c))
             && !id.contains("..")
-            && (matches!(self.name, "llm7" | "aihorde")
+            && (matches!(self.name, "llm7" | "aihorde" | "kilocode" | "gonkabroker")
                 || id.ends_with(":free")
                 || (matches!(self.name, "openrouter" | "kilo") && id == "openrouter/free")
                 || (self.name == "kilo" && id == "kilo-auto/free")
@@ -133,10 +146,18 @@ impl Provider {
     }
 
     fn free_price(&self, row: &Value) -> bool {
+        let id = row["id"].as_str().unwrap_or_default();
+        let unmarked_kilo = self.name == "kilocode"
+            && !id.ends_with(":free")
+            && !matches!(id, "kilo-auto/free" | "openrouter/free");
+        if unmarked_kilo && row["isFree"] != true {
+            return false;
+        }
+        let require_prices = unmarked_kilo || matches!(self.name, "llm7" | "gonkabroker");
         let zero = |field: &str| {
             let price = &row["pricing"][field];
             if price.is_null() {
-                return self.name != "llm7" || !matches!(field, "prompt" | "completion");
+                return !require_prices || !matches!(field, "prompt" | "completion");
             }
             price.as_f64() == Some(0.0)
                 || price.as_str().is_some_and(|text| {

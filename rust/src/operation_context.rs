@@ -178,11 +178,13 @@ pub(crate) const KEYED_GATEWAYS: &[(&str, &str)] = &[
     ("anyapi", "https://api.anyapi.ai/v1"),
     ("bazaarlink", "https://bazaarlink.ai/api/v1"),
     ("gizmo", "https://api.gizmoplatforms.com/api/v1"),
+    ("gonkabroker", "https://proxy.gonkabroker.com/v1"),
     ("infron", "https://llm.onerouter.pro/v1"),
     ("kenari", "https://kenari.id/v1"),
     ("lucidity", "https://composite.lucidity.sh/v1"),
     ("meldport", "https://api.meldport.com/v1"),
     ("mixlayer", "https://mixlayer.ai/v1"),
+    ("numes", "https://api.numes.ai/api/v1"),
     ("orcarouter", "https://api.orcarouter.ai/v1"),
     ("routeway", "https://api.routeway.ai/v1"),
     ("tokenharbor", "https://tokenharbor.ai/v1"),
@@ -200,6 +202,7 @@ pub fn client_command(program: impl AsRef<OsStr>) -> Command {
         command.env_remove(format!("ROUTER_FREE_{}_KEY", name.to_ascii_uppercase()));
     }
     command
+        .env_remove("ROUTER_FREE_NAGAAI_KEY")
         .env_remove("LINK_ASSISTANT_ROUTER_TOKEN")
         .env_remove("LINK_ASSISTANT_TOKEN")
         .env_remove("TOKEN_SECRET");

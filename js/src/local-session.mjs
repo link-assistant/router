@@ -5,7 +5,7 @@ export const week = 7 * 24 * 60 * 60;
 
 export function freeModel(provider, id) {
   return typeof id === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,199}$/u.test(id)
-    && !id.includes('..') && (provider === 'aihorde' || provider === 'llm7' || id.endsWith(':free')
+    && !id.includes('..') && (['aihorde','llm7','kilocode','gonkabroker'].includes(provider) || id.endsWith(':free')
       || (['openrouter', 'kilo'].includes(provider) && id === 'openrouter/free')
       || (provider === 'kilo' && id === 'kilo-auto/free')
       || (provider === 'mixlayer' && id.endsWith('-free'))
@@ -16,7 +16,9 @@ function eligible(provider, row) {
   if (!freeModel(provider, row?.id) || row.isFree === false || row.is_free === false) return false;
   const prices = [row.pricing?.prompt, row.pricing?.completion];
   const zero = price => price === 0 || (typeof price === 'string' && /^0(?:\.0+)?$/u.test(price));
-  if (provider === 'llm7' && !prices.every(zero)) return false;
+  if (['llm7','gonkabroker'].includes(provider) && !prices.every(zero)) return false;
+  if (provider === 'kilocode' && !freeModel('kilo',row.id)
+    && !(row.isFree === true && prices.every(zero))) return false;
   prices.push(row.pricing?.request, row.pricing?.input, row.pricing?.output);
   return prices.every(price => price == null || zero(price));
 }
@@ -85,11 +87,13 @@ const keyedGateways = [
   ['anyapi', 'https://api.anyapi.ai/v1'],
   ['bazaarlink', 'https://bazaarlink.ai/api/v1'],
   ['gizmo', 'https://api.gizmoplatforms.com/api/v1'],
+  ['gonkabroker', 'https://proxy.gonkabroker.com/v1'],
   ['infron', 'https://llm.onerouter.pro/v1'],
   ['kenari', 'https://kenari.id/v1'],
   ['lucidity', 'https://composite.lucidity.sh/v1'],
   ['meldport', 'https://api.meldport.com/v1'],
   ['mixlayer', 'https://mixlayer.ai/v1'],
+  ['numes', 'https://api.numes.ai/api/v1'],
   ['orcarouter', 'https://api.orcarouter.ai/v1'],
   ['routeway', 'https://api.routeway.ai/v1'],
   ['tokenharbor', 'https://tokenharbor.ai/v1'],
@@ -100,7 +104,8 @@ const keyedGateways = [
 export function localProviders(env, textOnly) {
   const providers = [
     {name:'kilo', base:'https://api.kilo.ai/api/gateway'},
-    {name:'naga-ac', base:'https://api.naga.ac/v1'},
+    {name:'kilocode', base:'https://api.kilo.ai/api/openrouter', key:'anonymous'},
+    {name:'naga-ac', base:'https://api.naga.ac/v1',key:env.ROUTER_FREE_NAGAAI_KEY?.trim() || undefined},
   ];
   for (const [name,base] of keyedGateways) {
     const key = env['ROUTER_FREE_'+name.toUpperCase()+'_KEY']?.trim();

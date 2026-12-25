@@ -183,8 +183,9 @@ test('free gateway keys stay on their configured origin and out of client enviro
   const {clientProcessEnvironment} = await import('../src/client-process-profile.mjs');
   const env = {OPENROUTER_API_KEY:'standard', ROUTER_FREE_INFRON_KEY:'separate', ROUTER_FREE_XKIRO_KEY:'   '};
   const providers = localProviders(env,false);
-  assert.deepEqual(providers.map(p => p.name),['kilo','naga-ac','infron','llm7']);
+  assert.deepEqual(providers.map(p => p.name),['kilo','kilocode','naga-ac','infron','llm7']);
   assert.deepEqual(providers.filter(p => p.key),[
+    {name:'kilocode',base:'https://api.kilo.ai/api/openrouter',key:'anonymous'},
     {name:'infron',base:'https://llm.onerouter.pro/v1',key:'separate'},
   ]);
   assert.equal(clientProcessEnvironment(env).ROUTER_FREE_INFRON_KEY,undefined);
@@ -411,4 +412,25 @@ test('bare and --local discovery ignore stale server use and stopped managed sta
   assert.equal(other.token,undefined);
   await writeFile(file,JSON.stringify({server,token:'matching-local-token'}));
   assert.equal((await discover()).token,'matching-local-token');
+});
+
+test('additional gateway catalogs need explicit free evidence for unqualified IDs', limits, async () => {
+  const {localProviders} = await import('../src/local-session.mjs');
+  const providers = localProviders({ROUTER_FREE_NAGAAI_KEY:'naga-only',ROUTER_FREE_NUMES_KEY:'numes-only',
+    ROUTER_FREE_GONKABROKER_KEY:'gonka-only'},false);
+  assert.equal(providers.find(row=>row.name==='naga-ac').key,'naga-only');
+  assert.equal(providers.find(row=>row.name==='numes').base,'https://api.numes.ai/api/v1');
+  const models = await discoverLocalModels({env:{},providers:['kilocode','gonkabroker','numes'],cache:new Map(),now:1,
+    async request(_,path) {
+      if (path === 'models') return {data:[
+        {id:'unsafe'},{id:'free:free'},{id:'priced',isFree:true,pricing:{prompt:0,completion:1}},
+        {id:'marked',isFree:true,pricing:{prompt:0,completion:'0'}},
+      ]};
+      return {choices:[{message:{role:'assistant',content:'hi'}}]};
+    },
+  });
+  assert.deepEqual(models,[
+    {provider:'kilocode',id:'free:free'},{provider:'kilocode',id:'marked'},
+    {provider:'gonkabroker',id:'marked'},{provider:'numes',id:'free:free'},
+  ]);
 });

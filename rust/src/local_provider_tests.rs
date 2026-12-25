@@ -18,9 +18,17 @@ async fn catalogs_require_free_prices_and_an_answer_from_the_selected_origin() {
     context.set_env("OPENROUTER_API_KEY", "paid");
     let mut list = context.scope(|| providers(true));
     let names = list.iter().map(|p| p.name).collect::<Vec<_>>();
-    assert_eq!(names, ["kilo", "naga-ac", "openrouter", "llm7", "aihorde"]);
-    assert_eq!(list[2].key.as_deref(), Some("dedicated"));
-    assert_eq!(list[4].key.as_deref(), Some("0000000000"));
+    assert_eq!(
+        names,
+        ["kilo", "kilocode", "naga-ac", "openrouter", "llm7", "aihorde"]
+    );
+    assert_eq!(list[1].key.as_deref(), Some("anonymous"));
+    assert_eq!(list[3].key.as_deref(), Some("dedicated"));
+    assert_eq!(list[5].key.as_deref(), Some("0000000000"));
+    assert!(!list[1].free_price(&json!({"id":"unsafe"})));
+    assert!(list[1].free_price(&json!({
+        "id":"marked","isFree":true,"pricing":{"prompt":0,"completion":"0"}
+    })));
     assert!(list[0].key.is_none());
     context.set_env("ROUTER_FREE_MIXLAYER_KEY", "dedicated");
     let mixlayer = context
