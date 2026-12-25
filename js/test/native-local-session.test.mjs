@@ -393,4 +393,22 @@ test('bare and --local discovery ignore stale server use and stopped managed sta
     value => value,() => assert.fail('explicit target replaced'));
   assert.equal(target.server,'http://127.0.0.1:9999');
   assert.equal(target.token,undefined);
+
+  const {createServer} = await import('node:http');
+  const {once} = await import('node:events');
+  const listener = createServer();
+  listener.listen(0,'127.0.0.1');
+  await once(listener,'listening');
+  t.after(() => listener.close());
+  const port = String(listener.address().port);
+  const server = 'http://127.0.0.1:'+port;
+  context.env.ROUTER_PORT = port;
+  context.fetch = async () => Response.json({status:'ok'});
+  const discover = () => withSelectedNativeClientTarget({...context,options:{}},
+    value => value,() => assert.fail('healthy local server missed'));
+  const other = await discover();
+  assert.equal(other.server,server);
+  assert.equal(other.token,undefined);
+  await writeFile(file,JSON.stringify({server,token:'matching-local-token'}));
+  assert.equal((await discover()).token,'matching-local-token');
 });
