@@ -255,6 +255,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.34.1] - 2026-12-26
+
+### Fixed
+- Prefer a usable local Router for temporary agent launches even with a stale saved URL. Keep client settings disposable, honor explicit managed Docker selection and offer every responding free model in the temporary catalog (#905).
+
 ## [1.34.0] - 2026-12-23
 
 ### Added
