@@ -10,12 +10,22 @@ export function inspectDependabotPulls(pages, now = Date.now()) {
     throw new Error('GitHub returned invalid pull-request pages');
   }
   const pulls = pages.flat();
-  if (pulls.some(pull => typeof pull?.state !== 'string')) throw new Error('GitHub returned an invalid pull-request record');
+  for (const pull of pulls) {
+    // A deleted author may be explicitly null. Missing fields on an open
+    // record would otherwise hide a bot PR behind a healthy count of zero.
+    if (!['open', 'closed'].includes(pull?.state) ||
+        (pull.state === 'open' && pull.user !== null &&
+          (typeof pull.user?.login !== 'string' || !pull.user.login.trim()))) {
+      throw new Error('GitHub returned an invalid pull-request record');
+    }
+  }
   const bots = pulls.filter(pull => pull.state === 'open' && pull.user?.login === 'dependabot[bot]');
   const findings = [];
   for (const pull of bots) {
     const createdAt = Date.parse(pull.created_at);
-    if (!Number.isInteger(pull.number) || !pull.created_at?.endsWith('Z') || !Number.isFinite(createdAt)) {
+    if (!Number.isSafeInteger(pull.number) || pull.number < 1 || typeof pull.created_at !== 'string' ||
+        !pull.created_at.endsWith('Z') || !Number.isFinite(createdAt) ||
+        (pull.body !== null && typeof pull.body !== 'string')) {
       throw new Error('GitHub returned an invalid Dependabot pull request');
     }
     const age = (now - createdAt) / millisecondsPerDay;

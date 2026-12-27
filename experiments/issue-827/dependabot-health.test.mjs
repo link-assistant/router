@@ -26,3 +26,12 @@ test('a malformed API response fails instead of looking like an empty healthy sc
     assert.throws(() => inspectDependabotPulls(data, now), /GitHub returned (?:an )?invalid/);
   }
 });
+
+test('invalid records on subsequent pages cannot silently reduce the bot count or hide rebase banners', () => {
+  for (const fields of [{ state: 'unexpected' }, { user: undefined }, { user: {} }, { user: { login: ' ' } },
+    { body: undefined }, { number: 0 }]) {
+    assert.throws(() => inspectDependabotPulls([[pull], [{ ...pull, ...fields }]], now), /invalid/);
+  }
+  assert.deepEqual(inspectDependabotPulls([[{ ...pull, user: null }, { ...pull, body: null }]], now),
+    { count: 1, findings: [] });
+});
