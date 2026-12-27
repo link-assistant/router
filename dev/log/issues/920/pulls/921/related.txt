@@ -1,0 +1,8 @@
+918	fix(with): prefer a live local Router and offer all responding free models	issue-905-08deb34046d1	MERGED	2026-12-25T21:17:49Z
+872	fix(ci): unblock stable releases and supersede interrupted prereleases	issue-871-7dc5b3f3ccf9	MERGED	2026-12-08T14:28:24Z
+849	Restore audited release publication and verification	issue-839-11fbf8e7eadb	MERGED	2026-12-03T17:53:59Z
+906	fix(with): launch local agents with a disposable Router and add Antigravity and Pi	issue-905-64f43c3f49b0	MERGED	2026-12-22T19:45:23Z
+875	fix: prioritize Router package publication and recover release delivery	issue-871-dbe9df934e80	MERGED	2026-12-09T06:51:06Z
+861	fix(ci): fail incomplete release publication	issue-860-b15beca9fa04	MERGED	2026-12-06T16:24:22Z
+837	Record and reproduce the scheduled delivery failure from the TypeScript 7 audit compiler	issue-834-40af373f64e7	MERGED	2026-12-01T11:58:15Z
+833	Refresh Router dependencies and restore verification	issue-832-3f5db6787b29	MERGED	2026-11-30T21:24:19Z

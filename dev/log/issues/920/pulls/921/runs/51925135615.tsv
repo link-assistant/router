@@ -1,0 +1,7 @@
+160541325951	scope / Select checks from the event diff	success	2026-12-26T08:59:56Z	2026-12-26T09:00:03Z
+160541371352	JavaScript first (same commit) / lint	success	2026-12-26T09:00:05Z	2026-12-26T09:03:52Z
+160541371377	JavaScript first (same commit) / node-tests	success	2026-12-26T09:00:05Z	2026-12-26T09:01:48Z
+160541371396	JavaScript first (same commit) / bun-tests	failure	2026-12-26T09:00:05Z	2026-12-26T09:02:08Z	Run npm run native:test:bun --prefix js
+160541371419	JavaScript first (same commit) / typescript	success	2026-12-26T09:00:05Z	2026-12-26T09:01:29Z
+160542717358	JavaScript first (same commit) / JavaScript fully green	failure	2026-12-26T09:03:54Z	2026-12-26T09:03:56Z	Require every active development stage; report suspended checks
+160542740990	Mutants ${{ matrix.shard }}/${{ (((github.event_name == 'pull_request') && 8) || 16) }}	skipped	2026-12-26T09:03:56Z	2026-12-26T09:03:56Z

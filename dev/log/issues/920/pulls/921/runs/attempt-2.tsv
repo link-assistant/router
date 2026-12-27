@@ -1,0 +1,3 @@
+158822804591	Publish attested binaries (darwin-arm64)	cancelled	2026-12-23T18:03:33Z	2026-12-23T18:18:34Z
+158822804931	Publish attested binaries (darwin-amd64)	cancelled	2026-12-23T18:03:33Z	2026-12-23T18:18:34Z
+158833670457	Report pipeline outcome and prerequisites	failure	2026-12-23T18:18:37Z	2026-12-23T18:18:40Z	Explain build, publication and prerequisite results
