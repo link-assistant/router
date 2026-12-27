@@ -27,9 +27,24 @@ function sourceJobs(rows, taggedRun) {
 }
 
 function failedPrerequisite(jobs) {
-  const first = jobs.find(job => job.conclusion === 'failure' && job.name !== 'Report pipeline outcome and prerequisites');
-  const step = first?.steps?.find(item => item.conclusion === 'failure');
-  return first ? `; first failed prerequisite: ${first.name}${step ? ` / ${step.name}` : ''}` : '';
+  const prerequisites = jobs.filter(job => job.name !== 'Report pipeline outcome and prerequisites');
+  const first = prerequisites.find(job => job.conclusion === 'failure') ??
+    prerequisites.find(job => ['cancelled', 'timed_out'].includes(job.conclusion));
+  if (!first) return '';
+  const step = first.steps?.find(item => item.conclusion === first.conclusion);
+  const interruption = first.conclusion === 'failure' ? '' : ` (${first.conclusion})`;
+  const hint = first.steps?.length === 0 && !first.runner_name && !first.runner_id
+    ? '. No steps or runner recorded. Check job annotations for runner availability before retrying the original tagged run'
+    : '';
+  return `; first failed prerequisite: ${first.name}${interruption}${step ? ` / ${step.name}` : ''}${hint}`;
+}
+
+// Only transfer failures that the independent historical inventory observes.
+// A registry gap, an undeclared file or a direct tag trigger stays fatal.
+function historicalAssetsOnly(current, candidate) {
+  if (candidate.missing.length !== 1 || !candidate.missingAssets?.length) return false;
+  const declared = new Set(declaredReleaseAssets(current.tag, current.definition));
+  return candidate.missingAssets.every(name => declared.has(name));
 }
 
 // GitHub can retain job conclusions after it drops the version step records.
@@ -278,7 +293,7 @@ export async function reconcilePublications({
 
   const audited = new Map();
   const failures = [];
-  async function reportBlocked(current, missing, defect, taggedRun) {
+  async function reportBlocked(current, missing, defect, taggedRun, assetsOnly = true) {
     const { run, jobs, related } = await originalPublication(current, taggedRun);
     const { tag, sha } = current;
     const source = run ? ` [Source run ${run.id}](${runLink(run.id)}).` : ' No verified original publication run found.';
@@ -295,7 +310,7 @@ export async function reconcilePublications({
     report(message);
     // The historical verifier owns asset completeness for superseded stable
     // versions. Keep the missing files visible while current delivery proceeds.
-    if (current.release.prerelease || !historical(tag)) failures.push(message);
+    if (trigger || current.release.prerelease || !historical(tag) || !assetsOnly) failures.push(message);
   }
 
   async function recoverCore() {
@@ -355,7 +370,7 @@ export async function reconcilePublications({
       if (trigger && taggedRun?.id !== trigger.id) continue;
       const stableDefect = !release.prerelease && serdeJsonReleaseDefect(readLock(sha));
       if (stableDefect) {
-        await reportBlocked(current, candidate.missing, stableDefect, taggedRun);
+        await reportBlocked(current, candidate.missing, stableDefect, taggedRun, historicalAssetsOnly(current, candidate));
         continue;
       }
       const jobs = taggedRun?.status === 'completed' ? await getJobs(taggedRun) : [];
@@ -385,7 +400,11 @@ export async function reconcilePublications({
           await tryRecovery(tag, sha, 'exhausted', description, taggedRun);
         } catch (error) {
           if (!(error instanceof RecoveryExhausted)) throw error;
-          failures.push(error.message);
+          if (!trigger && release.prerelease === false && historical(tag) && historicalAssetsOnly(current, candidate)) {
+            report(`Historical release inventory remains incomplete. ${error.message}`);
+          } else {
+            failures.push(error.message);
+          }
         }
         continue;
       }

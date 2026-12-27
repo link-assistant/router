@@ -60,3 +60,13 @@ test('Windows and macOS tests are retained with no CI trigger or matrix entry', 
   assert.deepEqual(workflows['bindings.yml'].jobs.bindings.strategy.matrix.os, ['ubuntu-24.04']);
   assert.deepEqual(workflows['soak.yml'].jobs.soak.strategy.matrix.os, ['ubuntu-24.04']);
 });
+
+test('downstream and mutation jobs fetch the merge parents without fetching every branch and tag', () => {
+  for (const [file, id] of [['bindings.yml', 'bindings'], ['bindings.yml', 'semver'], ['mutants.yml', 'mutants']]) {
+    const { steps } = workflows[file].jobs[id];
+    const checkout = steps.find(step => step.uses?.startsWith('actions/checkout@'));
+    assert.equal(checkout.with['fetch-depth'], 2, id);
+    assert.equal(checkout.with.ref, undefined, 'use the default synthetic merge commit on pull requests');
+    assert.ok(steps.some(step => step.env?.BASE_SHA === '${{ github.event.pull_request.base.sha }}'));
+  }
+});

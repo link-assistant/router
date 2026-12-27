@@ -186,7 +186,10 @@ async function main(env) {
     console.log(report);
     if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, report + '\n');
     if (actionable) {
-      console.error('::error::Incomplete GitHub release publication. Review the affected tags and automatic recovery results.');
+      const recovery = incompleteAssets.length
+        ? ' Check the original tagged run in #865. Retry failed jobs when runner capacity returns, or restore only verifiable original files for immutable tags.'
+        : '';
+      console.error(`::error::Incomplete GitHub release publication. Review the affected tags and automatic recovery results.${recovery}`);
       process.exitCode = 1;
     }
   } else {

@@ -1,0 +1,47 @@
+159160743100	JavaScript first (same commit) / bun-tests	success	2026-12-23T13:59:21Z	2026-12-23T14:00:54Z
+159160744064	JavaScript first (same commit) / node-tests	success	2026-12-23T13:58:57Z	2026-12-23T14:00:51Z
+159160744174	JavaScript first (same commit) / JavaScript fully green	success	2026-12-23T14:05:21Z	2026-12-23T14:05:24Z
+159160744666	Create Changelog PR	skipped	2026-12-24T03:33:42Z	2026-12-23T14:05:24Z
+159160744673	Version Modification Check	skipped	2026-12-24T03:33:42Z	2026-12-23T14:05:24Z
+159160744688	Tunnel Image Smoke Test	success	2026-12-23T14:06:26Z	2026-12-23T14:07:53Z
+159160744971	Verify existing release for registry retry	skipped	2026-12-24T03:33:42Z	2026-12-23T14:05:24Z
+159160745563	Lint and Format Check	success	2026-12-23T14:07:54Z	2026-12-23T14:15:51Z
+159160745692	Changelog Fragment Check	skipped	2026-12-24T03:33:42Z	2026-12-23T14:05:24Z
+159160745873	Test (ubuntu-24.04)	success	2026-12-23T14:08:28Z	2026-12-23T14:20:53Z
+159160745986	Dependency Audit	success	2026-12-23T14:07:43Z	2026-12-23T14:12:16Z
+159160746021	Detect Changes	skipped	2026-12-24T03:33:42Z	2026-12-23T14:05:24Z
+159160746196	Test Coverage	success	2026-12-23T14:09:41Z	2026-12-23T14:23:51Z
+159160746785	Check release credentials before tagged packaging	success	2026-12-23T14:12:18Z	2026-12-23T14:12:26Z
+159160747012	Build Package	success	2026-12-23T14:23:53Z	2026-12-23T14:33:40Z
+159160748106	Auto Release	skipped	2026-12-24T03:33:42Z	2026-12-23T14:33:40Z
+159160748265	Instant Release	skipped	2026-12-24T03:33:42Z	2026-12-23T14:33:40Z
+159160748435	JavaScript first (immutable release commit) / typescript	success	2026-12-23T14:33:49Z	2026-12-23T14:35:34Z
+159160748490	JavaScript first (immutable release commit) / lint	success	2026-12-23T14:33:49Z	2026-12-23T14:37:10Z
+159160748517	Resolve immutable release source (no Rust)	success	2026-12-23T14:33:43Z	2026-12-23T14:33:47Z
+159160749264	JavaScript first (immutable release commit) / node-tests	success	2026-12-23T14:33:49Z	2026-12-23T14:35:36Z
+159160749333	JavaScript first (immutable release commit) / bun-tests	success	2026-12-23T14:33:49Z	2026-12-23T14:36:06Z
+159160749720	JavaScript first (immutable release commit) / JavaScript fully green	success	2026-12-23T14:37:13Z	2026-12-23T14:37:17Z
+159160750492	Publish attested binaries (darwin-arm64)	cancelled	2026-12-24T03:33:42Z	2026-12-24T03:48:43Z
+159160750540	Audit exact release source	success	2026-12-23T14:37:19Z	2026-12-23T14:37:23Z
+159160751515	Publish stable GitHub release	success	2026-12-23T14:37:25Z	2026-12-23T14:39:21Z
+159160751807	Publish verified npm package	success	2026-12-23T14:39:24Z	2026-12-23T14:44:23Z
+159160752191	Dispatch publication from the immutable tag	skipped	2026-12-24T03:33:43Z	2026-12-23T14:37:23Z
+159160752248	Confirm tagged release completed publication	skipped	2026-12-24T03:33:43Z	2026-12-23T14:37:23Z
+159160752319	Build Docker Image (runtime / arm64)	success	2026-12-23T14:39:25Z	2026-12-23T14:50:59Z
+159160752524	Reconcile unfinished releases	skipped	2026-12-24T03:33:43Z	2026-12-24T03:33:42Z
+159160752556	Publish attested binaries (darwin-amd64)	success	2026-12-23T23:21:42Z	2026-12-23T23:58:00Z
+159160752673	Publish verified crate	success	2026-12-23T14:39:24Z	2026-12-23T14:45:02Z
+159160752741	Build Docker Image (runtime / amd64)	success	2026-12-23T14:39:24Z	2026-12-23T14:57:11Z
+159160752812	Publish attested binaries (linux-amd64)	success	2026-12-23T14:39:24Z	2026-12-23T14:50:03Z
+159160753313	Publish attested binaries (linux-arm64)	success	2026-12-23T14:39:26Z	2026-12-23T14:47:32Z
+159160754058	Publish verified Python package	success	2026-12-23T14:49:11Z	2026-12-23T14:52:03Z
+159160754150	Publish Multi-Platform Docker Manifests	success	2026-12-23T14:57:13Z	2026-12-23T14:59:28Z
+159160754241	Build and attest official integrations	success	2026-12-23T14:45:05Z	2026-12-23T14:49:09Z
+159160754714	Publish complete stable release	success	2026-12-23T14:45:08Z	2026-12-23T14:47:20Z
+159160755110	Mirror stable release to Docker Hub	skipped	2026-12-24T03:33:43Z	2026-12-24T03:33:42Z
+159160806232	JavaScript first (same commit) / typescript	success	2026-12-23T13:59:53Z	2026-12-23T14:01:13Z
+159160810657	scope / Select checks from the event diff	success	2026-12-23T13:57:42Z	2026-12-23T13:57:48Z
+159160813862	JavaScript first (same commit) / lint	success	2026-12-23T13:58:14Z	2026-12-23T14:02:40Z
+159167864711	Report pipeline outcome and prerequisites	failure	2026-12-24T03:48:46Z	2026-12-24T03:48:50Z	Explain build, publication and prerequisite results
+159167865400	Verify published release provenance	skipped	2026-12-24T03:48:44Z	2026-12-24T03:48:43Z
+159167865999	Verify macOS client lifecycle	skipped	2026-12-24T03:48:44Z	2026-12-24T03:48:43Z

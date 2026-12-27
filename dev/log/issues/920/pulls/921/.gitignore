@@ -1,0 +1,4 @@
+# Original GitHub Actions downloads and mutable PR review data stay local.
+/runs/*.zip
+/runs/*.log
+/live/

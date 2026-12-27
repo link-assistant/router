@@ -581,3 +581,30 @@ test('a published crate can skip upload only when its checksum matches the verif
   assert.equal(await checkCrateDistribution('1.31.2', checksum, async () => null), false);
   await assert.rejects(checkCrateDistribution('1.31.2', 'c'.repeat(64), async () => ({ version: crate })), /does not match/);
 });
+
+test('exhausted earlier stable assets stay visible in inventory without failing a newer delivery', async () => {
+  const older = { ...staged, prerelease: false };
+  const latest = { ...older, tag_name: 'v1.32.0', id: 9 };
+  const newer = 'b'.repeat(40);
+  const name = 'link-assistant-router-1.31.2-darwin-arm64.tar.gz';
+  const candidate = { missing: ['GitHub assets'], missingAssets: [name], assetsComplete: false };
+  const options = {
+    releases: [latest, older], revisions: { [latest.tag_name]: newer },
+    workflows: { [sha]: taggedDefinition + legacyDefinition.replace('arch: amd64', 'os: darwin\n            arch: arm64') },
+    tagged: { ...run, run_attempt: 4 },
+    jobs: [job('Report pipeline outcome and prerequisites', 'failure'),
+      { ...job('Publish attested binaries (darwin-arm64)', 'cancelled'), steps: [] }],
+  };
+  const setup = (gap = candidate, releases = options.releases) => fixture({
+    ...options, releases, inspectCore: async (_, release) => release.tag_name === tag ? gap : { missing: [] },
+  });
+  const harness = setup();
+  await harness.reconcile();
+  assert.deepEqual(harness.actions, []);
+  assert.match(harness.summaries.join('\n'), /Historical release inventory.*darwin-arm64.*cancelled.*Check job annotations/);
+  assert.match(harness.receipts[0].body, /Automatic attempts exhausted.*runs\/42/);
+  await assert.rejects(setup().reconcile('42'), /attempts exhausted/);
+  await assert.rejects(setup(candidate, [older]).reconcile(), /attempts exhausted/);
+  await assert.rejects(setup({ ...candidate, missing: ['npm', 'GitHub assets'] }).reconcile(), /attempts exhausted/);
+  await assert.rejects(setup({ ...candidate, missingAssets: ['undeclared'] }).reconcile(), /attempts exhausted/);
+});
