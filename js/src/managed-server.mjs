@@ -1,6 +1,7 @@
 // Native engine lifecycle. Docker's Rust registry is deliberately never read
 // or overwritten: it identifies a different executable and storage owner.
 import { spawn } from 'node:child_process';
+import { observeStartup } from './managed-startup.mjs';
 import { createServer, request as httpRequest } from 'node:http';
 import { randomBytes, randomUUID, createHmac, createHash, timingSafeEqual, X509Certificate } from 'node:crypto';
 import { lstat, mkdir, chmod, open, readdir, rm } from 'node:fs/promises';
@@ -143,7 +144,7 @@ async function start(p,state,config,keepRunning) {
   await validateTree(p.volume);
   const executable = process.versions.bun ? 'node' : process.execPath;
   const child = spawn(executable,[SELF,'--daemon'],{detached:true,stdio:['ignore','ignore','ignore','ipc'],env:{PATH:process.env.PATH ?? '',SystemRoot:process.env.SystemRoot ?? ''}});
-  let committed = false;
+  const {abort,trace} = observeStartup(child);
   try {
     const ready = await new Promise((done,reject)=> {
       const timer = setTimeout(()=>finish(reject)(fail('Managed daemon did not become ready within 10 seconds')),10000);
@@ -151,11 +152,13 @@ async function start(p,state,config,keepRunning) {
       const onError = finish(reject), onExit = finish(()=>reject(fail('Managed daemon exited before readiness')));
       const onMessage = finish(message=>message?.ready ? done(message) : reject(fail('Managed daemon failed to start')));
       child.once('error',onError); child.once('exit',onExit); child.once('message',onMessage);
-      child.send({state,config:daemonConfig(config,state,p)});
+      child.send({state,config:daemonConfig(config,state,p)},error=> {if (error) onError(error); else trace('configuration-sent');});
     });
     if (ready.pid !== child.pid || ready.boot_id !== state.boot_id || !Number.isInteger(ready.port) || !Number.isInteger(ready.control_port)) throw fail('Managed readiness identity mismatch');
     Object.assign(state,{pid:ready.pid,port:ready.port,control_port:ready.control_port,bootstrap_token:ready.bootstrap_token});
+    trace('ready');
     await verified(state); await writeJSON(p.state,state);
+    trace('registry-written');
     await new Promise((done,reject)=> {
       const timer = setTimeout(()=>finish(reject)(fail('Managed daemon did not acknowledge commit within 10 seconds')),10000);
       const finish = fn => value => {clearTimeout(timer); child.off('error',onError); child.off('exit',onExit); child.off('message',onMessage); fn(value);};
@@ -164,24 +167,18 @@ async function start(p,state,config,keepRunning) {
       child.once('error',onError); child.once('exit',onExit); child.once('message',onMessage);
       child.send({commit:true,boot_id:state.boot_id},error=> {if (error) onError(error);});
     });
-    committed = true; children.set(child.pid,child);
+    trace('committed'); children.set(child.pid,child);
     child.once('exit',()=>children.delete(child.pid)); child.disconnect(); child.unref();
     return state;
-  } finally {
-    if (!committed) {
-      // A failed readiness result is complete only after this owned child has
-      // exited. Otherwise test runners can kill a still-closing daemon and its
-      // delayed rejection can spill into the next fixture.
-      let timer;
-      const exited = child.exitCode !== null || child.signalCode !== null ? Promise.resolve() : new Promise(done=>child.once('exit',done));
-      if (child.connected) {
-        child.send({abort:true},()=>{});
-        child.disconnect();
-      }
-      child.unref();
-      try {await Promise.race([exited,new Promise((_,reject)=> {timer = setTimeout(()=>reject(fail('Aborted managed daemon did not exit within 4 seconds')),4000);})]);}
-      finally {clearTimeout(timer);}
+  } catch (error) {
+    trace('startup-failed');
+    try { await abort(); }
+    catch (cleanup) {
+      const failure = fail(`${error.message}. ${cleanup.message}`);
+      failure.cause = error;
+      throw failure;
     }
+    throw error;
   }
 }
 async function stop(p,state) {
