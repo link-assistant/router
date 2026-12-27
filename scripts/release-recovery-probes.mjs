@@ -66,7 +66,7 @@ export async function inspectCorePublication(repository, release, version, {
     ...(missingAssets.length ? [`GitHub assets (${missingAssets.join(', ')})`] : []),
     ...(release.prerelease === false ? [] : ['stable GitHub promotion']),
   ];
-  return { missing, assetsComplete: missingAssets.length === 0, ghcr };
+  return { missing, missingAssets, assetsComplete: missingAssets.length === 0, ghcr };
 }
 
 export async function dockerMirrorMissing(image, version, ghcr, latest, metadata = publicMetadata) {
