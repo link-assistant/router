@@ -256,6 +256,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 
 
+
+## [1.34.2] - 2026-12-27
+
+### Fixed
+- Preserve the original managed daemon startup error and wait for the owned child to terminate after a failed start.
+
 ## [1.34.1] - 2026-12-26
 
 ### Fixed
