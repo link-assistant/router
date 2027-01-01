@@ -63,12 +63,12 @@ jobs:
       - name: Select unused Nix build-user IDs within the host system policy
         if: runner.os == 'Linux'
         run: node scripts/prepare-nix-build-users.mjs
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         if: matrix.system != 'x86_64-darwin'
         with:
           enable_kvm: false
           set_as_trusted_user: false
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         if: matrix.system == 'x86_64-darwin'
         with:
           # Nix 2.36 no longer publishes an Intel macOS binary.
